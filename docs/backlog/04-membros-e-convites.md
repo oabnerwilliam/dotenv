@@ -87,13 +87,13 @@ Mensagens (na `message`; as de convite repetidas também em `fields.email`):
 
 ### T0 — Desenho [designer]
 **Arquivos:** `docs/design/screens/App-Equipe-Membros*.html` (a provisória `App-Equipe-Membros.html` vira a tela de verdade), `docs/design/index.html`, `docs/design/docs/{SCREENS,COMPONENTS}.md`. Desktop e 375px, só componentes e tokens existentes.
-- [ ] Visão de admin: formulário de convite (e-mail; `Select` "Papel", padrão "Membro"), lista de membros (iniciais, nome, e-mail, `Tag` do papel, marca "você" na própria linha, ações "Tornar admin"/"Tornar membro" e "Remover") e lista de convites pendentes (e-mail, papel, data, "Cancelar convite"). Alvos ≥ 44px; nomes acessíveis das ações identificam a pessoa.
-- [ ] Aviso permanente "Nenhum e-mail é enviado; avise a pessoa." junto ao formulário e confirmação após convidar.
-- [ ] Formulário: erro no campo (formato e os dois 409), enviando, erro geral.
-- [ ] Confirmações: cancelar convite, remover outra pessoa, remover a si mesmo, mudar papel (incluindo o próprio rebaixamento); enviando e falha dentro do modal (último admin, convite já aceito).
-- [ ] Visão de membro comum (sem formulário nem ações), sem convites pendentes, carregando, falha ao carregar (com "Tentar de novo"), falha ao atualizar, nomes e e-mails longos.
-- [ ] `SCREENS.md`: rota, artboards, textos e destino do foco; retirar o marcador de Membros.
-- [ ] Commit `docs(design): tela de membros e convites`.
+- [x] Visão de admin: formulário de convite (e-mail; `Select` "Papel", padrão "Membro"), lista de membros (iniciais, nome, e-mail, `Tag` do papel, marca "você" na própria linha, ações "Tornar admin"/"Tornar membro" e "Remover") e lista de convites pendentes (e-mail, papel, data, "Cancelar convite"). Alvos ≥ 44px; nomes acessíveis das ações identificam a pessoa.
+- [x] Aviso permanente "Nenhum e-mail é enviado; avise a pessoa." junto ao formulário e confirmação após convidar.
+- [x] Formulário: erro no campo (formato e os dois 409), enviando, erro geral.
+- [x] Confirmações: cancelar convite, remover outra pessoa, remover a si mesmo, mudar papel (incluindo o próprio rebaixamento); enviando e falha dentro do modal (último admin, convite já aceito).
+- [x] Visão de membro comum (sem formulário nem ações), sem convites pendentes, carregando, falha ao carregar (com "Tentar de novo"), falha ao atualizar, nomes e e-mails longos.
+- [x] `SCREENS.md`: rota, artboards, textos e destino do foco; retirar o marcador de Membros.
+- [x] Commit `docs(design): tela de membros e convites`.
 
 ### T1 — Contratos em `shared` [back]
 **Arquivos:** `src/members.ts` (novo), `src/team.ts` (`sanitizeName`), `src/index.ts`, `src/__tests__/{members,team}.test.ts`.
@@ -111,12 +111,12 @@ Mensagens (na `message`; as de convite repetidas também em `fields.email`):
 - `apps/api/src/auth/token-verifier.ts`: `displayName` passa por `sanitizeName` antes do corte em 120;
 - testes: `apps/api/test/{me,team}.int-spec.ts`, `apps/api/src/auth/__tests__/token-verifier.spec.ts`.
 
-- [ ] `me.int-spec` `e-mail e conta em pessoas diferentes: entra com a do e-mail`: `User` A (conta S, e-mail antigo) e `User` B (convidado, outra conta), convite pendente; `GET /me` com S → 200 `member` com o id de B; A continua existindo, com outro `supabaseId`; um só vínculo; segunda chamada responde igual.
-- [ ] `me.int-spec` `a pessoa desligada da conta volta a usar o e-mail antigo`: depois do caso acima, outra conta com o e-mail de A e convite pendente entra reaproveitando A.
-- [ ] `team.int-spec` `o dono com e-mail e conta em linhas diferentes cria a equipe`: 201, não 409.
-- [ ] `team.int-spec`: o teste `violação de unicidade vira CONFLICT...` muda para `unicidade sem equipe principal não vira "já foi criada"`: 500 `INTERNAL` e nada gravado (o caso só existe em teste, com equipe não principal de mesmo slug). O teste das 5 requisições simultâneas continua com um 201 e quatro 409.
-- [ ] `token-verifier.spec` `limpa o nome do Google`: controle e invisíveis saem; `full_name` só com invisíveis cai em `name` e depois em "Sem nome".
-- [ ] Commit `fix(api): colisão de contas no acesso e nome do Google`.
+- [x] `me.int-spec` `e-mail e conta em pessoas diferentes: entra com a do e-mail`: `User` A (conta S, e-mail antigo) e `User` B (convidado, outra conta), convite pendente; `GET /me` com S → 200 `member` com o id de B; A continua existindo, com outro `supabaseId`; um só vínculo; segunda chamada responde igual.
+- [x] `me.int-spec` `a pessoa desligada da conta volta a usar o e-mail antigo`: depois do caso acima, outra conta com o e-mail de A e convite pendente entra reaproveitando A.
+- [x] `team.int-spec` `o dono com e-mail e conta em linhas diferentes cria a equipe`: 201, não 409.
+- [x] `team.int-spec`: o teste `violação de unicidade vira CONFLICT...` muda para `unicidade sem equipe principal não vira "já foi criada"`: 500 `INTERNAL` e nada gravado (o caso só existe em teste, com equipe não principal de mesmo slug). O teste das 5 requisições simultâneas continua com um 201 e quatro 409.
+- [x] `token-verifier.spec` `limpa o nome do Google`: controle e invisíveis saem; `full_name` só com invisíveis cai em `name` e depois em "Sem nome".
+- [x] Commit `fix(api): colisão de contas no acesso e nome do Google`.
 
 ### T3 — Membros e convites [back]
 **Arquivos:**
@@ -127,38 +127,39 @@ Mensagens (na `message`; as de convite repetidas também em `fields.email`):
 
 `list`: membros por nome (`localeCompare` pt-BR, desempate pelo e-mail), com `sanitizeName(name) || 'Sem nome'`; convites `pending` por `createdAt`, `id`. `AuthModule` e `me` não mudam aqui.
 
-- [ ] `GET /members devolve membros e convites pendentes só da própria equipe`: membro comum e admin recebem 200; cancelados e aceitos não aparecem; nada da equipe B; resposta sem `supabaseId` nem `avatarUrl` (comparar o corpo com o `membersSchema.parse`).
-- [ ] `GET /members limpa nomes já gravados`: `User` com nome contendo `U+202E` sai limpo.
-- [ ] `admin convida e o e-mail é salvo normalizado`: `' Ana@Acme.Example '` → 201, `ana@acme.example`, `invitedById` de quem chamou.
-- [ ] `o convidado com maiúsculas e espaços entra no primeiro login`: `POST /invites` → `GET /me` → `member` com o papel escolhido; o convite some do `GET /members` e a pessoa aparece.
-- [ ] `convidar membro ou convite pendente responde 409 com fields.email` (também variando maiúsculas).
-- [ ] `reconvidar depois de cancelar funciona`.
-- [ ] `membro comum recebe 403 FORBIDDEN nas quatro rotas de escrita` e nada muda no banco.
-- [ ] `ids de outra equipe, inexistentes ou malformados respondem 404` em `DELETE /invites/:id`, `PATCH` e `DELETE /members/:id`; dados da equipe B intactos; convidar um e-mail que só existe na B não revela nada dela (201).
-- [ ] `cancelar convite aceito responde 409 STATE_CHANGED; cancelado, 404`.
-- [ ] `admin muda o papel e vale na requisição seguinte`.
-- [ ] `membro removido perde o acesso na requisição seguinte`: 403 `NOT_INVITED`; `GET /me` → `not_invited`; o `User` permanece.
-- [ ] `remover cancela o convite pendente do mesmo e-mail` (D6).
-- [ ] `convidar de novo quem foi removido devolve o acesso e reaproveita o User`.
-- [ ] `remover ou rebaixar o último admin responde 409` e nada muda; `PATCH` do último admin para `admin` responde 200.
-- [ ] Commit `feat(api): membros e convites`.
+- [x] `GET /members devolve membros e convites pendentes só da própria equipe`: membro comum e admin recebem 200; cancelados e aceitos não aparecem; nada da equipe B; resposta sem `supabaseId` nem `avatarUrl` (comparar o corpo com o `membersSchema.parse`).
+- [x] `GET /members limpa nomes já gravados`: `User` com nome contendo `U+202E` sai limpo.
+- [x] `admin convida e o e-mail é salvo normalizado`: `' Ana@Acme.Example '` → 201, `ana@acme.example`, `invitedById` de quem chamou.
+- [x] `o convidado com maiúsculas e espaços entra no primeiro login`: `POST /invites` → `GET /me` → `member` com o papel escolhido; o convite some do `GET /members` e a pessoa aparece.
+- [x] `convidar membro ou convite pendente responde 409 com fields.email` (também variando maiúsculas).
+- [x] `reconvidar depois de cancelar funciona`.
+- [x] `membro comum recebe 403 FORBIDDEN nas quatro rotas de escrita` e nada muda no banco.
+- [x] `ids de outra equipe, inexistentes ou malformados respondem 404` em `DELETE /invites/:id`, `PATCH` e `DELETE /members/:id`; dados da equipe B intactos; convidar um e-mail que só existe na B não revela nada dela (201).
+- [x] `cancelar convite aceito responde 409 STATE_CHANGED; cancelado, 404`.
+- [x] `admin muda o papel e vale na requisição seguinte`.
+- [x] `membro removido perde o acesso na requisição seguinte`: 403 `NOT_INVITED`; `GET /me` → `not_invited`; o `User` permanece.
+- [x] `remover cancela o convite pendente do mesmo e-mail` (D6).
+- [x] `convidar de novo quem foi removido devolve o acesso e reaproveita o User`.
+- [x] `remover ou rebaixar o último admin responde 409` e nada muda; `PATCH` do último admin para `admin` responde 200.
+- [x] Commit `feat(api): membros e convites`.
 
 ### T4 — Concorrência [back]
 **Arquivos:**
 - `apps/api/src/common/lock-team.ts` (novo): `lockTeam(tx, teamId)` com `$queryRaw` parametrizado, `FOR NO KEY UPDATE` (D4);
 - `apps/api/src/members/members.service.ts`: o auxiliar de escrita chama `lockTeam` primeiro e depois confere que quem age ainda é admin (D5);
 - `apps/api/src/me/me.service.ts`: `lockTeam` como primeira instrução da transação de `acceptInvite`;
-- `apps/api/test/support/hold-team-lock.ts` (novo), `apps/api/test/members.int-spec.ts`.
+- `apps/api/src/auth/access-errors.ts` (novo, acrescentado na implementação): as duas recusas 403, para o `TeamGuard` e a reconferência dentro da trava não repetirem as mensagens;
+- `apps/api/test/support/hold-team-lock.ts` (novo, exporta `raceUnderTeamLock`), `apps/api/test/members.int-spec.ts`.
 
 O auxiliar de teste abre uma conexão `pg` própria, trava a linha da equipe, espera (por `pg_stat_activity.wait_event_type = 'Lock'`) até as N requisições estarem paradas e então solta. Assim a disputa acontece de verdade; sem a trava no código, a espera falha. Soltar em menos de 2,5 s (`statement_timeout` da API) e sempre num `finally`.
 
-- [ ] `duas remoções cruzadas entre dois admins deixam um`: um 200 e um 403; exatamente um admin.
-- [ ] `dois admins removendo ou rebaixando a si mesmos deixam um`: um 200 e um 409; exatamente um admin.
-- [ ] `dois convites simultâneos para o mesmo e-mail`: um 201 e um 409 com `fields.email`; um só pendente.
-- [ ] `aceite e cancelamento simultâneos terminam coerentes`: nunca 500; ou (cancelamento 200, `/me` `not_invited`, sem vínculo) ou (409 `STATE_CHANGED`, `/me` `member`, convite `accepted`). Não depender de quem chega primeiro.
-- [ ] `aceite e novo convite simultâneos não deixam pendente para membro`: o `POST` responde 409; nenhum convite `pending`.
-- [ ] O teste existente `duas chamadas simultâneas...` (`me.int-spec`) continua verde.
-- [ ] Commit `feat(api): trava da equipe contra disputas de membros e convites`.
+- [x] `duas remoções cruzadas entre dois admins deixam um`: um 200 e um 403; exatamente um admin.
+- [x] `dois admins removendo ou rebaixando a si mesmos deixam um`: um 200 e um 409; exatamente um admin.
+- [x] `dois convites simultâneos para o mesmo e-mail`: um 201 e um 409 com `fields.email`; um só pendente.
+- [x] `aceite e cancelamento simultâneos terminam coerentes`: nunca 500; ou (cancelamento 200, `/me` `not_invited`, sem vínculo) ou (409 `STATE_CHANGED`, `/me` `member`, convite `accepted`). Não depender de quem chega primeiro.
+- [x] `aceite e novo convite simultâneos não deixam pendente para membro`: o `POST` responde 409; nenhum convite `pending`.
+- [x] O teste existente `duas chamadas simultâneas...` (`me.int-spec`) continua verde.
+- [x] Commit `feat(api): trava da equipe contra disputas de membros e convites`.
 
 ### T5 — Base do front [front]
 **Arquivos:**
@@ -167,10 +168,10 @@ O auxiliar de teste abre uma conexão `pg` própria, trava a linha da equipe, es
 - `components/ui/ModalFooter.tsx` (novo): o `ProjectModalFooter` renomeado; ajustar os três modais de projeto;
 - `lib/__tests__/queryClient.test.ts`, `components/ui/__tests__/ModalFooter.test.tsx`.
 
-- [ ] `queryClient.test` `NOT_INVITED e FORBIDDEN em consulta ou mutação pedem o /me de novo`; outros erros não.
-- [ ] `ModalFooter.test` `mostra a ação, Cancelar e a situação em role="status"`.
-- [ ] Testes de projetos continuam verdes sem mudar asserções.
-- [ ] Commit `refactor(web): apoio de mutações compartilhado e reação à perda de acesso`.
+- [x] `queryClient.test` `NOT_INVITED e FORBIDDEN em consulta ou mutação pedem o /me de novo`; outros erros não.
+- [x] `ModalFooter.test` `mostra a ação, Cancelar e a situação em role="status"`.
+- [x] Testes de projetos continuam verdes sem mudar asserções.
+- [x] Commit `refactor(web): apoio de mutações compartilhado e reação à perda de acesso`.
 
 ### T6 — Tela: lista e convite [front]
 **Arquivos:**
@@ -183,34 +184,36 @@ O auxiliar de teste abre uma conexão `pg` própria, trava a linha da equipe, es
 - `test/members.ts` (API de membros de mentira) e resposta padrão de `GET /members` em `test/server.ts`;
 - `features/members/__tests__/{MembersPage,InviteForm}.test.tsx`; ajustar `TeamMenu.test.tsx`.
 
-- [ ] `MembersPage.test` `mostra membros com nome, e-mail e papel, e os convites pendentes`; sem pendentes, o texto do design.
-- [ ] `MembersPage.test` `membro comum vê as duas listas sem formulário nem ações`.
-- [ ] `MembersPage.test` `falha ao carregar mostra Banner e "Tentar de novo" recupera`; falha ao atualizar mantém os dados.
-- [ ] `MembersPage.test` `403 NOT_INVITED na lista leva a "sem permissão"`.
-- [ ] `InviteForm.test` `admin convida, envia o e-mail normalizado e vê o pendente`; o campo é limpo e recebe o foco.
-- [ ] `InviteForm.test` `e-mail inválido mostra erro sem chamar a API`.
-- [ ] `InviteForm.test` `409 aparece no campo E-mail` (membro e convite pendente).
-- [ ] `InviteForm.test` `diz que nenhum e-mail é enviado`, também na descrição acessível do campo e na confirmação (`role="status"`).
-- [ ] `InviteForm.test` `erro sem campo aparece em Banner e mantém o digitado`; durante o envio o botão fica desativado.
-- [ ] `TeamMenu.test`: "Membros" leva à página, com `h1` e lista, dentro da casca.
-- [ ] Commit `feat(web): lista de membros e convite`.
+- [x] `MembersPage.test` `mostra membros com nome, e-mail e papel, e os convites pendentes`; sem pendentes, o texto do design.
+- [x] `MembersPage.test` `membro comum vê as duas listas sem formulário nem ações`.
+- [x] `MembersPage.test` `falha ao carregar mostra Banner e "Tentar de novo" recupera`; falha ao atualizar mantém os dados.
+- [x] `MembersPage.test` `403 NOT_INVITED na lista leva a "sem permissão"`.
+- [x] `InviteForm.test` `admin convida, envia o e-mail normalizado e vê o pendente`; o campo é limpo e recebe o foco.
+- [x] `InviteForm.test` `e-mail inválido mostra erro sem chamar a API`.
+- [x] `InviteForm.test` `409 aparece no campo E-mail` (membro e convite pendente).
+- [x] `InviteForm.test` `diz que nenhum e-mail é enviado`, também na descrição acessível do campo e na confirmação (`role="status"`).
+- [x] `InviteForm.test` `erro sem campo aparece em Banner e mantém o digitado`; durante o envio o botão fica desativado.
+- [x] `TeamMenu.test`: "Membros" leva à página, com `h1` e lista, dentro da casca.
+- [x] Commit `feat(web): lista de membros e convite`.
 
 ### T7 — Tela: cancelar, remover e mudar papel [front]
 **Arquivos:** `features/members/{CancelInviteModal,RemoveMemberModal,ChangeRoleModal}.tsx`, `useMemberMutations.ts`, `MembersPage.tsx` (o estado do modal aberto fica na página, para o modal sobreviver quando a linha some), `features/members/__tests__/MemberActions.test.tsx`.
 
-- [ ] `cancelar convite pede confirmação`: nada é enviado antes; Cancelar e Esc devolvem o foco ao botão; confirmar tira da lista.
-- [ ] `remover membro pede confirmação` e depois tira da lista; o foco vai a um título que continua na tela (definido no `SCREENS.md`), não ao `body`.
-- [ ] `mudar papel pede confirmação e atualiza a Tag`.
-- [ ] `409 do último admin aparece em Banner` no modal (remover e rebaixar), que continua aberto.
-- [ ] `404 ou 409 de estado mudado mostra o Banner e atualiza a lista`.
-- [ ] `rebaixar a si mesmo esconde as ações`; `remover a si mesmo leva a "sem permissão"` (textos de confirmação próprios).
-- [ ] Commit `feat(web): cancelar convite, remover e mudar papel`.
+- [x] `cancelar convite pede confirmação`: nada é enviado antes; Cancelar e Esc devolvem o foco ao botão; confirmar tira da lista.
+- [x] `remover membro pede confirmação` e depois tira da lista; o foco vai a um título que continua na tela (definido no `SCREENS.md`), não ao `body`.
+- [x] `mudar papel pede confirmação e atualiza a Tag`.
+- [x] `409 do último admin aparece em Banner` no modal (remover e rebaixar), que continua aberto.
+- [x] `404 ou 409 de estado mudado mostra o Banner e atualiza a lista`.
+- [x] `rebaixar a si mesmo esconde as ações`; `remover a si mesmo leva a "sem permissão"` (textos de confirmação próprios).
+- [x] Commit `feat(web): cancelar convite, remover e mudar papel`.
 
 ### T8 — Ponta a ponta [front]
 **Arquivos:** `e2e/members.spec.ts` (dois contextos de navegador: dona e convidada; `resetDb` antes de cada teste).
-- [ ] `convite ponta a ponta`: a dona cria a equipe e convida com maiúsculas → a convidada entra, vê a lista sem ações → para a dona, o pendente virou membro → a dona remove com confirmação → a convidada, navegando dentro do app (sem recarregar), cai em "sem permissão"; recarregar mantém.
-- [ ] `membros é acessível`: `expectAccessibleScreen` na visão de admin e de membro, erro no campo e cada modal; `expectNoHorizontalScroll` em 375px e 320px com nome e e-mail longos.
-- [ ] Commit `test: convite ponta a ponta`.
+- [x] `convite ponta a ponta`: a dona cria a equipe e convida com maiúsculas → a convidada entra, vê a lista sem ações → para a dona, o pendente virou membro → a dona remove com confirmação → a convidada, navegando dentro do app (sem recarregar), cai em "sem permissão"; recarregar mantém.
+- [x] `membros é acessível`: `expectAccessibleScreen` na visão de admin e de membro, erro no campo e cada modal; `expectNoHorizontalScroll` em 375px e 320px com nome e e-mail longos.
+- [x] `o foco não se perde durante o envio nem depois de uma falha` e `remover a si mesmo leva a "sem permissão", com o foco no título` (acrescentados na implementação).
+- [x] Correção achada pelo e2e: no navegador, o botão principal desativado jogava o foco no `body`, fora do modal. `components/ui/ModalFooter.tsx` passa o foco ao botão de desistir (vale também para os modais de projeto), com teste em `ModalFooter.test`.
+- [x] Commit `test: convite ponta a ponta`.
 
 ### Limites conhecidos (registrar no PR, não implementar)
 - Quem é membro e tem a conta **recriada** no Supabase cai em "sem permissão" (já era assim na 03: só o convite religa pelo e-mail, e agora não se convida um membro). A saída é outro admin remover e convidar de novo. A spec §5, passo 3, diz que o e-mail de um membro também é aceito: divergência a tratar numa história própria.
