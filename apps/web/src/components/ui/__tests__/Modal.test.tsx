@@ -129,6 +129,40 @@ describe('Modal', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Renomear' })).toHaveFocus());
   });
 
+  it('quem usa pode mandar o foco para outro lugar no fechamento, mesmo no desmonte', async () => {
+    function Removing() {
+      const [open, setOpen] = useState(false);
+      const title = useRef<HTMLHeadingElement>(null);
+      return (
+        <>
+          <h2 ref={title} tabIndex={-1}>
+            Convites
+          </h2>
+          <button type="button" onClick={() => setOpen(true)}>
+            Cancelar convite
+          </button>
+          {open && (
+            <Modal
+              open
+              onOpenChange={setOpen}
+              title="Cancelar convite"
+              focusOnClose={() => title.current}
+            >
+              Corpo
+            </Modal>
+          )}
+        </>
+      );
+    }
+    const user = userEvent.setup();
+    render(<Removing />);
+    await user.click(screen.getByRole('button', { name: 'Cancelar convite' }));
+
+    await user.keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Convites' })).toHaveFocus());
+  });
+
   it('Tab e Shift+Tab ficam presos dentro', async () => {
     const user = await openModal();
     const dialog = screen.getByRole('dialog');

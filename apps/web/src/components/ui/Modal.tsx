@@ -12,10 +12,20 @@ type ModalProps = {
   footer?: ReactNode;
   /** Leva o foco a um campo na abertura. Sem isto, ele vai para o primeiro controle (o X). */
   focusOnOpen?: () => void;
+  /** Troca o destino do foco no fechamento. Sem isto, ele volta para quem abriu. */
+  focusOnClose?: (opener: HTMLElement | null) => HTMLElement | null;
 };
 
-export function Modal({ open, onOpenChange, title, children, footer, focusOnOpen }: ModalProps) {
-  const returnFocus = useReturnFocus();
+export function Modal({
+  open,
+  onOpenChange,
+  title,
+  children,
+  footer,
+  focusOnOpen,
+  focusOnClose,
+}: ModalProps) {
+  const returnFocus = useReturnFocus(focusOnClose);
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
