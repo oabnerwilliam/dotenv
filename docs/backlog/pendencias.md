@@ -10,9 +10,6 @@ Cada linha sai daqui quando é movida para uma história, corrigida ou descartad
 |---|---|---|
 | PR #10 | A tela `/equipe/membros` não aparece se a lista de projetos falhar | `app/layout/AppShell.tsx` |
 | PR #10 | Fechar um modal de projeto durante o envio e o pedido falhar não avisa nada | `features/projects/*Modal.tsx` |
-| PR #11 | Ao remover o próprio acesso, se o novo `/me` falhar, o modal fica em "Removendo seu acesso…" | `features/members/RemoveMemberModal.tsx` |
-| PR #11 | O que for digitado no e-mail durante o envio do convite é apagado no sucesso | `features/members/InviteForm.tsx` |
-
 ## Precisam de decisão
 
 | Origem | Pendência |
