@@ -45,4 +45,24 @@ describe('erros da API', () => {
       message: 'O corpo da requisição é grande demais.',
     });
   });
+
+  it.each(['gzip', 'deflate', 'br'])(
+    'corpo comprimido corrompido responde 400 VALIDATION (%s)',
+    async (encoding) => {
+      const post = request(app.getHttpServer())
+        .post('/health')
+        .set('Content-Type', 'application/json')
+        .set('Content-Encoding', encoding);
+      // Bytes crus: com tipo JSON, o `send` de um `Buffer` o serializaria.
+      post.write(Buffer.from('isto não é um corpo comprimido'));
+
+      const response = await post;
+
+      expect(response.status).toBe(400);
+      expect(apiErrorSchema.parse(response.body)).toEqual({
+        code: 'VALIDATION',
+        message: 'Requisição inválida.',
+      });
+    },
+  );
 });
