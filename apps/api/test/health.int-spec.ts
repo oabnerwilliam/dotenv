@@ -59,7 +59,7 @@ describe('GET /health com uma conexão do pool travada', () => {
     process.env.DATABASE_URL = directUrl;
   });
 
-  // O prazo da requisição é folgado em relação ao `query_timeout` (3 s) para não oscilar no CI.
+  // O prazo da requisição é folgado em relação ao `query_timeout` (4,5 s) para não oscilar no CI.
   const getHealth = () =>
     request(app.getHttpServer()).get('/health').timeout({ deadline: 8000 }).expect(200);
 

@@ -20,9 +20,12 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
         // `/health` ficaria pendurado. É maior que o do servidor de propósito. Se ele vencesse
         // primeiro dentro de uma transação, a conexão voltaria ao pool ainda presa nela, e
         // gravações seguintes poderiam nunca ser confirmadas.
+        // A folga de 2 s é para a máquina carregada: se o processo atrasar a leitura da resposta,
+        // a recusa do servidor ainda chega antes. Fica abaixo do prazo de transação do Prisma
+        // (5 s). Com o banco mudo, o `/health` leva até 4,5 s para responder `down`.
         // Os dois valem para TODAS as consultas da API; uma que precise de mais tempo falha.
         // As migrações não passam por aqui: a CLI do Prisma usa o `prisma.config.ts`.
-        query_timeout: 3000,
+        query_timeout: 4500,
       }),
     });
   }
