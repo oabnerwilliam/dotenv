@@ -4,16 +4,20 @@ import { SignOutButton } from '../app/layout/SignOutButton';
 import { EmptyState } from '../components/ui/EmptyState';
 import { useMe } from '../lib/auth';
 import { TERMO_EQUIPE } from '../lib/termos';
+import { useTitleFocus } from '../lib/titleFocus';
 
 /** Quem não é membro nem convidado. Nada daqui revela dados de quem está dentro. */
 export function NoAccessPage() {
   const { data: me } = useMe();
+  // Quem perde o acesso com o app aberto chega aqui com o foco no título.
+  const heading = useTitleFocus();
   if (me?.state !== 'not_invited') return null;
 
   return (
     <AuthLayout>
       <EmptyState
         headingLevel="h1"
+        headingRef={heading}
         icon={Lock}
         title={`Você não tem acesso a esta ${TERMO_EQUIPE}`}
         actions={<SignOutButton />}

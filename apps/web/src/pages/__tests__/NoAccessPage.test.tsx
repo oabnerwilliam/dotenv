@@ -1,5 +1,6 @@
 import { screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { focusTitleOn } from '../../lib/titleFocus';
 import { meAnswers, NOT_INVITED, renderApp } from '../../test/renderApp';
 import { logoutAnswers, seedSession, storedSession } from '../../test/session';
 
@@ -33,5 +34,16 @@ describe('NoAccessPage', () => {
     const cached = app.client.getQueryCache().getAll();
     expect(cached.filter((query) => query.state.data !== undefined)).toEqual([]);
     expect(logouts).toEqual(['local']);
+  });
+
+  it('quem chega por ter perdido o acesso começa no título', async () => {
+    seedSession();
+    meAnswers(NOT_INVITED);
+    focusTitleOn('/sem-permissao');
+
+    renderApp('/sem-permissao');
+
+    const title = await screen.findByRole('heading', TITLE);
+    await waitFor(() => expect(title).toHaveFocus());
   });
 });

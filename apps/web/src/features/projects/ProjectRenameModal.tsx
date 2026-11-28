@@ -6,10 +6,11 @@ import { Banner } from '../../components/ui/Banner';
 import { Button } from '../../components/ui/Button';
 import { Field } from '../../components/ui/Field';
 import { Modal } from '../../components/ui/Modal';
+import { ModalFooter } from '../../components/ui/ModalFooter';
 import { ApiError } from '../../lib/api';
 import { applyApiErrors } from '../../lib/forms';
-import { ProjectModalFooter } from './ProjectModalFooter';
-import { displayError, useRenameProject } from './useProjectMutations';
+import { displayError } from '../../lib/mutations';
+import { useRenameProject } from './useProjectMutations';
 
 type ProjectRenameModalProps = { project: Project; onClose: () => void };
 
@@ -50,7 +51,7 @@ export function ProjectRenameModal({ project, onClose }: ProjectRenameModalProps
       title="Renomear projeto"
       focusOnOpen={() => setFocus('name')}
       footer={
-        <ProjectModalFooter onCancel={dismiss} status={sending ? 'Salvando o nome…' : null}>
+        <ModalFooter onCancel={dismiss} status={sending ? 'Salvando o nome…' : null}>
           <Button
             type="submit"
             form={formId}
@@ -61,7 +62,7 @@ export function ProjectRenameModal({ project, onClose }: ProjectRenameModalProps
           >
             Salvar
           </Button>
-        </ProjectModalFooter>
+        </ModalFooter>
       }
     >
       <form id={formId} noValidate onSubmit={(event) => void submit(event)}>

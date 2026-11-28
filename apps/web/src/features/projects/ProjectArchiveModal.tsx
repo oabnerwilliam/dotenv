@@ -3,9 +3,10 @@ import { Archive, TriangleAlert } from 'lucide-react';
 import { Banner } from '../../components/ui/Banner';
 import { Button } from '../../components/ui/Button';
 import { Modal } from '../../components/ui/Modal';
+import { ModalFooter } from '../../components/ui/ModalFooter';
+import { displayError } from '../../lib/mutations';
 import { TERMO_EQUIPE } from '../../lib/termos';
-import { ProjectModalFooter } from './ProjectModalFooter';
-import { displayError, useArchiveProject } from './useProjectMutations';
+import { useArchiveProject } from './useProjectMutations';
 
 type ProjectArchiveModalProps = {
   project: Project;
@@ -32,7 +33,7 @@ export function ProjectArchiveModal({
       onOpenChange={onClose}
       title="Arquivar projeto"
       footer={
-        <ProjectModalFooter onCancel={onClose} status={sending ? 'Arquivando o projeto…' : null}>
+        <ModalFooter onCancel={onClose} status={sending ? 'Arquivando o projeto…' : null}>
           <Button
             variant="orange"
             disabled={sending}
@@ -42,7 +43,7 @@ export function ProjectArchiveModal({
             <Archive aria-hidden="true" size={16} strokeWidth={1.8} />
             Arquivar projeto
           </Button>
-        </ProjectModalFooter>
+        </ModalFooter>
       }
     >
       <p className="text-[15px] leading-relaxed text-fg-soft wrap-anywhere">

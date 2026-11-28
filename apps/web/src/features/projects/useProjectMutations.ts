@@ -9,23 +9,11 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError, apiFetch } from '../../lib/api';
 import { useSession } from '../../lib/auth';
+import { withBody } from '../../lib/mutations';
 import { queryKeys } from '../../lib/queryKeys';
-
-const NO_RESPONSE = new ApiError(0, 'INTERNAL', 'Confira sua conexão e tente de novo.');
-
-/** O erro como a tela o mostra: sem resposta, o texto é o do design. */
-export function displayError<T>(error: T): T | ApiError {
-  return error instanceof ApiError && error.status === 0 ? NO_RESPONSE : error;
-}
 
 // A mesma ordem da API: por nome, nas regras do português.
 const byName = (a: Project, b: Project) => a.name.localeCompare(b.name, 'pt-BR');
-
-const withBody = (method: string, body: object): RequestInit => ({
-  method,
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify(body),
-});
 
 function useProjectsCache() {
   const { userId } = useSession();
