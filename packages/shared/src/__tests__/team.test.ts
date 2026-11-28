@@ -152,7 +152,39 @@ describe('nomes de equipe e de projeto', () => {
     ]);
   });
 
-  it.each(['Estúdio Órion', 'Ação & Cia. 2', 'Atlas 🚀', 'Vega ❤️'])('aceitam "%s"', (name) => {
+  // Sem proibir os caracteres: sozinhos eles não desenham nada, junto de uma letra são legítimos.
+  it.each([
+    ['unidor de grafemas', '͏'],
+    ['seletor de variação', '️'],
+    ['vogal inerente khmer', '឴'],
+    ['seletor mongol', '᠋'],
+    ['seletor de variação suplementar', '\u{E0100}'],
+    ['acento solto', '́'],
+    ['vários, separados por espaço', '͏ ️́'],
+  ])('nomes recusam o que não desenha nada: %s', (_label, name) => {
+    const project = 'O nome do projeto tem caracteres que não são permitidos.';
+    const issues = createProjectSchema.safeParse({ name, slug: 'atlas' }).error?.issues;
+
+    expect(messagesFor(name)).toEqual([
+      'O nome da equipe tem caracteres que não são permitidos.',
+      project,
+      project,
+      project,
+    ]);
+    expect(issues).toHaveLength(1);
+  });
+
+  it.each([
+    'Estúdio Órion',
+    'Ação & Cia. 2',
+    'Atlas 🚀',
+    'Vega ❤️',
+    '❤️',
+    '1️⃣',
+    // Acentos decompostos (letra seguida da marca).
+    'Estédio Órion',
+    'At͏las',
+  ])('aceitam "%s"', (name) => {
     expect(messagesFor(name)).toEqual([undefined, undefined, undefined, undefined]);
   });
 });
@@ -178,6 +210,16 @@ describe('sanitizeName', () => {
     expect(sanitizeName('An\uD800a Sou\uDC00za')).toBe('Ana Souza');
     expect(sanitizeName('\uD800\uDC00\uD800')).toBe('\uD800\uDC00');
     expect(sanitizeName('Atlas 🚀')).toBe('Atlas 🚀');
+  });
+
+  it('sanitizeName devolve vazio quando nada no nome desenha', () => {
+    for (const name of ['͏', '️', '឴', '᠋', '\u{E0100}', '́ ͏\n']) {
+      expect(sanitizeName(name), JSON.stringify(name)).toBe('');
+    }
+    // No meio de um nome visível, ficam como vieram.
+    for (const name of ['At͏las', 'Vega ❤️', 'Órion']) {
+      expect(sanitizeName(name), JSON.stringify(name)).toBe(name);
+    }
   });
 
   it('não corta o tamanho', () => {

@@ -36,26 +36,39 @@ export const slugSchema = z
 // `U+3164`, `U+FFA0`) e o braille sem pontos (`U+2800`). O `trim` não os reconhece como espaço.
 const BLANK = String.raw`\u115F\u1160\u2800\u3164\uFFA0`;
 
+// Algo que a tela desenha: nem marca (acento, seletor de variação), nem espaço, nem um dos que o
+// Unicode manda ignorar na exibição (`Default_Ignorable_Code_Point`). Um nome precisa de pelo
+// menos um; junto dele, os outros são legítimos (o acento decomposto, o "❤️").
+const VISIBLE = String.raw`[^\p{M}\s\p{Default_Ignorable_Code_Point}]`;
+const HAS_VISIBLE = new RegExp(VISIBLE, 'u');
+
 // Caracteres de controle (`Cc`), de formato (`Cf`: largura zero, inversão de direção),
 // separadores de linha e de parágrafo (`Zl`, `Zp`) e os em branco. Não aparecem na tela, mas
 // permitiriam nomes que parecem iguais sem ser, e o `\u0000` o Postgres nem grava. `Cs` são os
 // substitutos soltos, metades de um caractere que sozinhas não formam texto válido; com a opção
 // `u`, o par completo (um emoji, por exemplo) conta como um caractere só e não entra aqui.
 // Efeito colateral: emojis compostos usam o `U+200D` (de formato) e também são recusados.
-const NAME_PATTERN = new RegExp(String.raw`^[^\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}${BLANK}]*$`, 'u');
+// Uma expressão só, para o nome recusado ter um erro só. O vazio passa aqui porque a mensagem
+// dele é a do mínimo.
+const NAME_PATTERN = new RegExp(
+  String.raw`^(?:(?=.*${VISIBLE})[^\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}${BLANK}]+)?$`,
+  'u',
+);
 
 // O que vira espaço na limpeza, para não colar palavras.
 const BECOMES_SPACE = new RegExp(String.raw`[\p{Cc}\p{Zl}\p{Zp}${BLANK}]`, 'gu');
 
 // Limpa um nome que não passa pelo `nameSchema` (o que vem do Google), em vez de recusá-lo.
 // Controle, separadores e os em branco viram espaço; substitutos soltos e os de formato somem.
-// Pode devolver `''` e não corta o tamanho: as duas coisas ficam com quem chama.
+// Pode devolver `''` (inclusive quando nada do que sobra desenha) e não corta o tamanho: o que
+// fazer com isso fica com quem chama.
 export function sanitizeName(value: string): string {
-  return value
+  const name = value
     .replace(BECOMES_SPACE, ' ')
     .replace(/[\p{Cs}\p{Cf}]/gu, '')
     .replace(/\s+/g, ' ')
     .trim();
+  return HAS_VISIBLE.test(name) ? name : '';
 }
 
 // Nome de equipe ou de projeto. `subject` completa as frases: "da equipe", "do projeto".
