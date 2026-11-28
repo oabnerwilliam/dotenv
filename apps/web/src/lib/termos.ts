@@ -2,4 +2,4 @@
 export const TERMO_EQUIPE = 'equipe';
 
 /** O mesmo rótulo no começo de uma frase ("Equipe Acme"). */
-export const TERMO_EQUIPE_TITULO = 'Equipe';
+export const TERMO_EQUIPE_TITULO = TERMO_EQUIPE.charAt(0).toUpperCase() + TERMO_EQUIPE.slice(1);
