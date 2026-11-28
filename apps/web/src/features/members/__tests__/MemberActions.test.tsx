@@ -384,6 +384,27 @@ describe('remover membro', () => {
     expect(title).toHaveFocus();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
+
+  it('quem perdeu o acesso vai a "sem permissão" mesmo se o /me falhar', async () => {
+    const app = await openPage();
+    refuse('delete', '/members/m2', 403, 'NOT_INVITED', 'Você não faz parte da equipe.', () =>
+      meAnswers({ code: 'INTERNAL', message: 'Erro interno.' }, 500),
+    );
+    const { confirm } = await removeModal(app);
+
+    await app.user.click(confirm);
+
+    const title = await screen.findByRole('heading', {
+      level: 1,
+      name: 'Você não tem acesso a esta equipe',
+    });
+    await settle();
+    expect(app.path()).toBe('/sem-permissao');
+    expect(title).toHaveFocus();
+    expect(screen.getByText(ALEX.email)).toBeInTheDocument();
+    // Sem a casca: resta só o botão da tela.
+    expect(screen.getAllByRole('button').map((item) => item.textContent)).toEqual(['Sair']);
+  });
 });
 
 describe('remover a si mesmo', () => {

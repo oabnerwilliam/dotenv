@@ -29,10 +29,12 @@ describe('createQueryClient', () => {
 });
 
 const ME_KEY = ['me', 'u1'];
+const MEMBER_ME = { state: 'member', user: { email: 'alex@acme.example' } };
+const LEFT_ME = { state: 'not_invited', email: 'alex@acme.example' };
 
 function clientWithMe() {
   const client = createQueryClient();
-  client.setQueryData(ME_KEY, { state: 'member' });
+  client.setQueryData(ME_KEY, MEMBER_ME);
   return client;
 }
 
@@ -59,7 +61,8 @@ describe.each([
 
     await fail(client, new ApiError(403, code, 'x'));
 
-    expect(asksMeAgain(client)).toBe(true);
+    // Em `NOT_INVITED` o pedido espera o cancelamento do `/me` em andamento.
+    await vi.waitFor(() => expect(asksMeAgain(client)).toBe(true));
   });
 
   it.each([
@@ -78,6 +81,51 @@ describe.each([
 });
 
 const MEMBERS_KEY = ['members', 'u1'];
+
+describe.each([
+  ['consulta', failQuery],
+  ['mutação', failMutation],
+])('o que o /me diz depois de uma recusa numa %s', (_kind, fail) => {
+  it('NOT_INVITED grava "sem convite" no /me, sem esperar a nova consulta', async () => {
+    const client = clientWithMe();
+
+    await fail(client, new ApiError(403, 'NOT_INVITED', 'x'));
+
+    await vi.waitFor(() => expect(client.getQueryData(ME_KEY)).toEqual(LEFT_ME));
+  });
+
+  it('um /me em andamento com a resposta antiga não sobrescreve o "sem convite"', async () => {
+    const client = clientWithMe();
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const old = client
+      .fetchQuery({
+        queryKey: ME_KEY,
+        queryFn: async () => {
+          await gate;
+          return MEMBER_ME;
+        },
+      })
+      .catch(() => {});
+
+    await fail(client, new ApiError(403, 'NOT_INVITED', 'x'));
+    await vi.waitFor(() => expect(client.getQueryData(ME_KEY)).toEqual(LEFT_ME));
+    release();
+    await old;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(client.getQueryData(ME_KEY)).toEqual(LEFT_ME);
+  });
+
+  it('FORBIDDEN não muda o que o /me disse', async () => {
+    const client = clientWithMe();
+
+    await fail(client, new ApiError(403, 'FORBIDDEN', 'x'));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(client.getQueryData(ME_KEY)).toEqual(MEMBER_ME);
+  });
+});
 
 describe.each([
   ['consulta', failQuery],

@@ -203,4 +203,33 @@ describe('MembersPage', () => {
     expect(app.path()).toBe('/sem-permissao');
     await waitFor(() => expect(title).toHaveFocus());
   });
+
+  it('403 NOT_INVITED na lista leva a "sem permissão" mesmo se o /me falhar', async () => {
+    seedSession();
+    meAnswers(MEMBER);
+    let asked = 0;
+    server.use(
+      http.get(MEMBERS_URL, () => {
+        asked += 1;
+        meAnswers({ code: 'INTERNAL', message: 'Erro interno.' }, 500);
+        return HttpResponse.json(
+          { code: 'NOT_INVITED', message: 'Você não faz parte da equipe.' },
+          { status: 403 },
+        );
+      }),
+    );
+
+    const app = renderApp('/equipe/membros');
+
+    const title = await screen.findByRole('heading', {
+      level: 1,
+      name: 'Você não tem acesso a esta equipe',
+    });
+    expect(app.path()).toBe('/sem-permissao');
+    await waitFor(() => expect(title).toHaveFocus());
+    // Sem laço: a lista recusada não é pedida de novo.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(asked).toBe(1);
+    expect(screen.getAllByRole('button').map((item) => item.textContent)).toEqual(['Sair']);
+  });
 });

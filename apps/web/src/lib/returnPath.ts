@@ -17,8 +17,24 @@ export function safeReturnPath(value: string | null | undefined): string {
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
+// Ligado depois de um "Sair". Só apagar o destino não bastaria: o guard de rota o grava de novo
+// ao ver a sessão acabar. Vale para esta aba, enquanto a página não é recarregada.
+let signedOutOnPurpose = false;
+
+/** A pessoa saiu por vontade própria: o próximo login não volta para onde ela estava. */
+export function forgetReturnPath(): void {
+  signedOutOnPurpose = true;
+  clearReturnPath();
+}
+
+/** Há uma pessoa nova na tela: o destino volta a ser guardado. */
+export function resumeReturnPath(): void {
+  signedOutOnPurpose = false;
+}
+
 // O navegador pode bloquear o armazenamento. Perder o destino não pode quebrar o login.
 export function saveReturnPath(path: string): void {
+  if (signedOutOnPurpose) return;
   try {
     sessionStorage.setItem(STORAGE_KEY, safeReturnPath(path));
   } catch {
