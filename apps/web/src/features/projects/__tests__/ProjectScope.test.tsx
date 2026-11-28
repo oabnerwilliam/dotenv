@@ -1,6 +1,7 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { queryKeys } from '../../../lib/queryKeys';
+import { membersBackend } from '../../../test/members';
 import { ATLAS, HYDRA, projectsAnswers, projectsHeld } from '../../../test/projects';
 import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
 import { seedSession } from '../../../test/session';
@@ -144,6 +145,8 @@ describe('rotas de projeto', () => {
     ['num endereço sem projeto', '/p/draco', [ATLAS], 'Projeto não encontrado'],
     ['nos membros', '/equipe/membros', [ATLAS], 'Membros'],
   ])('depois de recuperar %s, o foco vai ao título', async (_case, path, projects, name) => {
+    // Os membros aparecem mesmo com os projetos falhando, e consultam a própria lista.
+    membersBackend();
     projectsAnswers(FAILURE, 500);
     const app = openAsMember(path);
     await screen.findByRole('alert');

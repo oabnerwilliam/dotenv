@@ -1,5 +1,7 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { membersBackend } from '../../../test/members';
+import { ATLAS, projectsAnswers, projectsHeld } from '../../../test/projects';
 import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
 import { seedSession } from '../../../test/session';
 
@@ -25,6 +27,43 @@ describe('AppShell', () => {
       await app.user.tab();
       expect(element).toHaveFocus();
     }
+  });
+
+  function openMembers() {
+    seedSession();
+    meAnswers(MEMBER);
+    membersBackend();
+    return renderApp('/equipe/membros');
+  }
+
+  const pageTitles = () =>
+    screen.getAllByRole('heading', { level: 1 }).map((title) => title.textContent);
+
+  it('membros aparece com a lista de projetos falhando', async () => {
+    projectsAnswers({ code: 'INTERNAL', message: 'Erro interno.' }, 500);
+    openMembers();
+
+    expect(await screen.findByRole('list', { name: 'Pessoas na equipe' })).toBeInTheDocument();
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Não foi possível carregar os projetos');
+    // A página já tem o título dela: a faixa não traz outro.
+    expect(pageTitles()).toEqual(['Membros']);
+  });
+
+  it('membros aparece enquanto os projetos carregam, e o digitado fica quando chegam', async () => {
+    const release = projectsHeld([ATLAS]);
+    const app = openMembers();
+
+    const email = await screen.findByRole('textbox', { name: 'E-mail' });
+    expect(screen.getByRole('list', { name: 'Pessoas na equipe' })).toBeInTheDocument();
+    expect(pageTitles()).toEqual(['Membros']);
+    expect(screen.queryByRole('status', { busy: true })).not.toBeInTheDocument();
+    await app.user.type(email, 'fabio@');
+
+    release();
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Atlas' })).toBeInTheDocument());
+    expect(screen.getByRole('textbox', { name: 'E-mail' })).toBe(email);
+    expect(email).toHaveValue('fabio@');
   });
 
   it('o logo leva ao início e não há busca', async () => {

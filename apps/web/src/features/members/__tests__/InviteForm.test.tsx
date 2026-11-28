@@ -215,7 +215,13 @@ describe('InviteForm', () => {
     expect(calls).toBe(1);
 
     release();
-    await waitFor(() => expect(form.banner()).toBeInTheDocument());
+    // O campo foi apagado durante o envio: o aviso diz de qual e-mail é a falha.
+    await waitFor(() =>
+      expect(form.banner()).toHaveTextContent(
+        'O convite para fabio@acme.example falhou. Erro interno.',
+      ),
+    );
+    expect(form.email).not.toHaveAttribute('aria-invalid');
     await waitFor(() => expect(form.email).toHaveFocus());
     await waitFor(() => expect(form.submit).toHaveAttribute('aria-disabled', 'false'));
 
@@ -271,6 +277,95 @@ describe('InviteForm', () => {
       { email: 'fabio@acme.example', role: 'admin' },
       { email: 'gabi@acme.example', role: 'member' },
     ]);
+    await waitFor(() => expect(form.email).toHaveValue(''));
+  });
+
+  const TAKEN = 'Essa pessoa já faz parte da equipe.';
+  const internal = () =>
+    HttpResponse.json({ code: 'INTERNAL', message: 'Erro interno.' }, { status: 500 });
+
+  it.each([
+    [
+      '409 com o erro no campo',
+      () =>
+        HttpResponse.json(
+          { code: 'CONFLICT', message: TAKEN, fields: { email: TAKEN } },
+          { status: 409 },
+        ),
+      TAKEN,
+      'gabi@acme.example',
+    ],
+    ['500', internal, 'Erro interno.', 'gabi@acme.example'],
+    [
+      'sem resposta',
+      () => HttpResponse.error(),
+      'Confira sua conexão e tente de novo.',
+      'gabi@acme.example',
+    ],
+    ['texto pela metade', internal, 'Erro interno.', 'gabi@'],
+  ])(
+    'falha com outro e-mail digitado avisa acima do botão, sem marcar o campo (%s)',
+    async (_case, respond, reason, typed) => {
+      const form = await openForm();
+      let release = () => {};
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      server.use(
+        http.post(INVITES_URL, async () => {
+          await gate;
+          return respond();
+        }),
+      );
+      await choose(form, 'Admin');
+      await form.user.type(form.email, '  Fabio@Acme.Example');
+      await form.user.click(form.submit);
+      await waitFor(() => expect(form.status).toHaveTextContent('Criando o convite…'));
+      await form.user.clear(form.email);
+      await form.user.type(form.email, typed);
+
+      release();
+
+      await waitFor(() => expect(form.banner()).toBeInTheDocument());
+      expect(form.banner()).toHaveTextContent('Não foi possível criar o convite');
+      // O e-mail como foi enviado, já normalizado.
+      expect(form.banner()).toHaveTextContent(
+        `O convite para fabio@acme.example falhou. ${reason}`,
+      );
+      await waitFor(() => expect(form.email).not.toHaveAttribute('aria-invalid'));
+      expect(form.email).toHaveAccessibleDescription(NOTICE);
+      expect(form.email).toHaveValue(typed);
+      expect(form.role).toHaveTextContent('Admin');
+      await waitFor(() => expect(form.email).toHaveFocus());
+    },
+  );
+
+  it('depois do aviso, o próximo envio vale para o texto novo e o aviso some', async () => {
+    const form = await openForm();
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    server.use(
+      http.post(INVITES_URL, async () => {
+        await gate;
+        return internal();
+      }),
+    );
+    await form.user.type(form.email, 'fabio@acme.example');
+    await form.user.click(form.submit);
+    await waitFor(() => expect(form.status).toHaveTextContent('Criando o convite…'));
+    await form.user.clear(form.email);
+    await form.user.type(form.email, 'gabi@acme.example');
+    release();
+    await waitFor(() => expect(form.banner()).toBeInTheDocument());
+    await waitFor(() => expect(form.submit).toHaveAttribute('aria-disabled', 'false'));
+    const api = holdInvite();
+
+    await form.user.click(form.submit);
+
+    await waitFor(() => expect(form.banner()).not.toBeInTheDocument());
+    api.release();
+    await waitFor(() =>
+      expect(form.status).toHaveTextContent('Convite criado para gabi@acme.example.'),
+    );
+    // O campo não mudou desde o envio: o sucesso o limpa.
     await waitFor(() => expect(form.email).toHaveValue(''));
   });
 
