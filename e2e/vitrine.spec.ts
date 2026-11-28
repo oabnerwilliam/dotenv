@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { expectTargetSizes, seriousViolations } from './support/a11y';
+import { expectNoHorizontalScroll, expectTargetSizes, seriousViolations } from './support/a11y';
 
 const ACCENT = 'rgb(190, 242, 100)';
 const TRANSPARENT = 'rgba(0, 0, 0, 0)';
@@ -184,4 +184,66 @@ test('movimento reduzido desliga a animação do esqueleto', async ({ page }) =>
   await page.emulateMedia({ reducedMotion: 'reduce' });
 
   await expect(skeleton).toHaveCSS('animation-name', 'none');
+});
+
+/** O conteúdo do elemento não passa da largura dele. */
+async function expectNoOverflow(locator: Locator, where: string) {
+  const { content, box } = await locator.evaluate((element) => ({
+    content: element.scrollWidth,
+    box: element.clientWidth,
+  }));
+  expect(content, `${where}: rolagem horizontal`).toBeLessThanOrEqual(box);
+}
+
+const longGroup = (page: Page, name: string) =>
+  page.getByRole('group', { name: `Texto longo: ${name}` });
+
+test('em 375px, texto longo não cria rolagem horizontal', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+
+  for (const name of ['Banner', 'Field', 'Switch', 'Chips', 'EnvName']) {
+    // `soft`: uma falha mostra todos os componentes que estouram, não só o primeiro.
+    await expect.soft(longGroup(page, name)).toBeVisible();
+    const { content, box } = await longGroup(page, name).evaluate((element) => ({
+      content: element.scrollWidth,
+      box: element.clientWidth,
+    }));
+    expect.soft(content, `${name}: rolagem horizontal`).toBeLessThanOrEqual(box);
+  }
+  await expectNoHorizontalScroll(page, 'vitrine, 375px');
+});
+
+test('em 375px, o modal com textos longos não rola na horizontal', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.getByRole('button', { name: 'Abrir textos longos' }).click();
+  const modal = page.getByRole('dialog');
+  await expect(modal).toBeVisible();
+
+  // A medida do documento não serve: o modal é fixo e o corpo tem rolagem própria.
+  await expectNoOverflow(modal.getByRole('heading'), 'título do modal');
+  await expectNoOverflow(modal.getByRole('alert').locator('..'), 'corpo do modal');
+});
+
+test('o ponto do EnvName inline mantém 7px quando o nome quebra', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  const dot = longGroup(page, 'EnvName').locator('[aria-hidden="true"]');
+
+  const box = (await dot.boundingBox())!;
+
+  expect(box.width).toBeCloseTo(7, 1);
+  expect(box.height).toBeCloseTo(7, 1);
+});
+
+test('o mouse não apaga o destaque do chip marcado', async ({ page }) => {
+  const group = page.getByRole('radiogroup', { name: 'Prazo', exact: true });
+  const checked = group.getByRole('radio', { checked: true });
+  const unchecked = group.getByRole('radio', { name: '3 dias' });
+
+  const checkedBefore = await background(checked);
+  await checked.hover();
+  expect(await background(checked)).toBe(checkedBefore);
+
+  const uncheckedBefore = await background(unchecked);
+  await unchecked.hover();
+  expect(await background(unchecked)).not.toBe(uncheckedBefore);
 });

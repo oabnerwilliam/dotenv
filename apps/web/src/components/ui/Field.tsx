@@ -61,7 +61,7 @@ export function Field(props: FieldProps) {
         <input {...domProps(control)} {...shared} className={cn(controlClass, 'h-12')} />
       )}
       {hint && (
-        <p id={hintId} className="text-[12.5px] text-fg-muted">
+        <p id={hintId} className="text-[12.5px] wrap-anywhere text-fg-muted">
           {hint}
         </p>
       )}

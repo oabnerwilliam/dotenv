@@ -26,7 +26,9 @@ export function EnvName({ name, size, status }: EnvNameProps) {
         data-status={status}
         className="inline-flex items-center gap-1.5 font-mono font-semibold"
       >
-        {status && <span aria-hidden="true" className="size-[7px] rounded-full bg-(--status)" />}
+        {status && (
+          <span aria-hidden="true" className="size-[7px] shrink-0 rounded-full bg-(--status)" />
+        )}
         {label}
       </span>
     );

@@ -35,7 +35,7 @@ export function ChipRadioGroup({ label, options, ref, onBlur, ...props }: ChipRa
           <RadioGroup.Item
             key={option.value}
             value={option.value}
-            className="h-11 min-w-11 cursor-pointer rounded-sm border border-line-strong px-4 text-sm font-semibold text-fg-soft enabled:hover:bg-surface-hover-2 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-livre data-[state=checked]:bg-livre/12 data-[state=checked]:text-livre"
+            className="min-h-11 min-w-11 cursor-pointer rounded-sm border border-line-strong px-4 py-1.5 text-sm font-semibold wrap-anywhere text-fg-soft data-[state=unchecked]:enabled:hover:bg-surface-hover-2 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-livre data-[state=checked]:bg-livre/12 data-[state=checked]:text-livre"
           >
             {option.label}
           </RadioGroup.Item>
