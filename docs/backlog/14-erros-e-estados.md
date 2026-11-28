@@ -17,17 +17,19 @@ Como pessoa usuária, quero mensagens que expliquem o problema e uma tela que n�
 - [ ] O lint recusa `dangerouslySetInnerHTML` também por objeto (spread e `createElement`).
 - [ ] O Supabase local não expõe tabelas novas automaticamente.
 - [ ] A tela `/equipe/membros` aparece mesmo se a lista de projetos falhar.
+- [ ] Quem perdeu o acesso vai a "sem permissão" na primeira recusa do servidor, mesmo que a nova consulta da conta falhe.
+- [ ] Se um convite falhar com outro texto já digitado no campo E-mail, o campo fica sem marca de erro e um aviso acima do botão cita o e-mail enviado e o motivo. Com o campo inalterado, o erro aparece como hoje.
 
 ## Fora de escopo
 Divisão do pacote por rota, prazo nas requisições e o restante das pendências registradas na história 12.
 
 ## Registrado na revisão da história 13
-O planejador transforma em critério e etapa. Os itens marcados com **decisão** mudam o comportamento e o usuário decide antes.
+O planejador transforma em critério (os que ainda não têm) e etapa. As decisões de comportamento já estão tomadas.
 - Criar e renomear projeto enviam duas vezes com duas ativações no mesmo instante (reproduzido em teste): usar a trava por `useRef`, como nas confirmações (`ProjectCreateModal`, `ProjectRenameModal`).
 - Depois de criar a equipe pelo teclado, nada fica focado em `/p/:slug` (`CreateTeamPage`).
 - "Continuar com Google" usa `disabled` e perde o foco no envio (`LoginPage`, `COMPONENTS.md`, `SCREENS.md`).
-- **Decisão:** quem é removido por outra pessoa, ou perde a resposta do próprio `DELETE`, continua vendo a casca se o `/me` seguinte falhar (`lib/queryClient.ts`, `RequireMember`). A API recusa as ações.
-- **Decisão:** a falha de um convite marca o campo com o erro do e-mail anterior quando outro já está sendo digitado (`InviteForm`). Definir onde mostrar o erro e o texto.
+- **Decidido em 2026-11-28 (ir a "sem permissão"):** quem é removido por outra pessoa, ou perde a resposta do próprio `DELETE`, continua vendo a casca se o `/me` seguinte falhar (`lib/queryClient.ts`, `RequireMember`). A recusa `NOT_INVITED` já deve levar à tela "sem permissão".
+- **Decidido em 2026-11-28 (aviso com o e-mail):** a falha de um convite marca o campo com o erro do e-mail anterior quando outro já está sendo digitado (`InviteForm`). Mostrar o aviso acima do botão, citando o e-mail enviado e o motivo, sem marcar o campo; o texto entra no `SCREENS.md`.
 - Teste intermitente (era da história 12, PR #10): em `db.int-spec.ts`, "o servidor cancela uma consulta demorada em transação, e o que vem depois é gravado" falha com a máquina carregada (`Query read timeout` no lugar de `statement timeout`; só 500 ms entre os dois prazos).
 
 ## Vindo das pendências
