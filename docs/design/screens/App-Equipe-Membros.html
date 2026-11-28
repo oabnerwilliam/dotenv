@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>App — membros (provisória)</title>
+<title>App — membros e convites (admin)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -127,7 +127,44 @@ h1.title{font-size:28px;font-weight:600;letter-spacing:-.02em;overflow-wrap:anyw
 .facts{padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.5;color:#B4C0CE;overflow-wrap:anywhere}
 .warnbox{display:flex;gap:10px;padding:12px 14px;border-radius:8px;border:1px solid rgba(251,146,60,.32);background:rgba(251,146,60,.1);font-size:13.5px;line-height:1.5}
 .warnbox svg{flex:none;color:#FB923C;margin-top:2px}
+.rows{list-style:none;padding:0;display:flex;flex-direction:column}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;min-height:52px;border-top:1px solid #1C222A;padding:12px 0}
+.row:last-child{padding-bottom:0}
+.who{display:flex;align-items:center;gap:12px;flex:1 1 260px;min-width:0}
+.av{width:32px;height:32px;flex:none;border-radius:6px;background:#1B222B;border:1px solid #2F3944;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;text-transform:uppercase}
+.id{display:flex;flex-direction:column;gap:2px;min-width:0}
+.nm{font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.you{font-weight:400;color:#8B98A8}
+.em{font-size:13px;color:#8B98A8;overflow-wrap:anywhere}
+.role{width:72px;flex:none}
+.tag{display:inline-block;border:1px solid #2F3944;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:500;color:#8B98A8;white-space:nowrap}
+.acts{display:flex;flex-wrap:wrap;gap:8px;width:290px;justify-content:flex-end}
+.empty{border-top:1px solid #1C222A;padding-top:16px;font-size:14px;color:#8B98A8}
+.intro{font-size:14px;line-height:1.5;color:#B4C0CE}
+.form{display:flex;flex-direction:column;gap:16px}
+.formrow{display:flex;flex-wrap:wrap;align-items:flex-start;gap:16px}
+.f-email{flex:1 1 280px}
+.f-role{flex:0 1 200px}
+.hint.notice{display:flex;align-items:flex-start;gap:6px;color:#E6EDF3;line-height:1.45}
+.hint.notice svg{flex:none;margin-top:2px;color:#8B98A8}
+.sel{height:48px;width:100%;display:flex;align-items:center;gap:8px;padding:0 12px;background:#0F1216;border:1px solid #2F3944;border-radius:6px;color:#E6EDF3;font-size:14px;text-align:left}
+.sel span{flex:1}
+.sel svg{flex:none;color:#8B98A8}
+.submit{align-self:flex-start}
+.confirm{display:flex;align-items:flex-start;gap:8px;font-size:13.5px;line-height:1.5;color:#E6EDF3;overflow-wrap:anywhere}
+.confirm.wait{color:#8B98A8}
+.confirm:empty{margin-top:-16px}
+.confirm svg{flex:none;margin-top:2px;color:#4ADE80}
+.confirm span{min-width:0}
+.lead{font-size:15px;line-height:1.6;color:#B4C0CE;overflow-wrap:anywhere}
+.lead strong{color:#E6EDF3}
 @media (max-width:767.98px){
+.who{flex-basis:100%}
+.role{width:auto}
+.acts{width:100%;justify-content:flex-start}
+.acts .btn{flex:1 1 auto}
+.f-email,.f-role{flex:1 1 100%}
+.submit{align-self:stretch}
 .top{padding:10px 16px}
 .proj{flex:0 0 calc(100% - 56px);max-width:calc(100% - 56px)}
 .trigger{width:100%;min-width:0}
@@ -158,7 +195,26 @@ h1.title{font-size:28px;font-weight:600;letter-spacing:-.02em;overflow-wrap:anyw
 <button class="collapse" aria-label="Recolher menu lateral"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 17-5-5 5-5"/><path d="m11 17-5-5 5-5"/></svg>Recolher</button>
 </aside>
 <main class="main"><div class="content">
-<div class="head"><span class="path mono">~/equipe/membros</span><h1 class="title">Membros</h1></div><div class="panel"><div><span class="ibox"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.5c2 .7 3 2.4 3 5.5"/></svg></span><h2 class="big">Em breve</h2><p class="text">A gestão de membros e convites da equipe chega em breve.</p></div></div>
+<div class="head"><span class="path mono">~/equipe/membros</span><h1 class="title" tabindex="-1">Membros</h1></div>
+<section class="box" aria-labelledby="h-convidar">
+<h2 id="h-convidar">Convidar pessoa</h2>
+<p class="intro">A pessoa entra na equipe no primeiro login com o Google, usando o e-mail convidado.</p>
+<form class="form" novalidate onsubmit="return false">
+<div class="formrow"><div class="field f-email"><label for="c-email">E-mail</label><input id="c-email" type="email" value="" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="c-email-h"><p id="c-email-h" class="hint notice"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span>Nenhum e-mail é enviado; avise a pessoa.</span></p></div>
+<div class="field f-role"><label for="c-papel">Papel</label><button type="button" id="c-papel" class="sel" role="combobox" aria-expanded="false"><span>Membro</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div></div>
+<button type="submit" class="btn acc submit"><span class="mono" aria-hidden="true">&gt;</span>Convidar</button>
+<p role="status" class="confirm"></p>
+</form>
+</section>
+<section class="box" aria-labelledby="h-pessoas"><h2 id="h-pessoas" tabindex="-1">Pessoas na equipe</h2><ul class="rows" aria-labelledby="h-pessoas">
+<li class="row"><div class="who"><span class="av" aria-hidden="true">AP</span><div class="id"><p class="nm">Alex Prado <span class="you">(você)</span></p><p class="em">alex@acme.example</p></div></div><span class="role"><span class="tag">Admin</span></span><div class="acts"><a class="btn sm" href="App-Equipe-Membros-Papel-Si.html" aria-label="Tornar membro: Alex Prado (alex@acme.example)">Tornar membro</a><a class="btn sm orange" href="App-Equipe-Membros-Remover-Si.html" aria-label="Remover Alex Prado (alex@acme.example)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 11h-6"/></svg>Remover</a></div></li>
+<li class="row"><div class="who"><span class="av" aria-hidden="true">BL</span><div class="id"><p class="nm">Bruno Lima</p><p class="em">bruno@acme.example</p></div></div><span class="role"><span class="tag">Membro</span></span><div class="acts"><a class="btn sm" href="App-Equipe-Membros-Papel.html" aria-label="Tornar admin: Bruno Lima (bruno@acme.example)">Tornar admin</a><a class="btn sm orange" href="App-Equipe-Membros-Remover.html" aria-label="Remover Bruno Lima (bruno@acme.example)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 11h-6"/></svg>Remover</a></div></li>
+<li class="row"><div class="who"><span class="av" aria-hidden="true">CN</span><div class="id"><p class="nm">Carla Nunes</p><p class="em">carla@acme.example</p></div></div><span class="role"><span class="tag">Admin</span></span><div class="acts"><a class="btn sm" href="App-Equipe-Membros-Papel-Membro.html" aria-label="Tornar membro: Carla Nunes (carla@acme.example)">Tornar membro</a><a class="btn sm orange" href="App-Equipe-Membros-Remover.html" aria-label="Remover Carla Nunes (carla@acme.example)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 11h-6"/></svg>Remover</a></div></li>
+</ul></section>
+<section class="box" aria-labelledby="h-pendentes"><h2 id="h-pendentes" tabindex="-1">Convites pendentes</h2><ul class="rows" aria-labelledby="h-pendentes">
+<li class="row"><div class="who"><div class="id"><p class="nm">davi@acme.example</p><p class="em">Convidado em <time datetime="2026-11-24">24/11/2026</time></p></div></div><span class="role"><span class="tag">Membro</span></span><div class="acts"><a class="btn sm orange" href="App-Equipe-Membros-Cancelar.html" aria-label="Cancelar convite de davi@acme.example"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>Cancelar convite</a></div></li>
+<li class="row"><div class="who"><div class="id"><p class="nm">elisa@acme.example</p><p class="em">Convidado em <time datetime="2026-11-27">27/11/2026</time></p></div></div><span class="role"><span class="tag">Admin</span></span><div class="acts"><a class="btn sm orange" href="App-Equipe-Membros-Cancelar.html" aria-label="Cancelar convite de elisa@acme.example"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>Cancelar convite</a></div></li>
+</ul></section>
 </div></main>
 </div>
 </div>
