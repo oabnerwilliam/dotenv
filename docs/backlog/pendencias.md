@@ -6,7 +6,11 @@ Cada linha sai daqui quando é movida para uma história, corrigida ou descartad
 
 ## Abertas
 
-Nenhuma no momento.
+| Origem | Pendência | Onde |
+|---|---|---|
+| PR #10 | Fechar um modal de projeto durante o envio e o pedido falhar não avisa nada. Pede um aviso fora do modal, ainda não desenhado. | `features/projects/*Modal.tsx` |
+| História 14 (homologação) | Criar projeto pelo "Novo projeto" do menu lateral abre o board, mas o foco volta ao botão em vez de ir ao título; pelo estado vazio de `/` vai ao título. | `features/projects/ProjectCreateModal.tsx` |
+| História 14 (homologação) | O `README.md` ainda diz que não existem as telas de convites. | `README.md` |
 
 ## Precisam de decisão
 

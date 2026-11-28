@@ -34,6 +34,7 @@ Domínio próprio, monitoramento avançado.
 - [ ] Conferir retorno de foco no Safari, leitor de tela e zoom de 200% (PR #5).
 - [ ] Passada de acessibilidade: foco que cai no `body`, `useRescueFocus` levando o foco ao título depois de clique em área vazia, foco no `body` depois de um "Tentar de novo" bem-sucedido na falha da conta (PR da história 13), falha ao arquivar levando o foco ao diálogo, área rolável sem foco com nomes longos em tela pequena e "Tentar de novo" ou consulta sem rede sem retorno visível (PRs #3, #9, #10 e #11).
 - [ ] CSP: `Dialog` e `Select` do Radix injetam `<style>`, o que `style-src 'self'` bloqueia (PR #5; detalhe na história 02).
+- [ ] Conferir, num banco recém-criado e na nuvem, que uma tabela nova em `public` não recebe `GRANT` automático. O teste da história 14 confere só a linha `auto_expose_new_tables = false` do `supabase/config.toml`, e um volume local antigo só muda com `supabase db reset`, que apaga os dados (revisão da história 14).
 
 ## Plano de implementação
 
