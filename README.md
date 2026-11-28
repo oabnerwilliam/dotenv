@@ -2,7 +2,7 @@
 
 Gerenciador de ambientes de homologação: um board por projeto mostrando se cada ambiente está **livre, reservado, em uso ou bloqueado**, o que está nele e quem é responsável.
 
-**Estado:** em desenvolvimento. Já dá para entrar com Google e criar a equipe com o primeiro projeto; quem não é membro nem convidado fica de fora. O board dos ambientes ainda não existe (a página do projeto é provisória), nem as telas de convites.
+**Estado:** em desenvolvimento. Já dá para entrar com Google, criar a equipe com o primeiro projeto, criar, renomear e arquivar projetos e gerenciar membros e convites (convidar, cancelar convite, mudar o papel e remover). Quem não é membro nem convidado fica de fora. Os ambientes ainda não existem: o board e o histórico de cada projeto são telas provisórias, e as Configurações só tratam do próprio projeto.
 
 - Fase 1: controle manual, login com Google e convites.
 - Depois: integrações com GitHub e Jira.
@@ -78,19 +78,19 @@ Para o login funcionar, siga o guia [Login com Google](docs/operacao/google-oaut
 
 ### Scripts
 
-| Script               | O que faz                                                                           |
-| -------------------- | ----------------------------------------------------------------------------------- |
-| `pnpm dev`           | sobe a web e a API, recarregando a cada mudança                                     |
-| `pnpm db:start`      | liga o Supabase local (Postgres na porta 54322)                                     |
-| `pnpm db:stop`       | desliga o Supabase local                                                            |
-| `pnpm db:migrate`    | aplica as migrações no banco de desenvolvimento e gera o client do Prisma           |
-| `pnpm db:test:setup` | cria o banco de testes `env_test`, se faltar, e aplica as migrações nele            |
-| `pnpm codegen`       | gera o pacote `shared` e o client do Prisma (os scripts abaixo e o `dev` já chamam) |
-| `pnpm lint`          | ESLint em todo o repositório                                                        |
-| `pnpm typecheck`     | confere os tipos de todos os pacotes e do e2e                                       |
-| `pnpm test`          | testes de unidade e de integração                                                   |
-| `pnpm test:e2e`      | testes de ponta a ponta no Chromium                                                 |
-| `pnpm build`         | gera a versão de produção                                                           |
+| Script               | O que faz                                                                                                                      |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm dev`           | sobe a web e a API, recarregando a cada mudança                                                                                |
+| `pnpm db:start`      | liga o Supabase local (Postgres na porta 54322)                                                                                |
+| `pnpm db:stop`       | desliga o Supabase local                                                                                                       |
+| `pnpm db:migrate`    | aplica as migrações no banco de desenvolvimento e gera o client do Prisma                                                      |
+| `pnpm db:test:setup` | cria o banco de testes `env_test`, se faltar, e aplica as migrações nele                                                       |
+| `pnpm codegen`       | gera o pacote `shared` e o client do Prisma (chamado por `dev`, `typecheck`, `test`, `test:e2e` e `build`; o `lint` não chama) |
+| `pnpm lint`          | ESLint em todo o repositório                                                                                                   |
+| `pnpm typecheck`     | confere os tipos de todos os pacotes e do e2e                                                                                  |
+| `pnpm test`          | testes de unidade e de integração                                                                                              |
+| `pnpm test:e2e`      | testes de ponta a ponta no Chromium                                                                                            |
+| `pnpm build`         | gera a versão de produção                                                                                                      |
 
 Os cinco portões, que o CI roda em cada pull request, são `lint`, `typecheck`, `test`, `test:e2e` e `build`.
 
@@ -99,6 +99,7 @@ Os cinco portões, que o CI roda em cada pull request, são `lint`, `typecheck`,
 - Feche o `pnpm dev` antes do `pnpm test:e2e`. O e2e sobe a própria API, ligada ao banco de testes, e falha se as portas 3333 ou 5173 estiverem ocupadas.
 - O `pnpm test` e o `pnpm test:e2e` exigem o Supabase ligado e o `pnpm db:test:setup` já executado. O `pnpm test` também confere as permissões no banco de desenvolvimento (só leitura): rode antes o `pnpm db:migrate`.
 - O `pnpm test:e2e` cria contas `@acme.example` no login do Supabase local e esvazia o `env_test`; o banco de desenvolvimento não é alterado. O Supabase limita as tentativas de entrada (30 a cada 5 minutos): muitas execuções seguidas podem falhar por isso.
+- O `pnpm test` cria e exclui uma conta `@acme.example` no login do Supabase local.
 - Os testes usam o banco `env_test`; o desenvolvimento usa o banco `postgres`.
 - Se uma porta falhar ao abrir (3333, 5173 ou as do Supabase, de 54320 a 54329), confira se o Windows a reservou:
 

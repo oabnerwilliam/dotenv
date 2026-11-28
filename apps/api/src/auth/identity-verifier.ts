@@ -17,15 +17,31 @@ export class IdentityVerifier {
 
   /** O e-mail verificado, normalizado; `null` se a pessoa não tiver um. */
   async verifiedEmail(supabaseId: string): Promise<string | null> {
+    const user = await this.findUser(supabaseId);
+    if (!user) return null;
+
+    const email = googleEmail(user) ?? this.testEmail(user);
+    return email ? normalizeEmail(email) : null;
+  }
+
+  /**
+   * Se a conta ainda existe no Supabase Auth. `false` só quando ele responde que o usuário não foi
+   * encontrado; uma conta excluída por "soft delete" ainda é devolvida e conta como existente.
+   * Qualquer outra falha lança: na dúvida, ninguém é tratado como excluído.
+   */
+  async accountExists(supabaseId: string): Promise<boolean> {
+    return (await this.findUser(supabaseId)) !== null;
+  }
+
+  /** O usuário no Supabase Auth; `null` só se ele não existir. */
+  private async findUser(supabaseId: string): Promise<User | null> {
     const { data, error } = await this.supabase.auth.admin.getUserById(supabaseId);
     if (error) {
       if (error.code === 'user_not_found') return null;
       // Erro interno. A mensagem original fica de fora: pode repetir dados da pessoa.
       throw new Error(`Falha ao consultar o Supabase Auth (status ${error.status}).`);
     }
-
-    const email = googleEmail(data.user) ?? this.testEmail(data.user);
-    return email ? normalizeEmail(email) : null;
+    return data.user;
   }
 
   // Login por e-mail e senha, só para o teste ponta a ponta. O Supabase deixa `email_verified`

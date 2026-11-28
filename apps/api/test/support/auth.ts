@@ -47,14 +47,17 @@ export async function createTestAuth(supabaseUrl: string) {
 }
 
 // Faz o papel do `IdentityVerifier`, que consultaria o Supabase: o teste diz qual é o e-mail
-// verificado de cada pessoa. Quem não está no mapa não tem e-mail verificado.
+// verificado de cada pessoa e quais contas foram excluídas. Quem não está no mapa não tem e-mail
+// verificado; quem não está em `deleted` tem a conta de pé.
 export function createIdentityStub() {
   const emails = new Map<string, string>();
+  const deleted = new Set<string>();
   let waitFor = 1;
   let waiting: (() => void)[] = [];
 
   return {
     emails,
+    deleted,
 
     /**
      * Segura as próximas `count` consultas até todas chegarem. Garante que requisições
@@ -66,6 +69,7 @@ export function createIdentityStub() {
 
     reset(): void {
       emails.clear();
+      deleted.clear();
       waitFor = 1;
       waiting = [];
     },
@@ -83,5 +87,9 @@ export function createIdentityStub() {
       }
       return emails.get(supabaseId) ?? null;
     }),
+
+    accountExists: jest.fn(
+      async (supabaseId: string): Promise<boolean> => !deleted.has(supabaseId),
+    ),
   };
 }

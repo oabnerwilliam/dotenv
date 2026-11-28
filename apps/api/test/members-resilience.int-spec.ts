@@ -103,6 +103,29 @@ describe('membros: limites da trava e da religação de contas', () => {
     expect((await getMe(supabaseId)).body).toMatchObject({ state: 'member' });
   }, 15_000);
 
+  it('religação que estoura o prazo da trava responde 409 e nada é gravado', async () => {
+    const { a } = teams;
+    await prisma.invite.create({
+      data: { teamId: a.team.id, email: a.member.email, role: 'member', invitedById: a.admin.id },
+    });
+    identity.deleted.add(a.member.supabaseId);
+    const supabaseId = randomUUID();
+    identity.emails.set(supabaseId, a.member.email);
+
+    const refused = await whileTeamLocked(a.team.id, () => getMe(supabaseId));
+
+    expect(refused.status).toBe(409);
+    expect(apiErrorSchema.parse(refused.body)).toEqual(BUSY);
+    await expect(prisma.user.findUniqueOrThrow({ where: { id: a.member.id } })).resolves.toEqual(
+      a.member,
+    );
+    await expect(prisma.invite.findFirstOrThrow()).resolves.toMatchObject({ status: 'pending' });
+    expect((await getMe(supabaseId)).body).toMatchObject({
+      state: 'member',
+      user: { id: a.member.id },
+    });
+  }, 15_000);
+
   // Mais pedidos que conexões no pool: eles fazem fila, e nenhum falha nem trava os outros.
   it('muitas escritas simultâneas na mesma equipe terminam todas', async () => {
     const { a } = teams;

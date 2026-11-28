@@ -35,6 +35,8 @@ Domínio próprio, monitoramento avançado.
 - [ ] Passada de acessibilidade: foco que cai no `body`, `useRescueFocus` levando o foco ao título depois de clique em área vazia, foco no `body` depois de um "Tentar de novo" bem-sucedido na falha da conta (PR da história 13), falha ao arquivar levando o foco ao diálogo, área rolável sem foco com nomes longos em tela pequena e "Tentar de novo" ou consulta sem rede sem retorno visível (PRs #3, #9, #10 e #11).
 - [ ] CSP: `Dialog` e `Select` do Radix injetam `<style>`, o que `style-src 'self'` bloqueia (PR #5; detalhe na história 02).
 - [ ] Conferir, num banco recém-criado e na nuvem, que uma tabela nova em `public` não recebe `GRANT` automático. O teste da história 14 confere só a linha `auto_expose_new_tables = false` do `supabase/config.toml`, e um volume local antigo só muda com `supabase db reset`, que apaga os dados (revisão da história 14).
+- [ ] Guia de operação, religação de membro (história 15, ADR 0004): se quem teve a conta recriada vê "sem permissão", a conta antiga ainda existe no Supabase. A saída é excluí-la de vez (a exclusão "soft delete" não religa), só depois de confirmar quem controla o e-mail, porque quem o controlar entra com o papel do membro. Quem saiu da equipe deve ser removido dela.
+- [ ] Ao publicar, conferir que `SUPABASE_URL` e a chave são do projeto certo: apontada para outro projeto, a API vê todas as contas antigas como inexistentes e passa a religar membros (revisão da história 15).
 
 ## Plano de implementação
 

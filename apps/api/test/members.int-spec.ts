@@ -574,6 +574,23 @@ describe('membros e convites', () => {
       expect(invited.status).toBe(409);
       await expect(prisma.invite.count({ where: { status: 'pending' } })).resolves.toBe(0);
     });
+
+    it('remoção e religação simultâneas não deixam o vínculo', async () => {
+      const { a } = teams;
+      const { id } = await membershipOf(a.member.id);
+      identity.deleted.add(a.member.supabaseId);
+      const recreated = newcomer(a.member.email);
+
+      const [removed, me] = await raceUnderTeamLock(a.team.id, [
+        () => remove(a.admin, id),
+        () => getMe(recreated),
+      ]);
+
+      expect(removed.status).toBe(200);
+      expect(me.status).toBe(200);
+      // Em qualquer ordem a remoção vale: quem religou antes é removido em seguida.
+      await expect(prisma.membership.count({ where: { userId: a.member.id } })).resolves.toBe(0);
+    });
   });
 
   describe('autorização', () => {
