@@ -63,10 +63,10 @@ Sem mudança em `packages/shared`, rotas ou schemas. `GET /me` continua devolven
 
 Conta excluída no modo "soft delete" ainda é devolvida pelo Supabase Auth (com `deleted_at`), então conta como existente. É o que a decisão aprovada diz; o painel e o `deleteUser` excluem de vez por padrão.
 
-- [ ] `identity-verifier.spec` `accountExists devolve true quando o Supabase devolve o usuário` (inclusive um com `deleted_at`).
-- [ ] `identity-verifier.spec` `accountExists devolve false só para user_not_found`.
-- [ ] `identity-verifier.spec` `accountExists falha com erro interno quando o Supabase está ...`: mesma tabela de falhas do `verifiedEmail`; sem `code` e sem e-mail na mensagem.
-- [ ] `identity.int-spec` `accountExists acompanha a conta no Supabase local`: `IdentityVerifier` com cliente real (`supabaseStatus()`); conta `<uuid>@acme.example` criada → `true`; excluída → `false`. Excluir a conta também se o teste falhar. Prova que o código de erro simulado é o real.
+- [x] `identity-verifier.spec` `accountExists devolve true quando o Supabase devolve o usuário` (inclusive um com `deleted_at`).
+- [x] `identity-verifier.spec` `accountExists devolve false só para user_not_found`.
+- [x] `identity-verifier.spec` `accountExists falha com erro interno quando o Supabase está ...`: mesma tabela de falhas do `verifiedEmail`; sem `code` e sem e-mail na mensagem.
+- [x] `identity.int-spec` `accountExists acompanha a conta no Supabase local`: `IdentityVerifier` com cliente real (`supabaseStatus()`); conta `<uuid>@acme.example` criada → `true`; excluída → `false`. Excluir a conta também se o teste falhar. Prova que o código de erro simulado é o real.
 - [ ] Commit `feat(api): consultar se a conta ainda existe no Supabase`.
 
 ### Tarefa 2 — Religar no `GET /me` [back]
@@ -82,20 +82,21 @@ Conta excluída no modo "soft delete" ainda é devolvida pelo Supabase Auth (com
 **Stub:** por padrão a conta existe; o teste declara as excluídas em `identity.deleted`. Limpar o conjunto no `reset()` e as chamadas do mock no `beforeEach`.
 
 `me.int-spec`, `describe('conta recriada')` (vermelho primeiro; os de recusa sem convite já nascem verdes e ficam como proteção):
-- [ ] `entra como o mesmo membro, com o mesmo papel` (`it.each`: membro, único admin e dono com `OWNER_EMAIL`): `member`, mesmo `user.id`, papel e equipe; `supabaseId` novo; um só vínculo.
-- [ ] `os acessos seguintes funcionam`: segundo `GET /me` igual, sem nova chamada a `accountExists`; `GET /members` com o token novo → 200.
-- [ ] `sem e-mail verificado não religa`: e-mail do membro só no token → `not_invited`; linhas iguais; `accountExists` não é chamado.
-- [ ] `com a conta antiga existente não religa`: `not_invited`; linhas iguais.
-- [ ] `com a conta antiga existente, o convite pendente não religa`: `not_invited`; `supabaseId` igual; convite `pending`.
-- [ ] `falha ao consultar a conta antiga responde 500 e nada é gravado`.
-- [ ] `membro removido não é religado`: sem vínculo → `not_invited`; `supabaseId` igual.
-- [ ] `o convite pendente do mesmo e-mail fica aceito e o papel não muda` (substitui `quem já tem vínculo não ganha um segundo nem muda de papel`).
-- [ ] Ajustar `convite de outra equipe para quem já tem vínculo não troca a equipe`: declarar a conta antiga excluída; equipe mantida e convite `pending`.
-- [ ] `duas chamadas simultâneas religam uma vez`: com `raceUnderTeamLock`; as duas `member`; um só vínculo.
-- [ ] `duas contas novas com o mesmo e-mail: só uma é religada`: com `raceUnderTeamLock`; uma `member` e uma `not_invited`; o `supabaseId` é o da vencedora.
+- [x] `entra como o mesmo membro, com o mesmo papel` (`it.each`: membro, único admin e dono com `OWNER_EMAIL`): `member`, mesmo `user.id`, papel e equipe; `supabaseId` novo; um só vínculo.
+- [x] `os acessos seguintes funcionam`: segundo `GET /me` igual, sem nova chamada a `accountExists`; `GET /members` com o token novo → 200.
+- [x] `sem e-mail verificado não religa`: e-mail do membro só no token → `not_invited`; linhas iguais; `accountExists` não é chamado.
+- [x] `com a conta antiga existente não religa`: `not_invited`; linhas iguais.
+- [x] `com a conta antiga existente, o convite pendente não religa`: `not_invited`; `supabaseId` igual; convite `pending`.
+- [x] `falha ao consultar a conta antiga responde 500 e nada é gravado`.
+- [x] `membro removido não é religado`: sem vínculo → `not_invited`; `supabaseId` igual.
+- [x] `quem é removido durante a consulta da conta antiga não é religado` (acrescentado na implementação: prova a reconferência dentro da trava).
+- [x] `o convite pendente do mesmo e-mail fica aceito e o papel não muda` (substitui `quem já tem vínculo não ganha um segundo nem muda de papel`).
+- [x] Ajustar `convite de outra equipe para quem já tem vínculo não troca a equipe`: declarar a conta antiga excluída; equipe mantida e convite `pending`.
+- [x] `duas chamadas simultâneas religam uma vez`: com `raceUnderTeamLock`; as duas `member`; um só vínculo.
+- [x] `duas contas novas com o mesmo e-mail: só uma é religada`: com `raceUnderTeamLock`; uma `member` e uma `not_invited`; o `supabaseId` é o da vencedora.
 
 `members.int-spec`, em `concorrência`:
-- [ ] `remoção e religação simultâneas não deixam o vínculo`: com `raceUnderTeamLock`; remoção 200, `/me` 200 em qualquer ordem; nenhum vínculo ao final.
+- [x] `remoção e religação simultâneas não deixam o vínculo`: com `raceUnderTeamLock`; remoção 200, `/me` 200 em qualquer ordem; nenhum vínculo ao final.
 - [ ] Commit `fix(api): religar membro pelo e-mail verificado`.
 
 ### Tarefa 3 — ADR e README [back]
@@ -106,9 +107,9 @@ Conta excluída no modo "soft delete" ainda é devolvida pelo Supabase Auth (com
 - quem trocou o e-mail no Google e teve a conta recriada não é religado.
 
 **README:**
-- [ ] Parágrafo **Estado** passa a: "em desenvolvimento. Já dá para entrar com Google, criar a equipe com o primeiro projeto, criar, renomear e arquivar projetos e gerenciar membros e convites (convidar, cancelar convite, mudar o papel e remover). Quem não é membro nem convidado fica de fora. Os ambientes ainda não existem: o board e o histórico de cada projeto são telas provisórias, e as Configurações só tratam do próprio projeto."
-- [ ] Na linha do `pnpm codegen`, citar quem o chama: `dev`, `typecheck`, `test`, `test:e2e` e `build` (o `lint` não chama).
-- [ ] Em "Avisos": o `pnpm test` cria e exclui uma conta `@acme.example` no login do Supabase local.
+- [x] Parágrafo **Estado** passa a: "em desenvolvimento. Já dá para entrar com Google, criar a equipe com o primeiro projeto, criar, renomear e arquivar projetos e gerenciar membros e convites (convidar, cancelar convite, mudar o papel e remover). Quem não é membro nem convidado fica de fora. Os ambientes ainda não existem: o board e o histórico de cada projeto são telas provisórias, e as Configurações só tratam do próprio projeto."
+- [x] Na linha do `pnpm codegen`, citar quem o chama: `dev`, `typecheck`, `test`, `test:e2e` e `build` (o `lint` não chama).
+- [x] Em "Avisos": o `pnpm test` cria e exclui uma conta `@acme.example` no login do Supabase local.
 - [ ] Commits `docs(adr): religar membro pelo e-mail` e `docs: atualizar o estado do app no README`.
 
 ### Revisor
