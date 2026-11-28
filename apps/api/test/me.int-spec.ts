@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { apiErrorSchema, meSchema, type Role } from '@env/shared';
-import type { INestApplication } from '@nestjs/common';
+import { type INestApplication, Logger } from '@nestjs/common';
 import request from 'supertest';
 import { IdentityVerifier } from '../src/auth/identity-verifier';
 import { JWKS } from '../src/auth/token-verifier';
@@ -421,6 +421,120 @@ describe('GET /me', () => {
       await expect(
         prisma.invite.findUniqueOrThrow({ where: { id: pending.id } }),
       ).resolves.toMatchObject({ status: 'accepted' });
+    });
+
+    // O vínculo é achado pelo e-mail, sem filtro de equipe: o resto precisa ficar na equipe dele.
+    it('membro de outra equipe volta para a dele e o convite do mesmo e-mail continua pendente', async () => {
+      const { a, b } = await createTwoTeams(prisma);
+      const other = await prisma.invite.create({
+        data: { teamId: a.team.id, email: b.member.email, role: 'admin', invitedById: a.admin.id },
+      });
+      identity.deleted.add(b.member.supabaseId);
+      const { token } = person(b.member.email);
+
+      const me = await getMe(token);
+
+      expect(me).toMatchObject({ state: 'member', role: 'member', team: { id: b.team.id } });
+      await expect(
+        prisma.invite.findUniqueOrThrow({ where: { id: other.id } }),
+      ).resolves.toMatchObject({ status: 'pending' });
+      const members = await request(app.getHttpServer())
+        .get('/members')
+        .set('Authorization', `Bearer ${await token}`)
+        .expect(200);
+      // Nada da equipe A: os e-mails dela terminam em `acme.example`.
+      expect(JSON.stringify(members.body)).not.toContain('acme.example');
+    });
+
+    it('o token da conta substituída perde o acesso e não toma o lugar de volta', async () => {
+      const { a } = await createTwoTeams(prisma);
+      identity.deleted.add(a.admin.supabaseId);
+      const { supabaseId, token } = person(a.admin.email);
+      await getMe(token);
+      // Conta excluída: o Supabase não devolve e-mail verificado para ela.
+      const oldToken = auth.signToken({ claims: { sub: a.admin.supabaseId } });
+
+      await expect(getMe(oldToken)).resolves.toMatchObject({ state: 'not_invited' });
+      await request(app.getHttpServer())
+        .get('/members')
+        .set('Authorization', `Bearer ${await oldToken}`)
+        .expect(403);
+      await expect(userRow(a.admin.id)).resolves.toMatchObject({ supabaseId });
+    });
+
+    // Rastro da troca de conta de um membro, sem dados da pessoa.
+    describe('aviso no log', () => {
+      const RELINKED = 'Conta de um membro religada pelo e-mail verificado.';
+      let warn: jest.SpyInstance;
+
+      beforeEach(() => {
+        warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+      });
+
+      afterEach(() => {
+        warn.mockRestore();
+      });
+
+      it('religar registra um aviso de texto fixo, uma vez', async () => {
+        const { a } = await createTwoTeams(prisma);
+        identity.deleted.add(a.member.supabaseId);
+        const { token } = person(a.member.email);
+
+        await getMe(token);
+        await getMe(token);
+
+        // A lista inteira de argumentos: sem e-mail nem id.
+        expect(warn.mock.calls).toEqual([[RELINKED]]);
+      });
+
+      it('com a conta antiga existente não registra', async () => {
+        const { a } = await createTwoTeams(prisma);
+
+        await getMe(person(a.member.email).token);
+
+        expect(warn).not.toHaveBeenCalled();
+      });
+
+      it('sem gravação dentro da trava não registra', async () => {
+        const { a } = await createTwoTeams(prisma);
+        identity.accountExists.mockImplementationOnce(async () => {
+          await prisma.membership.delete({ where: { userId: a.member.id } });
+          return false;
+        });
+
+        await getMe(person(a.member.email).token);
+
+        expect(warn).not.toHaveBeenCalled();
+      });
+
+      it('gravação desfeita não registra', async () => {
+        const { a } = await createTwoTeams(prisma);
+        identity.deleted.add(a.member.supabaseId);
+        const { token } = person(a.member.email);
+        const transaction = prisma.$transaction.bind(prisma) as (
+          work: (tx: unknown) => Promise<unknown>,
+        ) => Promise<unknown>;
+        // O trabalho roda inteiro e a transação falha no fim, como numa confirmação recusada.
+        const failing = jest.spyOn(prisma, '$transaction').mockImplementationOnce(((
+          work: (tx: unknown) => Promise<unknown>,
+        ) =>
+          transaction(async (tx) => {
+            await work(tx);
+            throw new Error('Confirmação recusada');
+          })) as never);
+
+        try {
+          await request(app.getHttpServer())
+            .get('/me')
+            .set('Authorization', `Bearer ${await token}`)
+            .expect(500);
+        } finally {
+          failing.mockRestore();
+        }
+
+        expect(warn).not.toHaveBeenCalled();
+        await expect(userRow(a.member.id)).resolves.toEqual(a.member);
+      });
     });
 
     it('duas chamadas simultâneas religam uma vez', async () => {

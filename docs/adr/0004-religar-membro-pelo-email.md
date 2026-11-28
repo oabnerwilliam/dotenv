@@ -10,6 +10,7 @@ A API reconhece o membro pelo `supabaseId` (o `sub` do token). Se a conta dele f
 - Só religa se a **conta antiga não existir mais**: a API consulta o id antigo no Supabase Auth e só segue quando a resposta é `user_not_found`. Conta existente: nada muda. Outra falha: erro interno, e nada é gravado.
 - A consulta acontece fora da transação. Dentro dela, com a equipe travada, o vínculo é conferido de novo: ainda do mesmo e-mail e da mesma conta antiga.
 - Mudam a conta, o nome e o avatar. Equipe, vínculo e papel continuam. Um convite pendente do mesmo e-mail nessa equipe fica `accepted`.
+- Cada religação gravada deixa um aviso de texto fixo no log, sem e-mail nem id.
 - A religação é o único caminho do `GET /me` que troca a conta de um membro: o aceite de convite não altera quem já tem vínculo.
 
 É mais rígido que o texto da spec e custa uma consulta a mais no Supabase, só para quem não foi reconhecido pela conta.

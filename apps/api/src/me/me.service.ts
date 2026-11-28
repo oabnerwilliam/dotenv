@@ -1,5 +1,5 @@
 import type { Me } from '@env/shared';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { IdentityVerifier } from '../auth/identity-verifier';
 import type { VerifiedToken } from '../auth/token-verifier';
 import { lockTeam } from '../common/lock-team';
@@ -8,6 +8,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { saveUser } from './save-user';
 
 type MemberMe = Extract<Me, { state: 'member' }>;
+
+const logger = new Logger('MeService');
 
 @Injectable()
 export class MeService {
@@ -85,7 +87,7 @@ export class MeService {
     // Fora da transação, para a equipe não ficar travada esperando a rede.
     if (await this.identity.accountExists(oldSupabaseId)) return;
 
-    await this.prisma.$transaction(async (tx) => {
+    const relinked = await this.prisma.$transaction(async (tx) => {
       // Primeira instrução: a religação entra na mesma fila de quem remove.
       await lockTeam(tx, teamId);
 
@@ -95,7 +97,7 @@ export class MeService {
         where: { teamId, user: { email, supabaseId: oldSupabaseId } },
         select: { id: true },
       });
-      if (!unchanged) return;
+      if (!unchanged) return false;
 
       await saveUser(tx, auth, email);
       // Um convite pendente do mesmo e-mail já está atendido; o papel do membro não muda.
@@ -103,7 +105,10 @@ export class MeService {
         where: { teamId, email, status: 'pending' },
         data: { status: 'accepted' },
       });
+      return true;
     });
+    // Rastro da troca de conta, só depois de confirmada. Texto fixo: sem e-mail nem id.
+    if (relinked) logger.warn('Conta de um membro religada pelo e-mail verificado.');
   }
 
   // Transforma o convite pendente mais antigo em vínculo. Não faz nada se não houver convite.
