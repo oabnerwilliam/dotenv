@@ -10,7 +10,7 @@ Cada linha sai daqui quando é movida para uma história, corrigida ou descartad
 |---|---|---|
 | PR #10 | Fechar um modal de projeto durante o envio e o pedido falhar não avisa nada. Pede um aviso fora do modal, ainda não desenhado. | `features/projects/*Modal.tsx` |
 | História 14 (homologação) | Criar projeto pelo "Novo projeto" do menu lateral abre o board, mas o foco volta ao botão em vez de ir ao título; pelo estado vazio de `/` vai ao título. | `features/projects/ProjectCreateModal.tsx` |
-| História 14 (homologação) | O `README.md` ainda diz que não existem as telas de convites. | `README.md` |
+| PR #11 (fora da história 15) | Quem troca o e-mail no Google continua com o antigo na lista de membros. Se houver convite pendente para o novo e a pessoa for removida, ela volta no próximo acesso. Contorno: cancelar esse convite antes de remover. | `apps/api/src/me/me.service.ts`, `apps/api/src/members/members.service.ts` |
 
 ## Precisam de decisão
 
