@@ -97,12 +97,12 @@ Mensagens (na `message`; as de convite repetidas também em `fields.email`):
 
 ### T1 — Contratos em `shared` [back]
 **Arquivos:** `src/members.ts` (novo), `src/team.ts` (`sanitizeName`), `src/index.ts`, `src/__tests__/{members,team}.test.ts`.
-- [ ] `members.test` `inviteSchema normaliza o e-mail antes de validar`: `'  Ana@Acme.Example '` vira `'ana@acme.example'`.
-- [ ] `members.test` `inviteSchema recusa e-mail vazio, inválido e longo demais`: caminho `email`, com a mensagem de cada caso.
-- [ ] `members.test` `inviteSchema e updateMemberSchema recusam papel desconhecido`: caminho `role`.
-- [ ] `members.test` `membersSchema descarta campos a mais`: `supabaseId` e `avatarUrl` não passam.
-- [ ] `team.test` `sanitizeName remove controle e invisíveis sem colar palavras`: `'Ana\nSouza'` → `'Ana Souza'`; `U+202E` e `U+200B` somem; só invisíveis → `''`; acentos e emoji simples ficam.
-- [ ] Commit `feat(shared): contratos de membros e convites`.
+- [x] `members.test` `inviteSchema normaliza o e-mail antes de validar`: `'  Ana@Acme.Example '` vira `'ana@acme.example'`.
+- [x] `members.test` `inviteSchema recusa e-mail vazio, inválido e longo demais`: caminho `email`, com a mensagem de cada caso.
+- [x] `members.test` `inviteSchema e updateMemberSchema recusam papel desconhecido`: caminho `role`.
+- [x] `members.test` `membersSchema descarta campos a mais`: `supabaseId` e `avatarUrl` não passam.
+- [x] `team.test` `sanitizeName remove controle e invisíveis sem colar palavras`: `'Ana\nSouza'` → `'Ana Souza'`; `U+202E` e `U+200B` somem; só invisíveis → `''`; acentos e emoji simples ficam.
+- [x] Commit `feat(shared): contratos de membros e convites`.
 
 ### T2 — Riscos da 03: contas e nomes [back]
 **Arquivos:**
