@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { ATLAS, PROJECTS_URL, projectsBackend, projectsHeld, VEGA } from '../../../test/projects';
@@ -45,6 +45,8 @@ function createAnswers(respond: () => Response | Promise<Response>) {
   );
   return calls;
 }
+
+const ADDRESS_FORMAT = 'Use letras minúsculas, números e hífens, sem hífen no começo ou no fim.';
 
 const menuLinks = () => within(screen.getByRole('navigation', { name: 'Projetos', hidden: true }));
 
@@ -155,9 +157,24 @@ describe('ProjectCreateModal', () => {
     await app.user.click(submit);
 
     await waitFor(() => expect(address).toHaveFocus());
-    expect(address).toHaveAccessibleDescription(
-      expect.stringContaining('Use só letras minúsculas, números e hífens.'),
-    );
+    expect(address).toHaveAccessibleDescription(expect.stringContaining(ADDRESS_FORMAT));
+    expect(app.backend.writes).toEqual([]);
+  });
+
+  it.each([
+    ['', 'Informe o endereço.'],
+    ['-draco', ADDRESS_FORMAT],
+  ])('endereço "%s" explica o problema', async (typed, message) => {
+    const app = await openBoard();
+    const { name, address, submit } = await openModal(app);
+    await app.user.type(name, 'Draco');
+    await app.user.clear(address);
+    if (typed) await app.user.type(address, typed);
+
+    await app.user.click(submit);
+
+    await waitFor(() => expect(address).toHaveAttribute('aria-invalid', 'true'));
+    expect(address).toHaveAccessibleDescription(expect.stringContaining(message));
     expect(app.backend.writes).toEqual([]);
   });
 
@@ -178,6 +195,60 @@ describe('ProjectCreateModal', () => {
     expect(banner()).not.toBeInTheDocument();
     expect(name).toHaveValue('Vega');
     expect(submit).toBeEnabled();
+  });
+
+  it('409 atualiza a lista, e o modal continua com o erro no campo', async () => {
+    const app = await openBoard();
+    const message = 'Este endereço já é usado por um projeto, mesmo que arquivado.';
+    createAnswers(() => {
+      // Outra pessoa criou o projeto antes.
+      app.backend.set([ATLAS, { id: 'p9', name: 'Draco', slug: 'draco' }, VEGA]);
+      return HttpResponse.json(
+        { code: 'CONFLICT', message, fields: { slug: message } },
+        { status: 409 },
+      );
+    });
+    const { dialog, name, address, submit } = await openModal(app);
+    await app.user.type(name, 'Draco');
+
+    await app.user.click(submit);
+
+    await waitFor(() => expect(menuLinks().getByTitle('Draco')).toBeInTheDocument());
+    expect(dialog).toBeInTheDocument();
+    expect(address).toHaveAccessibleDescription(expect.stringContaining(message));
+    expect(app.path()).toBe('/p/atlas');
+  });
+
+  it('dois envios no mesmo instante mandam um pedido só', async () => {
+    const app = await openBoard();
+    const calls = createAnswers(() => new Promise<Response>(() => {}));
+    const { name, submit, status } = await openModal(app);
+    await app.user.type(name, 'Draco');
+
+    // Sem esperar entre os dois: a tela ainda não mostrou que está enviando.
+    fireEvent.click(submit);
+    fireEvent.click(submit);
+
+    await waitFor(() => expect(status).toHaveTextContent('Criando o projeto…'));
+    // Folga para um segundo pedido, se houvesse, chegar à API.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(calls.count).toBe(1);
+  });
+
+  it('depois de falhar, dá para enviar de novo', async () => {
+    const app = await openBoard();
+    const calls = createAnswers(() =>
+      HttpResponse.json({ code: 'INTERNAL', message: 'Erro interno.' }, { status: 500 }),
+    );
+    const { name, submit, banner } = await openModal(app);
+    await app.user.type(name, 'Draco');
+    await app.user.click(submit);
+    await waitFor(() => expect(banner()).toBeInTheDocument());
+    await waitFor(() => expect(submit).toBeEnabled());
+
+    await app.user.click(submit);
+
+    await waitFor(() => expect(calls.count).toBe(2));
   });
 
   it.each([

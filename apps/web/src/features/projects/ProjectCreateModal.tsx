@@ -1,6 +1,6 @@
 import { createProjectSchema, slugify, type CreateProjectInput } from '@env/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useId, useRef, useState } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router';
 import { Banner } from '../../components/ui/Banner';
@@ -42,24 +42,25 @@ export function ProjectCreateModal({ onClose }: { onClose: () => void }) {
     void navigate(board, { flushSync: true });
   });
   const sending = create.isPending || create.isSuccess;
+  // Uma referência, e não `sending`: vale já no segundo envio, antes de a tela mudar. Só a falha
+  // libera: no sucesso o modal fecha.
+  const locked = useRef(false);
 
-  const submit = handleSubmit((input) => {
-    if (sending) return;
-    create.mutate(input, {
-      onError: (error) => {
-        applyApiErrors(displayError(error), setError);
-        const fields = error instanceof ApiError ? error.fields : undefined;
-        if (fields?.name) setFocus('name');
-        else if (fields?.slug) setFocus('slug');
-      },
-    });
-  });
-
-  // O texto da tela (SCREENS.md) para o formato recusado; os demais vêm do schema ou da API.
-  const addressError =
-    errors.slug?.type === 'invalid_format'
-      ? 'Use só letras minúsculas, números e hífens.'
-      : errors.slug?.message;
+  function submit(event: FormEvent) {
+    void handleSubmit((input) => {
+      if (locked.current) return;
+      locked.current = true;
+      create.mutate(input, {
+        onError: (error) => {
+          locked.current = false;
+          applyApiErrors(displayError(error), setError);
+          const fields = error instanceof ApiError ? error.fields : undefined;
+          if (fields?.name) setFocus('name');
+          else if (fields?.slug) setFocus('slug');
+        },
+      });
+    })(event);
+  }
 
   return (
     <Modal
@@ -84,12 +85,7 @@ export function ProjectCreateModal({ onClose }: { onClose: () => void }) {
       }
     >
       {/* `noValidate`: quem valida é o schema, com as mensagens em português. */}
-      <form
-        id={formId}
-        noValidate
-        onSubmit={(event) => void submit(event)}
-        className="flex flex-col gap-[18px]"
-      >
+      <form id={formId} noValidate onSubmit={submit} className="flex flex-col gap-[18px]">
         <Field
           label="Nome do projeto"
           autoComplete="off"
@@ -109,7 +105,7 @@ export function ProjectCreateModal({ onClose }: { onClose: () => void }) {
           autoCapitalize="none"
           spellCheck={false}
           hint="Letras minúsculas, números e hífens, de 2 a 40 caracteres. Não dá para mudar depois."
-          error={addressError}
+          error={errors.slug?.message}
           {...register('slug', { onChange: () => setAddressEdited(true) })}
         />
       </form>

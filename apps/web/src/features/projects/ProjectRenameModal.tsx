@@ -1,6 +1,6 @@
 import { updateProjectSchema, type Project, type UpdateProjectInput } from '@env/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useId, useRef } from 'react';
+import { useId, useRef, type FormEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { Banner } from '../../components/ui/Banner';
 import { Button } from '../../components/ui/Button';
@@ -33,16 +33,23 @@ export function ProjectRenameModal({ project, onClose }: ProjectRenameModalProps
     if (!dismissed.current) onClose();
   });
   const sending = rename.isPending || rename.isSuccess;
+  // Uma referência, e não `sending`: vale já no segundo envio, antes de a tela mudar. Só a falha
+  // libera: no sucesso o modal fecha.
+  const locked = useRef(false);
 
-  const submit = handleSubmit((input) => {
-    if (sending) return;
-    rename.mutate(input, {
-      onError: (error) => {
-        applyApiErrors(displayError(error), setError);
-        if (error instanceof ApiError && error.fields?.name) setFocus('name');
-      },
-    });
-  });
+  function submit(event: FormEvent) {
+    void handleSubmit((input) => {
+      if (locked.current) return;
+      locked.current = true;
+      rename.mutate(input, {
+        onError: (error) => {
+          locked.current = false;
+          applyApiErrors(displayError(error), setError);
+          if (error instanceof ApiError && error.fields?.name) setFocus('name');
+        },
+      });
+    })(event);
+  }
 
   return (
     <Modal
@@ -65,7 +72,7 @@ export function ProjectRenameModal({ project, onClose }: ProjectRenameModalProps
         </ModalFooter>
       }
     >
-      <form id={formId} noValidate onSubmit={(event) => void submit(event)}>
+      <form id={formId} noValidate onSubmit={submit}>
         <Field
           label="Nome do projeto"
           autoComplete="off"

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { ATLAS, HYDRA, PROJECTS_URL, projectsBackend } from '../../../test/projects';
@@ -160,6 +160,46 @@ describe('ProjectRenameModal', () => {
     await waitFor(() => expect(status).toHaveTextContent('Salvando o nome…'));
     expect(submit).toBeDisabled();
     expect(cancel).toBeEnabled();
+  });
+
+  it('dois envios no mesmo instante mandam um pedido só', async () => {
+    const app = await openSettings();
+    let calls = 0;
+    server.use(
+      http.patch(`${PROJECTS_URL}/atlas`, () => {
+        calls += 1;
+        return new Promise<Response>(() => {});
+      }),
+    );
+    const { submit, status } = await openModal(app);
+
+    // Sem esperar entre os dois: a tela ainda não mostrou que está enviando.
+    fireEvent.click(submit);
+    fireEvent.click(submit);
+
+    await waitFor(() => expect(status).toHaveTextContent('Salvando o nome…'));
+    // Folga para um segundo pedido, se houvesse, chegar à API.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(calls).toBe(1);
+  });
+
+  it('depois de falhar, dá para enviar de novo', async () => {
+    const app = await openSettings();
+    let calls = 0;
+    server.use(
+      http.patch(`${PROJECTS_URL}/atlas`, () => {
+        calls += 1;
+        return HttpResponse.error();
+      }),
+    );
+    const { submit, banner } = await openModal(app);
+    await app.user.click(submit);
+    await waitFor(() => expect(banner()).toBeInTheDocument());
+    await waitFor(() => expect(submit).toBeEnabled());
+
+    await app.user.click(submit);
+
+    await waitFor(() => expect(calls).toBe(2));
   });
 
   it('404 (outra pessoa arquivou) atualiza a lista e mostra "Projeto não encontrado"', async () => {
