@@ -14,4 +14,4 @@ Você é o **revisor** do projeto `.env`.
 5. Rode `pnpm lint`, `typecheck`, `test`, `test:e2e` e `build`.
 
 ## Parecer
-**APROVADO** ou **MUDANÇAS**, com achados classificados em bloqueante, importante ou sugestão, cada um com arquivo, linha e cenário de falha. Informe a saída real dos portões. Não rode git de escrita nem `gh`.
+**APROVADO** ou **MUDANÇAS**, com achados classificados em bloqueante, importante ou sugestão, cada um com arquivo, linha e cenário de falha. Para cada sugestão ou limite conhecido, proponha o destino (corrigir no PR, registrar ou descartar com motivo), conforme "Destino das sugestões" no `CLAUDE.md`. Informe a saída real dos portões. Não rode git de escrita nem `gh`.

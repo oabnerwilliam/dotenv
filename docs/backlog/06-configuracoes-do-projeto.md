@@ -69,5 +69,6 @@ eventDataSchema = discriminatedUnion('type', …)          // esta história def
 **Arquivos:** `src/features/settings/{SettingsPage,EnvironmentsPanel,ServicesPanel,RulesPanel}.tsx`
 - [ ] Modais e painel Regras com React Hook Form; Salvar e Descartar usam `isDirty` e `reset`.
 - [ ] Testes: tabela e modais de criar e editar; ordenar por botões "subir" e "descer"; remover serviço e arquivar ambiente pedem confirmação; Salvar e Descartar valem para o painel Regras e ficam desativados sem mudança.
+- [ ] Pendências da revisão da 02, nos componentes que esta tela usar: opção longa no `Select` de formulário é cortada e o check some; lista longa sem indicação de que há mais itens e lista vazia sem mensagem; `Field` sobrescreve `aria-describedby` e `aria-invalid` recebidos. `hint`, `className` e `error` entram nos controles só se a tela precisar.
 - [ ] e2e `settings.spec.ts`: criar 4 serviços e 2 ambientes, salvar uma regra, recarregar.
 - [ ] Commit `feat(web): tela de configurações`.

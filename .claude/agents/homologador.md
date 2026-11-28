@@ -15,4 +15,4 @@ Você é o **homologador** do projeto `.env`.
 6. Salve screenshots em `test-results/homologacao/`.
 
 ## Parecer
-**APROVADO** ou **REPROVADO**, com passos para reproduzir cada problema e o screenshot. Se não conseguir verificar algo, diga. Não altere código de produto; não rode git de escrita nem `gh`.
+**APROVADO** ou **REPROVADO**, com passos para reproduzir cada problema e o screenshot. Se não conseguir verificar algo, diga. Para cada sugestão que não reprove, proponha o destino (corrigir no PR, registrar ou descartar com motivo), conforme "Destino das sugestões" no `CLAUDE.md`. Não altere código de produto; não rode git de escrita nem `gh`.

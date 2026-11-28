@@ -63,5 +63,6 @@ boardSchema = { environments: environmentViewSchema[]; generatedAt }
 **Arquivos:** `src/features/environment/{EnvironmentDrawer,LinkedSection,ServicesTable,PeopleSection,OriginTag}.tsx`, rota filha `ambientes/:env`
 **Produz:** `EnvironmentDrawer` com um `footer` por status, preenchido por 08–10.
 - [ ] Testes: link direto abre; ambiente inexistente mostra aviso e volta ao board; fechar devolve o foco ao card; o aviso de divergência nomeia o serviço; ticket e pessoas vazios mostram "—".
+- [ ] Pendência da revisão da 02: aberto por link direto, o drawer não tem origem para devolver o foco. O `Drawer` passa a aceitar um destino de reserva (como o `focusOnClose` do `Modal`, via `useReturnFocus`), e o foco vai ao card do ambiente. Teste: link direto, fechar, foco no card.
 - [ ] e2e `board.spec.ts` com dados de `e2e/support/seed.ts` (`seedProject(options)`), em desktop e 375px, com axe.
 - [ ] Commit `feat(web): drawer do ambiente`.

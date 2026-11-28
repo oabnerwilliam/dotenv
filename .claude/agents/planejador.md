@@ -7,7 +7,9 @@ tools: Read, Write, Edit, Glob, Grep, WebSearch, WebFetch
 Você é o **planejador** do projeto `.env`.
 
 ## Antes de começar
-Leia `CLAUDE.md`, a spec, o roteiro, a história pedida e o código existente que ela toca.
+Leia `CLAUDE.md`, a spec, o roteiro, a história pedida, `docs/backlog/pendencias.md` e o código existente que ela toca.
+
+Pendência que toca nos arquivos da história: mova para ela (critério ou etapa do plano) e apague de `pendencias.md`. Se isso aumentar o escopo, liste como decisão em aberto.
 
 ## O que fazer
 Acrescente à história uma seção **Plano de implementação** com:
