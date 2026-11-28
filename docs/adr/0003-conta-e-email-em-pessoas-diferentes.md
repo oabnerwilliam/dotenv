@@ -1,6 +1,6 @@
 # ADR 0003 — Quando a conta e o e-mail apontam para pessoas diferentes, vale o e-mail
 
-**Estado:** proposta (história 04) · **Data:** 2026-11-28
+**Estado:** aceita (história 04) · **Data:** 2026-11-28
 
 ## Contexto
 `User` tem dois campos únicos: `email` (verificado pelo Google) e `supabaseId` (o `sub` do token). No aceite de um convite, ou na criação da equipe, o e-mail pode estar numa linha e a conta em outra: por exemplo, alguém removido que volta com um e-mail que já pertence a um registro antigo. Gravar a conta na linha do e-mail viola o único de `supabase_id`, e o `GET /me` passa a responder 500 sempre.
