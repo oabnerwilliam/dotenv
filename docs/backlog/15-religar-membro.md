@@ -1,6 +1,6 @@
 # 15 — Religar membro pelo e-mail
 
-**Estado:** a fazer · **Depende de:** 14 · **Spec:** §5, passo 3 · **Origem:** limite conhecido do PR #11
+**Estado:** concluída · **Depende de:** 14 · **Spec:** §5, passo 3 · **Origem:** limite conhecido do PR #11
 
 Como membro, quero continuar entrando se a minha conta for recriada no Supabase.
 
@@ -8,13 +8,13 @@ Como membro, quero continuar entrando se a minha conta for recriada no Supabase.
 A spec manda aceitar o e-mail verificado de um membro ou de um convite pendente. O `GET /me` acha o membro só pelo id da conta (`supabaseId`) e usa o e-mail só para convites. Com a conta recriada, o id muda e o membro cai em "sem permissão". Se for o único admin, só se resolve no banco.
 
 ## Critérios de aceite
-- [ ] Quem entra com o e-mail verificado de um membro, por uma conta nova, entra como esse membro, com o mesmo papel, e os acessos seguintes funcionam.
-- [ ] E-mail não verificado ou apenas presente no token não religa nada.
-- [ ] Se a conta antiga ainda existir no Supabase, nada é religado.
-- [ ] Membro removido não é religado.
-- [ ] Duas requisições simultâneas respondem `member` e mantêm um só vínculo.
-- [ ] A decisão e o risco de e-mail reaproveitado ficam registrados em ADR.
-- [ ] O `README.md` descreve o que existe hoje: as telas de membros e convites existem; ambientes, board e histórico ainda não (pendência da homologação da 14).
+- [x] Quem entra com o e-mail verificado de um membro, por uma conta nova, entra como esse membro, com o mesmo papel, e os acessos seguintes funcionam.
+- [x] E-mail não verificado ou apenas presente no token não religa nada.
+- [x] Se a conta antiga ainda existir no Supabase, nada é religado.
+- [x] Membro removido não é religado.
+- [x] Duas requisições simultâneas respondem `member` e mantêm um só vínculo.
+- [x] A decisão e o risco de e-mail reaproveitado ficam registrados em ADR.
+- [x] O `README.md` descreve o que existe hoje: as telas de membros e convites existem; ambientes, board e histórico ainda não (pendência da homologação da 14).
 
 ## Fora de escopo
 Atualizar o e-mail de quem o trocou no Google; recuperação por outro meio.
@@ -67,7 +67,7 @@ Conta excluída no modo "soft delete" ainda é devolvida pelo Supabase Auth (com
 - [x] `identity-verifier.spec` `accountExists devolve false só para user_not_found`.
 - [x] `identity-verifier.spec` `accountExists falha com erro interno quando o Supabase está ...`: mesma tabela de falhas do `verifiedEmail`; sem `code` e sem e-mail na mensagem.
 - [x] `identity.int-spec` `accountExists acompanha a conta no Supabase local`: `IdentityVerifier` com cliente real (`supabaseStatus()`); conta `<uuid>@acme.example` criada → `true`; excluída → `false`. Excluir a conta também se o teste falhar. Prova que o código de erro simulado é o real.
-- [ ] Commit `feat(api): consultar se a conta ainda existe no Supabase`.
+- [x] Commit `feat(api): consultar se a conta ainda existe no Supabase`.
 
 ### Tarefa 2 — Religar no `GET /me` [back]
 **Ordem no `getMe`:** vínculo pelo id → e-mail verificado → há vínculo de alguém com esse e-mail? **religar** : aceitar convite → vínculo pelo id → dono sem equipe → `not_invited`.
@@ -97,7 +97,7 @@ Conta excluída no modo "soft delete" ainda é devolvida pelo Supabase Auth (com
 
 `members.int-spec`, em `concorrência`:
 - [x] `remoção e religação simultâneas não deixam o vínculo`: com `raceUnderTeamLock`; remoção 200, `/me` 200 em qualquer ordem; nenhum vínculo ao final.
-- [ ] Commit `fix(api): religar membro pelo e-mail verificado`.
+- [x] Commit `fix(api): religar membro pelo e-mail verificado`.
 
 ### Tarefa 3 — ADR e README [back]
 **ADR 0004** registra: religar só com a conta antiga inexistente e e-mail verificado; alternativas (religar sempre que o e-mail bater; só por novo convite); riscos e limites:
@@ -110,7 +110,7 @@ Conta excluída no modo "soft delete" ainda é devolvida pelo Supabase Auth (com
 - [x] Parágrafo **Estado** passa a: "em desenvolvimento. Já dá para entrar com Google, criar a equipe com o primeiro projeto, criar, renomear e arquivar projetos e gerenciar membros e convites (convidar, cancelar convite, mudar o papel e remover). Quem não é membro nem convidado fica de fora. Os ambientes ainda não existem: o board e o histórico de cada projeto são telas provisórias, e as Configurações só tratam do próprio projeto."
 - [x] Na linha do `pnpm codegen`, citar quem o chama: `dev`, `typecheck`, `test`, `test:e2e` e `build` (o `lint` não chama).
 - [x] Em "Avisos": o `pnpm test` cria e exclui uma conta `@acme.example` no login do Supabase local.
-- [ ] Commits `docs(adr): religar membro pelo e-mail` e `docs: atualizar o estado do app no README`.
+- [x] Commits `docs(adr): religar membro pelo e-mail` e `docs: atualizar o estado do app no README`.
 
 ### Revisor
 Foco em segurança: de onde vem o e-mail; nenhum outro caminho troca a conta de um membro; reconferência dentro da trava; disputa com remoção; isolamento entre equipes; nada de e-mail ou id em log.
