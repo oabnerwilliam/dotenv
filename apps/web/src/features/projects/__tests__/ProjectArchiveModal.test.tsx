@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { Project } from '@env/shared';
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -193,6 +193,46 @@ describe('ProjectArchiveModal', () => {
     await waitFor(() => expect(status).toHaveTextContent('Arquivando o projeto…'));
     expect(confirm).toBeDisabled();
     expect(cancel).toBeEnabled();
+  });
+
+  it('dois cliques seguidos enviam um pedido só', async () => {
+    const app = await openSettings();
+    let calls = 0;
+    server.use(
+      http.post(ARCHIVE_URL, () => {
+        calls += 1;
+        return new Promise<Response>(() => {});
+      }),
+    );
+    const { confirm } = await openModal(app);
+
+    // `fireEvent`: com `user.click`, o botão já poderia estar desativado no segundo clique.
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+
+    await waitFor(() => expect(confirm).toBeDisabled());
+    // Folga para um segundo pedido, se houvesse, chegar à API.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(calls).toBe(1);
+  });
+
+  it('depois de uma falha, confirmar de novo envia outro pedido', async () => {
+    const app = await openSettings();
+    let calls = 0;
+    server.use(
+      http.post(ARCHIVE_URL, () => {
+        calls += 1;
+        return HttpResponse.json({ code: 'INTERNAL', message: 'Erro interno.' }, { status: 500 });
+      }),
+    );
+    const { confirm, banner } = await openModal(app);
+    await app.user.click(confirm);
+    await waitFor(() => expect(banner()).toBeInTheDocument());
+    await waitFor(() => expect(confirm).toBeEnabled());
+
+    await app.user.click(confirm);
+
+    await waitFor(() => expect(calls).toBe(2));
   });
 
   it('fechar não cancela o pedido enviado: a tela do arquivado é deixada', async () => {

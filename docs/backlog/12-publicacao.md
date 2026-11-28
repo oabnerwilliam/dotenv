@@ -1,6 +1,6 @@
 # 12 — Publicação
 
-**Estado:** a fazer · **Depende de:** 04 e 11 · **Spec:** §11
+**Estado:** a fazer · **Depende de:** 04, 11 e 15 · **Spec:** §11
 
 Como dono do app, quero a fase 1 no ar para convidar colegas.
 
@@ -27,6 +27,13 @@ Domínio próprio, monitoramento avançado.
 - URLs de retorno: o Auth local aceita qualquer porta e caminho em `localhost`. Testar na nuvem se outros caminhos e subdomínios são recusados.
 - Desligar o login por e-mail e senha: ligado, uma conta criada antes com o e-mail de outra pessoa pode fazer a API recusar o login dela.
 - Limite de requisições: rota inexistente (404) e corpo recusado (400/413) não contam.
+
+## Pendências das revisões (resolver antes de publicar)
+- [ ] Dividir o JavaScript por rota: o `router.tsx` importa todas as páginas e o pacote chegou a 896 kB (PRs #9 a #11).
+- [ ] Dar prazo às requisições do front (`lib/api.ts`), que hoje podem esperar sem fim (PR #3).
+- [ ] Conferir retorno de foco no Safari, leitor de tela e zoom de 200% (PR #5).
+- [ ] Passada de acessibilidade: foco que cai no `body`, `useRescueFocus` levando o foco ao título depois de clique em área vazia, foco no `body` depois de um "Tentar de novo" bem-sucedido na falha da conta (PR da história 13), falha ao arquivar levando o foco ao diálogo, área rolável sem foco com nomes longos em tela pequena e "Tentar de novo" ou consulta sem rede sem retorno visível (PRs #3, #9, #10 e #11).
+- [ ] CSP: `Dialog` e `Select` do Radix injetam `<style>`, o que `style-src 'self'` bloqueia (PR #5; detalhe na história 02).
 
 ## Plano de implementação
 

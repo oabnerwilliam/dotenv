@@ -21,17 +21,23 @@ const NO_EMAIL_NOTICE = 'Nenhum e-mail é enviado; avise a pessoa.';
 type InviteValues = z.input<typeof inviteSchema>;
 
 export function InviteForm() {
-  const { register, control, handleSubmit, reset, setError, setFocus, formState } = useForm<
-    InviteValues,
-    unknown,
-    InviteInput
-  >({ resolver: zodResolver(inviteSchema), defaultValues: { email: '', role: 'member' } });
+  const { register, control, handleSubmit, getValues, reset, setError, setFocus, formState } =
+    useForm<InviteValues, unknown, InviteInput>({
+      resolver: zodResolver(inviteSchema),
+      defaultValues: { email: '', role: 'member' },
+    });
   const { errors } = formState;
+  // O e-mail como estava digitado no envio, para saber no sucesso se o campo mudou desde então.
+  const sentEmail = useRef('');
 
   const invite = useInvite(() => {
     // O foco antes do `reset`, que solta por um instante a referência ao campo.
     setFocus('email');
-    reset();
+    const email = getValues('email');
+    if (email === sentEmail.current) return reset();
+    // A pessoa já está escrevendo o próximo: o texto fica; o papel e os erros voltam ao começo.
+    // `keepDefaultValues`: o próximo `reset()` continua limpando o campo.
+    reset({ email, role: 'member' }, { keepDefaultValues: true });
   });
 
   // Uma referência, e não `invite.isPending`: vale já no segundo envio, antes de a tela mudar.
@@ -45,6 +51,8 @@ export function InviteForm() {
       (input) => {
         if (sending.current) return;
         sending.current = true;
+        // O valor cru: o do `input` já vem normalizado pelo schema.
+        sentEmail.current = getValues('email');
         invite.mutate(input, {
           onError: (error) => {
             applyApiErrors(displayError(error), setError);

@@ -224,6 +224,78 @@ describe('InviteForm', () => {
     await waitFor(() => expect(calls).toBe(2));
   });
 
+  /** Segura o primeiro `POST` até `release()` e anota os corpos recebidos. */
+  function holdInvite() {
+    const sent: unknown[] = [];
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    server.use(
+      http.post(INVITES_URL, async ({ request }) => {
+        const { email, role } = (await request.json()) as { email: string; role: string };
+        sent.push({ email, role });
+        await gate;
+        const invite = { id: `novo-${email}`, email, role, createdAt: '2026-11-28T12:00:00.000Z' };
+        return HttpResponse.json(invite, { status: 201 });
+      }),
+    );
+    return { sent, release: () => release() };
+  }
+
+  it('o que foi digitado durante o envio fica depois do sucesso', async () => {
+    const form = await openForm();
+    const api = holdInvite();
+    await choose(form, 'Admin');
+    await form.user.type(form.email, 'fabio@acme.example');
+    await form.user.click(form.submit);
+    await waitFor(() => expect(form.status).toHaveTextContent('Criando o convite…'));
+    await form.user.clear(form.email);
+    await form.user.type(form.email, 'gabi@acme.example');
+
+    api.release();
+
+    await waitFor(() =>
+      expect(form.status).toHaveTextContent('Convite criado para fabio@acme.example.'),
+    );
+    await waitFor(() => expect(form.role).toHaveTextContent('Membro'));
+    expect(form.email).toHaveValue('gabi@acme.example');
+    expect(form.email).not.toHaveAttribute('aria-invalid');
+    await waitFor(() => expect(form.email).toHaveFocus());
+    await waitFor(() => expect(form.submit).toHaveAttribute('aria-disabled', 'false'));
+
+    await form.user.click(form.submit);
+
+    await waitFor(() =>
+      expect(form.status).toHaveTextContent('Convite criado para gabi@acme.example.'),
+    );
+    expect(api.sent).toEqual([
+      { email: 'fabio@acme.example', role: 'admin' },
+      { email: 'gabi@acme.example', role: 'member' },
+    ]);
+    await waitFor(() => expect(form.email).toHaveValue(''));
+  });
+
+  it('um e-mail pela metade fica sem erro depois do sucesso', async () => {
+    const form = await openForm();
+    const api = holdInvite();
+    await form.user.type(form.email, 'fabio@acme.example');
+    await form.user.click(form.submit);
+    await waitFor(() => expect(form.status).toHaveTextContent('Criando o convite…'));
+    // Já houve um envio: o formulário valida enquanto a pessoa digita.
+    await form.user.clear(form.email);
+    await form.user.type(form.email, 'gabi@');
+    await waitFor(() => expect(form.email).toHaveAttribute('aria-invalid', 'true'));
+
+    api.release();
+
+    await waitFor(() => expect(form.status).toHaveTextContent('Convite criado para'));
+    await waitFor(() => expect(form.email).not.toHaveAttribute('aria-invalid'));
+    expect(form.email).toHaveValue('gabi@');
+    expect(form.panel.queryByText('Informe um e-mail válido.')).not.toBeInTheDocument();
+    // Volta a "não enviado": o erro só reaparece no próximo envio.
+    await form.user.type(form.email, 'acme');
+    expect(form.email).not.toHaveAttribute('aria-invalid');
+  });
+
   it('depois de um 403, a lista mostra o papel atual', async () => {
     const form = await openForm();
     server.use(

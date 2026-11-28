@@ -455,6 +455,71 @@ function EnvDrawer() {
   );
 }
 
+// Uma palavra só, com letra larga: sem quebra, estoura os 375px mesmo na letra menor.
+const LONG_TEXT = 'W'.repeat(60);
+
+function LongGroup({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <div role="group" aria-label={`Texto longo: ${name}`} className="flex min-w-0 flex-col gap-2">
+      {children}
+    </div>
+  );
+}
+
+function LongTextModal() {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <Button variant="ghost" className="self-start" onClick={() => setOpen(true)}>
+        Abrir textos longos
+      </Button>
+      <Modal open={open} onOpenChange={setOpen} title={LONG_TEXT}>
+        <Field label={LONG_TEXT} hint={LONG_TEXT} error={LONG_TEXT} />
+        <Banner status="bloqueado" title={LONG_TEXT}>
+          {LONG_TEXT}
+        </Banner>
+      </Modal>
+    </>
+  );
+}
+
+function LongTexts() {
+  const [checked, setChecked] = useState(false);
+  const [choice, setChoice] = useState('longa');
+
+  return (
+    <Section title="Textos longos">
+      <LongGroup name="Banner">
+        <Banner status="bloqueado" title={LONG_TEXT}>
+          {LONG_TEXT}
+        </Banner>
+      </LongGroup>
+      <LongGroup name="Field">
+        <Field label={LONG_TEXT} hint={LONG_TEXT} error={LONG_TEXT} />
+      </LongGroup>
+      <LongGroup name="Switch">
+        <Switch label={LONG_TEXT} checked={checked} onCheckedChange={setChecked} />
+      </LongGroup>
+      <LongGroup name="Chips">
+        <ChipRadioGroup
+          label={LONG_TEXT}
+          value={choice}
+          onValueChange={setChoice}
+          options={[
+            { value: 'longa', label: LONG_TEXT },
+            { value: 'curta', label: 'Curta' },
+          ]}
+        />
+      </LongGroup>
+      <LongGroup name="EnvName">
+        <EnvName name={LONG_TEXT} size="inline" status="uso" />
+      </LongGroup>
+      <LongTextModal />
+    </Section>
+  );
+}
+
 export function Vitrine() {
   return (
     <main className="mx-auto flex max-w-content flex-col gap-10 px-4 py-6 sm:px-6">
@@ -471,6 +536,7 @@ export function Vitrine() {
       <Choices />
       <Identity />
       <Feedback />
+      <LongTexts />
     </main>
   );
 }

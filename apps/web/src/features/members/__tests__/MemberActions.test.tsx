@@ -1,5 +1,5 @@
 import type { ErrorCode } from '@env/shared';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import {
@@ -11,7 +11,7 @@ import {
   MEMBERS_URL,
   membersBackend,
 } from '../../../test/members';
-import { MEMBER, meAnswers, NOT_INVITED, renderApp } from '../../../test/renderApp';
+import { ME_URL, MEMBER, meAnswers, NOT_INVITED, renderApp } from '../../../test/renderApp';
 import { server } from '../../../test/server';
 import { seedSession } from '../../../test/session';
 
@@ -426,6 +426,59 @@ describe('remover a si mesmo', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('remover a si mesmo leva a "sem permissão" mesmo se o /me falhar', async () => {
+    const app = await openPage();
+    server.use(
+      http.delete(`${MEMBERS_URL}/m1`, () => {
+        meAnswers({ code: 'INTERNAL', message: 'Erro interno.' }, 500);
+        return HttpResponse.json(ALEX);
+      }),
+    );
+    const { confirm } = await selfModal(app);
+
+    await app.user.click(confirm);
+
+    const title = await screen.findByRole('heading', {
+      level: 1,
+      name: 'Você não tem acesso a esta equipe',
+    });
+    expect(app.path()).toBe('/sem-permissao');
+    await settle();
+    expect(title).toHaveFocus();
+    expect(screen.getByText(ALEX.email)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button').map((item) => item.textContent)).toEqual(['Sair']);
+  });
+
+  it('um /me em andamento na hora da saída não devolve a casca', async () => {
+    const app = await openPage();
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let asked = false;
+    server.use(
+      http.get(ME_URL, async () => {
+        asked = true;
+        await gate;
+        // A resposta antiga, pedida antes de a pessoa sair.
+        return HttpResponse.json(MEMBER);
+      }),
+      http.delete(`${MEMBERS_URL}/m1`, () => {
+        meAnswers({ code: 'INTERNAL', message: 'Erro interno.' }, 500);
+        return HttpResponse.json(ALEX);
+      }),
+    );
+    void app.client.refetchQueries({ queryKey: ['me'] });
+    await waitFor(() => expect(asked).toBe(true));
+    const { confirm } = await selfModal(app);
+
+    await app.user.click(confirm);
+    await waitFor(() => expect(app.path()).toBe('/sem-permissao'));
+    release();
+    await settle();
+
+    expect(app.path()).toBe('/sem-permissao');
+  });
+
   it('enviando, anuncia a situação', async () => {
     const app = await openPage();
     hold('delete', '/members/m1', ALEX);
@@ -590,6 +643,87 @@ describe('mudar papel', () => {
 
     expect(again.banner()).not.toBeInTheDocument();
   });
+});
+
+describe('envio repetido', () => {
+  const CONFIRMATIONS = [
+    {
+      action: 'cancelar convite',
+      method: 'delete',
+      path: '/invites/i1',
+      open: (app: App) => cancelModal(app),
+    },
+    {
+      action: 'remover',
+      method: 'delete',
+      path: '/members/m2',
+      open: (app: App) => openModal(app, REMOVE_BRUNO, 'Remover membro'),
+    },
+    {
+      action: 'remover a si mesmo',
+      method: 'delete',
+      path: '/members/m1',
+      open: (app: App) => openModal(app, REMOVE_SELF, 'Remover seu acesso', 'Remover meu acesso'),
+    },
+    {
+      action: 'mudar papel',
+      method: 'patch',
+      path: '/members/m2',
+      open: (app: App) => openModal(app, PROMOTE_BRUNO, 'Tornar admin'),
+    },
+  ] as const;
+
+  /** Conta os pedidos de gravação, que respondem com o que `respond` devolver. */
+  function countWrites(
+    method: 'patch' | 'delete',
+    path: string,
+    respond: () => Promise<Response> | Response,
+  ) {
+    const calls = { count: 0 };
+    server.use(
+      http[method](`http://localhost:3333${path}`, () => {
+        calls.count += 1;
+        return respond();
+      }),
+    );
+    return calls;
+  }
+
+  it.each(CONFIRMATIONS)(
+    'dois cliques seguidos em $action enviam um pedido só',
+    async ({ method, path, open }) => {
+      const app = await openPage();
+      const calls = countWrites(method, path, () => new Promise<Response>(() => {}));
+      const { confirm } = await open(app);
+
+      // `fireEvent`: com `user.click`, o botão já poderia estar desativado no segundo clique.
+      fireEvent.click(confirm);
+      fireEvent.click(confirm);
+
+      await waitFor(() => expect(confirm).toBeDisabled());
+      // Folga para um segundo pedido, se houvesse, chegar à API.
+      await settle();
+      expect(calls.count).toBe(1);
+    },
+  );
+
+  it.each(CONFIRMATIONS)(
+    'depois de uma falha em $action, confirmar de novo envia outro pedido',
+    async ({ method, path, open }) => {
+      const app = await openPage();
+      const calls = countWrites(method, path, () =>
+        HttpResponse.json({ code: 'INTERNAL', message: 'Erro interno.' }, { status: 500 }),
+      );
+      const { confirm, banner } = await open(app);
+      await app.user.click(confirm);
+      await waitFor(() => expect(banner()).toBeInTheDocument());
+      await waitFor(() => expect(confirm).toBeEnabled());
+
+      await app.user.click(confirm);
+
+      await waitFor(() => expect(calls.count).toBe(2));
+    },
+  );
 });
 
 describe('atualização por fora', () => {

@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { delay, http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { projectsAnswers } from '../../test/projects';
@@ -106,8 +106,10 @@ describe('CreateTeamPage', () => {
 
   it('durante o envio, só "Criar equipe" fica desativado e a situação é anunciada', async () => {
     const { user, submit } = await openFilledPage();
+    let calls = 0;
     server.use(
       http.post(TEAM_URL, async () => {
+        calls += 1;
         await delay('infinite');
         return HttpResponse.json(MEMBER);
       }),
@@ -115,10 +117,36 @@ describe('CreateTeamPage', () => {
 
     await user.click(submit);
 
-    await waitFor(() => expect(submit).toBeDisabled());
+    // Desativado só por `aria-disabled`: `disabled` tiraria o foco do botão.
+    await waitFor(() => expect(submit).toHaveAttribute('aria-disabled', 'true'));
+    expect(submit).not.toHaveAttribute('disabled');
+    expect(submit).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(calls).toBe(1);
     expect(submit).toHaveAccessibleName('Criar equipe');
     expect(screen.getByRole('status')).toHaveTextContent('Criando a equipe…');
     expect(screen.getByRole('button', { name: 'Sair' })).toBeEnabled();
+  });
+
+  it('dois envios seguidos criam a equipe uma vez', async () => {
+    const { submit } = await openFilledPage();
+    let calls = 0;
+    server.use(
+      http.post(TEAM_URL, async () => {
+        calls += 1;
+        await delay('infinite');
+        return HttpResponse.json(MEMBER);
+      }),
+    );
+
+    // Sem esperar entre os dois: a tela ainda não mostrou que está enviando.
+    fireEvent.click(submit);
+    fireEvent.click(submit);
+
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Criando a equipe…'));
+    // Folga para um segundo pedido, se houvesse, chegar à API.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(calls).toBe(1);
   });
 
   it('formulário vazio mostra os erros, foca o primeiro campo e não chama a API', async () => {
@@ -223,7 +251,7 @@ describe('CreateTeamPage', () => {
     );
     expect(teamName).toHaveValue('Acme');
     expect(project).toHaveValue('Atlas');
-    expect(submit).toBeEnabled();
+    await waitFor(() => expect(submit).toHaveAttribute('aria-disabled', 'false'));
     expect(me.count).toBe(1);
 
     teamAnswers(MEMBER);

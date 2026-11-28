@@ -84,7 +84,7 @@ Todas as telas desta seção usam `AuthLayout` (logo no topo, sem nav, menu late
 ### Criar equipe
 - Começa vazio. O endereço acompanha o nome (slug) até a pessoa editá-lo. O slug do primeiro projeto é derivado do nome e não aparece na tela.
 - Erros ficam abaixo do campo, depois da dica; o foco vai ao primeiro campo com erro. Textos: "Informe o nome da equipe.", "Informe o nome do primeiro projeto.", "Use só letras minúsculas, números e hífens.", "Use ao menos 2 letras ou números no nome do projeto."
-- Enviando: só "Criar equipe" fica desativado; abaixo das ações, "Criando a equipe…".
+- Enviando: só "Criar equipe" fica desativado (só por `aria-disabled="true"`, sem perder o foco; novos envios são ignorados); abaixo das ações, "Criando a equipe…".
 - Erro geral: `Banner` laranja entre o último campo e as ações, título "Não foi possível criar a equipe" e, no detalhe, a mensagem da API (sem resposta: "Confira sua conexão e tente de novo."). Os valores digitados ficam. Se a equipe já existir (409), consultar `/me` de novo e seguir para a tela do estado retornado.
 - Ações: `> Criar equipe` (Enter envia) e "Sair". Não há "Voltar".
 
@@ -93,7 +93,7 @@ Painel tracejado com cadeado, `h1` "Você não tem acesso a esta equipe", texto 
 
 ### Sessão
 - Carregando: painel em esqueleto com `role="status"`, `aria-busy="true"` e o texto "Carregando sua sessão" para leitor de tela. Sem pulso com `prefers-reduced-motion`.
-- Falha: `Banner` laranja "Não foi possível carregar sua conta" / "Confira sua conexão e tente de novo." com "Tentar de novo" (laranja, 44px, ícone) e "Sair" (ghost, 44px). Durante a nova tentativa só "Tentar de novo" fica desativado. `h1` só para leitor de tela.
+- Falha: `Banner` laranja "Não foi possível carregar sua conta" / "Confira sua conexão e tente de novo." com "Tentar de novo" (laranja, 44px, ícone) e "Sair" (ghost, 44px). Durante a nova tentativa só "Tentar de novo" fica desativado (só por `aria-disabled="true"`, sem perder o foco; novos acionamentos são ignorados). `h1` só para leitor de tela.
 
 ### Sair
 Encerra a sessão só neste navegador, limpa os dados em cache e leva a `/login`, mesmo se o servidor de login falhar.
@@ -216,7 +216,7 @@ Rota `/equipe/membros`, dentro da casca, sem projeto atual. `PageHeader` com `~/
 - Aviso permanente, como dica do campo E-mail (entra na descrição acessível), com ícone `Info`: "Nenhum e-mail é enviado; avise a pessoa."
 - Erros abaixo da dica: "Informe o e-mail.", "Informe um e-mail válido.", "O e-mail pode ter no máximo 254 caracteres.", "Essa pessoa já faz parte da equipe.", "Já existe um convite pendente para este e-mail.". Erro do papel ("Escolha o papel.") abaixo do `Select`. Os 409 aparecem só no campo, sem faixa.
 - Enviando: só "Convidar" fica desativado; a linha `role="status"` diz "Criando o convite…".
-- Sucesso: o campo é limpo, o papel volta a "Membro", o pendente entra na lista e a mesma linha de situação diz "Convite criado para :email. Nenhum e-mail é enviado; avise a pessoa." (com `Check`; o e-mail é o devolvido pela API). Some no próximo envio.
+- Sucesso: o campo é limpo (o que foi digitado no e-mail durante o envio fica, inteiro e sem erro), o papel volta a "Membro", o pendente entra na lista e a mesma linha de situação diz "Convite criado para :email. Nenhum e-mail é enviado; avise a pessoa." (com `Check`; o e-mail é o devolvido pela API). Some no próximo envio.
 - Erro geral: `Banner` laranja entre os campos e o botão, "Não foi possível criar o convite", com a mensagem da API (sem resposta: "Confira sua conexão e tente de novo."). O digitado fica.
 
 ### Confirmações

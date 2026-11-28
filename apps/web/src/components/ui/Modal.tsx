@@ -46,7 +46,7 @@ export function Modal({
           className="fixed inset-x-4 top-24 z-30 mx-auto flex max-h-[calc(100dvh-7rem)] max-w-modal flex-col rounded-lg border border-line-strong bg-surface shadow-[0_24px_64px_rgb(0_0_0/.6)]"
         >
           <div className="flex items-center gap-2.5 border-b border-line py-4 pr-4 pl-5">
-            <Dialog.Title className="flex min-w-0 flex-wrap items-center gap-2 text-xl font-semibold">
+            <Dialog.Title className="flex min-w-0 flex-wrap items-center gap-2 text-xl font-semibold wrap-anywhere">
               {title}
             </Dialog.Title>
             <Dialog.Close asChild>

@@ -33,7 +33,7 @@ export function RemoveMemberModal({
         label: self ? 'Remover meu acesso' : 'Remover membro',
         variant: 'orange',
         icon: <UserMinus aria-hidden="true" size={16} strokeWidth={1.8} />,
-        run: () => remove.mutate(),
+        run: (options) => remove.mutate(undefined, options),
       }}
       request={remove}
       sendingText={self ? 'Removendo seu acesso…' : 'Removendo o membro…'}

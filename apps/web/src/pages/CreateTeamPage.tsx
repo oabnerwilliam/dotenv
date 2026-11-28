@@ -1,7 +1,7 @@
 import { createTeamSchema, meSchema, slugify, type CreateTeamInput } from '@env/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useForm, type FieldErrors } from 'react-hook-form';
 import { AuthLayout } from '../app/layout/AuthLayout';
 import { SignOutButton } from '../app/layout/SignOutButton';
@@ -57,6 +57,9 @@ export function CreateTeamPage() {
   const [addressEdited, setAddressEdited] = useState(false);
   // Antes do primeiro envio ninguém vê erro; depois, o valor preenchido sozinho é revalidado.
   const derived = { shouldValidate: isSubmitted };
+  // Uma referência, e não `create.isPending`: vale já no segundo envio, antes de a tela mudar.
+  // Só a falha libera: no sucesso a tela fica travada até o guard redirecionar.
+  const locked = useRef(false);
 
   const create = useMutation({
     mutationFn: (input: CreateTeamInput) =>
@@ -70,6 +73,7 @@ export function CreateTeamPage() {
     // A resposta já é o novo `/me`. Com ela no cache, o guard da rota leva ao projeto.
     onSuccess: (me) => queryClient.setQueryData(queryKeys.me(userId), me),
     onError: (error) => {
+      locked.current = false;
       const failure = error instanceof ApiError ? error : undefined;
       applyApiErrors(failure?.status === 0 ? NO_RESPONSE : error, setError);
       const field = firstInvalidField((key) => Boolean(failure?.fields?.[key]));
@@ -82,17 +86,27 @@ export function CreateTeamPage() {
   });
   const sending = create.isPending || create.isSuccess;
 
-  const submit = handleSubmit(
-    (input) => create.mutate(input),
-    (invalid) => {
-      const field = firstInvalidField((key) => {
-        const [group, child] = key.split('.');
-        if (group !== 'project') return Boolean(invalid[group as 'name' | 'slug']);
-        return Boolean(invalid.project?.[child as 'name' | 'slug']);
-      });
-      if (field) setFocus(field);
-    },
-  );
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    // O botão não usa `disabled` (perderia o foco): quem barra o envio repetido é o formulário.
+    if (locked.current) return;
+    void handleSubmit(
+      (input) => {
+        // De novo: a validação é assíncrona, e outro envio pode ter passado na frente.
+        if (locked.current) return;
+        locked.current = true;
+        create.mutate(input);
+      },
+      (invalid) => {
+        const field = firstInvalidField((key) => {
+          const [group, child] = key.split('.');
+          if (group !== 'project') return Boolean(invalid[group as 'name' | 'slug']);
+          return Boolean(invalid.project?.[child as 'name' | 'slug']);
+        });
+        if (field) setFocus(field);
+      },
+    )(event);
+  }
 
   return (
     <AuthLayout>
@@ -104,7 +118,7 @@ export function CreateTeamPage() {
           </p>
         </div>
         {/* `noValidate`: quem valida é o schema, com as mensagens em português. */}
-        <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-5">
+        <form noValidate onSubmit={submit} className="flex flex-col gap-5">
           <Field
             label={`Nome da ${TERMO_EQUIPE}`}
             autoComplete="off"
@@ -145,7 +159,13 @@ export function CreateTeamPage() {
             </Banner>
           )}
           <div className="flex flex-wrap gap-2 pt-1">
-            <Button type="submit" variant="accent" prompt disabled={sending} className="flex-auto">
+            <Button
+              type="submit"
+              variant="accent"
+              prompt
+              aria-disabled={sending}
+              className="flex-auto"
+            >
               Criar {TERMO_EQUIPE}
             </Button>
             <SignOutButton />

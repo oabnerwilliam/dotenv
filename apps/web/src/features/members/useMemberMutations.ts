@@ -79,7 +79,10 @@ export function useCancelInvite(id: string, done: () => void) {
   });
 }
 
-/** Com `self`, a pessoa está saindo: não há listas a atualizar, e o `/me` decide a próxima tela. */
+/**
+ * Com `self`, a pessoa está saindo: não há listas a atualizar. O novo `/me` vai direto para o
+ * cache, e o guard de rota leva a "sem permissão" mesmo que a próxima consulta falhe.
+ */
 export function useRemoveMember(id: string, self: boolean, done: () => void) {
   const { userId } = useSession();
   const queryClient = useQueryClient();
@@ -91,7 +94,13 @@ export function useRemoveMember(id: string, self: boolean, done: () => void) {
       if (self) {
         // Antes de o guard de rota redirecionar: a tela de "sem permissão" começa no título.
         focusTitleOn('/sem-permissao');
-        void queryClient.invalidateQueries({ queryKey: queryKeys.me(userId) });
+        const queryKey = queryKeys.me(userId);
+        // Uma consulta em andamento traria o estado antigo e apagaria o que vamos gravar.
+        await queryClient.cancelQueries({ queryKey });
+        const left: Me = { state: 'not_invited', email: removed.email };
+        queryClient.setQueryData<Me>(queryKey, left);
+        // O `/me` continua sendo a palavra final, quando responder.
+        void queryClient.invalidateQueries({ queryKey });
         return;
       }
       await cache.write((data) => ({

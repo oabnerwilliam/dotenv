@@ -68,6 +68,13 @@ export function Select({
           onBlur={() => {
             if (!open) onBlur?.();
           }}
+          // No seletor compacto, escolher é navegar: uma letra solta não pode trocar de projeto
+          // (WCAG 3.2.2). Com `preventDefault`, o Radix pula o tratamento dele; por isso só as
+          // letras, e nunca o espaço, que abre a lista.
+          onKeyDown={(event) => {
+            if (!compact || event.ctrlKey || event.altKey || event.metaKey) return;
+            if (event.key.length === 1 && event.key !== ' ') event.preventDefault();
+          }}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
           className={cn(

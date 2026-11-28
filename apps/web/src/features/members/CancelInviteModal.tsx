@@ -24,7 +24,7 @@ export function CancelInviteModal({ invite, sectionHeading, onClose }: CancelInv
         label: 'Cancelar convite',
         variant: 'orange',
         icon: <X aria-hidden="true" size={16} strokeWidth={1.8} />,
-        run: () => cancel.mutate(),
+        run: (options) => cancel.mutate(undefined, options),
       }}
       cancelLabel="Manter convite"
       request={cancel}

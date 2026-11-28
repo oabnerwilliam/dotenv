@@ -127,6 +127,46 @@ describe('Select', () => {
     expect(trigger()).toHaveTextContent('~/motivos/Deploy quebrado');
   });
 
+  it('no seletor compacto, digitar uma letra com a lista fechada não troca o valor', async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(<Controlled compact onValueChange={onValueChange} />);
+
+    await user.tab();
+    await user.keyboard('m');
+
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(trigger()).toHaveTextContent('Deploy quebrado');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['Enter', '{Enter}'],
+    ['espaço', ' '],
+    ['seta para baixo', '{ArrowDown}'],
+    ['seta para cima', '{ArrowUp}'],
+  ])('no seletor compacto, %s abre a lista', async (_name, key) => {
+    const user = userEvent.setup();
+    render(<Controlled compact />);
+
+    await user.tab();
+    await user.keyboard(key);
+
+    expect(await screen.findByRole('listbox')).toBeInTheDocument();
+  });
+
+  it('no seletor de formulário, digitar uma letra continua escolhendo', async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(<Controlled onValueChange={onValueChange} />);
+
+    await user.tab();
+    await user.keyboard('m');
+
+    // A busca começa depois da opção atual: o próximo "M" é "Manutenção de infra".
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith('infra');
+  });
+
   it('sem escolha, mostra o texto de reserva', () => {
     render(
       <Select

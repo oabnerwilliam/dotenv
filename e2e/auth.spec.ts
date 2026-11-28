@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { expectAccessibleScreen, expectNoHorizontalScroll } from './support/a11y';
 import { resetDb } from './support/db';
 import { loginAs } from './support/login';
+import { controlReads, retryTwice } from './support/retry';
 
 const OWNER = { email: 'dono@acme.example', name: 'Dona Acme' };
 const STRANGER = { email: 'estranho@acme.example', name: 'Pessoa de Fora' };
@@ -45,6 +46,53 @@ test('o dono cria a equipe, chega ao projeto e sai pelo menu', async ({ page }) 
   await page.getByRole('button', { name: 'Equipe Acme' }).click();
   await page.getByRole('menuitem', { name: 'Sair' }).click();
   await expect(page).toHaveURL('/login');
+});
+
+// O jsdom não tira o foco de um botão desativado: só o navegador mostra essa perda.
+test('"Tentar de novo" da conta não perde o foco', async ({ page }) => {
+  await loginAs(page, OWNER);
+  const reads = await controlReads(page, 'http://localhost:3333/me');
+  await page.goto('/');
+  await expect(heading(page, 'Falha ao carregar a conta')).toBeAttached();
+
+  await retryTwice(page, reads);
+
+  await expect(page).toHaveURL('/onboarding/equipe');
+});
+
+test('criar equipe não perde o foco nem envia duas vezes', async ({ page }) => {
+  let release = () => {};
+  const released = new Promise<void>((resolve) => (release = resolve));
+  let posts = 0;
+  await page.route('http://localhost:3333/team', async (route) => {
+    if (route.request().method() === 'POST') {
+      posts += 1;
+      await released;
+    }
+    await route.fallback();
+  });
+  await loginAs(page, OWNER);
+  await page.goto('/onboarding/equipe');
+  await page.getByRole('textbox', { name: 'Nome da equipe' }).fill('Acme');
+  const project = page.getByRole('textbox', { name: 'Primeiro projeto' });
+  await project.fill('Atlas');
+  const submit = page.getByRole('button', { name: 'Criar equipe' });
+
+  await submit.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('status')).toHaveText('Criando a equipe…');
+  await expect(submit).toBeDisabled();
+  await expect(submit).toBeFocused();
+  await expect(submit).toHaveCSS('opacity', '0.5');
+  await expect(submit).toHaveCSS('cursor', 'not-allowed');
+
+  await page.keyboard.press('Enter');
+  await submit.click({ force: true });
+  await project.press('Enter');
+  release();
+
+  await expect(page).toHaveURL('/p/atlas');
+  expect(posts).toBe(1);
 });
 
 test('um estranho vê sem permissão e consegue sair', async ({ page }) => {

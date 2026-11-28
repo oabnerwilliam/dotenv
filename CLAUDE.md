@@ -27,10 +27,26 @@ A sessão principal do Claude atua como **orquestrador**: recebe o pedido, acion
 4. O orquestrador atualiza a `main` e cria a branch `feat/NN-slug` (ou `fix/`, `chore/`).
 5. **dev-back** e **dev-front** implementam. Primeiro o contrato em `packages/shared`; depois podem rodar em paralelo. Entregam etapas com mensagem de commit; o orquestrador commita.
 6. **Revisor**; com UI, o **homologador** em paralelo.
-7. Bloqueante ou importante: o dev corrige numa leva só e o revisor confere a correção. Sugestões viram registro no PR.
-8. Aprovado: push, PR com um comentário de pareceres, marcar a história como concluída e merge com squash.
+7. Bloqueante ou importante: o dev corrige numa leva só e o revisor confere a correção. Cada sugestão recebe um destino (ver "Destino das sugestões").
+8. Aprovado e com todas as sugestões destinadas: push, PR com um comentário de pareceres, marcar a história como concluída e merge com squash.
 
 Ao repassar trabalho, informar sempre: caminho da história, pedido original, branch e arquivos a ler. Ao final, explicar ao usuário o que o código faz e por quê (aprendizado faz parte do objetivo).
+
+## Destino das sugestões
+
+Nenhum merge com sugestão ou limite conhecido **sem destino**. Vale para o revisor, o homologador e o que os devs apontarem.
+
+| Destino | Quando | Onde |
+|---|---|---|
+| Corrigir no PR | Pequena, sem mudar o escopo, e está no código que o PR mudou ou que a próxima história reutiliza | No próprio PR; o revisor confere |
+| Registrar | Vale fazer, mas é grande, mexe em outra área ou pede decisão do usuário | Na história que vai tocar o código; sem uma, em `docs/backlog/pendencias.md` |
+| Descartar | Caso raro, cosmético ou sem uso hoje | No comentário do PR, com o motivo |
+
+- O comentário de pareceres do PR mostra o destino de cada sugestão. O registro entra na mesma branch.
+- Divergência com a spec nunca é descartada: o usuário decide.
+- Em sessão autônoma, o orquestrador decide os destinos; o que mudar o comportamento do produto para e pergunta.
+- O planejador lê `pendencias.md` e move para a história o que toca nos arquivos dela.
+- A cada três ou quatro histórias concluídas, revisar `pendencias.md` com o usuário: corrigir, descartar ou virar história.
 
 ## Sessões autônomas (em segundo plano)
 
