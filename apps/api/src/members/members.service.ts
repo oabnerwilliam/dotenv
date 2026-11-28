@@ -8,8 +8,10 @@ import {
 } from '@env/shared';
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
+import { adminsOnly, notInTeam } from '../auth/access-errors';
 import type { Member as Actor } from '../auth/request';
 import { AppError } from '../common/app-error';
+import { lockTeam } from '../common/lock-team';
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -66,7 +68,7 @@ export class MembersService {
     const { teamId } = actor;
     const { email, role } = input;
 
-    return this.write(async (tx) => {
+    return this.write(actor, async (tx) => {
       const member = await tx.membership.findFirst({
         where: { teamId, user: { email } },
         select: { id: true },
@@ -91,7 +93,7 @@ export class MembersService {
     const { teamId } = actor;
     assertId(id, inviteNotFound);
 
-    return this.write(async (tx) => {
+    return this.write(actor, async (tx) => {
       // O estado entra no filtro da própria gravação: só um convite ainda pendente é cancelado.
       const [canceled] = await tx.invite.updateManyAndReturn({
         where: { id, teamId, status: 'pending' },
@@ -118,7 +120,7 @@ export class MembersService {
     const { teamId } = actor;
     assertId(id, memberNotFound);
 
-    return this.write(async (tx) => {
+    return this.write(actor, async (tx) => {
       const target = await findMember(tx, teamId, id);
       if (input.role !== 'admin') await assertNotLastAdmin(tx, teamId, target);
 
@@ -132,7 +134,7 @@ export class MembersService {
     const { teamId } = actor;
     assertId(id, memberNotFound);
 
-    return this.write(async (tx) => {
+    return this.write(actor, async (tx) => {
       const target = await findMember(tx, teamId, id);
       await assertNotLastAdmin(tx, teamId, target);
 
@@ -146,10 +148,26 @@ export class MembersService {
     });
   }
 
-  // Toda escrita é uma transação: as conferências e a gravação valem juntas ou nada vale.
-  private write<T>(work: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
-    return this.prisma.$transaction(work);
+  // Toda escrita é uma transação com a equipe travada: as conferências e a gravação valem juntas,
+  // e nenhuma outra escrita de membros ou convites da equipe acontece no meio.
+  private write<T>(actor: Actor, work: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+    return this.prisma.$transaction(async (tx) => {
+      await lockTeam(tx, actor.teamId);
+      await assertStillAdmin(tx, actor);
+      return work(tx);
+    });
   }
+}
+
+// O `TeamGuard` conferiu antes da trava; enquanto esperava, quem age pode ter sido removido ou
+// rebaixado.
+async function assertStillAdmin(tx: Prisma.TransactionClient, actor: Actor): Promise<void> {
+  const current = await tx.membership.findFirst({
+    where: { userId: actor.userId, teamId: actor.teamId },
+    select: { role: true },
+  });
+  if (!current) throw notInTeam();
+  if (current.role !== 'admin') throw adminsOnly();
 }
 
 // O id vem da URL. O que não é um UUID nem chega ao banco (viraria erro 500).

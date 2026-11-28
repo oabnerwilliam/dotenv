@@ -1,7 +1,7 @@
 import { type CanActivate, type ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { AppError } from '../common/app-error';
 import { PrismaService } from '../prisma/prisma.service';
+import { adminsOnly, notInTeam } from './access-errors';
 import { ADMIN_ONLY, IS_PUBLIC, NO_TEAM } from './decorators';
 import type { AuthenticatedRequest } from './request';
 import { sessionExpired } from './session-expired';
@@ -29,10 +29,8 @@ export class TeamGuard implements CanActivate {
       where: { user: { supabaseId: request.auth.supabaseId } },
       select: { userId: true, teamId: true, role: true },
     });
-    if (!member) throw new AppError('NOT_INVITED', 'Você não faz parte de uma equipe.');
-    if (marked(ADMIN_ONLY) && member.role !== 'admin') {
-      throw new AppError('FORBIDDEN', 'Só admins podem fazer isso.');
-    }
+    if (!member) throw notInTeam();
+    if (marked(ADMIN_ONLY) && member.role !== 'admin') throw adminsOnly();
 
     request.member = member;
     return true;

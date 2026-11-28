@@ -7,6 +7,7 @@ import { JWKS } from '../src/auth/token-verifier';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { createApp } from './create-app';
 import { createIdentityStub, createTestAuth } from './support/auth';
+import { raceUnderTeamLock } from './support/hold-team-lock';
 import { resetDb } from './support/reset-db';
 import { createTwoTeams } from './support/two-teams';
 
@@ -456,6 +457,122 @@ describe('membros e convites', () => {
 
       expect(response.status).toBe(200);
       expect(response.body).toMatchObject({ role: 'admin' });
+    });
+  });
+
+  // Em cada caso as duas requisições passam pelos guards e ficam paradas na trava da equipe;
+  // soltas juntas, disputam de verdade no banco. Quem chega primeiro não é definido.
+  describe('concorrência', () => {
+    /** A equipe A com dois admins, e o vínculo de cada um. */
+    async function twoAdmins() {
+      const { a } = teams;
+      await prisma.membership.update({ where: { userId: a.member.id }, data: { role: 'admin' } });
+      return {
+        first: { person: a.admin, id: (await membershipOf(a.admin.id)).id },
+        second: { person: a.member, id: (await membershipOf(a.member.id)).id },
+      };
+    }
+
+    const adminsOfA = () =>
+      prisma.membership.count({ where: { teamId: teams.a.team.id, role: 'admin' } });
+
+    const statuses = (responses: { status: number }[]) =>
+      responses.map((response) => response.status).sort();
+
+    it.each([
+      ['duas remoções cruzadas', (actor: Person, id: string) => remove(actor, id), 'NOT_INVITED'],
+      [
+        'dois rebaixamentos cruzados',
+        (actor: Person, id: string) => changeRole(actor, id, 'member'),
+        'FORBIDDEN',
+      ],
+    ])('%s entre dois admins deixam um', async (_label, act, code) => {
+      const { first, second } = await twoAdmins();
+
+      const responses = await raceUnderTeamLock(teams.a.team.id, [
+        () => act(first.person, second.id),
+        () => act(second.person, first.id),
+      ]);
+
+      expect(statuses(responses)).toEqual([200, 403]);
+      // Quem perdeu a disputa já não tinha o vínculo ou o papel quando chegou a sua vez.
+      const refused = responses.find((response) => response.status === 403);
+      expect(apiErrorSchema.parse(refused?.body).code).toBe(code);
+      await expect(adminsOfA()).resolves.toBe(1);
+    });
+
+    it.each([
+      ['removendo', (actor: Person, id: string) => remove(actor, id)],
+      ['rebaixando', (actor: Person, id: string) => changeRole(actor, id, 'member')],
+    ])('dois admins %s a si mesmos deixam um', async (_label, act) => {
+      const { first, second } = await twoAdmins();
+
+      const responses = await raceUnderTeamLock(teams.a.team.id, [
+        () => act(first.person, first.id),
+        () => act(second.person, second.id),
+      ]);
+
+      expect(statuses(responses)).toEqual([200, 409]);
+      const refused = responses.find((response) => response.status === 409);
+      expect(apiErrorSchema.parse(refused?.body)).toEqual(LAST_ADMIN);
+      await expect(adminsOfA()).resolves.toBe(1);
+    });
+
+    it('dois convites simultâneos para o mesmo e-mail criam um só', async () => {
+      const { a } = teams;
+      const send = () => invite(a.admin, { email: GUEST, role: 'member' });
+
+      const responses = await raceUnderTeamLock(a.team.id, [send, send]);
+
+      expect(statuses(responses)).toEqual([201, 409]);
+      const refused = responses.find((response) => response.status === 409);
+      expect(apiErrorSchema.parse(refused?.body).fields).toEqual({ email: ALREADY_INVITED });
+      await expect(prisma.invite.count({ where: { status: 'pending' } })).resolves.toBe(1);
+    });
+
+    it('aceite e cancelamento simultâneos terminam coerentes', async () => {
+      const { a } = teams;
+      const pending = await addInvite(a, GUEST);
+      const guest = newcomer(GUEST);
+
+      const [canceled, me] = await raceUnderTeamLock(a.team.id, [
+        () => cancel(a.admin, pending.id),
+        () => getMe(guest),
+      ]);
+
+      expect(me.status).toBe(200);
+      const joined = await prisma.membership.count({
+        where: { user: { supabaseId: guest.supabaseId } },
+      });
+      const { status } = await prisma.invite.findUniqueOrThrow({ where: { id: pending.id } });
+      if (canceled.status === 200) {
+        // O cancelamento chegou primeiro: ninguém entrou.
+        expect(me.body.state).toBe('not_invited');
+        expect(joined).toBe(0);
+        expect(status).toBe('canceled');
+      } else {
+        // O aceite chegou primeiro: o cancelamento avisa que já era tarde.
+        expect(canceled.status).toBe(409);
+        expect(apiErrorSchema.parse(canceled.body).code).toBe('STATE_CHANGED');
+        expect(me.body.state).toBe('member');
+        expect(joined).toBe(1);
+        expect(status).toBe('accepted');
+      }
+    });
+
+    it('aceite e novo convite simultâneos não deixam pendente para quem virou membro', async () => {
+      const { a } = teams;
+      await addInvite(a, GUEST);
+      const guest = newcomer(GUEST);
+
+      const [me, invited] = await raceUnderTeamLock(a.team.id, [
+        () => getMe(guest),
+        () => invite(a.admin, { email: GUEST, role: 'member' }),
+      ]);
+
+      expect(me.body.state).toBe('member');
+      expect(invited.status).toBe(409);
+      await expect(prisma.invite.count({ where: { status: 'pending' } })).resolves.toBe(0);
     });
   });
 
