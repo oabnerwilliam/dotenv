@@ -11,7 +11,7 @@ import {
   MEMBERS_URL,
   membersBackend,
 } from '../../../test/members';
-import { MEMBER, meAnswers, NOT_INVITED, renderApp } from '../../../test/renderApp';
+import { ME_URL, MEMBER, meAnswers, NOT_INVITED, renderApp } from '../../../test/renderApp';
 import { server } from '../../../test/server';
 import { seedSession } from '../../../test/session';
 
@@ -448,6 +448,35 @@ describe('remover a si mesmo', () => {
     expect(screen.getByText(ALEX.email)).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getAllByRole('button').map((item) => item.textContent)).toEqual(['Sair']);
+  });
+
+  it('um /me em andamento na hora da saída não devolve a casca', async () => {
+    const app = await openPage();
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let asked = false;
+    server.use(
+      http.get(ME_URL, async () => {
+        asked = true;
+        await gate;
+        // A resposta antiga, pedida antes de a pessoa sair.
+        return HttpResponse.json(MEMBER);
+      }),
+      http.delete(`${MEMBERS_URL}/m1`, () => {
+        meAnswers({ code: 'INTERNAL', message: 'Erro interno.' }, 500);
+        return HttpResponse.json(ALEX);
+      }),
+    );
+    void app.client.refetchQueries({ queryKey: ['me'] });
+    await waitFor(() => expect(asked).toBe(true));
+    const { confirm } = await selfModal(app);
+
+    await app.user.click(confirm);
+    await waitFor(() => expect(app.path()).toBe('/sem-permissao'));
+    release();
+    await settle();
+
+    expect(app.path()).toBe('/sem-permissao');
   });
 
   it('enviando, anuncia a situação', async () => {
