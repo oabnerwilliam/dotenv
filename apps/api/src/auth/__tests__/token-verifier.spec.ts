@@ -80,6 +80,30 @@ describe('TokenVerifier', () => {
     await expect(verifier.verify(token)).resolves.toMatchObject({ name: expected });
   });
 
+  // Escapes de propósito: no editor estes caracteres não aparecem.
+  it.each([
+    [
+      'controle e invisíveis saem sem colar palavras',
+      { full_name: '\u202EAna\nSouza\u200B\u0000' },
+      'Ana Souza',
+    ],
+    [
+      'full_name só com invisíveis cai em name',
+      { full_name: '\u200B\u202E', name: 'Bia\u200B Lima' },
+      'Bia Lima',
+    ],
+    ['só invisíveis vira "Sem nome"', { full_name: '\u200B', name: '\u2028' }, 'Sem nome'],
+    [
+      'o corte em 120 caracteres vem depois da limpeza',
+      { full_name: `${'\u200B'.repeat(10)}${'a'.repeat(300)}` },
+      'a'.repeat(120),
+    ],
+  ])('limpa o nome do Google: %s', async (_label, metadata, expected) => {
+    const token = await auth.signToken({ claims: { user_metadata: metadata } });
+
+    await expect(verifier.verify(token)).resolves.toMatchObject({ name: expected });
+  });
+
   it.each([
     ['http', 'http://img.acme.example/a.png'],
     ['javascript', 'javascript:alert(1)'],

@@ -29,11 +29,7 @@ export class TeamService {
     try {
       // Tudo ou nada: pessoa, equipe, vínculo de admin e primeiro projeto.
       await this.prisma.$transaction(async (tx) => {
-        const existing = await tx.team.findFirst({
-          where: { singleton: true },
-          select: { id: true },
-        });
-        if (existing) throw alreadyCreated();
+        if (await this.mainTeamExists(tx)) throw alreadyCreated();
 
         const user = await saveUser(tx, auth, email);
         await tx.team.create({
@@ -47,16 +43,23 @@ export class TeamService {
       });
     } catch (error) {
       // Duas requisições ao mesmo tempo passam pela conferência acima. Quem decide é o banco,
-      // pelos índices únicos: a segunda recebe P2002 e a transação dela é desfeita.
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        throw alreadyCreated();
-      }
+      // pelos índices únicos: a segunda recebe P2002 e a transação dela é desfeita. Outra
+      // violação de unicidade também dá P2002, então só vale "já foi criada" se a equipe existir;
+      // o resto segue como erro interno, registrado no log.
+      const duplicate =
+        error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
+      if (duplicate && (await this.mainTeamExists(this.prisma))) throw alreadyCreated();
       throw error;
     }
 
     const member = await this.me.findMember(auth.supabaseId);
     if (!member) throw new Error('Equipe criada sem o vínculo de quem a criou.');
     return member;
+  }
+
+  private async mainTeamExists(db: Prisma.TransactionClient): Promise<boolean> {
+    const team = await db.team.findFirst({ where: { singleton: true }, select: { id: true } });
+    return team !== null;
   }
 }
 
