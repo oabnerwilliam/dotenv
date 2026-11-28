@@ -92,18 +92,63 @@ describe('IdentityVerifier', () => {
   });
 
   // Um 404 sem esse código é endereço errado, não usuário inexistente.
-  it.each([
+  const FAILURES = [
     ['indisponível', { status: 503 }],
     ['inalcançável', { status: 0 }],
     ['recusando a chave', { status: 401, code: 'no_authorization' }],
     ['em endereço errado', { status: 404 }],
-  ])('falha com erro interno quando o Supabase está %s', async (_label, error) => {
-    const { verifier } = setup({ error: { ...error, message: 'detalhe ana@acme.example' } });
+  ] as const;
 
-    const failure: unknown = await verifier.verifiedEmail(ID).catch((reason: unknown) => reason);
+  const withDetail = (error: object) => ({
+    error: { ...error, message: 'detalhe ana@acme.example' },
+  });
+
+  /** A falha é interna: sem o código do Supabase e sem a mensagem original. */
+  async function expectInternalFailure(call: Promise<unknown>) {
+    const failure: unknown = await call.then(
+      () => undefined,
+      (reason: unknown) => reason,
+    );
 
     expect(failure).toBeInstanceOf(Error);
     expect(failure).not.toHaveProperty('code');
     expect((failure as Error).message).not.toContain('ana@');
+  }
+
+  it.each(FAILURES)('falha com erro interno quando o Supabase está %s', async (_label, error) => {
+    const { verifier } = setup(withDetail(error));
+
+    await expectInternalFailure(verifier.verifiedEmail(ID));
+  });
+
+  describe('accountExists', () => {
+    it.each([
+      ['ativa', {}],
+      // Exclusão do tipo "soft delete": o Supabase ainda devolve o usuário.
+      ['com deleted_at', { deleted_at: '2026-01-01T00:00:00Z' }],
+    ])(
+      'accountExists devolve true quando o Supabase devolve o usuário (%s)',
+      async (_label, user) => {
+        const { verifier, getUserById } = setup({ user });
+
+        await expect(verifier.accountExists(ID)).resolves.toBe(true);
+        expect(getUserById).toHaveBeenCalledWith(ID);
+      },
+    );
+
+    it('accountExists devolve false só para user_not_found', async () => {
+      const { verifier } = setup({ error: { code: 'user_not_found', status: 404 } });
+
+      await expect(verifier.accountExists(ID)).resolves.toBe(false);
+    });
+
+    it.each(FAILURES)(
+      'accountExists falha com erro interno quando o Supabase está %s',
+      async (_label, error) => {
+        const { verifier } = setup(withDetail(error));
+
+        await expectInternalFailure(verifier.accountExists(ID));
+      },
+    );
   });
 });
