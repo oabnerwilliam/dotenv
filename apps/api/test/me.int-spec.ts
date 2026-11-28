@@ -7,6 +7,7 @@ import { JWKS } from '../src/auth/token-verifier';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { createApp } from './create-app';
 import { createIdentityStub, createTestAuth } from './support/auth';
+import { raceUnderTeamLock } from './support/hold-team-lock';
 import { resetDb } from './support/reset-db';
 import { createTwoTeams } from './support/two-teams';
 
@@ -35,6 +36,7 @@ describe('GET /me', () => {
     await resetDb(prisma);
     identity.reset();
     identity.verifiedEmail.mockClear();
+    identity.accountExists.mockClear();
   });
 
   afterAll(async () => {
@@ -199,30 +201,13 @@ describe('GET /me', () => {
       expect(me).toMatchObject({ state: 'member', user: { id: old.id, email: GUEST } });
     });
 
-    // Conta recriada no Supabase: a pessoa já é membro, mas com o id antigo.
-    it('quem já tem vínculo não ganha um segundo nem muda de papel', async () => {
-      const { a } = await createTwoTeams(prisma);
-      await prisma.invite.create({
-        data: {
-          teamId: a.team.id,
-          email: a.member.email,
-          role: 'admin',
-          invitedById: a.admin.id,
-        },
-      });
-
-      const me = await getMe(person(a.member.email).token);
-
-      expect(me).toMatchObject({ state: 'member', role: 'member', user: { id: a.member.id } });
-      await expect(prisma.membership.count({ where: { userId: a.member.id } })).resolves.toBe(1);
-    });
-
     // O vínculo é único por pessoa: um convite de outra equipe não a move.
     it('convite de outra equipe para quem já tem vínculo não troca a equipe', async () => {
       const { a, b } = await createTwoTeams(prisma);
       const other = await prisma.invite.create({
         data: { teamId: b.team.id, email: a.member.email, role: 'admin', invitedById: b.admin.id },
       });
+      identity.deleted.add(a.member.supabaseId);
 
       const me = await getMe(person(a.member.email).token);
 
@@ -242,6 +227,230 @@ describe('GET /me', () => {
 
       expect(answers.map((me) => me.state)).toEqual(['member', 'member']);
       await expect(prisma.membership.count({ where: { user: { supabaseId } } })).resolves.toBe(1);
+    });
+  });
+
+  // A conta foi excluída e criada de novo no Supabase: a pessoa já é membro, mas com o id antigo
+  // (ADR 0004).
+  describe('conta recriada', () => {
+    type Teams = Awaited<ReturnType<typeof createTwoTeams>>;
+
+    /** As linhas como estão no banco, para provar que nada mudou. */
+    async function rows() {
+      const [users, memberships, invites] = await Promise.all([
+        prisma.user.findMany({ orderBy: { id: 'asc' } }),
+        prisma.membership.findMany({ orderBy: { id: 'asc' } }),
+        prisma.invite.findMany({ orderBy: { id: 'asc' } }),
+      ]);
+      return { users, memberships, invites };
+    }
+
+    const userRow = (id: string) => prisma.user.findUniqueOrThrow({ where: { id } });
+    const membershipsOf = (userId: string) => prisma.membership.findMany({ where: { userId } });
+
+    function inviteMember(team: Teams['a']) {
+      return prisma.invite.create({
+        data: {
+          teamId: team.team.id,
+          email: team.member.email,
+          role: 'admin',
+          invitedById: team.admin.id,
+        },
+      });
+    }
+
+    it.each([
+      ['membro', 'member', undefined],
+      // `createTwoTeams` dá um só admin a cada equipe.
+      ['único admin', 'admin', undefined],
+      ['dono com OWNER_EMAIL', 'admin', OWNER],
+    ] as const)(
+      'entra como o mesmo membro, com o mesmo papel (%s)',
+      async (_label, role, ownerEmail) => {
+        const { a } = await createTwoTeams(prisma);
+        const target = a[role];
+        const email = ownerEmail ?? target.email;
+        await prisma.user.update({ where: { id: target.id }, data: { email } });
+        const before = await membershipsOf(target.id);
+        identity.deleted.add(target.supabaseId);
+        const { supabaseId, token } = person(email, {
+          user_metadata: { full_name: 'Conta nova', avatar_url: 'https://img.acme.example/n.png' },
+        });
+
+        const me = await getMe(token);
+
+        expect(me).toMatchObject({
+          state: 'member',
+          role,
+          team: { id: a.team.id },
+          user: {
+            id: target.id,
+            email,
+            name: 'Conta nova',
+            avatarUrl: 'https://img.acme.example/n.png',
+          },
+        });
+        // A conta consultada é a antiga, e não a de quem está entrando.
+        expect(identity.accountExists.mock.calls).toEqual([[target.supabaseId]]);
+        await expect(userRow(target.id)).resolves.toMatchObject({ supabaseId });
+        await expect(membershipsOf(target.id)).resolves.toEqual(before);
+        await expect(prisma.user.count()).resolves.toBe(4);
+      },
+    );
+
+    it('os acessos seguintes funcionam', async () => {
+      const { a } = await createTwoTeams(prisma);
+      identity.deleted.add(a.member.supabaseId);
+      const { token } = person(a.member.email);
+
+      const first = await getMe(token);
+      const second = await getMe(token);
+
+      expect(first.state).toBe('member');
+      expect(second).toEqual(first);
+      expect(identity.accountExists).toHaveBeenCalledTimes(1);
+      await request(app.getHttpServer())
+        .get('/members')
+        .set('Authorization', `Bearer ${await token}`)
+        .expect(200);
+    });
+
+    it('sem e-mail verificado não religa', async () => {
+      const { a } = await createTwoTeams(prisma);
+      identity.deleted.add(a.member.supabaseId);
+      const { token } = person(undefined, { email: a.member.email });
+      const before = await rows();
+
+      await expect(getMe(token)).resolves.toEqual({
+        state: 'not_invited',
+        email: a.member.email,
+      });
+
+      await expect(rows()).resolves.toEqual(before);
+      expect(identity.accountExists).not.toHaveBeenCalled();
+    });
+
+    it('com a conta antiga existente não religa', async () => {
+      const { a } = await createTwoTeams(prisma);
+      const { token } = person(a.member.email);
+      const before = await rows();
+
+      await expect(getMe(token)).resolves.toEqual({
+        state: 'not_invited',
+        email: a.member.email,
+      });
+
+      await expect(rows()).resolves.toEqual(before);
+    });
+
+    it('com a conta antiga existente, o convite pendente não religa', async () => {
+      const { a } = await createTwoTeams(prisma);
+      const pending = await inviteMember(a);
+      const { token } = person(a.member.email);
+      const before = await rows();
+
+      await expect(getMe(token)).resolves.toMatchObject({ state: 'not_invited' });
+
+      // Conta, nome e convite continuam como estavam.
+      await expect(rows()).resolves.toEqual(before);
+      await expect(userRow(a.member.id)).resolves.toMatchObject({
+        supabaseId: a.member.supabaseId,
+      });
+      await expect(
+        prisma.invite.findUniqueOrThrow({ where: { id: pending.id } }),
+      ).resolves.toMatchObject({ status: 'pending' });
+    });
+
+    it('falha ao consultar a conta antiga responde 500 e nada é gravado', async () => {
+      const { a } = await createTwoTeams(prisma);
+      await inviteMember(a);
+      const { token } = person(a.member.email);
+      identity.accountExists.mockRejectedValueOnce(new Error('Auth fora'));
+      const before = await rows();
+
+      const response = await request(app.getHttpServer())
+        .get('/me')
+        .set('Authorization', `Bearer ${await token}`)
+        .expect(500);
+
+      expect(apiErrorSchema.parse(response.body).code).toBe('INTERNAL');
+      await expect(rows()).resolves.toEqual(before);
+    });
+
+    it('membro removido não é religado', async () => {
+      const { a } = await createTwoTeams(prisma);
+      await prisma.membership.delete({ where: { userId: a.member.id } });
+      identity.deleted.add(a.member.supabaseId);
+
+      await expect(getMe(person(a.member.email).token)).resolves.toMatchObject({
+        state: 'not_invited',
+      });
+
+      await expect(userRow(a.member.id)).resolves.toMatchObject({
+        supabaseId: a.member.supabaseId,
+      });
+      await expect(membershipsOf(a.member.id)).resolves.toEqual([]);
+    });
+
+    // A consulta ao Supabase acontece fora da trava: o vínculo é conferido de novo dentro dela.
+    it('quem é removido durante a consulta da conta antiga não é religado', async () => {
+      const { a } = await createTwoTeams(prisma);
+      identity.accountExists.mockImplementationOnce(async () => {
+        await prisma.membership.delete({ where: { userId: a.member.id } });
+        return false;
+      });
+
+      await expect(getMe(person(a.member.email).token)).resolves.toMatchObject({
+        state: 'not_invited',
+      });
+
+      await expect(userRow(a.member.id)).resolves.toMatchObject({
+        supabaseId: a.member.supabaseId,
+      });
+    });
+
+    it('o convite pendente do mesmo e-mail fica aceito e o papel não muda', async () => {
+      const { a } = await createTwoTeams(prisma);
+      const pending = await inviteMember(a);
+      identity.deleted.add(a.member.supabaseId);
+
+      const me = await getMe(person(a.member.email).token);
+
+      expect(me).toMatchObject({ state: 'member', role: 'member', user: { id: a.member.id } });
+      await expect(membershipsOf(a.member.id)).resolves.toHaveLength(1);
+      await expect(
+        prisma.invite.findUniqueOrThrow({ where: { id: pending.id } }),
+      ).resolves.toMatchObject({ status: 'accepted' });
+    });
+
+    it('duas chamadas simultâneas religam uma vez', async () => {
+      const { a } = await createTwoTeams(prisma);
+      identity.deleted.add(a.member.supabaseId);
+      const { supabaseId, token } = person(a.member.email);
+
+      const answers = await raceUnderTeamLock(a.team.id, [() => getMe(token), () => getMe(token)]);
+
+      expect(answers.map((me) => me.state)).toEqual(['member', 'member']);
+      await expect(membershipsOf(a.member.id)).resolves.toHaveLength(1);
+      await expect(userRow(a.member.id)).resolves.toMatchObject({ supabaseId });
+    });
+
+    it('duas contas novas com o mesmo e-mail: só uma é religada', async () => {
+      const { a } = await createTwoTeams(prisma);
+      identity.deleted.add(a.member.supabaseId);
+      const contenders = [person(a.member.email), person(a.member.email)] as const;
+
+      const answers = await raceUnderTeamLock(a.team.id, [
+        () => getMe(contenders[0].token),
+        () => getMe(contenders[1].token),
+      ]);
+
+      expect(answers.map((me) => me.state).sort()).toEqual(['member', 'not_invited']);
+      const winner = contenders[answers[0].state === 'member' ? 0 : 1];
+      await expect(userRow(a.member.id)).resolves.toMatchObject({
+        supabaseId: winner.supabaseId,
+      });
+      await expect(membershipsOf(a.member.id)).resolves.toHaveLength(1);
     });
   });
 
