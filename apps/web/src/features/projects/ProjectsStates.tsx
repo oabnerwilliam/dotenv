@@ -26,11 +26,16 @@ export function ProjectsLoading() {
   );
 }
 
-/** Falhou e não há nada para mostrar: a faixa é a página. */
-export function ProjectsError(props: RetryProps) {
+type ProjectsErrorProps = RetryProps & {
+  /** A página abaixo aparece mesmo assim, com o `h1` dela. */
+  pageHasTitle?: boolean;
+};
+
+/** Falhou e não há lista nenhuma: sem uma página abaixo, a faixa é a página. */
+export function ProjectsError({ pageHasTitle = false, ...props }: ProjectsErrorProps) {
   return (
     <>
-      <h1 className="sr-only">Falha ao carregar os projetos</h1>
+      {!pageHasTitle && <h1 className="sr-only">Falha ao carregar os projetos</h1>}
       <Banner
         status="bloqueado"
         title="Não foi possível carregar os projetos"

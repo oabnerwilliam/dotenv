@@ -1,7 +1,7 @@
 import type { FieldValues, Path, UseFormSetError } from 'react-hook-form';
 import { ApiError } from './api';
 
-const UNKNOWN_FAILURE = 'Não foi possível concluir. Tente de novo.';
+export const UNKNOWN_FAILURE = 'Não foi possível concluir. Tente de novo.';
 
 /**
  * Mostra no formulário o que a API recusou. Cada item de `fields` vai para o campo de mesmo

@@ -2,6 +2,7 @@ import { act, screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { queryKeys } from '../../lib/queryKeys';
+import { readReturnPath } from '../../lib/returnPath';
 import { projectsAnswers } from '../../test/projects';
 import {
   ME_URL,
@@ -12,7 +13,7 @@ import {
   renderApp,
 } from '../../test/renderApp';
 import { server } from '../../test/server';
-import { logoutAnswers, seedSession, storedSession } from '../../test/session';
+import { fakeSession, logoutAnswers, seedSession, storedSession } from '../../test/session';
 
 const LOGIN_BUTTON = { name: 'Continuar com Google' };
 
@@ -133,6 +134,36 @@ describe('rotas protegidas', () => {
     expect(app.path()).toBe('/p/atlas');
   });
 
+  it('429 no /me mostra a mensagem de muitas requisições', async () => {
+    const tooMany = 'Muitas requisições. Aguarde um instante e tente de novo.';
+    seedSession();
+    const limited = meAnswers({ code: 'RATE_LIMITED', message: 'Muitas requisições.' }, 429);
+    const app = renderApp('/p/atlas');
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Não foi possível carregar sua conta');
+    expect(alert).toHaveTextContent(tooMany);
+    expect(alert).not.toHaveTextContent('Confira sua conexão');
+    expect(limited.count).toBe(1);
+
+    // Durante a nova tentativa o React Query esquece o erro: o texto não pode mudar.
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    server.use(
+      http.get(ME_URL, async () => {
+        await gate;
+        return HttpResponse.json(MEMBER);
+      }),
+    );
+    const retry = screen.getByRole('button', { name: 'Tentar de novo' });
+    await app.user.click(retry);
+    await waitFor(() => expect(retry).toHaveAttribute('aria-disabled', 'true'));
+    expect(screen.getByRole('alert')).toHaveTextContent(tooMany);
+
+    release();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Board' })).toBeInTheDocument();
+  });
+
   it('na falha ao consultar /me, "Sair" encerra a sessão e leva ao login', async () => {
     seedSession();
     meAnswers({ code: 'INTERNAL', message: 'Erro interno.' }, 500);
@@ -181,6 +212,44 @@ describe('rotas protegidas', () => {
     expect(app.path()).toBe('/login');
     expect(storedSession()).toBeNull();
     expect(sessionStorage.getItem('env.destino')).toBe('/p/atlas');
+  });
+
+  async function signOutFromHistory() {
+    seedSession();
+    meAnswers(MEMBER);
+    logoutAnswers(204);
+    const app = renderApp('/p/atlas/historico');
+    await screen.findByRole('heading', { level: 1, name: 'Histórico' });
+
+    await app.user.click(screen.getByRole('button', { name: 'Equipe Acme' }));
+    await app.user.click(await screen.findByRole('menuitem', { name: 'Sair' }));
+    await screen.findByRole('button', LOGIN_BUTTON);
+    return app;
+  }
+
+  it('depois de "Sair", o login não volta ao endereço anterior', async () => {
+    const app = await signOutFromHistory();
+
+    expect(app.path()).toBe('/login');
+    expect(readReturnPath()).toBe('/');
+  });
+
+  it('entrar de novo e a sessão expirar volta a guardar o destino', async () => {
+    const app = await signOutFromHistory();
+
+    // Entra de novo sem recarregar a página: o aviso chega pelo canal do `supabase-js`.
+    const session = fakeSession();
+    localStorage.setItem('env.auth', JSON.stringify(session));
+    const channel = new BroadcastChannel('env.auth');
+    channel.postMessage({ event: 'SIGNED_IN', session });
+    await screen.findByRole('heading', { level: 1, name: 'Board' });
+    channel.close();
+
+    meAnswers({ code: 'UNAUTHENTICATED', message: 'Sua sessão expirou. Entre novamente.' }, 401);
+    await act(() => app.client.refetchQueries({ queryKey: queryKeys.me('user-alex') }));
+
+    await screen.findByRole('button', LOGIN_BUTTON);
+    expect(readReturnPath()).toBe('/p/atlas');
   });
 
   it('401 já na primeira consulta leva ao login', async () => {

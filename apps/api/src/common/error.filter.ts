@@ -26,6 +26,11 @@ const STATUS_BY_CODE: Record<ErrorCode, number> = {
 // Linha de pilha: "    at algo (arquivo:linha:coluna)".
 const STACK_FRAME = /^\s+at .*(:\d+:\d+\)?|\(<anonymous>\)|\(native\))$/;
 
+// Códigos com que os descompressores do Node acusam um corpo inválido: três do zlib (gzip e
+// deflate; o brotli também usa `Z_BUF_ERROR` para corpo cortado) e a família de formato do brotli.
+// Falhas de memória ou internas têm outros códigos e continuam sendo erro interno.
+const BAD_COMPRESSED_BODY = /^(Z_DATA_ERROR|Z_BUF_ERROR|Z_NEED_DICT|ERR__ERROR_FORMAT_\w+)$/;
+
 interface Reply {
   status: number;
   body: ApiErrorBody;
@@ -85,18 +90,23 @@ function knownReply(exception: unknown): Reply | undefined {
 }
 
 // O Nest converte o JSON malformado em `HttpException`, mas os outros erros do parser de corpo
-// (tamanho, codificação) chegam crus. Exigimos o formato dele (`type` e `expose`) para que um
-// erro de outra biblioteca que só tenha `status` continue sendo erro interno.
+// (tamanho, codificação, descompressão) chegam crus. Exigimos o formato dele (`expose` mais o
+// `type`, ou o erro do descompressor, que vem sem `type`) para que um erro de outra biblioteca
+// que só tenha `status` continue sendo erro interno.
 function bodyParserStatus(exception: unknown): number | undefined {
   if (!(exception instanceof Error)) return undefined;
-  const { status, expose, type } = exception as Error & {
+  const { status, expose, type, errno, code } = exception as Error & {
     status?: unknown;
     expose?: unknown;
     type?: unknown;
+    errno?: unknown;
+    code?: unknown;
   };
-  return expose === true && typeof type === 'string' && typeof status === 'number'
-    ? status
-    : undefined;
+  if (expose !== true || typeof status !== 'number') return undefined;
+
+  const decompression =
+    typeof errno === 'number' && typeof code === 'string' && BAD_COMPRESSED_BODY.test(code);
+  return typeof type === 'string' || decompression ? status : undefined;
 }
 
 // A pilha começa repetindo a mensagem (que pode ter várias linhas): cortamos até o fim dela

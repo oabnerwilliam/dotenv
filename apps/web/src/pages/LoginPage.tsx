@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import { AuthLayout } from '../app/layout/AuthLayout';
 import { Banner } from '../components/ui/Banner';
@@ -12,14 +12,25 @@ export function LoginPage() {
   const session = useSession();
   const navigate = useNavigate();
   const location = useLocation();
+  // Uma referência, e não `login.isPending`: vale já na segunda ativação, antes de a tela mudar.
+  // Só a falha libera (e a volta pelo cache): no sucesso o navegador está indo ao Google.
+  const locked = useRef(false);
   // `always`: sem rede o pedido deve falhar na hora, não ficar em pausa com o botão preso.
-  const login = useMutation({ mutationFn: signInWithGoogle, networkMode: 'always' });
+  const login = useMutation({
+    mutationFn: signInWithGoogle,
+    networkMode: 'always',
+    onError: () => {
+      locked.current = false;
+    },
+  });
   const { reset } = login;
 
   // O botão Voltar pode trazer a página do cache do navegador, ainda "indo ao Google".
   useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) reset();
+      if (!event.persisted) return;
+      locked.current = false;
+      reset();
     };
     window.addEventListener('pageshow', onPageShow);
     return () => window.removeEventListener('pageshow', onPageShow);
@@ -34,6 +45,9 @@ export function LoginPage() {
   const failed = !leaving && (login.isError || returnedWithError);
 
   function start() {
+    // O botão não usa `disabled` (perderia o foco): quem barra a ativação repetida é daqui.
+    if (locked.current) return;
+    locked.current = true;
     if (returnedWithError) void navigate('/login', { replace: true });
     login.mutate();
   }
@@ -52,7 +66,7 @@ export function LoginPage() {
             O login com o Google não foi concluído. Tente de novo.
           </Banner>
         )}
-        <Button variant="accent" prompt disabled={leaving} onClick={start}>
+        <Button variant="accent" prompt aria-disabled={leaving} onClick={start}>
           Continuar com Google
         </Button>
         {/* Existe antes de ter texto, para o leitor de tela anunciar; vazia, não ocupa espaço. */}

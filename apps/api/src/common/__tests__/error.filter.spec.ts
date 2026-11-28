@@ -110,6 +110,51 @@ describe('ErrorFilter', () => {
     });
   });
 
+  // O que o `body-parser` entrega quando a descompressão falha: sem `type`. Os mesmos erros são
+  // produzidos de verdade no `errors.int-spec`.
+  const decompressionError = (fields: object) =>
+    Object.assign(new Error('segredo-da-mensagem'), { status: 400, expose: true, ...fields });
+
+  it.each([
+    ['Z_DATA_ERROR', -3],
+    ['Z_BUF_ERROR', -5],
+    ['Z_NEED_DICT', 2],
+    ['ERR__ERROR_FORMAT_PADDING_1', -14],
+  ])('erro de descompressão %s vira 400 VALIDATION', (code, errno) => {
+    const response = run(decompressionError({ code, errno }));
+
+    expect(response.status).toHaveBeenCalledWith(400);
+    expect(response.json).toHaveBeenCalledWith({
+      code: 'VALIDATION',
+      message: 'Requisição inválida.',
+    });
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['só com status e expose', decompressionError({})],
+    [
+      'com errno e um código de outra origem',
+      decompressionError({ errno: -111, code: 'ECONNREFUSED' }),
+    ],
+    ['com código de descompressão e sem errno', decompressionError({ code: 'Z_DATA_ERROR' })],
+    [
+      'de descompressão sem expose',
+      decompressionError({ code: 'Z_DATA_ERROR', errno: -3, expose: false }),
+    ],
+    // Falta de memória é problema do servidor, não do corpo enviado.
+    ['de memória do zlib', decompressionError({ code: 'Z_MEM_ERROR', errno: -4 })],
+    [
+      'de memória do brotli',
+      decompressionError({ code: 'ERR__ERROR_ALLOC_CONTEXT_MODES', errno: -21 }),
+    ],
+  ])('erro %s continua 500', (_label, exception) => {
+    const response = run(exception);
+
+    expect(response.status).toHaveBeenCalledWith(500);
+    expect(JSON.stringify(log.mock.calls)).not.toContain('segredo');
+  });
+
   it.each([
     ['desconhecido', new Error('senha do banco: segredo-da-mensagem')],
     // Um erro de outra biblioteca com `status` não é erro do cliente.

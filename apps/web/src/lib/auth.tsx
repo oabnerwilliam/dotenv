@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { apiFetch } from './api';
 import { queryKeys } from './queryKeys';
+import { forgetReturnPath, resumeReturnPath } from './returnPath';
 import { endLocalSession, supabase } from './supabase';
 
 export type Session =
@@ -19,6 +20,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [userId, setUserId] = useState<string | null | undefined>(undefined);
 
   useEffect(() => {
+    resumeReturnPath();
     let previous: string | null | undefined;
     // Nada de chamar o Supabase aqui dentro: ele espera este retorno e os dois travariam.
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
@@ -27,6 +29,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // cache era de quem saiu.
       const changedUser = previous !== undefined && previous !== next;
       if (event === 'SIGNED_OUT' || changedUser) queryClient.clear();
+      // Só quando alguém entra: uma renovação de token mantém a mesma pessoa.
+      if (changedUser && next !== null) resumeReturnPath();
       previous = next;
       setUserId(next);
     });
@@ -70,6 +74,8 @@ export async function signInWithGoogle(): Promise<void> {
 export function useSignOut() {
   const queryClient = useQueryClient();
   return useCallback(async () => {
+    // Antes de encerrar: o guard de rota reage assim que a sessão acaba.
+    forgetReturnPath();
     try {
       await endLocalSession();
     } finally {

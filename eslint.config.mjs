@@ -7,6 +7,16 @@ import tseslint from 'typescript-eslint';
 
 const WEB_FILES = ['apps/web/**/*.{js,jsx,ts,tsx}'];
 
+// Como atributo JSX e como chave de objeto, que chega ao React por spread ou `createElement`.
+const NO_INNER_HTML = [
+  "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+  "Property[key.name='dangerouslySetInnerHTML']",
+  "Property[key.value='dangerouslySetInnerHTML']",
+].map((selector) => ({
+  selector,
+  message: 'dangerouslySetInnerHTML é proibido (risco de XSS).',
+}));
+
 export default defineConfig(
   globalIgnores([
     '**/dist/**',
@@ -22,13 +32,7 @@ export default defineConfig(
   {
     languageOptions: { globals: globals.node },
     rules: {
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
-          message: 'dangerouslySetInnerHTML é proibido (risco de XSS).',
-        },
-      ],
+      'no-restricted-syntax': ['error', ...NO_INNER_HTML],
     },
   },
   {

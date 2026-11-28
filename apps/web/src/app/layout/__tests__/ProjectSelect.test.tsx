@@ -38,7 +38,8 @@ describe('ProjectSelect', () => {
   it('fora de um projeto mostra "escolher"', async () => {
     const app = await openAsMember('/equipe/membros', 'Membros');
 
-    expect(select()).toBeEnabled();
+    // A página de membros aparece antes da lista: o seletor ativa quando ela chega.
+    await waitFor(() => expect(select()).toBeEnabled());
     expect(select()).toHaveTextContent('escolher');
 
     select().focus();

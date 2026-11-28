@@ -38,6 +38,9 @@ function useProjectsCache() {
 const upsert = (project: Project) => (list: Project[]) =>
   [...list.filter(({ id }) => id !== project.id), project].sort(byName);
 
+/** 409: outra pessoa criou um projeto com o mesmo endereço, e a lista está velha. */
+const isTaken = (error: unknown) => error instanceof ApiError && error.status === 409;
+
 /** 404: outra pessoa arquivou o projeto. Atualizar a lista leva a tela a "não encontrado". */
 const isGone = (error: unknown) => error instanceof ApiError && error.status === 404;
 
@@ -54,6 +57,9 @@ export function useCreateProject(done: (project: Project) => void) {
       await cache.write(upsert(project));
       done(project);
       cache.refresh();
+    },
+    onError: (error) => {
+      if (isTaken(error)) cache.refresh();
     },
   });
 }

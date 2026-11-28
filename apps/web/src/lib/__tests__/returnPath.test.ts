@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { clearReturnPath, readReturnPath, safeReturnPath, saveReturnPath } from '../returnPath';
+import {
+  clearReturnPath,
+  forgetReturnPath,
+  readReturnPath,
+  resumeReturnPath,
+  safeReturnPath,
+  saveReturnPath,
+} from '../returnPath';
 
 describe('safeReturnPath', () => {
   it.each(['/p/atlas?x=1', '/', '/onboarding/equipe', '/p/atlas#topo', '/p/login'])(
@@ -43,6 +50,20 @@ describe('destino do login', () => {
 
     clearReturnPath();
     expect(readReturnPath()).toBe('/');
+  });
+
+  it('depois de uma saída voluntária, apaga o destino e não grava outro até retomar', () => {
+    saveReturnPath('/p/atlas');
+
+    forgetReturnPath();
+
+    expect(sessionStorage.getItem('env.destino')).toBeNull();
+    saveReturnPath('/p/vega');
+    expect(sessionStorage.getItem('env.destino')).toBeNull();
+
+    resumeReturnPath();
+    saveReturnPath('/p/vega');
+    expect(readReturnPath()).toBe('/p/vega');
   });
 
   it('não confia no que está guardado', () => {

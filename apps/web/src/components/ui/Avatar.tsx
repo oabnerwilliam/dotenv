@@ -13,9 +13,10 @@ type AvatarProps = {
 
 /** Primeira letra do primeiro e do último nome. Quem deixa maiúscula é a classe. */
 function initials(name: string): string {
-  const words = name.trim().split(/\s+/);
+  // NFC junta letra e acento escritos em separado: sem isto, a inicial perderia o acento.
+  const words = name.normalize('NFC').trim().split(/\s+/);
   const ends = words.length > 1 ? [words[0], words.at(-1)] : words;
-  // `Array.from` separa por caractere inteiro, sem partir acentos compostos ou emojis ao meio.
+  // `Array.from` separa por caractere inteiro, sem partir ao meio um emoji feito de duas unidades.
   return ends.map((word) => Array.from(word ?? '')[0] ?? '').join('');
 }
 

@@ -1,4 +1,5 @@
 import { useRef, type ReactNode } from 'react';
+import { useMatch } from 'react-router';
 import {
   ProjectsError,
   ProjectsLoading,
@@ -12,12 +13,15 @@ import { TopNav } from './TopNav';
 
 /**
  * A moldura das telas de membro: nav no topo, menu lateral e conteúdo. Não depende de haver um
- * projeto aberto. O conteúdo só aparece depois que a lista de projetos chega.
+ * projeto aberto. O conteúdo só aparece depois que a lista de projetos chega, menos nas páginas
+ * que não usam a lista (membros).
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const member = useMember();
   const projects = useProjects();
   const current = useCurrentProject();
+  // A página de membros é da equipe: aparece mesmo sem a lista de projetos, e já tem o `h1` dela.
+  const standalone = useMatch('/equipe/membros') !== null;
   // A nav e o menu lateral são irmãos: a referência do botão passa por aqui.
   const menuButton = useRef<HTMLButtonElement>(null);
   // A nova tentativa deu certo e a faixa sumiu com o foco nela: ele vai para o título da página.
@@ -51,10 +55,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             {/* `contents`: a caixa só observa o foco, sem entrar no layout. */}
             <div {...rescueRetry} className="contents">
               {projects.data && projects.isError && <ProjectsStale {...retry} />}
-              {!projects.data && projects.failedToLoad && <ProjectsError {...retry} />}
+              {!projects.data && projects.failedToLoad && (
+                <ProjectsError {...retry} pageHasTitle={standalone} />
+              )}
             </div>
-            {projects.data && children}
-            {!projects.data && !projects.failedToLoad && <ProjectsLoading />}
+            {(projects.data || standalone) && children}
+            {!projects.data && !projects.failedToLoad && !standalone && <ProjectsLoading />}
           </div>
         </main>
       </div>

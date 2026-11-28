@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { INestApplication } from '@nestjs/common';
 import { Client } from 'pg';
 import { PrismaService } from '../src/prisma/prisma.service';
@@ -112,5 +114,24 @@ describe('papéis públicos no banco de desenvolvimento', () => {
     // Exige a recusa "permissão negada" (42501). "Nenhuma linha" não prova nada num banco vazio,
     // e uma tabela que a Data API não conhece (404) também reprova.
     expect(answers).toEqual(tables.map((table) => ({ table, status: 401, code: '42501' })));
+  });
+});
+
+// A opção só age quando o banco é criado (CI e instalação nova), e um banco antigo não mostra se
+// ela está ligada. Por isso o teste confere a configuração.
+describe('configuração do Supabase local', () => {
+  it('o Supabase local não expõe tabelas novas', () => {
+    const config = readFileSync(join(__dirname, '../../../supabase/config.toml'), 'utf8');
+    const lines = config.split(/\r?\n/);
+    const start = lines.indexOf('[api]');
+    expect(start).toBeGreaterThanOrEqual(0);
+    // A seção vai até o próximo cabeçalho. Linha comentada não conta: começa com `#`.
+    const rest = lines.slice(start + 1);
+    const end = rest.findIndex((line) => line.startsWith('['));
+    const section = end >= 0 ? rest.slice(0, end) : rest;
+
+    expect(section).toContainEqual(
+      expect.stringMatching(/^auto_expose_new_tables\s*=\s*false\s*$/),
+    );
   });
 });

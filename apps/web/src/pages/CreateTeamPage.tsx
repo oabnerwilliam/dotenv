@@ -1,4 +1,4 @@
-import { createTeamSchema, meSchema, slugify, type CreateTeamInput } from '@env/shared';
+import { createTeamSchema, meSchema, slugify, type CreateTeamInput, type Me } from '@env/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState, type FormEvent } from 'react';
@@ -13,6 +13,7 @@ import { useSession } from '../lib/auth';
 import { applyApiErrors } from '../lib/forms';
 import { queryKeys } from '../lib/queryKeys';
 import { TERMO_EQUIPE } from '../lib/termos';
+import { focusTitleOn } from '../lib/titleFocus';
 
 const NO_RESPONSE = new ApiError(0, 'INTERNAL', 'Confira sua conexão e tente de novo.');
 
@@ -24,12 +25,8 @@ function firstInvalidField(hasError: (key: string) => boolean) {
   return undefined;
 }
 
-// Os textos desta tela (SCREENS.md) para as recusas do schema. O que vem da API passa direto.
-function addressMessage({ slug }: FieldErrors<CreateTeamInput>) {
-  if (slug?.type === 'invalid_format') return 'Use só letras minúsculas, números e hífens.';
-  return slug?.message;
-}
-
+// Os textos desta tela (SCREENS.md) para as recusas do schema no campo do projeto. O que vem da
+// API passa direto.
 function projectMessage({ project }: FieldErrors<CreateTeamInput>) {
   const { name, slug } = project ?? {};
   if (name) {
@@ -70,8 +67,6 @@ export function CreateTeamPage() {
       }),
     // `always`: sem rede o envio deve falhar na hora, não ficar em pausa.
     networkMode: 'always',
-    // A resposta já é o novo `/me`. Com ela no cache, o guard da rota leva ao projeto.
-    onSuccess: (me) => queryClient.setQueryData(queryKeys.me(userId), me),
     onError: (error) => {
       locked.current = false;
       const failure = error instanceof ApiError ? error : undefined;
@@ -86,6 +81,15 @@ export function CreateTeamPage() {
   });
   const sending = create.isPending || create.isSuccess;
 
+  // A resposta já é o novo `/me`. Com ela no cache, o guard da rota leva ao projeto.
+  function enter(me: Me) {
+    // O botão usado vai sumir com a tela: a próxima começa no título.
+    if (me.state === 'member' && me.defaultProjectSlug) {
+      focusTitleOn(`/p/${me.defaultProjectSlug}`);
+    }
+    queryClient.setQueryData(queryKeys.me(userId), me);
+  }
+
   function submit(event: FormEvent) {
     event.preventDefault();
     // O botão não usa `disabled` (perderia o foco): quem barra o envio repetido é o formulário.
@@ -95,7 +99,9 @@ export function CreateTeamPage() {
         // De novo: a validação é assíncrona, e outro envio pode ter passado na frente.
         if (locked.current) return;
         locked.current = true;
-        create.mutate(input);
+        // Passado aqui, e não ao `useMutation`: o React Query não o chama se a tela já saiu
+        // ("Sair" durante o envio), e a resposta não volta para o cache de quem saiu.
+        create.mutate(input, { onSuccess: enter });
       },
       (invalid) => {
         const field = firstInvalidField((key) => {
@@ -137,7 +143,7 @@ export function CreateTeamPage() {
             autoCapitalize="none"
             spellCheck={false}
             hint="Letras minúsculas, números e hífens, de 2 a 40 caracteres."
-            error={addressMessage(errors)}
+            error={errors.slug?.message}
             {...register('slug', {
               onChange: () => setAddressEdited(true),
             })}

@@ -35,7 +35,9 @@ export function RequireState({ state, children }: GuardProps & { state: Me['stat
     // `errorUpdateCount` continua acima de zero durante a nova tentativa, então a faixa fica na
     // tela com o botão desativado. Com dados em mãos, uma falha posterior não tira a tela.
     if (me.errorUpdateCount === 0) return <SessionLoading />;
-    return <SessionError retrying={me.isFetching} onRetry={() => void me.refetch()} />;
+    return (
+      <SessionError error={me.error} retrying={me.isFetching} onRetry={() => void me.refetch()} />
+    );
   }
   if (me.data.state !== state) return <Navigate to={HOME_BY_STATE[me.data.state]} replace />;
   return children;

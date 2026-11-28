@@ -73,21 +73,20 @@ describe('membros: limites da trava e da religação de contas', () => {
     }
   }
 
-  it('trava presa além do prazo: 500 sem detalhes, nada gravado, e a API se recupera', async () => {
+  const BUSY = { code: 'CONFLICT', message: 'Outra alteração está em andamento. Tente de novo.' };
+
+  it('trava presa além do prazo: 409 pede para tentar de novo, nada gravado, e a API se recupera', async () => {
     const { a } = teams;
 
     const response = await whileTeamLocked(a.team.id, () => invite(a.admin.supabaseId, GUEST));
 
-    expect(response.status).toBe(500);
-    expect(apiErrorSchema.parse(response.body)).toEqual({
-      code: 'INTERNAL',
-      message: 'Erro interno. Tente novamente.',
-    });
+    expect(response.status).toBe(409);
+    expect(apiErrorSchema.parse(response.body)).toEqual(BUSY);
     await expect(prisma.invite.count()).resolves.toBe(0);
     expect((await invite(a.admin.supabaseId, GUEST)).status).toBe(201);
   }, 15_000);
 
-  it('aceite que estoura o prazo da trava não consome o convite', async () => {
+  it('aceite que estoura o prazo da trava responde 409 e não consome o convite', async () => {
     const { a } = teams;
     await prisma.invite.create({
       data: { teamId: a.team.id, email: GUEST, role: 'member', invitedById: a.admin.id },
@@ -97,7 +96,8 @@ describe('membros: limites da trava e da religação de contas', () => {
 
     const refused = await whileTeamLocked(a.team.id, () => getMe(supabaseId));
 
-    expect(refused.status).toBe(500);
+    expect(refused.status).toBe(409);
+    expect(apiErrorSchema.parse(refused.body)).toEqual(BUSY);
     await expect(prisma.invite.findFirstOrThrow()).resolves.toMatchObject({ status: 'pending' });
     await expect(prisma.user.count({ where: { email: GUEST } })).resolves.toBe(0);
     expect((await getMe(supabaseId)).body).toMatchObject({ state: 'member' });

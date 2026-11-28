@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { delay, http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
+import { queryKeys } from '../../lib/queryKeys';
 import { projectsAnswers } from '../../test/projects';
 import {
   ME_URL,
@@ -163,15 +164,23 @@ describe('CreateTeamPage', () => {
     );
   });
 
-  it('endereço fora do formato explica o que usar', async () => {
+  const ADDRESS_FORMAT = 'Use letras minúsculas, números e hífens, sem hífen no começo ou no fim.';
+
+  it.each([
+    ['', 'Informe o endereço.'],
+    ['Acme Corp', ADDRESS_FORMAT],
+    ['-acme', ADDRESS_FORMAT],
+  ])('endereço "%s" explica o problema', async (typed, message) => {
     const { user, address, submit } = await openFilledPage();
     await user.clear(address);
-    await user.type(address, 'Acme Corp');
+    if (typed) await user.type(address, typed);
 
     await user.click(submit);
 
     await waitFor(() => expect(address).toHaveAttribute('aria-invalid', 'true'));
-    expect(address).toHaveAccessibleDescription(/Use só letras minúsculas, números e hífens\.$/);
+    expect(address).toHaveAccessibleDescription(
+      `Letras minúsculas, números e hífens, de 2 a 40 caracteres. ${message}`,
+    );
     expect(address).toHaveFocus();
   });
 
@@ -258,6 +267,48 @@ describe('CreateTeamPage', () => {
     meStopsAnswering();
     await user.click(submit);
     await waitFor(() => expect(path()).toBe('/p/atlas'));
+  });
+
+  it('criada a equipe pelo teclado, o foco vai ao título do projeto', async () => {
+    const { user, teamName, project, path } = await openPage();
+    meStopsAnswering();
+    teamAnswers(MEMBER);
+
+    await user.type(teamName, 'Acme');
+    await user.type(project, 'Atlas{Enter}');
+
+    const title = await screen.findByRole('heading', { level: 1, name: 'Board' });
+    expect(path()).toBe('/p/atlas');
+    await waitFor(() => expect(title).toHaveFocus());
+  });
+
+  it('sair durante o envio não grava a resposta no cache', async () => {
+    const { user, submit, path, client } = await openFilledPage();
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let asked = false;
+    let answered = false;
+    server.use(
+      http.post(TEAM_URL, async () => {
+        asked = true;
+        await gate;
+        answered = true;
+        return HttpResponse.json(MEMBER, { status: 201 });
+      }),
+    );
+    logoutAnswers(204);
+    await user.click(submit);
+    await waitFor(() => expect(asked).toBe(true));
+
+    await user.click(screen.getByRole('button', { name: 'Sair' }));
+    await waitFor(() => expect(path()).toBe('/login'));
+    release();
+    await waitFor(() => expect(answered).toBe(true));
+    // Folga para a resposta ser tratada.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(client.getQueryData(queryKeys.me('user-alex'))).toBeUndefined();
+    expect(path()).toBe('/login');
   });
 
   it('"Sair" encerra a sessão sem enviar o formulário', async () => {

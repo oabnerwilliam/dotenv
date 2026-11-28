@@ -9,7 +9,7 @@ import { Button } from '../../components/ui/Button';
 import { Field } from '../../components/ui/Field';
 import { Select } from '../../components/ui/Select';
 import { ApiError } from '../../lib/api';
-import { applyApiErrors } from '../../lib/forms';
+import { applyApiErrors, UNKNOWN_FAILURE } from '../../lib/forms';
 import { displayError } from '../../lib/mutations';
 import { TERMO_EQUIPE } from '../../lib/termos';
 import { ROLE_OPTIONS } from './roles';
@@ -27,7 +27,7 @@ export function InviteForm() {
       defaultValues: { email: '', role: 'member' },
     });
   const { errors } = formState;
-  // O e-mail como estava digitado no envio, para saber no sucesso se o campo mudou desde então.
+  // O e-mail como estava digitado no envio, para saber na resposta se o campo mudou desde então.
   const sentEmail = useRef('');
 
   const invite = useInvite(() => {
@@ -43,6 +43,29 @@ export function InviteForm() {
   // Uma referência, e não `invite.isPending`: vale já no segundo envio, antes de a tela mudar.
   const sending = useRef(false);
 
+  /** `email` é o endereço enviado, já normalizado. */
+  function showFailure(error: unknown, email: string) {
+    const failure = displayError(error);
+    const fields = error instanceof ApiError ? error.fields : undefined;
+
+    if (getValues('email') === sentEmail.current) {
+      applyApiErrors(failure, setError);
+      setFocus(fields?.role && !fields.email ? 'role' : 'email');
+      return;
+    }
+
+    // A pessoa já escreveu outra coisa: o erro não é do que está no campo. O foco vem antes do
+    // `reset`, que solta por um instante a referência ao campo.
+    setFocus('email');
+    // Mantém o digitado e tira as marcas; o formulário volta a "não enviado".
+    reset(getValues(), { keepDefaultValues: true });
+    const reason =
+      failure instanceof ApiError
+        ? (fields?.email ?? fields?.role ?? failure.message)
+        : UNKNOWN_FAILURE;
+    setError('root', { type: 'api', message: `O convite para ${email} falhou. ${reason}` });
+  }
+
   function submit(event: FormEvent) {
     event.preventDefault();
     // O botão não usa `disabled` (perderia o foco): quem barra o envio repetido é o formulário.
@@ -54,11 +77,7 @@ export function InviteForm() {
         // O valor cru: o do `input` já vem normalizado pelo schema.
         sentEmail.current = getValues('email');
         invite.mutate(input, {
-          onError: (error) => {
-            applyApiErrors(displayError(error), setError);
-            const fields = error instanceof ApiError ? error.fields : undefined;
-            setFocus(fields?.role && !fields.email ? 'role' : 'email');
-          },
+          onError: (error) => showFailure(error, input.email),
           onSettled: () => {
             sending.current = false;
           },

@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { supabase } from '../../lib/supabase';
 import { MEMBER, meAnswers, renderApp } from '../../test/renderApp';
@@ -11,6 +11,14 @@ function googleStarts() {
   return vi
     .spyOn(supabase.auth, 'signInWithOAuth')
     .mockResolvedValue({ data: { provider: 'google', url: 'x' }, error: null });
+}
+
+const button = () => screen.getByRole('button', LOGIN_BUTTON);
+
+/** "Desativado" só por `aria-disabled`: `disabled` tiraria o foco do botão. */
+function expectBusy(busy: boolean) {
+  expect(button()).toHaveAttribute('aria-disabled', String(busy));
+  expect(button()).not.toHaveAttribute('disabled');
 }
 
 function backFromCache(persisted: boolean) {
@@ -38,22 +46,43 @@ describe('LoginPage', () => {
 
     expect(signIn).toHaveBeenCalledTimes(1);
     expect(signIn.mock.calls[0]?.[0].provider).toBe('google');
-    expect(screen.getByRole('button', LOGIN_BUTTON)).toBeDisabled();
+    expectBusy(true);
     expect(screen.getByRole('status')).toHaveTextContent('Abrindo o Google…');
   });
 
-  it('voltando do cache do navegador, o botão fica ativo de novo', async () => {
-    googleStarts();
+  it('durante o envio o botão mantém o foco e ignora novas ativações', async () => {
+    const signIn = googleStarts();
     const app = renderApp('/login');
-    await app.user.click(screen.getByRole('button', LOGIN_BUTTON));
-    expect(screen.getByRole('button', LOGIN_BUTTON)).toBeDisabled();
+    await waitFor(() => expectBusy(false));
+    button().focus();
+
+    // Sem esperar entre os dois: a tela ainda não mostrou que está indo ao Google.
+    fireEvent.click(button());
+    fireEvent.click(button());
+
+    await waitFor(() => expectBusy(true));
+    expect(button()).toHaveFocus();
+    await app.user.keyboard('{Enter}');
+    // Folga para um segundo pedido, se houvesse, partir.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(signIn).toHaveBeenCalledTimes(1);
+  });
+
+  it('voltando do cache do navegador, o botão fica ativo de novo', async () => {
+    const signIn = googleStarts();
+    const app = renderApp('/login');
+    await app.user.click(button());
+    expectBusy(true);
 
     backFromCache(false);
-    expect(screen.getByRole('button', LOGIN_BUTTON)).toBeDisabled();
+    expectBusy(true);
     backFromCache(true);
 
-    await waitFor(() => expect(screen.getByRole('button', LOGIN_BUTTON)).toBeEnabled());
+    await waitFor(() => expectBusy(false));
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
+
+    await app.user.click(button());
+    await waitFor(() => expect(signIn).toHaveBeenCalledTimes(2));
   });
 
   it('falha ao iniciar mostra a faixa e permite tentar de novo', async () => {
@@ -66,12 +95,13 @@ describe('LoginPage', () => {
     expect(alert).toHaveTextContent('Não foi possível entrar');
     expect(alert).toHaveTextContent('O login com o Google não foi concluído. Tente de novo.');
     expect(alert).toHaveAttribute('data-status', 'bloqueado');
-    expect(screen.getByRole('button', LOGIN_BUTTON)).toBeEnabled();
+    expectBusy(false);
 
     signIn.mockResolvedValue({ data: { provider: 'google', url: 'x' }, error: null });
     await app.user.click(screen.getByRole('button', LOGIN_BUTTON));
 
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+    expect(signIn).toHaveBeenCalledTimes(2);
   });
 
   it('quem já entrou não fica na tela de login', async () => {

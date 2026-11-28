@@ -20,6 +20,13 @@ describe('Avatar', () => {
     expect(container.firstElementChild).toHaveClass('uppercase');
   });
 
+  it('nome em forma decomposta mantém o acento na inicial', () => {
+    // Letra e acento separados, como alguns sistemas gravam.
+    const { container } = render(<Avatar name={'Érica Ávila'.normalize('NFD')} />);
+
+    expect(container.textContent).toBe('ÉÁ'.normalize('NFC'));
+  });
+
   it('é decorativo', () => {
     const { container } = render(<Avatar name="Marina Lima" />);
 

@@ -78,14 +78,15 @@ Todas as telas desta seção usam `AuthLayout` (logo no topo, sem nav, menu late
 `/` exige login e leva o membro ao projeto padrão (se não estiver na lista, ao primeiro; sem projeto, mostra "Nenhum projeto ainda") (no futuro pode virar uma página pública de apresentação). A tela de status da API fica em `/status`, pública. Sessão ausente ou expirada leva a `/login`.
 
 ### Login
-- Um único botão. Ao clicar, fica desativado, mantém o rótulo e a linha de situação abaixo mostra "Abrindo o Google…". Se a página voltar do cache do navegador (botão Voltar), o botão volta a ficar ativo.
+- Um único botão. Ao clicar, fica desativado (só por `aria-disabled="true"`, sem perder o foco; novas ativações são ignoradas), mantém o rótulo e a linha de situação abaixo mostra "Abrindo o Google…". Se a página voltar do cache do navegador (botão Voltar), o botão volta a ficar ativo.
 - Falha: `Banner` laranja acima do botão, "Não foi possível entrar" / "O login com o Google não foi concluído. Tente de novo." Texto fixo: nunca repetir o parâmetro `error` da URL.
 
 ### Criar equipe
 - Começa vazio. O endereço acompanha o nome (slug) até a pessoa editá-lo. O slug do primeiro projeto é derivado do nome e não aparece na tela.
-- Erros ficam abaixo do campo, depois da dica; o foco vai ao primeiro campo com erro. Textos: "Informe o nome da equipe.", "Informe o nome do primeiro projeto.", "Use só letras minúsculas, números e hífens.", "Use ao menos 2 letras ou números no nome do projeto."
+- Erros ficam abaixo do campo, depois da dica; o foco vai ao primeiro campo com erro. Textos: "Informe o nome da equipe.", "Informe o nome do primeiro projeto.", "Informe o endereço." (endereço vazio), "Use letras minúsculas, números e hífens, sem hífen no começo ou no fim." (formato), "Use ao menos 2 letras ou números no nome do projeto."
 - Enviando: só "Criar equipe" fica desativado (só por `aria-disabled="true"`, sem perder o foco; novos envios são ignorados); abaixo das ações, "Criando a equipe…".
 - Erro geral: `Banner` laranja entre o último campo e as ações, título "Não foi possível criar a equipe" e, no detalhe, a mensagem da API (sem resposta: "Confira sua conexão e tente de novo."). Os valores digitados ficam. Se a equipe já existir (409), consultar `/me` de novo e seguir para a tela do estado retornado.
+- Criada a equipe, a tela passa ao board do primeiro projeto, com o foco no `h1`. "Sair" durante o envio leva a `/login` e a resposta que chegar depois é ignorada.
 - Ações: `> Criar equipe` (Enter envia) e "Sair". Não há "Voltar".
 
 ### Sem permissão
@@ -93,10 +94,10 @@ Painel tracejado com cadeado, `h1` "Você não tem acesso a esta equipe", texto 
 
 ### Sessão
 - Carregando: painel em esqueleto com `role="status"`, `aria-busy="true"` e o texto "Carregando sua sessão" para leitor de tela. Sem pulso com `prefers-reduced-motion`.
-- Falha: `Banner` laranja "Não foi possível carregar sua conta" / "Confira sua conexão e tente de novo." com "Tentar de novo" (laranja, 44px, ícone) e "Sair" (ghost, 44px). Durante a nova tentativa só "Tentar de novo" fica desativado (só por `aria-disabled="true"`, sem perder o foco; novos acionamentos são ignorados). `h1` só para leitor de tela.
+- Falha: `Banner` laranja "Não foi possível carregar sua conta" / "Confira sua conexão e tente de novo." (com 429: "Muitas requisições. Aguarde um instante e tente de novo."; o texto não muda durante a nova tentativa) com "Tentar de novo" (laranja, 44px, ícone) e "Sair" (ghost, 44px). Durante a nova tentativa só "Tentar de novo" fica desativado (só por `aria-disabled="true"`, sem perder o foco; novos acionamentos são ignorados). `h1` só para leitor de tela.
 
 ### Sair
-Encerra a sessão só neste navegador, limpa os dados em cache e leva a `/login`, mesmo se o servidor de login falhar.
+Encerra a sessão só neste navegador, limpa os dados em cache e leva a `/login`, mesmo se o servidor de login falhar. Depois de "Sair", o próximo login nesta aba não volta ao endereço anterior; quando a sessão expira, ele volta.
 
 ### Foco e telas estreitas
 - Anel de foco em acento em botões e campos. Ordem do Tab igual à ordem visual.
@@ -115,8 +116,8 @@ Vale sobre o que as seções acima descrevem para busca, menu da equipe e menu l
 | `/equipe/membros` | membros e convites, sem projeto atual (ver "Membros e convites (fase 1)") | `App-Equipe-Membros` |
 | `/` | membro sem projeto ativo | `App-Projetos-Vazio` |
 | `/p/:projeto` e filhas | projeto inexistente, arquivado ou de outra equipe | `App-Projeto-Nao-Encontrado` |
-| rotas da casca | carregando a lista | `App-Projetos-Carregando` |
-| rotas da casca | falha sem dados | `App-Projetos-Erro` |
+| rotas da casca (exceto membros) | carregando a lista | `App-Projetos-Carregando` |
+| rotas da casca | falha sem dados (em membros, a faixa acima da página) | `App-Projetos-Erro` |
 | rotas da casca | falha com dados na tela | `App-Projetos-Atualizacao-Falha` |
 | (casca) | menu lateral recolhido; aberto em tela estreita; nomes longos | `App-Casca-Recolhida`, `App-Casca-Menu-Aberto`, `App-Casca-Nomes-Longos` |
 | (casca) | seletor de projeto aberto | `App-Casca-Seletor-Aberto`, `App-Casca-Seletor-Longo` |
@@ -162,6 +163,7 @@ Cabeçalho de página (`PageHeader`): caminho em mono e `h1`.
 - **Não encontrado:** `env status --project=:slug`, `h1` "Projeto não encontrado", "O endereço pode estar errado, ou o projeto foi arquivado.", link `> Voltar ao início` (destino: projeto padrão, senão o primeiro, senão `/`). O texto não distingue projeto de outra equipe.
 - **Carregando:** esqueleto de cabeçalho e painel, `role="status"`, `aria-busy="true"`, "Carregando projetos" e `h1` "Projeto", ambos só para leitor de tela.
 - **Falha sem dados:** `Banner` laranja "Não foi possível carregar os projetos" / "Confira sua conexão e tente de novo." com "Tentar de novo"; `h1` só para leitor de tela "Falha ao carregar os projetos". Durante a nova tentativa o botão fica desativado, sem perder o foco (ver "Membros e convites" > Destino do foco).
+- **Membros sem a lista:** `/equipe/membros` não depende dos projetos. A página aparece enquanto a lista carrega (sem o esqueleto de projetos) e, se ela falhar, com a faixa "Não foi possível carregar os projetos" acima da página, sem o `h1` oculto (a página já tem o dela).
 - **Falha com dados:** `Banner` laranja no topo do conteúdo, "Não foi possível atualizar os projetos" / "Mostrando os últimos dados carregados. Confira sua conexão e tente de novo.", com "Tentar de novo". A tela continua.
 
 ### Criar, renomear e arquivar
@@ -171,11 +173,14 @@ Cabeçalho de página (`PageHeader`): caminho em mono e `h1`.
 | Renomear | Renomear projeto | `> Salvar`, Cancelar | "Salvando o nome…" | "Não foi possível renomear o projeto" |
 | Arquivar | Arquivar projeto | `Arquivar projeto` (laranja, ícone `Archive`), Cancelar | "Arquivando o projeto…" | "Não foi possível arquivar o projeto" |
 
-- Criar: começa vazio; campos "Nome do projeto" e "Endereço" (mono, dica "Letras minúsculas, números e hífens, de 2 a 40 caracteres. Não dá para mudar depois."). O endereço acompanha o nome até ser editado. Foco inicial no nome. Textos de erro: "Informe o nome do projeto.", "Use só letras minúsculas, números e hífens." (formato), demais mensagens do schema; 409 no campo Endereço, "Este endereço já é usado por um projeto, mesmo que arquivado.", sem faixa. Foco no primeiro campo com erro.
+- Criar: começa vazio; campos "Nome do projeto" e "Endereço" (mono, dica "Letras minúsculas, números e hífens, de 2 a 40 caracteres. Não dá para mudar depois."). O endereço acompanha o nome até ser editado. Foco inicial no nome. Textos de erro: "Informe o nome do projeto.", "Informe o endereço." (endereço vazio), "Use letras minúsculas, números e hífens, sem hífen no começo ou no fim." (formato), demais mensagens do schema; 409 no campo Endereço, "Este endereço já é usado por um projeto, mesmo que arquivado.", sem faixa. Foco no primeiro campo com erro.
 - Renomear: nome preenchido, foco nele, dica "O endereço :slug não muda." (slug em mono). Salvar é a confirmação.
 - Arquivar: "Arquivar o projeto **:nome**?" e a lista "Ele some das listas de toda a equipe.", "Não dá para desfazer pelo app.", "O endereço :slug continua reservado e não pode ser usado em outro projeto.". No último projeto, caixa laranja com ícone: "Este é o último projeto da equipe. Depois de arquivar, será preciso criar outro.".
 - Enviando: só o botão principal fica desativado, com o mesmo rótulo; a linha `role="status"` fica no rodapé. Fechar não cancela o pedido já enviado.
 - Erro geral: `Banner` laranja no fim do corpo, detalhe com a mensagem da API (sem resposta: "Confira sua conexão e tente de novo."). O modal fica aberto com o digitado. Em 404 (outra pessoa arquivou), a lista é atualizada e a tela passa a "Projeto não encontrado".
+- Dois envios no mesmo instante em "Criar projeto" ou "Salvar" mandam um pedido só; depois de uma falha dá para enviar de novo.
+- 409 ao criar: a lista de projetos é atualizada atrás do modal, que continua aberto.
+- Um projeto que chega em segundo plano não fecha "Novo projeto" aberto em `/`. Se o modal aberto por "Criar projeto" for fechado sem criar, já havendo projeto, a tela passa ao board dele, com o foco no `h1`.
 - Sucesso: criar leva ao board do novo; renomear fecha e atualiza menu e painel; arquivar leva ao primeiro projeto restante ou a `/` e põe o foco no `h1`.
 - Fechar (X, Esc, Cancelar, clique fora) devolve o foco ao botão que abriu; reabrir começa limpo.
 
@@ -218,6 +223,7 @@ Rota `/equipe/membros`, dentro da casca, sem projeto atual. `PageHeader` com `~/
 - Enviando: só "Convidar" fica desativado; a linha `role="status"` diz "Criando o convite…".
 - Sucesso: o campo é limpo (o que foi digitado no e-mail durante o envio fica, inteiro e sem erro), o papel volta a "Membro", o pendente entra na lista e a mesma linha de situação diz "Convite criado para :email. Nenhum e-mail é enviado; avise a pessoa." (com `Check`; o e-mail é o devolvido pela API). Some no próximo envio.
 - Erro geral: `Banner` laranja entre os campos e o botão, "Não foi possível criar o convite", com a mensagem da API (sem resposta: "Confira sua conexão e tente de novo."). O digitado fica.
+- Falha com o campo E-mail alterado durante o envio (inclusive apagado): qualquer que seja o erro, o campo fica sem marca de erro, com o texto novo e o papel escolhido, e a mesma faixa, acima do botão, diz "O convite para :email falhou. :motivo" (o e-mail enviado, já normalizado). O foco vai ao campo E-mail. Some no próximo envio. Com o campo inalterado, o erro aparece como descrito acima.
 
 ### Confirmações
 Toda ação de linha abre um `Modal`. Nada é enviado antes de confirmar.
@@ -235,7 +241,7 @@ Toda ação de linha abre um `Modal`. Nada é enviado antes de confirmar.
 - Falha: o modal fica aberto, com a faixa no fim do corpo e a mensagem da API (sem resposta: "Confira sua conexão e tente de novo."). Último admin: "A equipe precisa de pelo menos um admin. Torne outra pessoa admin antes.".
 - 404 ou convite já aceito: a faixa aparece, a lista é atualizada atrás e o botão principal continua desativado (repetir não adianta). O modal mantém o nome e o e-mail de quando abriu.
 - Sucesso: o modal fecha e a lista muda.
-- Quem deixa de ser admin (rebaixamento próprio ou `FORBIDDEN`) perde na hora formulário, ações e modal aberto, e passa a ver a visão de membro. Num `FORBIDDEN` as listas também são consultadas de novo. Quem perde o acesso (`NOT_INVITED` ou remoção própria) vai a "sem permissão".
+- Quem deixa de ser admin (rebaixamento próprio ou `FORBIDDEN`) perde na hora formulário, ações e modal aberto, e passa a ver a visão de membro. Num `FORBIDDEN` as listas também são consultadas de novo. Quem perde o acesso (`NOT_INVITED` ou remoção própria) vai a "sem permissão" na primeira recusa do servidor, mesmo que a nova consulta da conta falhe.
 
 ### Estados da página
 - Carregando: cabeçalho real e esqueleto das duas listas, `role="status"`, `aria-busy="true"`, "Carregando membros" para leitor de tela. O formulário só aparece com os dados.
@@ -266,7 +272,7 @@ O foco nunca termina no `body`. Os dois `h2` das listas têm `tabIndex={-1}`.
 
 Quem tira o foco de "Tentar de novo" durante a tentativa não é puxado de volta.
 
-"Convidar" e "Tentar de novo" desativados usam `aria-disabled="true"` (nunca `disabled`, que perde o foco), com a aparência de desativado, e ignoram novos acionamentos.
+"Convidar", "Tentar de novo" e "Continuar com Google" desativados usam `aria-disabled="true"` (nunca `disabled`, que perde o foco), com a aparência de desativado, e ignoram novos acionamentos.
 
 ### Teclado e telas estreitas
 - Ordem do Tab, depois da casca: E-mail, Papel, "Convidar", ações das linhas de cima para baixo (mudar papel antes de remover), convites.

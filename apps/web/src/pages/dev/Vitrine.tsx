@@ -17,6 +17,7 @@ import { Select } from '../../components/ui/Select';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { Switch } from '../../components/ui/Switch';
 import { Tag } from '../../components/ui/Tag';
+import { TERMO_EQUIPE } from '../../lib/termos';
 
 const STATUSES = envStatusSchema.options;
 const ENV_NAMES = { livre: 'Vega', reservado: 'Hydra', uso: 'Lyra', bloqueado: 'Atlas' };
@@ -140,7 +141,7 @@ function Fields() {
           error="Use o formato AC-1234"
         />
         <Field label="Expressão do ticket" mono defaultValue="[A-Z]+-\d+" />
-        <Field label="Endereço da equipe" disabled defaultValue="acme" />
+        <Field label={`Endereço da ${TERMO_EQUIPE}`} disabled defaultValue="acme" />
         <Field multiline label="Observação" disabled defaultValue="Campo desativado" />
       </div>
     </Section>
