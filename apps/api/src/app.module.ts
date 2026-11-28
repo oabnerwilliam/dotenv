@@ -11,6 +11,7 @@ import { ENV, type Env } from './config/env';
 import { EnvModule } from './config/env.module';
 import { HealthModule } from './health/health.module';
 import { MeModule } from './me/me.module';
+import { MembersModule } from './members/members.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ProjectsModule } from './projects/projects.module';
 import { TeamModule } from './team/team.module';
@@ -29,6 +30,7 @@ import { TeamModule } from './team/team.module';
     MeModule,
     TeamModule,
     ProjectsModule,
+    MembersModule,
   ],
   providers: [
     // Registrado como provider, o filtro vale para a API inteira, inclusive nos testes.

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   createProjectSchema,
   createTeamSchema,
+  sanitizeName,
   slugify,
   slugSchema,
   updateProjectSchema,
@@ -143,5 +144,23 @@ describe('nomes de equipe e de projeto', () => {
 
   it.each(['Estúdio Órion', 'Ação & Cia. 2', 'Atlas 🚀', 'Vega ❤️'])('aceitam "%s"', (name) => {
     expect(messagesFor(name)).toEqual([undefined, undefined, undefined, undefined]);
+  });
+});
+
+describe('sanitizeName', () => {
+  it('sanitizeName remove controle e invisíveis sem colar palavras', () => {
+    // Quebra, tabulação, nulo e separadores viram um espaço.
+    for (const separator of ['\n', '\r\n', '\t', '\u0000', '\u2028', '\u2029']) {
+      expect(sanitizeName(`Ana${separator}Souza`), JSON.stringify(separator)).toBe('Ana Souza');
+    }
+    // Os de formato somem sem deixar espaço.
+    expect(sanitizeName('An\u202Ea Sou\u200Bza')).toBe('Ana Souza');
+    expect(sanitizeName('  Ana \u200B  Souza \n')).toBe('Ana Souza');
+    expect(sanitizeName('\u200B\u202E\uFEFF \n')).toBe('');
+    expect(sanitizeName('Estúdio Órion 🚀 ❤️')).toBe('Estúdio Órion 🚀 ❤️');
+  });
+
+  it('não corta o tamanho', () => {
+    expect(sanitizeName('a'.repeat(200))).toBe('a'.repeat(200));
   });
 });

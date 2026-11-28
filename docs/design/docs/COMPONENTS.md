@@ -3,7 +3,7 @@
 Convenção: cada componente em `src/components/ui/` (primitivos) ou `src/components/env/` (de domínio). Tamanhos em px; classes Tailwind sugeridas entre crases. Estados obrigatórios: padrão, hover, foco (`:focus-visible`), desativado, e erro quando for campo.
 
 ## Ícones (lucide-react)
-branch → `GitBranch` · check → `Check` · aviso → `TriangleAlert` · busca → `Search` · chevron → `ChevronDown` · fechar → `X` · recolher/expandir → `ChevronLeft`/`ChevronRight` · lock → `Lock` · sincronizar → `RefreshCw` · board → `LayoutDashboard` · histórico → `History` · configurações → `Settings` · menu lateral → `PanelLeft`. Tamanho 14–18, `stroke-width` 1.8, `aria-hidden`.
+branch → `GitBranch` · check → `Check` · aviso → `TriangleAlert` · busca → `Search` · chevron → `ChevronDown` · fechar → `X` · recolher/expandir → `ChevronLeft`/`ChevronRight` · lock → `Lock` · sincronizar → `RefreshCw` · board → `LayoutDashboard` · histórico → `History` · configurações → `Settings` · menu lateral → `PanelLeft` · remover pessoa → `UserMinus` · aviso informativo → `Info` · cancelar convite → `X`. Tamanho 14–18, `stroke-width` 1.8, `aria-hidden`.
 
 ## Button
 Variantes (altura 48, `px-[18px]`, `rounded-sm`, `font-sans font-semibold text-sm`, borda 1px):
@@ -39,6 +39,22 @@ O `Select` com rótulo escondido "Projeto", gatilho `h-11` mono 13/600, `min-w-[
 - Usam `Modal`, `Field`, `Banner` e `Button`. Rodapé: principal `flex-auto`, "Cancelar" ghost e a linha `role="status"` com `w-full text-[13.5px] text-fg-muted empty:-mt-2`. O botão de envio fica fora do `<form>` e aponta para ele com `form="..."`.
 - Caixa de aviso (último projeto): `data-status="bloqueado"`, `flex gap-2.5 rounded-md border border-(--status)/32 bg-(--status)/10 p-3`, `TriangleAlert` na cor e texto `text-[13.5px] text-fg`.
 - Painel "Projeto": `rounded-lg border border-line bg-surface-2 p-5 gap-4 w-full max-w-[1000px]`, `h2` 16/600, `dl` com linhas `min-h-[52px] border-t border-line-subtle`, `grid-cols-[120px_1fr]` (uma coluna abaixo de `md`).
+
+## Membros e convites (`features/members/`)
+Só primitivos existentes (`Field`, `Select`, `Button`, `Modal`, `Banner`, `Tag`, `Avatar`, `Skeleton`) e tokens atuais. Textos e foco em SCREENS.md.
+
+- Painel: `<section aria-labelledby>` com a caixa do painel "Projeto" (`rounded-lg border border-line bg-surface-2 p-5 flex flex-col gap-4 w-full max-w-[1000px]`) e `h2` 16/600.
+- Formulário de convite: `flex flex-col gap-4`; campos em `flex flex-wrap items-start gap-4`, E-mail `flex-[1_1_280px]`, Papel `flex-[0_1_200px]` (os dois `basis-full` abaixo de `md`). Botão `accent` com `prompt`, `md:self-start`. Texto do painel `text-sm text-fg-soft`.
+- Aviso sem envio de e-mail: vai na prop `hint` do `Field`, como `<span class="flex items-start gap-1.5 text-fg">` com `Info` 14 `text-fg-muted`.
+- Linha de situação do convite: `role="status"`, sempre presente, `text-[13.5px] empty:-mt-4 wrap-anywhere`; enviando em `text-fg-muted`; sucesso em `flex items-start gap-2 text-fg` com `Check` 16 `text-livre` (o texto diz o resultado; a cor só reforça).
+- Lista: `<ul aria-labelledby>` (id do `h2`), não é tabela, para não rolar na horizontal. Linha `<li class="flex flex-wrap items-center gap-x-4 gap-y-2 min-h-[52px] border-t border-line-subtle py-3 last:pb-0">`.
+  - Identidade: `flex flex-1 basis-[260px] min-w-0 items-center gap-3` (`basis-full` abaixo de `md`); `Avatar` 32 (só em membros); nome ou e-mail do convite `text-sm font-semibold wrap-anywhere`; segunda linha `text-[13px] text-fg-muted wrap-anywhere`. "(você)" em `font-normal text-fg-muted`.
+  - Papel: `Tag` numa caixa `md:w-[72px] shrink-0`.
+  - Ações (só admin): `flex flex-wrap gap-2 w-full md:w-[290px] md:justify-end`; botões `size="sm"` (44px), `flex-auto md:flex-none`. "Tornar admin"/"Tornar membro" `ghost`; "Remover" `orange` com `UserMinus` 16; "Cancelar convite" `orange` com `X` 16.
+- Nome acessível das ações (`aria-label`, começando pelo texto visível): "Tornar admin: :nome (:email)", "Tornar membro: :nome (:email)", "Remover :nome (:email)", "Cancelar convite de :email".
+- Modais: corpo com pergunta `text-[15px] leading-relaxed text-fg-soft wrap-anywhere` (`strong` em `text-fg`), lista como a de arquivar projeto ou a caixa de aviso laranja, e `Banner` no fim.
+- `ModalFooter` (o antigo rodapé dos modais de projeto): ganha a prop opcional `cancelLabel` (padrão "Cancelar"). Cancelar convite usa "Manter convite", para não ter dois botões "Cancelar…" lado a lado.
+- Esqueleto: dois painéis; título 160×20 e 180×20; linhas com quadrado 32 (membros), barras 40–60% e 55–70%, tag 56×22.
 
 ## EnvName (nome do ambiente)
 Sempre minúsculo e mono, dentro de caixa escura (`bg-bg border rounded`), com prompt:

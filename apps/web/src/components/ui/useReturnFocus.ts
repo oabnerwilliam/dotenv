@@ -6,8 +6,11 @@ import { useRef } from 'react';
  * Sem `Dialog.Trigger`, o Radix cancela a restauração padrão e tenta focar um gatilho que não
  * existe. Aqui guardamos o elemento focado na abertura e o focamos de novo no fechamento.
  * Espalhe o resultado no `Dialog.Content`.
+ *
+ * `redirect` recebe quem abriu e devolve para onde o foco deve ir, quando não é para lá (o botão
+ * deixou de existir, por exemplo). É chamado no fechamento, inclusive no desmonte.
  */
-export function useReturnFocus() {
+export function useReturnFocus(redirect?: (opener: HTMLElement | null) => HTMLElement | null) {
   const origin = useRef<HTMLElement | null>(null);
 
   return {
@@ -18,7 +21,8 @@ export function useReturnFocus() {
     },
     onCloseAutoFocus: (event: Event) => {
       event.preventDefault();
-      origin.current?.focus();
+      const target = redirect ? redirect(origin.current) : origin.current;
+      target?.focus();
     },
   };
 }

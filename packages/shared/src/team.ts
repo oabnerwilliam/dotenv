@@ -36,6 +36,17 @@ export const slugSchema = z
 // compostos usam o `U+200D` (de formato) e também são recusados.
 const NAME_PATTERN = /^[^\p{Cc}\p{Cf}\p{Zl}\p{Zp}]*$/u;
 
+// Limpa um nome que não passa pelo `nameSchema` (o que vem do Google), em vez de recusá-lo.
+// Controle e separadores viram espaço, para não colar palavras; os de formato somem. Pode
+// devolver `''` e não corta o tamanho: as duas coisas ficam com quem chama.
+export function sanitizeName(value: string): string {
+  return value
+    .replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu, ' ')
+    .replace(/\p{Cf}/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 // Nome de equipe ou de projeto. `subject` completa as frases: "da equipe", "do projeto".
 export function nameSchema(subject: string) {
   const required = `Informe o nome ${subject}.`;

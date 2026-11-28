@@ -1,7 +1,6 @@
 // O que as telas da casca mostram enquanto a lista de projetos não chega, ou quando ela falha.
-import { RefreshCw } from 'lucide-react';
 import { Banner } from '../../components/ui/Banner';
-import { Button } from '../../components/ui/Button';
+import { RetryButton, type RetryProps } from '../../components/ui/RetryButton';
 import { Skeleton } from '../../components/ui/Skeleton';
 
 export function ProjectsLoading() {
@@ -24,17 +23,6 @@ export function ProjectsLoading() {
         </div>
       </div>
     </>
-  );
-}
-
-type RetryProps = { retrying: boolean; onRetry: () => void };
-
-function RetryButton({ retrying, onRetry }: RetryProps) {
-  return (
-    <Button variant="orange" size="sm" disabled={retrying} onClick={onRetry}>
-      <RefreshCw aria-hidden="true" size={16} strokeWidth={1.8} />
-      Tentar de novo
-    </Button>
   );
 }
 

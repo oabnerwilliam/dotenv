@@ -7,11 +7,12 @@ import { Banner } from '../../components/ui/Banner';
 import { Button } from '../../components/ui/Button';
 import { Field } from '../../components/ui/Field';
 import { Modal } from '../../components/ui/Modal';
+import { ModalFooter } from '../../components/ui/ModalFooter';
 import { ApiError } from '../../lib/api';
 import { applyApiErrors } from '../../lib/forms';
+import { displayError } from '../../lib/mutations';
 import { focusTitleOn } from '../../lib/titleFocus';
-import { ProjectModalFooter } from './ProjectModalFooter';
-import { displayError, useCreateProject } from './useProjectMutations';
+import { useCreateProject } from './useProjectMutations';
 
 /** Quem usa monta o modal só enquanto ele está aberto: assim cada abertura começa limpa. */
 export function ProjectCreateModal({ onClose }: { onClose: () => void }) {
@@ -67,7 +68,7 @@ export function ProjectCreateModal({ onClose }: { onClose: () => void }) {
       title="Novo projeto"
       focusOnOpen={() => setFocus('name')}
       footer={
-        <ProjectModalFooter onCancel={dismiss} status={sending ? 'Criando o projeto…' : null}>
+        <ModalFooter onCancel={dismiss} status={sending ? 'Criando o projeto…' : null}>
           {/* Fica fora do `<form>`, no rodapé: o atributo `form` liga um ao outro. */}
           <Button
             type="submit"
@@ -79,7 +80,7 @@ export function ProjectCreateModal({ onClose }: { onClose: () => void }) {
           >
             Criar projeto
           </Button>
-        </ProjectModalFooter>
+        </ModalFooter>
       }
     >
       {/* `noValidate`: quem valida é o schema, com as mensagens em português. */}

@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react';
 import { Navigate, Outlet, type RouteObject } from 'react-router';
 import { BoardPage } from '../features/board/BoardPage';
 import { HistoryPage } from '../features/history/HistoryPage';
-import { MembersPlaceholderPage } from '../features/members/MembersPlaceholderPage';
+import { MembersPage } from '../features/members/MembersPage';
 import { ProjectScope } from '../features/projects/ProjectScope';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { AuthCallbackPage } from '../pages/AuthCallbackPage';
@@ -84,7 +84,7 @@ export const routes: RouteObject[] = [
           { path: 'configuracoes', element: <SettingsPage /> },
         ],
       },
-      { path: '/equipe/membros', element: <MembersPlaceholderPage /> },
+      { path: '/equipe/membros', element: <MembersPage /> },
     ],
   },
   { path: '/status', element: <StatusPage /> },

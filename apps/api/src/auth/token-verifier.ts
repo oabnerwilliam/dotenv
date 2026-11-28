@@ -1,3 +1,4 @@
+import { sanitizeName } from '@env/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { errors, jwtVerify, type JWTPayload, type JWTVerifyGetKey } from 'jose';
 import { z } from 'zod';
@@ -87,8 +88,10 @@ function asRecord(value: unknown): Record<string, unknown> {
 
 function displayName(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
+  // O nome do Google não passa pelo `nameSchema`: aqui os caracteres invisíveis são retirados,
+  // porque outros membros vão vê-lo. A limpeza vem antes do corte, para não sobrar nome vazio.
   // `Array.from` corta por caractere, sem partir um emoji ao meio.
-  const name = Array.from(value.trim()).slice(0, NAME_MAX).join('').trim();
+  const name = Array.from(sanitizeName(value)).slice(0, NAME_MAX).join('').trim();
   return name || undefined;
 }
 

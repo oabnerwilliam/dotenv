@@ -2,6 +2,7 @@ import type { Me } from '@env/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { IdentityVerifier } from '../auth/identity-verifier';
 import type { VerifiedToken } from '../auth/token-verifier';
+import { lockTeam } from '../common/lock-team';
 import { ENV, type Env } from '../config/env';
 import { PrismaService } from '../prisma/prisma.service';
 import { saveUser } from './save-user';
@@ -75,6 +76,9 @@ export class MeService {
     if (!invite) return;
 
     await this.prisma.$transaction(async (tx) => {
+      // Primeira instrução: o aceite entra na mesma fila de quem convida, cancela e remove.
+      await lockTeam(tx, invite.teamId);
+
       const existing = await tx.membership.findFirst({
         where: { user: { OR: [{ email }, { supabaseId: auth.supabaseId }] } },
       });
@@ -84,9 +88,10 @@ export class MeService {
         return;
       }
 
-      // A mudança de estado vem antes de tudo e só acontece se o convite ainda estiver pendente.
-      // O banco trava a linha: numa disputa, a segunda transação espera a primeira, não encontra
-      // mais o convite pendente e para aqui. O mesmo vale para um convite recém-cancelado.
+      // A mudança de estado vem antes de qualquer gravação e só acontece se o convite ainda
+      // estiver pendente. Numa disputa, a segunda transação espera a primeira na trava da equipe,
+      // não encontra mais o convite pendente e para aqui. O mesmo vale para um convite
+      // recém-cancelado.
       const claimed = await tx.invite.updateMany({
         where: { id: invite.id, teamId: invite.teamId, status: 'pending' },
         data: { status: 'accepted' },

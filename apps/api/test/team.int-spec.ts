@@ -154,15 +154,36 @@ describe('POST /team', () => {
   });
 
   // O slug repetido (só possível com uma equipe de teste) faz o banco recusar no meio da
-  // transação, depois de gravar a pessoa: nada pode sobrar.
-  it('violação de unicidade vira CONFLICT e desfaz a transação inteira', async () => {
+  // transação, depois de gravar a pessoa: nada pode sobrar. Como a equipe principal não existe,
+  // a resposta não pode dizer que ela já foi criada.
+  it('unicidade sem equipe principal não vira "já foi criada"', async () => {
     await prisma.team.create({ data: { name: 'Outra', slug: 'acme', singleton: false } });
 
     const response = await postTeam(person(OWNER).token);
 
-    expect(response.status).toBe(409);
-    expect(apiErrorSchema.parse(response.body).code).toBe('CONFLICT');
+    expect(response.status).toBe(500);
+    expect(apiErrorSchema.parse(response.body).code).toBe('INTERNAL');
     await expect(counts()).resolves.toEqual({ ...NOTHING, teams: 1 });
+  });
+
+  // O e-mail verificado está num `User` e a conta do token em outro (ADR 0003).
+  it('o dono com e-mail e conta em linhas diferentes cria a equipe', async () => {
+    const { supabaseId, token } = person(OWNER);
+    await prisma.user.create({
+      data: { supabaseId, email: 'antigo@acme.example', name: 'Antigo' },
+    });
+    const owner = await prisma.user.create({
+      data: { supabaseId: randomUUID(), email: OWNER, name: 'Dono' },
+    });
+
+    const response = await postTeam(token);
+
+    expect(response.status).toBe(201);
+    expect(meSchema.parse(response.body)).toMatchObject({
+      state: 'member',
+      user: { id: owner.id, email: OWNER },
+    });
+    await expect(counts()).resolves.toEqual({ ...ONE_EACH, users: 2 });
   });
 
   it('reaproveita o User do dono que já existia', async () => {

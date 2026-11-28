@@ -245,6 +245,60 @@ describe('GET /me', () => {
     });
   });
 
+  // O e-mail verificado está num `User` e a conta do token em outro (ADR 0003).
+  describe('e-mail e conta em pessoas diferentes', () => {
+    const OLD = 'antigo@acme.example';
+
+    /** Uma pessoa tem a conta de quem entra (e outro e-mail); a outra, o e-mail convidado. */
+    async function collide() {
+      const { a } = await createTwoTeams(prisma);
+      const { supabaseId, token } = person(GUEST);
+      const account = await prisma.user.create({
+        data: { supabaseId, email: OLD, name: 'Pessoa antiga' },
+      });
+      const invited = await prisma.user.create({
+        data: { supabaseId: randomUUID(), email: GUEST, name: 'Convidada' },
+      });
+      await invite(a, 'member');
+      return { a, supabaseId, token, account, invited };
+    }
+
+    it('entra com a pessoa do e-mail', async () => {
+      const { supabaseId, token, account, invited } = await collide();
+
+      const me = await getMe(token);
+
+      expect(me).toMatchObject({ state: 'member', user: { id: invited.id, email: GUEST } });
+      await expect(
+        prisma.user.findUniqueOrThrow({ where: { id: invited.id } }),
+      ).resolves.toMatchObject({ supabaseId });
+      // A outra continua existindo, com o mesmo e-mail, mas desligada da conta.
+      const detached = await prisma.user.findUniqueOrThrow({ where: { id: account.id } });
+      expect(detached.email).toBe(OLD);
+      expect(detached.supabaseId).not.toBe(supabaseId);
+      await expect(
+        prisma.membership.count({ where: { userId: { in: [account.id, invited.id] } } }),
+      ).resolves.toBe(1);
+      await expect(getMe(token)).resolves.toEqual(me);
+    });
+
+    it('a pessoa desligada da conta volta a usar o e-mail antigo', async () => {
+      const { a, token, account } = await collide();
+      await getMe(token);
+      await prisma.invite.create({
+        data: { teamId: a.team.id, email: OLD, role: 'member', invitedById: a.admin.id },
+      });
+      const other = person(OLD);
+
+      const me = await getMe(other.token);
+
+      expect(me).toMatchObject({ state: 'member', user: { id: account.id, email: OLD } });
+      await expect(
+        prisma.user.findUniqueOrThrow({ where: { id: account.id } }),
+      ).resolves.toMatchObject({ supabaseId: other.supabaseId });
+    });
+  });
+
   describe('sem equipe e sem convite', () => {
     it('o dono, sem equipe criada, recebe needs_team', async () => {
       await expect(getMe(person(OWNER).token)).resolves.toEqual({

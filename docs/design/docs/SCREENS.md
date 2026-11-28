@@ -112,7 +112,7 @@ Vale sobre o que as seções acima descrevem para busca, menu da equipe e menu l
 | `/p/:projeto` | board (marcador) | `App-Projeto-Board` |
 | `/p/:projeto/historico` | marcador | `App-Projeto-Historico` |
 | `/p/:projeto/configuracoes` | painel "Projeto" | `App-Projeto-Config` |
-| `/equipe/membros` | provisória, sem projeto atual | `App-Equipe-Membros` |
+| `/equipe/membros` | membros e convites, sem projeto atual (ver "Membros e convites (fase 1)") | `App-Equipe-Membros` |
 | `/` | membro sem projeto ativo | `App-Projetos-Vazio` |
 | `/p/:projeto` e filhas | projeto inexistente, arquivado ou de outra equipe | `App-Projeto-Nao-Encontrado` |
 | rotas da casca | carregando a lista | `App-Projetos-Carregando` |
@@ -156,12 +156,12 @@ Cabeçalho de página (`PageHeader`): caminho em mono e `h1`.
 | Board | `~/projetos/:projeto` | Board | `env status --project=:projeto` · "Board em construção" · "Os ambientes do projeto :nome vão aparecer aqui." |
 | Histórico | `~/projetos/:projeto/historico` | Histórico | `env log --project=:projeto` · "Histórico em construção" · "Os eventos do projeto :nome vão aparecer aqui." |
 | Configurações | `~/projetos/:projeto/configuracoes` | Configurações | painel "Projeto" e a nota "Ambientes, serviços e regras chegam em breve." |
-| Membros | `~/equipe/membros` | Membros | ícone `Users` · "Em breve" · "A gestão de membros e convites da equipe chega em breve." |
+| Membros | `~/equipe/membros` | Membros | ver "Membros e convites (fase 1)" |
 
 - **Nenhum projeto:** `env project list`, `h1` "Nenhum projeto ainda", "Crie um projeto para organizar os ambientes de homologação da equipe.", `> Criar projeto`.
 - **Não encontrado:** `env status --project=:slug`, `h1` "Projeto não encontrado", "O endereço pode estar errado, ou o projeto foi arquivado.", link `> Voltar ao início` (destino: projeto padrão, senão o primeiro, senão `/`). O texto não distingue projeto de outra equipe.
 - **Carregando:** esqueleto de cabeçalho e painel, `role="status"`, `aria-busy="true"`, "Carregando projetos" e `h1` "Projeto", ambos só para leitor de tela.
-- **Falha sem dados:** `Banner` laranja "Não foi possível carregar os projetos" / "Confira sua conexão e tente de novo." com "Tentar de novo"; `h1` só para leitor de tela "Falha ao carregar os projetos". Durante a nova tentativa o botão fica desativado.
+- **Falha sem dados:** `Banner` laranja "Não foi possível carregar os projetos" / "Confira sua conexão e tente de novo." com "Tentar de novo"; `h1` só para leitor de tela "Falha ao carregar os projetos". Durante a nova tentativa o botão fica desativado, sem perder o foco (ver "Membros e convites" > Destino do foco).
 - **Falha com dados:** `Banner` laranja no topo do conteúdo, "Não foi possível atualizar os projetos" / "Mostrando os últimos dados carregados. Confira sua conexão e tente de novo.", com "Tentar de novo". A tela continua.
 
 ### Criar, renomear e arquivar
@@ -181,6 +181,96 @@ Cabeçalho de página (`PageHeader`): caminho em mono e `h1`.
 
 ### Painel "Projeto"
 Em Configurações: `h2` "Projeto", "Nome" e "Endereço" (mono, só leitura) em lista de definição, botões "Renomear" (ghost, 44) e "Arquivar" (laranja, 44, ícone `Archive`).
+
+## Membros e convites (fase 1)
+
+Rota `/equipe/membros`, dentro da casca, sem projeto atual. `PageHeader` com `~/equipe/membros` e `h1` "Membros". Substitui o marcador "Em breve". Componentes: ver COMPONENTS.md > "Membros e convites". Não há foto: o `Avatar` mostra iniciais. Nada fica na URL.
+
+### Artboards
+| Situação | Tela |
+|---|---|
+| admin | `App-Equipe-Membros` |
+| membro comum | `App-Equipe-Membros-Membro` |
+| sem convites pendentes | `App-Equipe-Membros-Sem-Convites` |
+| carregando | `App-Equipe-Membros-Carregando` |
+| falha sem dados | `App-Equipe-Membros-Erro` |
+| falha ao atualizar, com dados | `App-Equipe-Membros-Atualizacao-Falha` |
+| nomes e e-mails longos | `App-Equipe-Membros-Longos` |
+| convite criado (foco no campo) | `App-Equipe-Membros-Convidado` |
+| convite: formato, já é membro, já convidado | `App-Equipe-Membros-Convite-Erro`, `-Convite-Membro`, `-Convite-Pendente` |
+| convite: enviando, erro geral | `App-Equipe-Membros-Convite-Enviando`, `-Convite-Falha` |
+| cancelar convite: confirmação, enviando, já aceito | `App-Equipe-Membros-Cancelar`, `-Cancelar-Enviando`, `-Cancelar-Falha` |
+| remover: outra pessoa, enviando, a si mesmo, último admin | `App-Equipe-Membros-Remover`, `-Remover-Enviando`, `-Remover-Si`, `-Remover-Falha` |
+| papel: tornar admin, tornar membro, o próprio, último admin | `App-Equipe-Membros-Papel`, `-Papel-Membro`, `-Papel-Si`, `-Papel-Falha` |
+
+### Estrutura
+- **Admin**, nesta ordem: painel "Convidar pessoa", painel "Pessoas na equipe", painel "Convites pendentes".
+- **Membro comum:** a nota "Só admins convidam pessoas, removem membros e mudam papéis." e as duas listas, sem formulário nem ações.
+- Membros e convites na ordem da API. A própria linha leva "(você)". A admin as ações aparecem em todas as linhas, inclusive a própria e a do último admin (quem recusa é a API, e a explicação aparece no modal).
+- Cada convite mostra e-mail, "Convidado em dd/mm/aaaa" (fuso do navegador, em `<time>`), papel e, para admin, "Cancelar convite". Sem pendentes: "Nenhum convite pendente."
+- Rótulos de papel: "Admin" e "Membro".
+
+### Convite
+- Texto do painel: "A pessoa entra na equipe no primeiro login com o Google, usando o e-mail convidado."
+- Campos "E-mail" (`type="email"`, `autocomplete="off"`, sem correção nem maiúscula automática) e "Papel" (`Select`, padrão "Membro", opções "Membro" e "Admin"). Botão `> Convidar`; Enter no campo envia.
+- Aviso permanente, como dica do campo E-mail (entra na descrição acessível), com ícone `Info`: "Nenhum e-mail é enviado; avise a pessoa."
+- Erros abaixo da dica: "Informe o e-mail.", "Informe um e-mail válido.", "O e-mail pode ter no máximo 254 caracteres.", "Essa pessoa já faz parte da equipe.", "Já existe um convite pendente para este e-mail.". Erro do papel ("Escolha o papel.") abaixo do `Select`. Os 409 aparecem só no campo, sem faixa.
+- Enviando: só "Convidar" fica desativado; a linha `role="status"` diz "Criando o convite…".
+- Sucesso: o campo é limpo, o papel volta a "Membro", o pendente entra na lista e a mesma linha de situação diz "Convite criado para :email. Nenhum e-mail é enviado; avise a pessoa." (com `Check`; o e-mail é o devolvido pela API). Some no próximo envio.
+- Erro geral: `Banner` laranja entre os campos e o botão, "Não foi possível criar o convite", com a mensagem da API (sem resposta: "Confira sua conexão e tente de novo."). O digitado fica.
+
+### Confirmações
+Toda ação de linha abre um `Modal`. Nada é enviado antes de confirmar.
+
+| Ação | Título | Corpo | Botões | Enviando | Faixa de erro |
+|---|---|---|---|---|---|
+| Cancelar convite | Cancelar convite | "Cancelar o convite de **:email**?" · lista: "A pessoa não poderá entrar na equipe com este convite." / "Para liberar o acesso depois, convide de novo." | `Cancelar convite` (laranja, `X`), "Manter convite" | "Cancelando o convite…" | "Não foi possível cancelar o convite" |
+| Remover outra pessoa | Remover membro | "Remover **:nome** (:email) da equipe?" · lista: "A pessoa perde o acesso na próxima ação no app." / "Um convite pendente para este e-mail também é cancelado." / "Para voltar, ela precisa de um novo convite." | `Remover membro` (laranja, `UserMinus`), "Cancelar" | "Removendo o membro…" | "Não foi possível remover o membro" |
+| Remover a si mesmo | Remover seu acesso | "Remover **o seu próprio acesso** (:email) à equipe :equipe?" · caixa de aviso: "Você perde o acesso agora. Para voltar, um admin precisa convidar você de novo." | `Remover meu acesso` (laranja, `UserMinus`), "Cancelar" | "Removendo seu acesso…" | "Não foi possível remover seu acesso" |
+| Tornar admin | Tornar admin | "Tornar **:nome** (:email) admin da equipe?" · lista: "Admins convidam pessoas, cancelam convites, removem membros e mudam papéis." | `> Tornar admin` (accent), "Cancelar" | "Mudando o papel…" | "Não foi possível mudar o papel" |
+| Tornar outra pessoa membro | Tornar membro | "Tornar **:nome** (:email) membro da equipe?" · lista: "A pessoa deixa de convidar, cancelar convites, remover membros e mudar papéis." / "Ela continua com acesso aos projetos." | `> Tornar membro` (accent), "Cancelar" | "Mudando o papel…" | "Não foi possível mudar o papel" |
+| Rebaixar a si mesmo | Tornar membro | "Mudar **o seu próprio papel** (:email) para membro?" · caixa de aviso: "Você perde agora as ações de admin e não consegue desfazer sozinho. Outro admin precisa tornar você admin de novo." | `> Tornar membro` (accent), "Cancelar" | "Mudando o papel…" | "Não foi possível mudar o papel" |
+
+- Enviando: só o botão principal fica desativado, com o mesmo rótulo. Fechar não cancela o pedido já enviado.
+- Falha: o modal fica aberto, com a faixa no fim do corpo e a mensagem da API (sem resposta: "Confira sua conexão e tente de novo."). Último admin: "A equipe precisa de pelo menos um admin. Torne outra pessoa admin antes.".
+- 404 ou convite já aceito: a faixa aparece, a lista é atualizada atrás e o botão principal continua desativado (repetir não adianta). O modal mantém o nome e o e-mail de quando abriu.
+- Sucesso: o modal fecha e a lista muda.
+- Quem deixa de ser admin (rebaixamento próprio ou `FORBIDDEN`) perde na hora formulário, ações e modal aberto, e passa a ver a visão de membro. Num `FORBIDDEN` as listas também são consultadas de novo. Quem perde o acesso (`NOT_INVITED` ou remoção própria) vai a "sem permissão".
+
+### Estados da página
+- Carregando: cabeçalho real e esqueleto das duas listas, `role="status"`, `aria-busy="true"`, "Carregando membros" para leitor de tela. O formulário só aparece com os dados.
+- Falha sem dados: `Banner` laranja "Não foi possível carregar os membros" / "Confira sua conexão e tente de novo." com "Tentar de novo" (desativado durante a nova tentativa, sem perder o foco).
+- Falha ao atualizar: `Banner` laranja abaixo do cabeçalho, "Não foi possível atualizar os membros" / "Mostrando os últimos dados carregados. Confira sua conexão e tente de novo.", com "Tentar de novo". A tela continua.
+
+### Destino do foco
+| Momento | Foco |
+|---|---|
+| abrir a página | nada muda (sem foco automático no campo) |
+| enviando o convite | onde estava; "Convidar" mantém o foco (desativado só por `aria-disabled`) |
+| erro de validação ou 409 no convite | campo com erro (E-mail; "Papel" se o erro for só dele) |
+| convite criado, ou erro geral do convite | campo E-mail |
+| abrir um modal | botão "Fechar" (padrão do `Modal`) |
+| enviando num modal, com o foco no botão principal | botão de desistir ("Cancelar" ou "Manter convite"), onde fica se houver falha |
+| fechar por X, Esc, clique fora, "Cancelar" ou "Manter convite" | botão que abriu |
+| cancelar convite com sucesso | `h2` "Convites pendentes" |
+| remover outra pessoa com sucesso | `h2` "Pessoas na equipe" |
+| mudar o papel de outra pessoa | o botão que abriu, agora com o rótulo novo (o mesmo elemento) |
+| rebaixar a si mesmo | `h2` "Pessoas na equipe" |
+| o botão que abriu sumiu (404, já aceito, perda do papel) | `h2` da seção de onde veio |
+| remover a si mesmo | `h1` de "sem permissão" |
+| "Tentar de novo": durante a tentativa e se ela falhar | o próprio botão |
+| "Tentar de novo" com sucesso, na falha dos membros | `h2` "Pessoas na equipe" |
+| "Tentar de novo" com sucesso, na falha dos projetos | `h1` da página mostrada |
+
+O foco nunca termina no `body`. Os dois `h2` das listas têm `tabIndex={-1}`.
+
+Quem tira o foco de "Tentar de novo" durante a tentativa não é puxado de volta.
+
+"Convidar" e "Tentar de novo" desativados usam `aria-disabled="true"` (nunca `disabled`, que perde o foco), com a aparência de desativado, e ignoram novos acionamentos.
+
+### Teclado e telas estreitas
+- Ordem do Tab, depois da casca: E-mail, Papel, "Convidar", ações das linhas de cima para baixo (mudar papel antes de remover), convites.
+- Abaixo de 768px: campos empilhados, "Convidar" na largura toda; em cada linha, identidade, depois o papel, depois as ações dividindo a largura. Nomes e e-mails quebram (nunca cortam). Sem rolagem horizontal em 375px e 320px.
 
 ## Responsivo
 - Corte entre tela estreita e larga em 768px: ver "Casca e projetos (fase 1)" > Larguras.
