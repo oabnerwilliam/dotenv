@@ -58,6 +58,68 @@ async function invite(page: Page, email: string, role: 'Membro' | 'Admin' = 'Mem
   await expect(page.getByRole('status').filter({ hasText: 'Convite criado' })).toBeVisible();
 }
 
+/**
+ * Controla uma consulta da API: ela falha até `recover()`, e `hold()` segura a resposta para olhar
+ * a tela no meio da tentativa. A recusa é 400 porque o app repete sozinho um erro 500.
+ */
+async function controlReads(page: Page, url: string) {
+  let failing = true;
+  let gate = Promise.resolve();
+  let open = () => {};
+  let count = 0;
+  await page.route(url, async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    count += 1;
+    await gate;
+    if (!failing) return route.fallback();
+    await route.fulfill({
+      status: 400,
+      // A API é outra origem: sem o cabeçalho, o navegador trataria como falha de rede.
+      headers: { 'access-control-allow-origin': new URL(page.url()).origin },
+      json: { code: 'INTERNAL', message: 'Falha de teste.' },
+    });
+  });
+  return {
+    count: () => count,
+    hold() {
+      gate = new Promise<void>((resolve) => (open = resolve));
+    },
+    release: () => open(),
+    fail() {
+      failing = true;
+    },
+    recover() {
+      failing = false;
+    },
+  };
+}
+
+/**
+ * Com a faixa de falha na tela: tenta pelo teclado, falha mantendo o foco no botão e depois
+ * consegue. Durante a tentativa o botão parece desativado e ignora novos acionamentos.
+ */
+async function retryTwice(page: Page, reads: Awaited<ReturnType<typeof controlReads>>) {
+  const retry = button(page, 'Tentar de novo');
+  await retry.focus();
+  const before = reads.count();
+  reads.hold();
+  await page.keyboard.press('Enter');
+  await expect(retry).toBeDisabled();
+  await expect(retry).toBeFocused();
+  await expect(retry).toHaveCSS('opacity', '0.5');
+  await expect(retry).toHaveCSS('cursor', 'not-allowed');
+  await page.keyboard.press('Enter');
+  await retry.click({ force: true });
+  reads.release();
+  await expect(retry).toBeEnabled();
+  await expect(retry).toBeFocused();
+  expect(reads.count()).toBe(before + 1);
+
+  reads.recover();
+  await page.keyboard.press('Enter');
+  await expect(retry).toBeHidden();
+}
+
 /** Abre outro navegador para a convidada, que entra e aceita o convite no primeiro acesso. */
 async function joinAs(browser: Browser, user: TestUser): Promise<Page> {
   const context = await browser.newContext({ viewport: DESKTOP });
@@ -145,13 +207,28 @@ test('o foco não se perde durante o envio nem depois de uma falha', async ({ pa
   await openMembers(page);
   await invite(page, GUEST.email);
 
-  // Formulário: o botão desativado devolve o foco ao campo quando o envio termina.
+  // Formulário: durante o envio o foco fica no botão, que não envia de novo; no fim, vai ao campo.
   await textbox(page, 'E-mail').fill('lyra@acme.example');
+  let sent = 0;
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && request.url().endsWith('/invites')) sent += 1;
+  });
   const inviting = await holdWrites(page);
-  await button(page, 'Convidar').click();
-  await expect(button(page, 'Convidar')).toBeDisabled();
+  const submit = button(page, 'Convidar');
+  await submit.focus();
+  await page.keyboard.press('Enter');
+  await expect(submit).toBeDisabled();
+  await expect(submit).toBeFocused();
+  await expect(submit).toHaveCSS('opacity', '0.5');
+  await page.keyboard.press('Enter');
+  await submit.click({ force: true });
+  await textbox(page, 'E-mail').press('Enter');
+  await submit.focus();
   await inviting.release();
   await expect(textbox(page, 'E-mail')).toBeFocused();
+  await expect(submit).toBeEnabled();
+  await expect(invites(page).getByRole('listitem')).toHaveCount(2);
+  expect(sent).toBe(1);
 
   // Falha dentro do modal: a dona é a única admin.
   await demoteButton(page, OWNER).click();
@@ -190,6 +267,55 @@ test('o foco não se perde durante o envio nem depois de uma falha', async ({ pa
   // A linha some com o foco nela: ele vai para o título da seção.
   await expect(invites(page).getByRole('listitem')).toHaveCount(1);
   await expect(section(page, 'Convites pendentes')).toBeFocused();
+});
+
+test('"Tentar de novo" nos membros não perde o foco', async ({ page }) => {
+  await createTeam(page);
+  const reads = await controlReads(page, 'http://localhost:3333/members');
+
+  // Falha ao carregar: no sucesso, a faixa some e o foco vai à lista de pessoas.
+  await openMembers(page);
+  await expect(page.getByText('Não foi possível carregar os membros')).toBeVisible();
+  await retryTwice(page, reads);
+  await expect(section(page, 'Pessoas na equipe')).toBeFocused();
+
+  // Falha ao atualizar, depois de um convite: os dados continuam na tela.
+  reads.fail();
+  await invite(page, GUEST.email);
+  await expect(page.getByText('Não foi possível atualizar os membros')).toBeVisible();
+  await retryTwice(page, reads);
+  await expect(section(page, 'Pessoas na equipe')).toBeFocused();
+});
+
+test('"Tentar de novo" nos projetos não perde o foco', async ({ page }) => {
+  await createTeam(page);
+  const reads = await controlReads(page, 'http://localhost:3333/projects');
+  const failure = page
+    .getByRole('alert')
+    .filter({ hasText: 'Não foi possível carregar os projetos' });
+
+  // Falha ao carregar: no sucesso, o foco vai ao título da página que chega.
+  await page.reload();
+  await expect(failure).toBeVisible();
+  await retryTwice(page, reads);
+  await expect(heading(page, 'Board')).toBeFocused();
+
+  // Pelo início, que redireciona ao projeto depois que a lista chega.
+  reads.fail();
+  await page.goto('/');
+  await expect(failure).toBeVisible();
+  await retryTwice(page, reads);
+  await expect(heading(page, 'Board')).toBeFocused();
+
+  // Falha ao atualizar, depois de renomear: a tela continua.
+  await page.getByRole('link', { name: 'Configurações', exact: true }).click();
+  reads.fail();
+  await button(page, 'Renomear').click();
+  await textbox(page, 'Nome do projeto').fill('Vega');
+  await textbox(page, 'Nome do projeto').press('Enter');
+  await expect(page.getByText('Não foi possível atualizar os projetos')).toBeVisible();
+  await retryTwice(page, reads);
+  await expect(heading(page, 'Configurações')).toBeFocused();
 });
 
 test('remover a si mesmo leva a "sem permissão", com o foco no título', async ({

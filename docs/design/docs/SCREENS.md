@@ -161,7 +161,7 @@ Cabeçalho de página (`PageHeader`): caminho em mono e `h1`.
 - **Nenhum projeto:** `env project list`, `h1` "Nenhum projeto ainda", "Crie um projeto para organizar os ambientes de homologação da equipe.", `> Criar projeto`.
 - **Não encontrado:** `env status --project=:slug`, `h1` "Projeto não encontrado", "O endereço pode estar errado, ou o projeto foi arquivado.", link `> Voltar ao início` (destino: projeto padrão, senão o primeiro, senão `/`). O texto não distingue projeto de outra equipe.
 - **Carregando:** esqueleto de cabeçalho e painel, `role="status"`, `aria-busy="true"`, "Carregando projetos" e `h1` "Projeto", ambos só para leitor de tela.
-- **Falha sem dados:** `Banner` laranja "Não foi possível carregar os projetos" / "Confira sua conexão e tente de novo." com "Tentar de novo"; `h1` só para leitor de tela "Falha ao carregar os projetos". Durante a nova tentativa o botão fica desativado.
+- **Falha sem dados:** `Banner` laranja "Não foi possível carregar os projetos" / "Confira sua conexão e tente de novo." com "Tentar de novo"; `h1` só para leitor de tela "Falha ao carregar os projetos". Durante a nova tentativa o botão fica desativado, sem perder o foco (ver "Membros e convites" > Destino do foco).
 - **Falha com dados:** `Banner` laranja no topo do conteúdo, "Não foi possível atualizar os projetos" / "Mostrando os últimos dados carregados. Confira sua conexão e tente de novo.", com "Tentar de novo". A tela continua.
 
 ### Criar, renomear e arquivar
@@ -235,17 +235,18 @@ Toda ação de linha abre um `Modal`. Nada é enviado antes de confirmar.
 - Falha: o modal fica aberto, com a faixa no fim do corpo e a mensagem da API (sem resposta: "Confira sua conexão e tente de novo."). Último admin: "A equipe precisa de pelo menos um admin. Torne outra pessoa admin antes.".
 - 404 ou convite já aceito: a faixa aparece, a lista é atualizada atrás e o botão principal continua desativado (repetir não adianta). O modal mantém o nome e o e-mail de quando abriu.
 - Sucesso: o modal fecha e a lista muda.
-- Quem deixa de ser admin (rebaixamento próprio ou `FORBIDDEN`) perde na hora formulário, ações e modal aberto, e passa a ver a visão de membro. Quem perde o acesso (`NOT_INVITED` ou remoção própria) vai a "sem permissão".
+- Quem deixa de ser admin (rebaixamento próprio ou `FORBIDDEN`) perde na hora formulário, ações e modal aberto, e passa a ver a visão de membro. Num `FORBIDDEN` as listas também são consultadas de novo. Quem perde o acesso (`NOT_INVITED` ou remoção própria) vai a "sem permissão".
 
 ### Estados da página
 - Carregando: cabeçalho real e esqueleto das duas listas, `role="status"`, `aria-busy="true"`, "Carregando membros" para leitor de tela. O formulário só aparece com os dados.
-- Falha sem dados: `Banner` laranja "Não foi possível carregar os membros" / "Confira sua conexão e tente de novo." com "Tentar de novo" (desativado durante a nova tentativa).
+- Falha sem dados: `Banner` laranja "Não foi possível carregar os membros" / "Confira sua conexão e tente de novo." com "Tentar de novo" (desativado durante a nova tentativa, sem perder o foco).
 - Falha ao atualizar: `Banner` laranja abaixo do cabeçalho, "Não foi possível atualizar os membros" / "Mostrando os últimos dados carregados. Confira sua conexão e tente de novo.", com "Tentar de novo". A tela continua.
 
 ### Destino do foco
 | Momento | Foco |
 |---|---|
 | abrir a página | nada muda (sem foco automático no campo) |
+| enviando o convite | onde estava; "Convidar" mantém o foco (desativado só por `aria-disabled`) |
 | erro de validação ou 409 no convite | campo com erro (E-mail; "Papel" se o erro for só dele) |
 | convite criado, ou erro geral do convite | campo E-mail |
 | abrir um modal | botão "Fechar" (padrão do `Modal`) |
@@ -257,8 +258,15 @@ Toda ação de linha abre um `Modal`. Nada é enviado antes de confirmar.
 | rebaixar a si mesmo | `h2` "Pessoas na equipe" |
 | o botão que abriu sumiu (404, já aceito, perda do papel) | `h2` da seção de onde veio |
 | remover a si mesmo | `h1` de "sem permissão" |
+| "Tentar de novo": durante a tentativa e se ela falhar | o próprio botão |
+| "Tentar de novo" com sucesso, na falha dos membros | `h2` "Pessoas na equipe" |
+| "Tentar de novo" com sucesso, na falha dos projetos | `h1` da página mostrada |
 
 O foco nunca termina no `body`. Os dois `h2` das listas têm `tabIndex={-1}`.
+
+Quem tira o foco de "Tentar de novo" durante a tentativa não é puxado de volta.
+
+"Convidar" e "Tentar de novo" desativados usam `aria-disabled="true"` (nunca `disabled`, que perde o foco), com a aparência de desativado, e ignoram novos acionamentos.
 
 ### Teclado e telas estreitas
 - Ordem do Tab, depois da casca: E-mail, Papel, "Convidar", ações das linhas de cima para baixo (mudar papel antes de remover), convites.

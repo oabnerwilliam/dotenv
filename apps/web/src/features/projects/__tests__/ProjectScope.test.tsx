@@ -114,11 +114,60 @@ describe('rotas de projeto', () => {
     const release = projectsHeld([ATLAS]);
     const retry = screen.getByRole('button', { name: 'Tentar de novo' });
     await app.user.click(retry);
-    await waitFor(() => expect(retry).toBeDisabled());
+    await waitFor(() => expect(retry).toHaveAttribute('aria-disabled', 'true'));
+    expect(retry).toHaveFocus();
 
     release();
-    expect(await heading('Board')).toBeInTheDocument();
+    const title = await heading('Board');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await waitFor(() => expect(title).toHaveFocus());
+  });
+
+  it('nova tentativa que falha mantém o foco em "Tentar de novo"', async () => {
+    projectsAnswers(FAILURE, 500);
+    const app = openAsMember('/p/atlas');
+    await screen.findByRole('alert');
+    const retry = screen.getByRole('button', { name: 'Tentar de novo' });
+    // 400 não é repetido: a falha da nova tentativa chega na hora.
+    const failed = projectsAnswers(FAILURE, 400);
+
+    await app.user.click(retry);
+
+    await waitFor(() => expect(failed.count).toBe(1));
+    await waitFor(() => expect(retry).toHaveAttribute('aria-disabled', 'false'));
+    expect(retry).toHaveFocus();
+  });
+
+  it.each([
+    ['pelo início, que redireciona ao projeto', '/', [ATLAS], 'Board'],
+    ['pelo início, sem projeto', '/', [], 'Nenhum projeto ainda'],
+    ['num endereço sem projeto', '/p/draco', [ATLAS], 'Projeto não encontrado'],
+    ['nos membros', '/equipe/membros', [ATLAS], 'Membros'],
+  ])('depois de recuperar %s, o foco vai ao título', async (_case, path, projects, name) => {
+    projectsAnswers(FAILURE, 500);
+    const app = openAsMember(path);
+    await screen.findByRole('alert');
+
+    projectsAnswers(projects);
+    await app.user.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+
+    const title = await heading(name);
+    await waitFor(() => expect(title).toHaveFocus());
+  });
+
+  it('não puxa o foco de quem saiu de "Tentar de novo" durante a tentativa', async () => {
+    projectsAnswers(FAILURE, 500);
+    const app = openAsMember('/p/atlas');
+    await screen.findByRole('alert');
+    const release = projectsHeld([ATLAS]);
+    await app.user.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    const link = screen.getAllByRole('link')[0]!;
+    act(() => link.focus());
+
+    release();
+
+    await heading('Board');
+    expect(link).toHaveFocus();
   });
 
   it('falha ao atualizar mantém a tela e mostra a faixa', async () => {
@@ -139,6 +188,9 @@ describe('rotas de projeto', () => {
     projectsAnswers([ATLAS]);
     await app.user.click(screen.getByRole('button', { name: 'Tentar de novo' }));
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { level: 1, name: 'Board' })).toHaveFocus(),
+    );
   });
 
   it('slug desconhecido durante uma atualização mostra carregando, não "não encontrado"', async () => {

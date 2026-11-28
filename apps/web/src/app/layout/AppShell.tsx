@@ -6,6 +6,7 @@ import {
 } from '../../features/projects/ProjectsStates';
 import { useCurrentProject, useProjects } from '../../features/projects/useProjects';
 import { useMember } from '../../lib/auth';
+import { useRescueFocus } from '../../lib/useRescueFocus';
 import { SideNav } from './SideNav';
 import { TopNav } from './TopNav';
 
@@ -19,6 +20,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const current = useCurrentProject();
   // A nav e o menu lateral são irmãos: a referência do botão passa por aqui.
   const menuButton = useRef<HTMLButtonElement>(null);
+  // A nova tentativa deu certo e a faixa sumiu com o foco nela: ele vai para o título da página.
+  const content = useRef<HTMLDivElement>(null);
+  const rescueRetry = useRescueFocus(() => content.current?.querySelector('h1') ?? null);
   if (!member) return null;
 
   const retry = { retrying: projects.isFetching, onRetry: () => void projects.refetch() };
@@ -43,10 +47,13 @@ export function AppShell({ children }: { children: ReactNode }) {
           current={current}
         />
         <main className="min-w-0 flex-1 px-4 pt-5 pb-12 md:px-6">
-          <div className="mx-auto flex w-full max-w-content flex-col gap-5">
-            {projects.data && projects.isError && <ProjectsStale {...retry} />}
+          <div ref={content} className="mx-auto flex w-full max-w-content flex-col gap-5">
+            {/* `contents`: a caixa só observa o foco, sem entrar no layout. */}
+            <div {...rescueRetry} className="contents">
+              {projects.data && projects.isError && <ProjectsStale {...retry} />}
+              {!projects.data && projects.failedToLoad && <ProjectsError {...retry} />}
+            </div>
             {projects.data && children}
-            {!projects.data && projects.failedToLoad && <ProjectsError {...retry} />}
             {!projects.data && !projects.failedToLoad && <ProjectsLoading />}
           </div>
         </main>

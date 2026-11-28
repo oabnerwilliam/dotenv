@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
-import { INVITES_URL, membersBackend } from '../../../test/members';
+import { ALEX, INVITES_URL, membersBackend } from '../../../test/members';
 import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
 import { server } from '../../../test/server';
 import { seedSession } from '../../../test/session';
@@ -159,7 +159,7 @@ describe('InviteForm', () => {
     expect(form.banner()).toHaveTextContent('Erro interno.');
     expect(form.email).toHaveValue('fabio@acme.example');
     expect(form.role).toHaveTextContent('Admin');
-    await waitFor(() => expect(form.submit).toBeEnabled());
+    await waitFor(() => expect(form.submit).toHaveAttribute('aria-disabled', 'false'));
     await waitFor(() => expect(form.email).toHaveFocus());
   });
 
@@ -175,7 +175,7 @@ describe('InviteForm', () => {
     );
   });
 
-  it('durante o envio o botão fica desativado e a situação é anunciada', async () => {
+  it('durante o envio o botão fica desativado sem perder o foco, e a situação é anunciada', async () => {
     const form = await openForm();
     server.use(http.post(INVITES_URL, () => new Promise<Response>(() => {})));
     await form.user.type(form.email, 'fabio@acme.example');
@@ -183,8 +183,67 @@ describe('InviteForm', () => {
     await form.user.click(form.submit);
 
     await waitFor(() => expect(form.status).toHaveTextContent('Criando o convite…'));
-    expect(form.submit).toBeDisabled();
+    expect(form.submit).toHaveAttribute('aria-disabled', 'true');
+    expect(form.submit).not.toHaveAttribute('disabled');
+    expect(form.submit).toHaveFocus();
     expect(form.email).toBeEnabled();
+  });
+
+  it('durante o envio, nem o botão nem o Enter enviam de novo', async () => {
+    const form = await openForm();
+    let calls = 0;
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    server.use(
+      http.post(INVITES_URL, async () => {
+        calls += 1;
+        await gate;
+        return HttpResponse.json({ code: 'INTERNAL', message: 'Erro interno.' }, { status: 500 });
+      }),
+    );
+    await form.user.type(form.email, 'fabio@acme.example');
+    await form.user.click(form.submit);
+    await waitFor(() => expect(form.status).toHaveTextContent('Criando o convite…'));
+
+    await form.user.click(form.submit);
+    await form.user.type(form.email, '{Enter}');
+    // Nem um e-mail inválido enviado no meio do caminho interrompe o primeiro envio.
+    await form.user.clear(form.email);
+    await form.user.type(form.email, '{Enter}');
+
+    expect(form.status).toHaveTextContent('Criando o convite…');
+    expect(calls).toBe(1);
+
+    release();
+    await waitFor(() => expect(form.banner()).toBeInTheDocument());
+    await waitFor(() => expect(form.email).toHaveFocus());
+    await waitFor(() => expect(form.submit).toHaveAttribute('aria-disabled', 'false'));
+
+    // Terminado o envio, dá para tentar outra vez.
+    await form.user.type(form.email, 'fabio@acme.example{Enter}');
+    await waitFor(() => expect(calls).toBe(2));
+  });
+
+  it('depois de um 403, a lista mostra o papel atual', async () => {
+    const form = await openForm();
+    server.use(
+      http.post(INVITES_URL, () => {
+        // Outra admin rebaixou a pessoa: o `/me` e a lista já respondem diferente.
+        meAnswers({ ...MEMBER, role: 'member' });
+        form.backend.set({ members: [{ ...ALEX, role: 'member' }], invites: [] });
+        return HttpResponse.json(
+          { code: 'FORBIDDEN', message: 'Só admins podem fazer isso.' },
+          { status: 403 },
+        );
+      }),
+    );
+    await form.user.type(form.email, 'fabio@acme.example');
+
+    await form.user.click(form.submit);
+
+    const people = screen.getByRole('list', { name: 'Pessoas na equipe' });
+    expect(await within(people).findByText('Membro')).toBeInTheDocument();
+    expect(within(people).queryByText('Admin')).not.toBeInTheDocument();
   });
 
   it('quem deixou de ser admin perde o formulário, e o foco vai à lista de pessoas', async () => {

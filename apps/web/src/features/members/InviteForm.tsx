@@ -1,6 +1,7 @@
 import { inviteSchema, type InviteInput } from '@env/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Check, Info } from 'lucide-react';
+import { useRef, type FormEvent } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { Banner } from '../../components/ui/Banner';
@@ -33,24 +34,36 @@ export function InviteForm() {
     reset();
   });
 
-  const submit = handleSubmit(
-    (input) => {
-      if (invite.isPending) return;
-      invite.mutate(input, {
-        onError: (error) => {
-          applyApiErrors(displayError(error), setError);
-          const fields = error instanceof ApiError ? error.fields : undefined;
-          setFocus(fields?.role && !fields.email ? 'role' : 'email');
-        },
-      });
-    },
-    // A confirmação do convite anterior some também quando o envio para na validação.
-    () => invite.reset(),
-  );
+  // Uma referência, e não `invite.isPending`: vale já no segundo envio, antes de a tela mudar.
+  const sending = useRef(false);
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    // O botão não usa `disabled` (perderia o foco): quem barra o envio repetido é o formulário.
+    if (sending.current) return;
+    void handleSubmit(
+      (input) => {
+        if (sending.current) return;
+        sending.current = true;
+        invite.mutate(input, {
+          onError: (error) => {
+            applyApiErrors(displayError(error), setError);
+            const fields = error instanceof ApiError ? error.fields : undefined;
+            setFocus(fields?.role && !fields.email ? 'role' : 'email');
+          },
+          onSettled: () => {
+            sending.current = false;
+          },
+        });
+      },
+      // A confirmação do convite anterior some também quando o envio para na validação.
+      () => invite.reset(),
+    )(event);
+  }
 
   return (
     // `noValidate`: quem valida é o schema, com as mensagens em português.
-    <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
+    <form noValidate onSubmit={submit} className="flex flex-col gap-4">
       <p className="text-sm leading-normal text-fg-soft">
         A pessoa entra na {TERMO_EQUIPE} no primeiro login com o Google, usando o e-mail convidado.
       </p>
@@ -104,7 +117,7 @@ export function InviteForm() {
         type="submit"
         variant="accent"
         prompt
-        disabled={invite.isPending}
+        aria-disabled={invite.isPending}
         className="md:self-start"
       >
         Convidar

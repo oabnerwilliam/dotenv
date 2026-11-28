@@ -27,6 +27,7 @@ async function openPage(me: object = MEMBER) {
 const list = (name: string) => screen.findByRole('list', { name });
 const rows = (element: HTMLElement) => within(element).getAllByRole('listitem');
 const banner = () => screen.queryByRole('alert');
+const peopleTitle = () => screen.getByRole('heading', { level: 2, name: 'Pessoas na equipe' });
 const retry = () => screen.getByRole('button', { name: 'Tentar de novo' });
 const serverError = () =>
   HttpResponse.json({ code: 'INTERNAL', message: 'Erro interno.' }, { status: 500 });
@@ -127,12 +128,34 @@ describe('MembersPage', () => {
       }),
     );
     await app.user.click(retry());
-    await waitFor(() => expect(retry()).toBeDisabled());
+    await waitFor(() => expect(retry()).toHaveAttribute('aria-disabled', 'true'));
+    expect(retry()).toHaveFocus();
 
     release();
 
     expect(await list('Pessoas na equipe')).toBeInTheDocument();
     expect(banner()).not.toBeInTheDocument();
+    await waitFor(() => expect(peopleTitle()).toHaveFocus());
+  });
+
+  it('nova tentativa que falha mantém o foco em "Tentar de novo"', async () => {
+    server.use(http.get(MEMBERS_URL, serverError));
+    const app = await openPage();
+    await waitFor(() => expect(banner()).toBeInTheDocument());
+    let calls = 0;
+    server.use(
+      http.get(MEMBERS_URL, () => {
+        calls += 1;
+        // 400 não é repetido: a falha da nova tentativa chega na hora.
+        return HttpResponse.json({ code: 'INTERNAL', message: 'Erro interno.' }, { status: 400 });
+      }),
+    );
+
+    await app.user.click(retry());
+
+    await waitFor(() => expect(calls).toBe(1));
+    await waitFor(() => expect(retry()).toHaveAttribute('aria-disabled', 'false'));
+    expect(retry()).toHaveFocus();
   });
 
   it('falha ao atualizar avisa e mantém os dados', async () => {
@@ -154,6 +177,7 @@ describe('MembersPage', () => {
     await app.user.click(retry());
 
     await waitFor(() => expect(banner()).not.toBeInTheDocument());
+    await waitFor(() => expect(peopleTitle()).toHaveFocus());
   });
 
   it('403 NOT_INVITED na lista leva a "sem permissão", com o foco no título', async () => {

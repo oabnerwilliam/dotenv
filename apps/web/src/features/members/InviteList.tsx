@@ -2,9 +2,9 @@ import type { PendingInvite } from '@env/shared';
 import { X } from 'lucide-react';
 import type { RefObject } from 'react';
 import { Button } from '../../components/ui/Button';
+import { useRescueFocus } from '../../lib/useRescueFocus';
 import { Panel } from './Panel';
 import { Row } from './Row';
-import { useRescueFocus } from './useRescueFocus';
 
 // Dia, mês e ano no fuso do navegador.
 const DATE = new Intl.DateTimeFormat('pt-BR', {
@@ -21,7 +21,7 @@ type InviteListProps = {
 };
 
 export function InviteList({ invites, headingRef, onCancel }: InviteListProps) {
-  const rescue = useRescueFocus(headingRef);
+  const rescue = useRescueFocus(() => headingRef.current);
 
   return (
     <Panel title="Convites pendentes" headingRef={headingRef} {...rescue}>

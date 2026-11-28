@@ -2,6 +2,7 @@ import type { Member, PendingInvite } from '@env/shared';
 import { useEffect, useRef, useState } from 'react';
 import { PageHeader } from '../../app/layout/PageHeader';
 import { useMember } from '../../lib/auth';
+import { useRescueFocus } from '../../lib/useRescueFocus';
 import { CancelInviteModal } from './CancelInviteModal';
 import { ChangeRoleModal } from './ChangeRoleModal';
 import { InviteForm } from './InviteForm';
@@ -37,6 +38,9 @@ export function MembersPage() {
     if (lostRole && document.activeElement === document.body) peopleHeading.current?.focus();
   }, [canManage]);
 
+  // A nova tentativa deu certo e a faixa sumiu com o foco nela: ele vai para a lista.
+  const rescueRetry = useRescueFocus(() => peopleHeading.current);
+
   if (!member) return null;
 
   const { data } = query;
@@ -46,8 +50,11 @@ export function MembersPage() {
   return (
     <>
       <PageHeader path="~/equipe/membros" title="Membros" />
-      {data && query.isError && <MembersStale {...retry} />}
-      {!data && query.failedToLoad && <MembersError {...retry} />}
+      {/* `contents`: a caixa só observa o foco, sem entrar no layout. */}
+      <div {...rescueRetry} className="contents">
+        {data && query.isError && <MembersStale {...retry} />}
+        {!data && query.failedToLoad && <MembersError {...retry} />}
+      </div>
       {!data && !query.failedToLoad && <MembersLoading />}
       {data && (
         <>
