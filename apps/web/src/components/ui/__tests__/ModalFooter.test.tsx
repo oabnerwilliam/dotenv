@@ -42,4 +42,40 @@ describe('ModalFooter', () => {
     expect(screen.getByRole('button', { name: 'Manter convite' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Cancelar' })).not.toBeInTheDocument();
   });
+
+  // No navegador, um botão desativado perde o foco para o `body`, fora do modal.
+  it('leva o foco ao botão de desistir quando o envio desativa o botão focado', () => {
+    const footer = (sending: boolean) => (
+      <ModalFooter onCancel={() => {}} status={sending ? 'Salvando…' : null}>
+        <button type="button" disabled={sending}>
+          Salvar
+        </button>
+      </ModalFooter>
+    );
+    const { rerender } = render(footer(false));
+    screen.getByRole('button', { name: 'Salvar' }).focus();
+
+    rerender(footer(true));
+
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveFocus();
+  });
+
+  it('não tira o foco de um campo quando o envio começa', () => {
+    const modal = (status: string | null) => (
+      <>
+        <input aria-label="Nome" />
+        <ModalFooter onCancel={() => {}} status={status}>
+          <button type="button" disabled={status !== null}>
+            Salvar
+          </button>
+        </ModalFooter>
+      </>
+    );
+    const { rerender } = render(modal(null));
+    screen.getByRole('textbox', { name: 'Nome' }).focus();
+
+    rerender(modal('Salvando…'));
+
+    expect(screen.getByRole('textbox', { name: 'Nome' })).toHaveFocus();
+  });
 });

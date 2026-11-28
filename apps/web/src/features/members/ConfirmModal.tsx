@@ -46,7 +46,8 @@ export function ConfirmModal({
   const gone = isGone(request.error);
   const confirm = useRef<HTMLButtonElement>(null);
 
-  // O botão principal fica desativado de vez: o foco passa para o de desistir, ao lado.
+  // O botão principal fica desativado de vez: o foco passa para o de desistir, ao lado. O
+  // `ModalFooter` já faz isso no envio, mas uma resposta imediata pode chegar sem ele ser visto.
   useEffect(() => {
     if (!gone) return;
     confirm.current?.parentElement?.querySelector<HTMLElement>('button:not(:disabled)')?.focus();

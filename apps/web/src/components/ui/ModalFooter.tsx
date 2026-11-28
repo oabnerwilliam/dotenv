@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Button } from './Button';
 
 type ModalFooterProps = {
@@ -17,10 +17,21 @@ export function ModalFooter({
   status,
   cancelLabel = 'Cancelar',
 }: ModalFooterProps) {
+  const cancel = useRef<HTMLButtonElement>(null);
+  const sending = status !== null;
+
+  // Ao desativar o botão focado, o navegador joga o foco no `body`, fora do modal: o Tab deixa
+  // de partir de dentro dele. O foco passa para o botão de desistir, ao lado.
+  useEffect(() => {
+    if (!sending) return;
+    const active = document.activeElement;
+    if (active === document.body || active?.matches(':disabled')) cancel.current?.focus();
+  }, [sending]);
+
   return (
     <>
       {children}
-      <Button variant="ghost" onClick={onCancel}>
+      <Button ref={cancel} variant="ghost" onClick={onCancel}>
         {cancelLabel}
       </Button>
       {/* Existe antes de ter texto, para o leitor de tela anunciar; vazia, não ocupa espaço. */}

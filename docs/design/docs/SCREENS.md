@@ -249,6 +249,7 @@ Toda ação de linha abre um `Modal`. Nada é enviado antes de confirmar.
 | erro de validação ou 409 no convite | campo com erro (E-mail; "Papel" se o erro for só dele) |
 | convite criado, ou erro geral do convite | campo E-mail |
 | abrir um modal | botão "Fechar" (padrão do `Modal`) |
+| enviando num modal, com o foco no botão principal | botão de desistir ("Cancelar" ou "Manter convite"), onde fica se houver falha |
 | fechar por X, Esc, clique fora, "Cancelar" ou "Manter convite" | botão que abriu |
 | cancelar convite com sucesso | `h2` "Convites pendentes" |
 | remover outra pessoa com sucesso | `h2` "Pessoas na equipe" |
