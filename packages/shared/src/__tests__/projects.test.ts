@@ -19,7 +19,7 @@ describe('createProjectSchema', () => {
       ['name', 'O nome do projeto pode ter no máximo 60 caracteres.'],
     ]);
     expect(issuesOf({ name: 'Atlas', slug: 'Com Espaço' })).toEqual([
-      ['slug', 'Use letras minúsculas sem acento, números e hífens, sem hífen nas pontas.'],
+      ['slug', 'Use letras minúsculas, números e hífens, sem hífen no começo ou no fim.'],
     ]);
   });
 });

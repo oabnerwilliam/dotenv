@@ -54,9 +54,12 @@ describe('slugSchema', () => {
 
     expect(message('a')).toBe('O endereço precisa ter pelo menos 2 caracteres.');
     expect(message('a'.repeat(41))).toBe('O endereço pode ter no máximo 40 caracteres.');
-    expect(message('Acme')).toBe(
-      'Use letras minúsculas sem acento, números e hífens, sem hífen nas pontas.',
-    );
+    for (const slug of ['-acme', 'acme-', 'Acme']) {
+      expect(message(slug), slug).toBe(
+        'Use letras minúsculas, números e hífens, sem hífen no começo ou no fim.',
+      );
+    }
+    expect(message('')).toBe('Informe o endereço.');
     expect(message(undefined)).toBe('Informe o endereço.');
   });
 });
@@ -131,6 +134,13 @@ describe('nomes de equipe e de projeto', () => {
     ['inversão de direção do texto', '\u202E'],
     ['separador de linha', '\u2028'],
     ['separador de parágrafo', '\u2029'],
+    ['preenchedor hangul inicial', '\u115F'],
+    ['preenchedor hangul medial', '\u1160'],
+    ['braille em branco', '\u2800'],
+    ['preenchedor hangul', '\u3164'],
+    ['preenchedor hangul de meia largura', '\uFFA0'],
+    ['substituto alto solto', '\uD800'],
+    ['substituto baixo solto', '\uDC00'],
   ])('nomes recusam caracteres de controle e invisíveis: %s', (_label, character) => {
     const project = 'O nome do projeto tem caracteres que não são permitidos.';
 
@@ -158,6 +168,16 @@ describe('sanitizeName', () => {
     expect(sanitizeName('  Ana \u200B  Souza \n')).toBe('Ana Souza');
     expect(sanitizeName('\u200B\u202E\uFEFF \n')).toBe('');
     expect(sanitizeName('Estúdio Órion 🚀 ❤️')).toBe('Estúdio Órion 🚀 ❤️');
+  });
+
+  it('sanitizeName troca os em branco por espaço e remove substitutos soltos', () => {
+    for (const blank of ['\u115F', '\u1160', '\u2800', '\u3164', '\uFFA0']) {
+      expect(sanitizeName(`Ana${blank}Souza`), JSON.stringify(blank)).toBe('Ana Souza');
+    }
+    expect(sanitizeName('\u115F\u1160\u2800 \u3164\uFFA0')).toBe('');
+    expect(sanitizeName('An\uD800a Sou\uDC00za')).toBe('Ana Souza');
+    expect(sanitizeName('\uD800\uDC00\uD800')).toBe('\uD800\uDC00');
+    expect(sanitizeName('Atlas 🚀')).toBe('Atlas 🚀');
   });
 
   it('não corta o tamanho', () => {

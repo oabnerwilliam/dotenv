@@ -104,6 +104,22 @@ describe('TokenVerifier', () => {
     await expect(verifier.verify(token)).resolves.toMatchObject({ name: expected });
   });
 
+  it('nome do Google só com caracteres em branco vira "Sem nome"', async () => {
+    const token = await auth.signToken({
+      claims: { user_metadata: { full_name: '\u3164\u2800', name: '\u115F\u1160\uFFA0' } },
+    });
+
+    await expect(verifier.verify(token)).resolves.toMatchObject({ name: 'Sem nome' });
+  });
+
+  it('nome do Google com caracteres em branco no meio sai limpo', async () => {
+    const token = await auth.signToken({
+      claims: { user_metadata: { full_name: '\u2800Ana\u3164\uFFA0Souza\u115F' } },
+    });
+
+    await expect(verifier.verify(token)).resolves.toMatchObject({ name: 'Ana Souza' });
+  });
+
   it.each([
     ['http', 'http://img.acme.example/a.png'],
     ['javascript', 'javascript:alert(1)'],
