@@ -1,18 +1,18 @@
 # 13 — Ajustes nos componentes
 
-**Estado:** a fazer · **Depende de:** 04 · **Origem:** sugestões das revisões (PRs #5, #9, #10 e #11)
+**Estado:** concluída · **Depende de:** 04 · **Origem:** sugestões das revisões (PRs #5, #9, #10 e #11)
 
 Como pessoa usuária, quero que textos longos, o teclado e cliques repetidos não atrapalhem o uso, antes de as próximas telas reutilizarem os mesmos componentes.
 
 ## Critérios de aceite
-- [ ] Texto longo sem espaços não cria rolagem horizontal em 375px em `Banner`, `Field` (rótulo, dica e erro), `Switch`, `ChipRadioGroup` e título do `Modal`.
-- [ ] O ponto do `EnvName inline` mantém o tamanho quando o nome quebra linha.
-- [ ] Passar o mouse sobre o chip marcado mantém o destaque de marcado.
-- [ ] Com o seletor de projeto focado e fechado, digitar uma letra não troca de projeto; Enter, espaço e setas continuam abrindo a lista.
-- [ ] "Tentar de novo" da falha de conta e o botão de "Criar equipe" não perdem o foco durante o envio.
-- [ ] Duas ativações seguidas numa confirmação (arquivar projeto, cancelar convite, remover, mudar papel) enviam um pedido só.
-- [ ] Ao remover o próprio acesso, a pessoa vai a "sem permissão" mesmo que a nova consulta da conta falhe: não fica presa no modal nem vê ações que não funcionam.
-- [ ] O que for digitado no campo E-mail durante o envio do convite continua lá no sucesso; o foco e a confirmação continuam como hoje.
+- [x] Texto longo sem espaços não cria rolagem horizontal em 375px em `Banner`, `Field` (rótulo, dica e erro), `Switch`, `ChipRadioGroup` e título do `Modal`.
+- [x] O ponto do `EnvName inline` mantém o tamanho quando o nome quebra linha.
+- [x] Passar o mouse sobre o chip marcado mantém o destaque de marcado.
+- [x] Com o seletor de projeto focado e fechado, digitar uma letra não troca de projeto; Enter, espaço e setas continuam abrindo a lista.
+- [x] "Tentar de novo" da falha de conta e o botão de "Criar equipe" não perdem o foco durante o envio.
+- [x] Duas ativações seguidas numa confirmação (arquivar projeto, cancelar convite, remover, mudar papel) enviam um pedido só.
+- [x] Ao remover o próprio acesso, a pessoa vai a "sem permissão" mesmo que a nova consulta da conta falhe: não fica presa no modal nem vê ações que não funcionam.
+- [x] O que for digitado no campo E-mail durante o envio do convite continua lá no sucesso; o foco e a confirmação continuam como hoje.
 
 ## Fora de escopo
 Props novas sem uso (`hint`, `className` e `error` nos demais controles), lista longa ou vazia no `Select`, Enter duplo fechando o modal.
@@ -58,7 +58,7 @@ O jsdom não calcula layout: o que depende de tamanho ou de CSS é testado no na
   - `ChipRadioGroup.tsx`: `h-11` vira `min-h-11 py-1.5`, com `wrap-anywhere`; o hover passa a `data-[state=unchecked]:enabled:hover:bg-surface-hover-2` (o Radix põe `data-state` `checked` ou `unchecked` no item; hoje o seletor do hover é mais específico que o do marcado e vence).
   - `EnvName.tsx`: `shrink-0` no ponto.
 - [x] `COMPONENTS.md`, chips: altura mínima 44, texto longo quebra.
-- [ ] Commit `fix(web): texto longo e estados nos componentes`.
+- [x] Commit `fix(web): texto longo e estados nos componentes`.
 
 ### Tarefa 2 — Seletor de projeto [front]
 
@@ -69,7 +69,7 @@ O Radix troca o valor por digitação mesmo com a lista fechada. Na nav isso nav
   - `no seletor compacto, %s abre a lista` (`it.each` com Enter, espaço, seta para baixo e seta para cima).
   - `no seletor de formulário, digitar uma letra continua escolhendo` (guarda: o `Select` de formulário não muda).
 - [x] No gatilho `compact`, `onKeyDown` chama `preventDefault` quando `event.key.length === 1`, a tecla não é espaço e não há Ctrl, Alt nem Meta. A digitação com a lista aberta continua como está.
-- [ ] Commit `fix(web): letra não troca de projeto`.
+- [x] Commit `fix(web): letra não troca de projeto`.
 
 ### Tarefa 3 — Foco e envio repetido [front]
 
@@ -88,7 +88,7 @@ O Radix troca o valor por digitação mesmo com a lista fechada. Na nav isso nav
 - [x] `CreateTeamPage`: o botão troca `disabled` por `aria-disabled`. Como o botão continua enviando o formulário, o `onSubmit` chama `event.preventDefault()` **antes** de olhar a trava, e olha a trava de novo dentro do `handleSubmit` (a validação é assíncrona), como o `InviteForm`. Diferença: liberar só no erro (`onError` do `useMutation`); no sucesso a tela fica travada até o guard redirecionar.
 - [x] Confirmações: no `ConfirmModal`, `action.run` passa a receber `{ onSettled }`; o modal guarda a trava, ignora o clique com ela ligada e a libera em `onSettled`. Cada modal repassa as opções ao `mutate` (`mutate(undefined, options)` ou `mutate(role, options)`). `ProjectArchiveModal` faz o mesmo com a própria trava. O `disabled` atual continua.
 - [x] `SCREENS.md`: "Criar equipe" e o "Tentar de novo" da sessão desativam só por `aria-disabled` (hoje a lista cita "Convidar" e "Tentar de novo" na seção de membros). `COMPONENTS.md` > Button, "Em envio": registrar a exceção.
-- [ ] Commit `fix(web): foco e envio repetido`.
+- [x] Commit `fix(web): foco e envio repetido`.
 
 ### Tarefa 4 — Saída própria sem depender do `/me` [front]
 
@@ -96,7 +96,7 @@ Hoje o sucesso só pede o `/me` de novo. Se ele falhar, o guard mantém os dados
 
 - [x] Teste em `MemberActions.test.tsx` (vermelho primeiro), `remover a si mesmo leva a "sem permissão" mesmo se o /me falhar`: o `DELETE` dá certo e o `/me` passa a responder 500; o endereço é `/sem-permissao`, o `h1` está focado, o e-mail aparece, não há diálogo nem botões de ação.
 - [x] Em `useRemoveMember`, no ramo `self`, nesta ordem: `focusTitleOn('/sem-permissao')`; `cancelQueries` do `/me` (uma consulta em andamento traria o estado antigo); `setQueryData<Me>` com `{ state: 'not_invited', email: removed.email }`; `invalidateQueries` do `/me`, que continua sendo a palavra final quando responder. Atualizar o comentário do hook.
-- [ ] Commit `fix(web): saída própria não depende do /me`.
+- [x] Commit `fix(web): saída própria não depende do /me`.
 
 ### Tarefa 5 — E-mail digitado durante o envio [front]
 
@@ -104,7 +104,7 @@ Hoje o sucesso só pede o `/me` de novo. Se ele falhar, o guard mantém os dados
 - [x] Guardar o e-mail como estava digitado no envio (valor cru, antes de o schema normalizar). No sucesso, depois do `setFocus('email')`: se o campo continua igual, limpa como hoje; se mudou, o valor atual fica **inteiro**. O papel volta a "Membro" nos dois casos. Os erros mostrados durante a digitação somem e o formulário volta a "não enviado". Caminho sugerido: `reset({ email: mantido, role: 'member' }, { keepDefaultValues: true })`, para o próximo `reset` continuar limpando.
 - [x] Os testes atuais de sucesso (campo vazio, papel "Membro", foco no campo) continuam verdes.
 - [x] `SCREENS.md` > Convite > Sucesso: o que foi digitado no e-mail durante o envio fica.
-- [ ] Commit `fix(web): e-mail digitado durante o envio`.
+- [x] Commit `fix(web): e-mail digitado durante o envio`.
 
 ### Revisor e homologador
 Teclado, 375px e mouse sobre os chips na vitrine e nas telas de projetos e membros. Criar equipe e falha da conta pelo teclado. Remover o próprio acesso. Digitar o próximo e-mail enquanto um convite é enviado.

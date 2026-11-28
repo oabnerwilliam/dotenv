@@ -20,6 +20,15 @@ Como pessoa usuária, quero mensagens que expliquem o problema e uma tela que n�
 ## Fora de escopo
 Divisão do pacote por rota, prazo nas requisições e o restante das pendências registradas na história 12.
 
+## Registrado na revisão da história 13
+O planejador transforma em critério e etapa. Os itens marcados com **decisão** mudam o comportamento e o usuário decide antes.
+- Criar e renomear projeto enviam duas vezes com duas ativações no mesmo instante (reproduzido em teste): usar a trava por `useRef`, como nas confirmações (`ProjectCreateModal`, `ProjectRenameModal`).
+- Depois de criar a equipe pelo teclado, nada fica focado em `/p/:slug` (`CreateTeamPage`).
+- "Continuar com Google" usa `disabled` e perde o foco no envio (`LoginPage`, `COMPONENTS.md`, `SCREENS.md`).
+- **Decisão:** quem é removido por outra pessoa, ou perde a resposta do próprio `DELETE`, continua vendo a casca se o `/me` seguinte falhar (`lib/queryClient.ts`, `RequireMember`). A API recusa as ações.
+- **Decisão:** a falha de um convite marca o campo com o erro do e-mail anterior quando outro já está sendo digitado (`InviteForm`). Definir onde mostrar o erro e o texto.
+- Teste intermitente (era da história 12, PR #10): em `db.int-spec.ts`, "o servidor cancela uma consulta demorada em transação, e o que vem depois é gravado" falha com a máquina carregada (`Query read timeout` no lugar de `statement timeout`; só 500 ms entre os dois prazos).
+
 ## Plano de implementação
 
 Escrito contra a `main` (`036a636`). O planejador confere antes de começar. Textos alterados entram em `docs/design/docs/SCREENS.md`; não há tela nova.

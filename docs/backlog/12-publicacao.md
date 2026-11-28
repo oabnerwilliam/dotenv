@@ -31,9 +31,8 @@ Domínio próprio, monitoramento avançado.
 ## Pendências das revisões (resolver antes de publicar)
 - [ ] Dividir o JavaScript por rota: o `router.tsx` importa todas as páginas e o pacote chegou a 896 kB (PRs #9 a #11).
 - [ ] Dar prazo às requisições do front (`lib/api.ts`), que hoje podem esperar sem fim (PR #3).
-- [ ] Estabilizar o `db.int-spec`, com só 500 ms entre os dois prazos de consulta (PR #10).
 - [ ] Conferir retorno de foco no Safari, leitor de tela e zoom de 200% (PR #5).
-- [ ] Passada de acessibilidade: foco que cai no `body`, `useRescueFocus` levando o foco ao título depois de clique em área vazia, falha ao arquivar levando o foco ao diálogo, área rolável sem foco com nomes longos em tela pequena e "Tentar de novo" ou consulta sem rede sem retorno visível (PRs #3, #9, #10 e #11).
+- [ ] Passada de acessibilidade: foco que cai no `body`, `useRescueFocus` levando o foco ao título depois de clique em área vazia, foco no `body` depois de um "Tentar de novo" bem-sucedido na falha da conta (PR da história 13), falha ao arquivar levando o foco ao diálogo, área rolável sem foco com nomes longos em tela pequena e "Tentar de novo" ou consulta sem rede sem retorno visível (PRs #3, #9, #10 e #11).
 - [ ] CSP: `Dialog` e `Select` do Radix injetam `<style>`, o que `style-src 'self'` bloqueia (PR #5; detalhe na história 02).
 
 ## Plano de implementação
