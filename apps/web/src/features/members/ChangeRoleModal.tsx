@@ -25,7 +25,7 @@ export function ChangeRoleModal({ member, self, sectionHeading, onClose }: Chang
   return (
     <ConfirmModal
       title={label}
-      action={{ label, variant: 'accent', run: () => change.mutate(role) }}
+      action={{ label, variant: 'accent', run: (options) => change.mutate(role, options) }}
       request={change}
       sendingText="Mudando o papel…"
       errorTitle="Não foi possível mudar o papel"

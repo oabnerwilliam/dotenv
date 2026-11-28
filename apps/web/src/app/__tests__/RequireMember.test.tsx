@@ -107,8 +107,10 @@ describe('rotas protegidas', () => {
     // A resposta fica presa até o teste liberar, para ver o botão durante a nova tentativa.
     let release = () => {};
     const gate = new Promise<void>((resolve) => (release = resolve));
+    let retries = 0;
     server.use(
       http.get(ME_URL, async () => {
+        retries += 1;
         await gate;
         return HttpResponse.json(MEMBER);
       }),
@@ -118,8 +120,13 @@ describe('rotas protegidas', () => {
     expect(retry).toHaveFocus();
     await app.user.keyboard('{Enter}');
 
-    await waitFor(() => expect(retry).toBeDisabled());
+    // Desativado só por `aria-disabled`: `disabled` tiraria o foco do botão.
+    await waitFor(() => expect(retry).toHaveAttribute('aria-disabled', 'true'));
+    expect(retry).not.toHaveAttribute('disabled');
+    expect(retry).toHaveFocus();
+    await app.user.keyboard('{Enter}');
     expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(retries).toBe(1);
 
     release();
     expect(await screen.findByRole('heading', { level: 1, name: 'Board' })).toBeInTheDocument();

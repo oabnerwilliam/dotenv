@@ -9,6 +9,9 @@ import { displayError } from '../../lib/mutations';
 import { isGone } from './useMemberMutations';
 import type { useModalClose } from './useModalClose';
 
+/** O que cada modal repassa ao `mutate`. */
+type RunOptions = { onSettled: () => void };
+
 type ConfirmModalProps = {
   title: string;
   /** O corpo: a pergunta e o que acontece. */
@@ -18,7 +21,8 @@ type ConfirmModalProps = {
     label: string;
     variant: 'accent' | 'orange';
     icon?: ReactNode;
-    run: () => void;
+    /** Envia o pedido. `onSettled` precisa rodar quando ele terminar: libera o botão. */
+    run: (options: RunOptions) => void;
   };
   cancelLabel?: string;
   /** A situação do envio, como a mutação a informa. */
@@ -45,6 +49,18 @@ export function ConfirmModal({
   const failure = request.error ? displayError(request.error) : null;
   const gone = isGone(request.error);
   const confirm = useRef<HTMLButtonElement>(null);
+  // Uma referência, e não `request.isPending`: vale já no segundo clique, antes de a tela mudar.
+  const locked = useRef(false);
+
+  function run() {
+    if (locked.current) return;
+    locked.current = true;
+    action.run({
+      onSettled: () => {
+        locked.current = false;
+      },
+    });
+  }
 
   // O botão principal fica desativado de vez: o foco passa para o de desistir, ao lado. O
   // `ModalFooter` já faz isso no envio, mas uma resposta imediata pode chegar sem ele ser visto.
@@ -76,7 +92,7 @@ export function ConfirmModal({
             prompt={action.variant === 'accent'}
             disabled={sending || gone}
             className="flex-auto"
-            onClick={action.run}
+            onClick={run}
           >
             {action.icon}
             {action.label}

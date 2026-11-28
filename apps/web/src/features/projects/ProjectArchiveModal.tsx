@@ -1,5 +1,6 @@
 import type { Project } from '@env/shared';
 import { Archive, TriangleAlert } from 'lucide-react';
+import { useRef } from 'react';
 import { Banner } from '../../components/ui/Banner';
 import { Button } from '../../components/ui/Button';
 import { Modal } from '../../components/ui/Modal';
@@ -26,6 +27,18 @@ export function ProjectArchiveModal({
   const archive = useArchiveProject(project.slug, onArchived);
   const sending = archive.isPending || archive.isSuccess;
   const failure = archive.error ? displayError(archive.error) : null;
+  // Uma referência, e não `archive.isPending`: vale já no segundo clique, antes de a tela mudar.
+  const locked = useRef(false);
+
+  function confirm() {
+    if (locked.current) return;
+    locked.current = true;
+    archive.mutate(undefined, {
+      onSettled: () => {
+        locked.current = false;
+      },
+    });
+  }
 
   return (
     <Modal
@@ -34,12 +47,7 @@ export function ProjectArchiveModal({
       title="Arquivar projeto"
       footer={
         <ModalFooter onCancel={onClose} status={sending ? 'Arquivando o projeto…' : null}>
-          <Button
-            variant="orange"
-            disabled={sending}
-            className="flex-auto"
-            onClick={() => archive.mutate()}
-          >
+          <Button variant="orange" disabled={sending} className="flex-auto" onClick={confirm}>
             <Archive aria-hidden="true" size={16} strokeWidth={1.8} />
             Arquivar projeto
           </Button>

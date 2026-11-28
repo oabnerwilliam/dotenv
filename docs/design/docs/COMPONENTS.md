@@ -15,7 +15,7 @@ Variantes (altura 48, `px-[18px]`, `rounded-sm`, `font-sans font-semibold text-s
 | `ghost` (cancelar, secundário) | `line-strong`, texto `fg-soft` | transparente | `surface-hover-2` |
 Ações principais levam o glifo `>` em mono antes do rótulo (`> Reservar`); `Bloquear` leva o ícone `Lock`. Ícone-botão: 44×44, `rounded-md`, borda `line-strong`. Em rodapé de drawer/modal os botões ficam em linha com `flex-1`, quebrando linha se faltar espaço. Botão secundário dentro de tabela: altura 44.
 
-Em envio: `disabled`, rótulo mantido (o nome acessível não muda) e, abaixo, uma linha de situação `role="status"` em `text-[13.5px] text-fg-muted` ("Criando a equipe…"). A região existe antes de ter texto, para o leitor de tela anunciar a troca; vazia, não deve ocupar espaço visível. O texto garante que a situação não dependa só do botão esmaecido.
+Em envio: `disabled`, rótulo mantido (o nome acessível não muda) e, abaixo, uma linha de situação `role="status"` em `text-[13.5px] text-fg-muted` ("Criando a equipe…"). A região existe antes de ter texto, para o leitor de tela anunciar a troca; vazia, não deve ocupar espaço visível. O texto garante que a situação não dependa só do botão esmaecido. Exceção: quando o botão fica na tela, com o foco, enquanto o pedido corre ("Criar equipe", "Convidar" e "Tentar de novo"), ele usa `aria-disabled="true"` no lugar de `disabled` (que tira o foco), com a mesma aparência, e quem o usa ignora novos acionamentos.
 
 ## AuthLayout e Logo (`app/layout/`)
 - `Logo`: `.env_` em `font-mono font-bold text-[21px]`; o `_` em `text-accent cursor-blink` e `aria-hidden`.
@@ -109,7 +109,7 @@ Centralizado, `max-w-[540px]`, fundo `surface`, borda `line-strong`, `rounded-lg
 - Campo: `<label>` 13px/600 `fg-soft` + controle 48px (`bg-surface-2 border border-line-strong rounded-sm px-3 text-sm`) + dica 12.5px `fg-muted`. `textarea` min 96px. Campos de dado (ticket, regex) em `font-mono`. Erro: borda `uso`, texto de erro abaixo com ícone; `aria-invalid` e `aria-describedby`.
 - **Select (componente próprio, não o nativo).** Gatilho igual ao campo, com chevron; aberto: borda e anel em `accent` (`ring-[3px] ring-accent/15`), chevron girado. Lista: `bg-surface border border-line-strong rounded-md shadow-[0_16px_40px_rgb(0_0_0/.55)] p-1.5`, itens de 44px `rounded-sm px-3`; hover `surface-hover-2`; selecionado `bg-accent/10 text-accent font-semibold` com `Check` à direita. Usar `Radix Select` (`role="listbox"`/`option`, teclado e typeahead). Mesma lógica para o seletor de projeto da nav (mono) e os filtros do histórico.
 - Switch: trilho 44×26 `rounded-full`, ligado `livre/25` com bolinha `livre`; desligado `avatar` com bolinha `fg-muted`; rótulo à esquerda, linha 48.
-- Radio em chips (prazo da reserva): `h-11 px-4 rounded-sm`, marcado `livre` com `livre/12`.
+- Radio em chips (prazo da reserva): `min-h-11 px-4 py-1.5 rounded-sm` (altura mínima 44; texto longo, mesmo sem espaços, quebra), marcado `livre` com `livre/12`. O hover só muda o chip desmarcado.
 - Chips de múltipla escolha (status do Jira, repositórios): `role="checkbox"`, `h-11`, marcado com `Check` e cor `livre`; status do Jira em mono.
 
 ## Tabela / lista
