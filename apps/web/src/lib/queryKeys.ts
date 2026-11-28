@@ -4,4 +4,5 @@ export const queryKeys = {
   // Com o id da pessoa na chave, a resposta de uma nunca é mostrada para outra.
   me: (userId: string | null) => ['me', userId] as const,
   projects: (userId: string | null) => ['projects', userId] as const,
+  members: (userId: string | null) => ['members', userId] as const,
 };

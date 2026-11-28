@@ -73,7 +73,7 @@ describe('TeamMenu', () => {
     await waitFor(() => expect(avatar()).toHaveFocus());
   });
 
-  it('Membros leva a /equipe/membros, que mostra o marcador dentro da casca', async () => {
+  it('Membros leva a /equipe/membros, que mostra a lista dentro da casca', async () => {
     const app = await openAsMember();
     await openMenu(app);
     expect(item('Membros')).toHaveAttribute('href', '/equipe/membros');
@@ -83,10 +83,8 @@ describe('TeamMenu', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Membros' })).toBeInTheDocument();
     expect(app.path()).toBe('/equipe/membros');
     expect(screen.getByText('~/equipe/membros')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: 'Em breve' })).toBeInTheDocument();
-    expect(
-      screen.getByText('A gestão de membros e convites da equipe chega em breve.'),
-    ).toBeInTheDocument();
+    const people = await screen.findByRole('list', { name: 'Pessoas na equipe' });
+    expect(within(people).getByText('alex@acme.example')).toBeInTheDocument();
     // Dentro da casca, sem projeto atual.
     const sidebar = screen.getByRole('complementary', { name: 'Menu lateral' });
     expect(within(sidebar).getByRole('link', { name: 'Atlas' })).toBeInTheDocument();
