@@ -1,8 +1,11 @@
+import { Logger } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client';
 import { AppError } from './app-error';
 
 // `query_canceled` do Postgres: é com ele que o `statement_timeout` interrompe a consulta.
 const QUERY_CANCELED = '57014';
+
+const logger = new Logger('lockTeam');
 
 /**
  * Trava a linha da equipe até o fim da transação. Quem mexe em membros ou convites chama isto
@@ -13,7 +16,8 @@ const QUERY_CANCELED = '57014';
  * estrangeira de quem grava, por exemplo, um projeto da equipe.
  *
  * Se a espera pela trava passar do prazo do servidor, lança `CONFLICT` pedindo nova tentativa; a
- * transação é desfeita e nada é gravado. Os demais erros seguem como vieram.
+ * transação é desfeita e nada é gravado. Registra um aviso, para a trava frequente aparecer nos
+ * registros. Os demais erros seguem como vieram.
  */
 export async function lockTeam(tx: Prisma.TransactionClient, teamId: string): Promise<void> {
   try {
@@ -21,6 +25,8 @@ export async function lockTeam(tx: Prisma.TransactionClient, teamId: string): Pr
     await tx.$queryRaw`SELECT 1 FROM "teams" WHERE "id" = ${teamId}::uuid FOR NO KEY UPDATE`;
   } catch (error) {
     if (!isQueryCanceled(error)) throw error;
+    // Texto fixo: sem ids, e-mails nem a mensagem do erro.
+    logger.warn('Trava da equipe não obtida no prazo; respondido 409.');
     throw new AppError('CONFLICT', 'Outra alteração está em andamento. Tente de novo.');
   }
 }

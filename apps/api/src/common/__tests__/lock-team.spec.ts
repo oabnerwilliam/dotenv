@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client';
 import { AppError } from '../app-error';
 import { lockTeam } from '../lock-team';
@@ -18,6 +19,16 @@ const failingTx = (error: unknown) =>
 const TEAM_ID = '00000000-0000-4000-8000-000000000000';
 
 describe('lockTeam', () => {
+  let warn: jest.SpyInstance;
+
+  beforeEach(() => {
+    warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   it('prazo estourado no servidor (57014) vira CONFLICT sem fields', async () => {
     const error: unknown = await lockTeam(failingTx(rawQueryError('57014')), TEAM_ID).catch(
       (reason: unknown) => reason,
@@ -29,6 +40,13 @@ describe('lockTeam', () => {
       message: 'Outra alteração está em andamento. Tente de novo.',
       fields: undefined,
     });
+  });
+
+  it('registra um aviso de texto fixo, sem id da equipe nem a mensagem do erro', async () => {
+    await lockTeam(failingTx(rawQueryError('57014')), TEAM_ID).catch(() => undefined);
+
+    // A lista inteira de argumentos: nada além do texto vai para o registro.
+    expect(warn.mock.calls).toEqual([['Trava da equipe não obtida no prazo; respondido 409.']]);
   });
 
   it.each([
@@ -43,5 +61,6 @@ describe('lockTeam', () => {
     ],
   ])('erro %s passa intacto (continua 500)', async (_label, original) => {
     await expect(lockTeam(failingTx(original), TEAM_ID)).rejects.toBe(original);
+    expect(warn).not.toHaveBeenCalled();
   });
 });
