@@ -6,9 +6,7 @@ Cada linha sai daqui quando é movida para uma história, corrigida ou descartad
 
 ## Abertas
 
-| Origem | Pendência | Onde |
-|---|---|---|
-| PR #10 | Fechar um modal de projeto durante o envio e o pedido falhar não avisa nada. Pede um aviso fora do modal, ainda não desenhado. | `features/projects/*Modal.tsx` |
+Nenhuma no momento.
 
 ## Precisam de decisão
 
