@@ -8,13 +8,11 @@ Cada linha sai daqui quando é movida para uma história, corrigida ou descartad
 
 | Origem | Pendência | Onde |
 |---|---|---|
-| PR #10 | A tela `/equipe/membros` não aparece se a lista de projetos falhar | `app/layout/AppShell.tsx` |
-| PR #10 | Fechar um modal de projeto durante o envio e o pedido falhar não avisa nada | `features/projects/*Modal.tsx` |
+| PR #10 | Fechar um modal de projeto durante o envio e o pedido falhar não avisa nada. Pede um aviso fora do modal, ainda não desenhado. | `features/projects/*Modal.tsx` |
+
 ## Precisam de decisão
 
-| Origem | Pendência |
-|---|---|
-| PR #11 | Quem troca o e-mail no Google continua com o antigo na lista de membros. Se houver convite pendente para o novo e a pessoa for removida, ela volta no próximo acesso. |
+Nenhuma no momento.
 
 ## Descartadas das revisões antigas (PRs #3 a #11)
 

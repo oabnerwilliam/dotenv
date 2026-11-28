@@ -21,6 +21,9 @@ Atualizar o e-mail de quem o trocou no Google; recuperação por outro meio.
 ## Decisão (aprovada em 2026-11-28)
 **Só religar se a conta antiga não existir mais.** A API consulta o id antigo no Supabase e só troca se a resposta for "usuário não encontrado". Cobre a conta recriada e impede que uma segunda conta, com o mesmo e-mail, tome o lugar de uma conta ainda ativa. É mais rígido que o texto da spec e custa uma consulta a mais.
 
+## Decisão em aberto (perguntar antes de implementar)
+Vindo das pendências (PR #11): quem troca o e-mail no Google continua com o antigo na lista de membros. Se houver convite pendente para o novo e a pessoa for removida, ela volta no próximo acesso. Hoje "Fora de escopo" exclui atualizar o e-mail; decidir se continua assim ou se a história passa a tratar o caso.
+
 ## Plano de implementação
 
 Escrito contra a `main` (`036a636`). Só API; sem migração e sem tela.

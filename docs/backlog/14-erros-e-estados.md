@@ -16,6 +16,7 @@ Como pessoa usuária, quero mensagens que expliquem o problema e uma tela que n�
 - [ ] A chegada de um projeto em segundo plano não fecha "Novo projeto" aberto em `/`.
 - [ ] O lint recusa `dangerouslySetInnerHTML` também por objeto (spread e `createElement`).
 - [ ] O Supabase local não expõe tabelas novas automaticamente.
+- [ ] A tela `/equipe/membros` aparece mesmo se a lista de projetos falhar.
 
 ## Fora de escopo
 Divisão do pacote por rota, prazo nas requisições e o restante das pendências registradas na história 12.
@@ -28,6 +29,9 @@ O planejador transforma em critério e etapa. Os itens marcados com **decisão**
 - **Decisão:** quem é removido por outra pessoa, ou perde a resposta do próprio `DELETE`, continua vendo a casca se o `/me` seguinte falhar (`lib/queryClient.ts`, `RequireMember`). A API recusa as ações.
 - **Decisão:** a falha de um convite marca o campo com o erro do e-mail anterior quando outro já está sendo digitado (`InviteForm`). Definir onde mostrar o erro e o texto.
 - Teste intermitente (era da história 12, PR #10): em `db.int-spec.ts`, "o servidor cancela uma consulta demorada em transação, e o que vem depois é gravado" falha com a máquina carregada (`Query read timeout` no lugar de `statement timeout`; só 500 ms entre os dois prazos).
+
+## Vindo das pendências
+- PR #10: a tela `/equipe/membros` não aparece se a lista de projetos falhar, embora não dependa de um projeto (`app/layout/AppShell.tsx`).
 
 ## Plano de implementação
 
