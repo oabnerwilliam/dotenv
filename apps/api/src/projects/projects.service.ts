@@ -9,6 +9,7 @@ import { AppError } from '../common/app-error';
 import { CLOCK, type Clock } from '../common/clock';
 import { Prisma, type Project } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { projectNotFound } from './project-not-found';
 
 // Campo a campo: o que a tabela guardar a mais não vai junto na resposta.
 const RESPONSE_FIELDS = { id: true, name: true, slug: true } as const;
@@ -66,12 +67,12 @@ export class ProjectsService {
    */
   async findOwned(teamId: string, slug: string): Promise<Project> {
     // O endereço vem da URL. O que não é um slug nem chega ao banco (um `%00` viraria erro 500).
-    if (!slugSchema.safeParse(slug).success) throw notFound();
+    if (!slugSchema.safeParse(slug).success) throw projectNotFound();
 
     const project = await this.prisma.project.findFirst({
       where: { teamId, slug, archivedAt: null },
     });
-    if (!project) throw notFound();
+    if (!project) throw projectNotFound();
     return project;
   }
 
@@ -88,11 +89,7 @@ export class ProjectsService {
       data,
       select: RESPONSE_FIELDS,
     });
-    if (!updated) throw notFound();
+    if (!updated) throw projectNotFound();
     return updated;
   }
-}
-
-function notFound(): AppError {
-  return new AppError('NOT_FOUND', 'Projeto não encontrado.');
 }

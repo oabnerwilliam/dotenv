@@ -1,0 +1,168 @@
+// Cadastros fictícios e uma API de configurações de mentira para os testes de tela.
+import {
+  slugify,
+  type Environment,
+  type EnvironmentInput,
+  type Rules,
+  type Service,
+  type ServiceInput,
+  type ServiceOrderInput,
+} from '@env/shared';
+import { http, HttpResponse } from 'msw';
+import { server } from './server';
+
+const BASE_URL = 'http://localhost:3333/projects/:project';
+
+export const SERVICES_URL = `${BASE_URL}/services`;
+export const ENVIRONMENTS_URL = `${BASE_URL}/environments`;
+export const RULES_URL = `${BASE_URL}/rules`;
+
+/** As regras de um projeto recém-criado. */
+export const DEFAULT_RULES: Rules = {
+  ticketRegex: '[A-Z]+-\\d+',
+  defaultDuration: 'D1',
+  validateConsistency: true,
+};
+
+export const HYDRA_ENV: Environment = {
+  id: 'e1',
+  slug: 'hydra',
+  name: 'Hydra',
+  type: 'external',
+  githubEnvironment: null,
+};
+export const VEGA_ENV: Environment = {
+  id: 'e2',
+  slug: 'vega',
+  name: 'Vega',
+  type: 'internal',
+  githubEnvironment: 'vega-hml',
+};
+
+export const UI: Service = {
+  id: 's1',
+  name: 'ui',
+  repository: 'acme/atlas-ui',
+  baseBranch: 'main',
+  order: 0,
+};
+export const SERVER: Service = {
+  id: 's2',
+  name: 'server',
+  repository: 'acme/atlas-server',
+  baseBranch: 'main',
+  order: 1,
+};
+export const BATCH: Service = {
+  id: 's3',
+  name: 'batch',
+  repository: null,
+  baseBranch: 'master',
+  order: 2,
+};
+
+type Settings = { services?: Service[]; environments?: Environment[]; rules?: Rules };
+
+// A mesma ordem da API: por nome, nas regras do português.
+const byName = (a: Environment, b: Environment) => a.name.localeCompare(b.name, 'pt-BR');
+
+const notFound = (message: string) =>
+  HttpResponse.json({ code: 'NOT_FOUND', message }, { status: 404 });
+
+/** Uma API que guarda os cadastros do projeto, anota o que recebeu para gravar e conta leituras. */
+export function settingsBackend(initial: Settings = {}) {
+  const data: Required<Settings> = {
+    services: [],
+    environments: [],
+    rules: DEFAULT_RULES,
+    ...initial,
+  };
+  const writes: { method: string; path: string; body: unknown }[] = [];
+  const reads = { rules: 0 };
+  const noService = () => notFound('Serviço não encontrado.');
+  const noEnvironment = () => notFound('Ambiente não encontrado.');
+
+  async function record(request: Request) {
+    const text = await request.text();
+    const body: unknown = text ? JSON.parse(text) : null;
+    writes.push({ method: request.method, path: new URL(request.url).pathname, body });
+    return body;
+  }
+
+  server.use(
+    http.get(SERVICES_URL, () => HttpResponse.json(data.services)),
+    http.post(SERVICES_URL, async ({ request }) => {
+      const input = (await record(request)) as ServiceInput;
+      const order = data.services.length;
+      const created = { id: `novo-${slugify(input.name)}`, order, ...input };
+      data.services = [...data.services, created];
+      return HttpResponse.json(created, { status: 201 });
+    }),
+    // Antes da rota com `:id`, senão "order" seria lido como um serviço.
+    http.put(`${SERVICES_URL}/order`, async ({ request }) => {
+      const { ids } = (await record(request)) as ServiceOrderInput;
+      data.services = ids.map((id, order) => ({
+        ...data.services.find((service) => service.id === id)!,
+        order,
+      }));
+      return HttpResponse.json(data.services);
+    }),
+    http.patch(`${SERVICES_URL}/:id`, async ({ request, params }) => {
+      const input = (await record(request)) as ServiceInput;
+      const found = data.services.find(({ id }) => id === params.id);
+      if (!found) return noService();
+      const changed = { ...found, ...input };
+      data.services = data.services.map((item) => (item === found ? changed : item));
+      return HttpResponse.json(changed);
+    }),
+    http.delete(`${SERVICES_URL}/:id`, async ({ request, params }) => {
+      await record(request);
+      const found = data.services.find(({ id }) => id === params.id);
+      if (!found) return noService();
+      data.services = data.services.filter((item) => item !== found);
+      return HttpResponse.json(found);
+    }),
+    http.get(ENVIRONMENTS_URL, () => HttpResponse.json(data.environments)),
+    http.post(ENVIRONMENTS_URL, async ({ request }) => {
+      const input = (await record(request)) as EnvironmentInput;
+      const slug = slugify(input.name);
+      const created = { id: `novo-${slug}`, slug, ...input };
+      data.environments = [...data.environments, created].sort(byName);
+      return HttpResponse.json(created, { status: 201 });
+    }),
+    http.patch(`${ENVIRONMENTS_URL}/:env`, async ({ request, params }) => {
+      const input = (await record(request)) as EnvironmentInput;
+      const found = data.environments.find(({ slug }) => slug === params.env);
+      if (!found) return noEnvironment();
+      const changed = { ...found, ...input };
+      data.environments = data.environments
+        .map((item) => (item === found ? changed : item))
+        .sort(byName);
+      return HttpResponse.json(changed);
+    }),
+    http.post(`${ENVIRONMENTS_URL}/:env/archive`, async ({ request, params }) => {
+      await record(request);
+      const found = data.environments.find(({ slug }) => slug === params.env);
+      if (!found) return noEnvironment();
+      data.environments = data.environments.filter((item) => item !== found);
+      return HttpResponse.json(found);
+    }),
+    http.get(RULES_URL, () => {
+      reads.rules += 1;
+      return HttpResponse.json(data.rules);
+    }),
+    http.put(RULES_URL, async ({ request }) => {
+      data.rules = (await record(request)) as Rules;
+      return HttpResponse.json(data.rules);
+    }),
+  );
+
+  return {
+    writes,
+    reads,
+    /** Muda os cadastros por fora, como se outra pessoa tivesse mexido. */
+    set: (next: Settings) => {
+      Object.assign(data, next);
+    },
+  };
+}

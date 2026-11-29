@@ -8,6 +8,10 @@ export function displayError<T>(error: T): T | ApiError {
   return error instanceof ApiError && error.status === 0 ? NO_RESPONSE : error;
 }
 
+/** 404 ou `STATE_CHANGED`: o alvo mudou por fora, e repetir o pedido não adianta. */
+export const isGone = (error: unknown) =>
+  error instanceof ApiError && (error.status === 404 || error.code === 'STATE_CHANGED');
+
 /** Opções do `fetch` para um envio com corpo em JSON. */
 export const withBody = (method: string, body: object): RequestInit => ({
   method,

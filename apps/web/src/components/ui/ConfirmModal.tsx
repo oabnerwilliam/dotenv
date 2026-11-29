@@ -1,19 +1,18 @@
-// O que os três modais de confirmação da tela de membros têm em comum.
+// O que os modais de confirmação têm em comum.
 import { TriangleAlert } from 'lucide-react';
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
-import { Banner } from '../../components/ui/Banner';
-import { Button } from '../../components/ui/Button';
-import { Modal } from '../../components/ui/Modal';
-import { ModalFooter } from '../../components/ui/ModalFooter';
-import { displayError } from '../../lib/mutations';
-import { isGone } from './useMemberMutations';
+import { Banner } from './Banner';
+import { Button } from './Button';
+import { Modal } from './Modal';
+import { ModalFooter } from './ModalFooter';
+import { displayError, isGone } from '../../lib/mutations';
 import type { useModalClose } from './useModalClose';
 
 /** O que cada modal repassa ao `mutate`. */
 type RunOptions = { onSettled: () => void };
 
 type ConfirmModalProps = {
-  title: string;
+  title: ReactNode;
   /** O corpo: a pergunta e o que acontece. */
   children: ReactNode;
   /** O botão principal. */

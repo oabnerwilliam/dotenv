@@ -1,0 +1,198 @@
+import { DURATION_LABEL, durationSchema, rulesSchema, type Rules } from '@env/shared';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Check } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Controller, useForm } from 'react-hook-form';
+import { Banner } from '../../components/ui/Banner';
+import { Button } from '../../components/ui/Button';
+import { Field } from '../../components/ui/Field';
+import { Panel } from '../../components/ui/Panel';
+import { Select } from '../../components/ui/Select';
+import { Switch } from '../../components/ui/Switch';
+import { ApiError } from '../../lib/api';
+import { applyApiErrors } from '../../lib/forms';
+import { displayError } from '../../lib/mutations';
+import { PanelStates } from './SettingsStates';
+import { useRules, useSaveRules } from './useRules';
+
+const DURATION_OPTIONS = durationSchema.options.map((value) => ({
+  value,
+  label: DURATION_LABEL[value],
+}));
+
+/** Os campos na ordem da tela: o foco vai ao primeiro que a API recusar. */
+const FIELDS = ['validateConsistency', 'ticketRegex', 'defaultDuration'] as const;
+
+export function RulesPanel() {
+  const query = useRules();
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  return (
+    <Panel title="Regras" headingRef={heading}>
+      {() => (
+        <>
+          <PanelStates query={query} subject="as regras" skeleton="rules" heading={heading} />
+          {query.data && <RulesForm rules={query.data} />}
+        </>
+      )}
+    </Panel>
+  );
+}
+
+/** Nasce das regras carregadas. `rules` é o que está salvo no servidor. */
+function RulesForm({ rules }: { rules: Rules }) {
+  const {
+    register,
+    control,
+    handleSubmit,
+    getValues,
+    setValue,
+    setError,
+    setFocus,
+    reset,
+    formState,
+  } = useForm<Rules>({ resolver: zodResolver(rulesSchema), defaultValues: rules });
+  const { errors, isDirty } = formState;
+  const [saved, setSaved] = useState(false);
+
+  // Uma busca nova só muda o formulário sem alteração: o que está sendo editado nunca é
+  // sobrescrito. Se a pessoa voltar ao valor antigo, o que chegou entra nessa hora.
+  const applied = useRef(rules);
+  useEffect(() => {
+    if (isDirty || applied.current === rules) return;
+    applied.current = rules;
+    reset(rules);
+  }, [rules, isDirty, reset]);
+
+  // A confirmação some na próxima alteração feita pela pessoa.
+  const forgetSaved = () => setSaved(false);
+
+  // O formulário como estava no envio, para saber na resposta o que mudou desde então.
+  const sent = useRef(rules);
+  const save = useSaveRules((next) => {
+    const now = getValues();
+    reset(next);
+    // O que a pessoa mudou durante o envio continua na tela, como alteração não salva.
+    for (const name of FIELDS) {
+      if (now[name] !== sent.current[name]) setValue(name, now[name], { shouldDirty: true });
+    }
+    setSaved(true);
+  });
+  const sending = save.isPending;
+  const idle = !isDirty || sending;
+  // Uma referência, e não `sending`: vale já no segundo envio, antes de a tela mudar.
+  const locked = useRef(false);
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    // Os botões não usam `disabled` (perderiam o foco): quem barra é o formulário.
+    if (locked.current || !isDirty) return;
+    void handleSubmit((input) => {
+      if (locked.current) return;
+      locked.current = true;
+      sent.current = getValues();
+      setSaved(false);
+      save.mutate(input, {
+        onError: (error) => {
+          applyApiErrors(displayError(error), setError);
+          const fields = error instanceof ApiError ? error.fields : undefined;
+          const first = FIELDS.find((name) => fields?.[name]);
+          if (first) setFocus(first);
+        },
+        onSettled: () => {
+          locked.current = false;
+        },
+      });
+    })();
+  }
+
+  function discard() {
+    if (idle) return;
+    applied.current = rules;
+    reset(rules);
+    setSaved(false);
+  }
+
+  return (
+    // `noValidate`: quem valida é o schema, com as mensagens em português.
+    <form noValidate onSubmit={submit} className="flex flex-col gap-4">
+      <Controller
+        control={control}
+        name="validateConsistency"
+        rules={{ onChange: forgetSaved }}
+        render={({ field }) => (
+          <Switch
+            label="Validar consistência de branch entre os serviços"
+            checked={field.value}
+            onCheckedChange={field.onChange}
+            onBlur={field.onBlur}
+            ref={field.ref}
+          />
+        )}
+      />
+      <Field
+        label="Padrão do código do ticket na branch"
+        mono
+        autoComplete="off"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        hint="Usado para achar o ticket quando as branches têm nomes diferentes"
+        error={errors.ticketRegex?.message}
+        {...register('ticketRegex', { onChange: forgetSaved })}
+      />
+      <div className="max-w-[260px]">
+        <Controller
+          control={control}
+          name="defaultDuration"
+          rules={{ onChange: forgetSaved }}
+          render={({ field }) => (
+            <Select
+              label="Prazo padrão da reserva"
+              options={DURATION_OPTIONS}
+              value={field.value}
+              onValueChange={field.onChange}
+              onBlur={field.onBlur}
+              ref={field.ref}
+              error={errors.defaultDuration?.message}
+            />
+          )}
+        />
+      </div>
+      {errors.root && (
+        <Banner status="bloqueado" title="Não foi possível salvar as regras">
+          {errors.root.message}
+        </Banner>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="submit"
+          variant="accent"
+          prompt
+          aria-disabled={idle}
+          className="flex-auto md:flex-none"
+        >
+          Salvar alterações
+        </Button>
+        <Button variant="ghost" aria-disabled={idle} onClick={discard}>
+          Descartar
+        </Button>
+      </div>
+      {/* Existe antes de ter texto, para o leitor de tela anunciar; vazia, não ocupa espaço. */}
+      <p role="status" className="text-[13.5px] leading-normal empty:-mt-4">
+        {sending && <span className="text-fg-muted">Salvando as regras…</span>}
+        {saved && (
+          <span className="flex items-start gap-2 text-fg">
+            <Check
+              aria-hidden="true"
+              size={16}
+              strokeWidth={1.8}
+              className="mt-0.5 shrink-0 text-livre"
+            />
+            Regras salvas.
+          </span>
+        )}
+      </p>
+    </form>
+  );
+}

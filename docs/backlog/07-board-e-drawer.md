@@ -45,6 +45,7 @@ boardSchema = { environments: environmentViewSchema[]; generatedAt }
 **Algoritmo de `analisarBranches`:** considerar só serviços com branch. Se todos estão na própria base, todos alinhados. Senão, agrupar com união transitiva: mesma branch (texto exato), mesmo ticket (`extractTicket`), ou ambos na própria base. Referência = maior grupo; empate → o que contém o ticket do ambiente; novo empate → o que contém o serviço de menor `ordem`. `divergentes` = nomes fora da referência, na ordem dos serviços.
 - [ ] `status.test`: ordem bloqueio > reserva > uso; reserva com `expiraEm <= agora` é ignorada; `expiraEm null` vale.
 - [ ] `consistency.test`: 4 iguais; nomes diferentes com mesmo ticket; `main` e `master` nas bases → alinhados; 3 na feature e `batch` na base → `divergentes ['batch']`; empate 2×2 decidido pelo ticket e pela ordem; branch `null` fora do total; nenhuma branch → total 0; regex inválida agrupa só por nome e base.
+- [ ] Registrado na revisão da 06: `extractTicket` repete a busca a cada ocorrência vazia (um padrão como `(?:a*b|)` levou 2,3 s em 10 000 caracteres; até 255, menos de 10 ms). Limitar o tamanho do nome de branch onde ele entra (255) e testar.
 - [ ] Commit `feat(shared): status e consistência de branches`.
 
 ### Tarefa 2 — API do board [back]

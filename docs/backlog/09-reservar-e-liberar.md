@@ -50,6 +50,7 @@ canRelease(env: EnvironmentView, member: { userId: string; role: Role }): boolea
 **Reservar:** exige status `livre`, senão 409 `STATE_CHANGED`; violação do índice único → o mesmo 409; grava o ticket, se informado, e incrementa a versão.
 **Liberar:** `expectedReservationId` e `version` precisam bater com o atual, senão 409 `STATE_CHANGED`; reserva de outra pessoa sem ser admin → 403; bloqueado → 409.
 - [ ] int-spec: os caminhos acima; 10 reservas paralelas → exatamente 1 sucesso; liberar após vencer → 409 sem evento duplicado; arquivar com reserva aberta → 409 (`assertCanArchive`); isolamento → 404.
+- [ ] Registrado na 06 (D1): a recusa de arquivar entra em `EnvironmentsService.assertCanArchive(tx, environmentId)`, e reservar roda dentro de `lockProject`, para não haver corrida com o arquivamento. A tela de recusa já existe.
 - [ ] Preencher `reservation` em `toView`.
 - [ ] Commit `feat(api): reservar e liberar ambientes`.
 

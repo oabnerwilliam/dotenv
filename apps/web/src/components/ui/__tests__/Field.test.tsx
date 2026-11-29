@@ -35,6 +35,40 @@ describe('Field', () => {
     );
   });
 
+  it('mantém aria-describedby e aria-invalid recebidos', () => {
+    render(
+      <>
+        <p id="aviso">Confira o aviso acima</p>
+        <Field label="Ticket" aria-describedby="aviso" aria-invalid />
+        <Field multiline label="Nota" aria-describedby="aviso" aria-invalid />
+      </>,
+    );
+
+    for (const control of screen.getAllByRole('textbox')) {
+      expect(control).toHaveAttribute('aria-invalid', 'true');
+      expect(control).toHaveAccessibleDescription('Confira o aviso acima');
+    }
+  });
+
+  it('soma a descrição recebida à dica e ao erro, e o erro vence o aria-invalid recebido', () => {
+    render(
+      <>
+        <p id="aviso">Confira o aviso acima</p>
+        <Field
+          label="Ticket"
+          hint="Ex.: AC-1234"
+          error="Ticket inválido"
+          aria-describedby="aviso"
+          aria-invalid={false}
+        />
+      </>,
+    );
+
+    const input = screen.getByRole('textbox', { name: 'Ticket' });
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(input).toHaveAccessibleDescription('Ex.: AC-1234 Ticket inválido Confira o aviso acima');
+  });
+
   it('dois campos com o mesmo rótulo não dividem ids', () => {
     render(
       <>

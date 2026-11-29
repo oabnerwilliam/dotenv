@@ -36,6 +36,44 @@ enum DefaultDuration {
   @@map("default_duration")
 }
 
+enum EnvironmentType {
+  internal
+  external
+  base
+
+  @@map("environment_type")
+}
+
+enum EnvironmentUsage {
+  free
+  in_use
+
+  @@map("environment_usage")
+}
+
+// De onde veio um dado. Na fase 1 é sempre `manual`.
+enum Origin {
+  manual
+  github
+  jira
+
+  @@map("origin")
+}
+
+// Os mesmos valores do `eventTypeSchema` de `@env/shared`.
+enum EventType {
+  environment_created
+  environment_archived
+  edited
+  reserved
+  released
+  expired
+  blocked
+  unblocked
+
+  @@map("event_type")
+}
+
 model Team {
   id        String   @id @default(uuid()) @db.Uuid
   name      String
@@ -63,6 +101,7 @@ model User {
 
   membership  Membership?
   sentInvites Invite[]
+  events      Event[]
 
   @@map("users")
 }
@@ -108,8 +147,99 @@ model Project {
   archivedAt          DateTime?       @map("archived_at") @db.Timestamptz(3)
   createdAt           DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  team Team @relation(fields: [teamId], references: [id])
+  team         Team          @relation(fields: [teamId], references: [id])
+  services     Service[]
+  environments Environment[]
+  events       Event[]
 
   @@unique([teamId, slug])
   @@map("projects")
+}
+
+// Nome único no projeto sem diferenciar maiúsculas: índice em `lower(name)`, escrito na
+// migração porque o Prisma não o declara.
+model Service {
+  id         String  @id @default(uuid()) @db.Uuid
+  projectId  String  @map("project_id") @db.Uuid
+  name       String
+  repository String?
+  baseBranch String  @map("base_branch")
+  // Posição na lista do projeto.
+  order      Int
+
+  project      Project              @relation(fields: [projectId], references: [id])
+  environments EnvironmentService[]
+
+  @@map("services")
+}
+
+// Ambientes são arquivados, não apagados. Nome (`lower(name)`) e slug são únicos entre os
+// ativos do projeto, por índices parciais escritos na migração.
+model Environment {
+  id                String           @id @default(uuid()) @db.Uuid
+  projectId         String           @map("project_id") @db.Uuid
+  name              String
+  slug              String
+  type              EnvironmentType
+  githubEnvironment String?          @map("github_environment")
+  usage             EnvironmentUsage @default(free)
+  usageSince        DateTime         @default(now()) @map("usage_since") @db.Timestamptz(3)
+  usageOrigin       Origin           @default(manual) @map("usage_origin")
+  ticketKey         String?          @map("ticket_key")
+  ticketTitle       String?          @map("ticket_title")
+  ticketJiraStatus  String?          @map("ticket_jira_status")
+  ticketOrigin      Origin           @default(manual) @map("ticket_origin")
+  devName           String?          @map("dev_name")
+  devOrigin         Origin           @default(manual) @map("dev_origin")
+  qaName            String?          @map("qa_name")
+  qaOrigin          Origin           @default(manual) @map("qa_origin")
+  // Cresce a cada edição dos dados, para recusar quem editou uma versão antiga.
+  version           Int              @default(0)
+  archivedAt        DateTime?        @map("archived_at") @db.Timestamptz(3)
+  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  project  Project              @relation(fields: [projectId], references: [id])
+  services EnvironmentService[]
+  events   Event[]
+
+  @@map("environments")
+}
+
+// O que está em cada serviço de um ambiente. Some junto com o serviço.
+model EnvironmentService {
+  environmentId String    @map("environment_id") @db.Uuid
+  serviceId     String    @map("service_id") @db.Uuid
+  branch        String?
+  deployedAt    DateTime? @map("deployed_at") @db.Timestamptz(3)
+  branchOrigin  Origin    @default(manual) @map("branch_origin")
+
+  environment Environment @relation(fields: [environmentId], references: [id])
+  service     Service     @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@id([environmentId, serviceId])
+  @@index([serviceId])
+  @@map("environment_services")
+}
+
+// Histórico. Quem grava é o `EventsService`.
+model Event {
+  id            String    @id @default(uuid()) @db.Uuid
+  projectId     String    @map("project_id") @db.Uuid
+  environmentId String    @map("environment_id") @db.Uuid
+  // Vazio quando ninguém agiu, como numa reserva que venceu.
+  actorId       String?   @map("actor_id") @db.Uuid
+  type          EventType
+  // O que muda de um tipo para outro (`eventDataSchema` de `@env/shared`).
+  data          Json
+  origin        Origin    @default(manual)
+  occurredAt    DateTime  @map("occurred_at") @db.Timestamptz(3)
+  // Impede gravar duas vezes o mesmo acontecimento.
+  dedupeKey     String?   @unique @map("dedupe_key")
+
+  project     Project     @relation(fields: [projectId], references: [id])
+  environment Environment @relation(fields: [environmentId], references: [id])
+  actor       User?       @relation(fields: [actorId], references: [id])
+
+  @@index([projectId, occurredAt, id])
+  @@map("events")
 }

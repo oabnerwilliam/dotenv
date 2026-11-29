@@ -6,7 +6,17 @@ import { PrismaService } from '../src/prisma/prisma.service';
 import { createApp } from './create-app';
 import { supabaseStatus } from './support/supabase-status';
 
-const BUSINESS_TABLES = ['invites', 'memberships', 'projects', 'teams', 'users'];
+const BUSINESS_TABLES = [
+  'environment_services',
+  'environments',
+  'events',
+  'invites',
+  'memberships',
+  'projects',
+  'services',
+  'teams',
+  'users',
+];
 
 // Vale para as migrações futuras: o `db.int-spec` olha só a tabela do Prisma, e uma tabela nova
 // sem RLS ficaria acessível pela Data API do Supabase sem nenhum teste reclamar.

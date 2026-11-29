@@ -51,7 +51,6 @@ describe('ProjectPanel', () => {
     expect(within(panel()).queryByRole('textbox')).not.toBeInTheDocument();
     expect(trigger()).toHaveClass('h-11');
     expect(screen.getByRole('button', { name: 'Arquivar' })).toHaveClass('h-11');
-    expect(screen.getByText('Ambientes, serviços e regras chegam em breve.')).toBeInTheDocument();
   });
 });
 

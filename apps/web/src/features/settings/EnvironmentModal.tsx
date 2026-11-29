@@ -1,0 +1,112 @@
+import {
+  ENV_TYPE_LABEL,
+  environmentInputSchema,
+  envTypeSchema,
+  type Environment,
+  type EnvironmentInput,
+} from '@env/shared';
+import { zodResolver } from '@hookform/resolvers/zod';
+import type { RefObject } from 'react';
+import { Controller, useForm } from 'react-hook-form';
+import type { z } from 'zod';
+import { EnvName } from '../../components/env/EnvName';
+import { Field } from '../../components/ui/Field';
+import { Select } from '../../components/ui/Select';
+import { useModalClose } from '../../components/ui/useModalClose';
+import { FormModal, useModalSubmit } from './FormModal';
+import { useSaveEnvironment } from './useEnvironments';
+
+const TYPE_OPTIONS = envTypeSchema.options.map((value) => ({
+  value,
+  label: ENV_TYPE_LABEL[value],
+}));
+
+/** O que está digitado, antes de o schema aparar os textos e trocar o vazio por `null`. */
+type EnvironmentValues = z.input<typeof environmentInputSchema>;
+
+type EnvironmentModalProps = {
+  /** O ambiente como estava na abertura; sem ele, o modal cria um. */
+  environment?: Environment;
+  sectionHeading: RefObject<HTMLHeadingElement | null>;
+  onClose: () => void;
+};
+
+/** Quem usa monta o modal só enquanto ele está aberto: assim cada abertura começa limpa. */
+export function EnvironmentModal({ environment, sectionHeading, onClose }: EnvironmentModalProps) {
+  const close = useModalClose(onClose);
+  const form = useForm<EnvironmentValues, unknown, EnvironmentInput>({
+    resolver: zodResolver(environmentInputSchema),
+    defaultValues: {
+      name: environment?.name ?? '',
+      type: environment?.type ?? 'internal',
+      githubEnvironment: environment?.githubEnvironment ?? '',
+    },
+  });
+  const { register, control, setFocus } = form;
+  const { errors } = form.formState;
+  const save = useSaveEnvironment(environment?.slug, () => close.succeed(false));
+  const submit = useModalSubmit(form, save, ['name', 'type', 'githubEnvironment']);
+
+  return (
+    <FormModal
+      title={
+        environment ? (
+          <>
+            Editar <EnvName name={environment.name} size="md" />
+          </>
+        ) : (
+          'Novo ambiente'
+        )
+      }
+      actionLabel={environment ? 'Salvar' : 'Criar ambiente'}
+      sendingText={environment ? 'Salvando o ambiente…' : 'Criando o ambiente…'}
+      errorTitle={
+        environment ? 'Não foi possível salvar o ambiente' : 'Não foi possível criar o ambiente'
+      }
+      request={save}
+      failure={errors.root?.message}
+      onSubmit={submit}
+      onOpenFocus={() => setFocus('name')}
+      close={close}
+      sectionHeading={sectionHeading}
+    >
+      <Field
+        label="Nome do ambiente"
+        mono
+        autoComplete="off"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        hint="Não pode repetir no projeto. Nas telas, aparece em minúsculas."
+        error={errors.name?.message}
+        {...register('name')}
+      />
+      <Controller
+        control={control}
+        name="type"
+        render={({ field }) => (
+          <Select
+            label="Tipo"
+            options={TYPE_OPTIONS}
+            value={field.value}
+            onValueChange={field.onChange}
+            onBlur={field.onBlur}
+            ref={field.ref}
+            error={errors.type?.message}
+          />
+        )}
+      />
+      <Field
+        label="GitHub environment (opcional)"
+        mono
+        autoComplete="off"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        hint="Nome do environment no GitHub."
+        error={errors.githubEnvironment?.message}
+        {...register('githubEnvironment')}
+      />
+    </FormModal>
+  );
+}

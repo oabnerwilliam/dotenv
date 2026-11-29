@@ -5,14 +5,37 @@ import { Client } from 'pg';
 const WAIT_LIMIT_MS = 2000;
 const POLL_MS = 20;
 
+type Requests<T extends unknown[]> = { [K in keyof T]: () => Promise<T[K]> };
+
+// A mesma força de trava da API. Ela não bloqueia a conferência de chave estrangeira, então só
+// para quem também pede a trava.
+const LOCK_TEAM = 'SELECT 1 FROM "teams" WHERE "id" = $1 FOR NO KEY UPDATE';
+const LOCK_PROJECT = 'SELECT 1 FROM "projects" WHERE "id" = $1 FOR NO KEY UPDATE';
+
 /**
  * Faz uma disputa acontecer de verdade. Uma conexão à parte trava a linha da equipe, as
  * requisições são disparadas e, quando o banco mostra todas paradas esperando, a trava é solta.
  * Se o código não pedir a trava da equipe, elas não param e o teste falha.
  */
-export async function raceUnderTeamLock<T extends unknown[]>(
+export function raceUnderTeamLock<T extends unknown[]>(
   teamId: string,
-  requests: { [K in keyof T]: () => Promise<T[K]> },
+  requests: Requests<T>,
+): Promise<T> {
+  return raceUnderLock<T>(LOCK_TEAM, teamId, requests);
+}
+
+/** O mesmo, com a linha do projeto: para as escritas nas configurações dele. */
+export function raceUnderProjectLock<T extends unknown[]>(
+  projectId: string,
+  requests: Requests<T>,
+): Promise<T> {
+  return raceUnderLock<T>(LOCK_PROJECT, projectId, requests);
+}
+
+async function raceUnderLock<T extends unknown[]>(
+  lock: string,
+  id: string,
+  requests: Requests<T>,
 ): Promise<T> {
   // O ambiente de teste garante que o endereço é de um banco `_test` (`env.setup.ts`).
   const client = new Client({ connectionString: process.env.DATABASE_URL });
@@ -21,9 +44,7 @@ export async function raceUnderTeamLock<T extends unknown[]>(
   let running: Promise<unknown>[] = [];
   try {
     await client.query('BEGIN');
-    // A mesma força de trava da API. Ela não bloqueia a conferência de chave estrangeira, então
-    // só para quem também pede a trava.
-    await client.query('SELECT 1 FROM "teams" WHERE "id" = $1 FOR NO KEY UPDATE', [teamId]);
+    await client.query(lock, [id]);
 
     running = requests.map((request) => request());
     // Observa as falhas desde já; quem as entrega é o `Promise.all` do fim.
@@ -52,5 +73,5 @@ async function waitUntilBlocked(client: Client, count: number): Promise<void> {
     if (blocked >= count) return;
     await new Promise((resolve) => setTimeout(resolve, POLL_MS));
   }
-  throw new Error(`Só ${blocked} de ${count} requisições pararam esperando a trava da equipe.`);
+  throw new Error(`Só ${blocked} de ${count} requisições pararam esperando a trava.`);
 }

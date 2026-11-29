@@ -43,6 +43,7 @@ diffEnvironment(before: EnvironmentView, input: EditEnvironment): Change[]   // 
 **Rota:** `PATCH /projects/:project/environments/:env/details` (separada do `PATCH` de cadastro da história 06).
 **Regras:** atualização condicionada à versão (`updateMany where {id, version}`), senão 409 `VERSION_CONFLICT`; branch alterada sem `deployedAt` novo → agora; branch removida → `deployedAt null`; `usageSince` muda só com `usage`; ticket com os três campos vazios → sem ticket; um evento `edited` na mesma transação.
 - [ ] int-spec para cada regra, mais: sem mudança não incrementa a versão nem gera evento; `serviceId` de outro projeto → 400; isolamento → 404; dois envios simultâneos → um vence.
+- [ ] Registrado na revisão da 06: o banco não impede que uma linha de `environment_services` ligue ambiente e serviço de projetos diferentes (nem que um evento aponte ambiente de outro projeto). As linhas nascem aqui: conferir o projeto dos dois lados e testar.
 - [ ] Commit `feat(api): edição manual de ambiente`.
 
 ### Tarefa 3 — Formulário [designer, depois front]

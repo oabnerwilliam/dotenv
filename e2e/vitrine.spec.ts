@@ -117,6 +117,14 @@ test('hover e foco dos botões', async ({ page }) => {
     expect(await background(button)).toBe(before);
   }
 
+  // Desativado por `aria-disabled`: não reage ao mouse, parece desativado e aceita o foco.
+  const off = page.getByRole('button', { name: 'Subir', exact: true });
+  await off.hover({ force: true });
+  await expect(off).toHaveCSS('background-color', TRANSPARENT);
+  await expect(off).toHaveCSS('opacity', '0.5');
+  await off.focus();
+  await expect(off).toBeFocused();
+
   // Na ordem em que aparecem na página.
   const focusable = [
     accent,
@@ -201,7 +209,7 @@ const longGroup = (page: Page, name: string) =>
 test('em 375px, texto longo não cria rolagem horizontal', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
 
-  for (const name of ['Banner', 'Field', 'Switch', 'Chips', 'EnvName']) {
+  for (const name of ['Banner', 'Field', 'Select', 'Switch', 'Chips', 'EnvName']) {
     // `soft`: uma falha mostra todos os componentes que estouram, não só o primeiro.
     await expect.soft(longGroup(page, name)).toBeVisible();
     const { content, box } = await longGroup(page, name).evaluate((element) => ({
@@ -211,6 +219,25 @@ test('em 375px, texto longo não cria rolagem horizontal', async ({ page }) => {
     expect.soft(content, `${name}: rolagem horizontal`).toBeLessThanOrEqual(box);
   }
   await expectNoHorizontalScroll(page, 'vitrine, 375px');
+});
+
+test('em 375px, opção longa do Select quebra e o check aparece', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await longGroup(page, 'Select').getByRole('combobox', { name: 'Opção longa' }).click();
+  const list = page.getByRole('listbox');
+  await expect(list).toBeVisible();
+  // A opção longa é a escolhida: é nela que o check aparece.
+  const option = list.getByRole('option', { selected: true });
+  await expectNoOverflow(option, 'opção longa');
+
+  const optionBox = (await option.boundingBox())!;
+  expect(optionBox.height, 'o texto quebrou em mais de uma linha').toBeGreaterThan(44);
+
+  const check = option.locator('svg');
+  await expect(check).toBeVisible();
+  const checkBox = (await check.boundingBox())!;
+  expect(checkBox.width, 'o check não encolhe').toBeCloseTo(16, 1);
+  expect(checkBox.x + checkBox.width).toBeLessThanOrEqual(optionBox.x + optionBox.width);
 });
 
 test('em 375px, o modal com textos longos não rola na horizontal', async ({ page }) => {

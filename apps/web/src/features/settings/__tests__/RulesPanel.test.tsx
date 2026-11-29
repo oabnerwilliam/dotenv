@@ -1,0 +1,409 @@
+import type { Rules } from '@env/shared';
+import { screen, waitFor, within } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
+import { describe, expect, it } from 'vitest';
+import { ATLAS, projectsBackend, PROJECTS_URL } from '../../../test/projects';
+import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
+import { server } from '../../../test/server';
+import { seedSession } from '../../../test/session';
+import { DEFAULT_RULES, RULES_URL, settingsBackend } from '../../../test/settings';
+
+async function openPage() {
+  seedSession();
+  meAnswers(MEMBER);
+  const projects = projectsBackend([ATLAS]);
+  const app = renderApp('/p/atlas/configuracoes');
+  await screen.findByRole('heading', { level: 1, name: 'Configurações' });
+  return { ...app, projects };
+}
+
+const panel = () => screen.getByRole('region', { name: 'Regras' });
+
+function controls() {
+  const rules = within(panel());
+  return {
+    consistency: rules.getByRole('switch', {
+      name: 'Validar consistência de branch entre os serviços',
+    }),
+    pattern: rules.getByRole('textbox', { name: 'Padrão do código do ticket na branch' }),
+    duration: rules.getByRole('combobox', { name: 'Prazo padrão da reserva' }),
+    save: rules.getByRole('button', { name: 'Salvar alterações' }),
+    discard: rules.getByRole('button', { name: 'Descartar' }),
+    status: rules.getByRole('status'),
+    banner: () => rules.queryByRole('alert'),
+  };
+}
+
+async function openRules() {
+  const backend = settingsBackend();
+  const app = await openPage();
+  await within(panel()).findByRole('textbox');
+  return { ...app, backend, ...controls() };
+}
+
+type App = Awaited<ReturnType<typeof openRules>>;
+
+async function chooseDuration(app: App, name: string) {
+  await app.user.click(app.duration);
+  await app.user.click(await screen.findByRole('option', { name }));
+}
+
+/** Segura a resposta do `PUT` até o teste liberar. */
+function saveHeld(backend: App['backend']) {
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  const bodies: unknown[] = [];
+  server.use(
+    http.put(RULES_URL, async ({ request }) => {
+      const body = (await request.json()) as Rules;
+      bodies.push(body);
+      await gate;
+      backend.set({ rules: body });
+      return HttpResponse.json(body);
+    }),
+  );
+  return { bodies, release: () => release() };
+}
+
+/** Desativados só por `aria-disabled`: `disabled` tiraria o foco do botão. */
+const isOff = (...buttons: HTMLElement[]) => {
+  for (const button of buttons) {
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).toBeEnabled();
+  }
+};
+const isOn = (...buttons: HTMLElement[]) => {
+  for (const button of buttons) expect(button).toHaveAttribute('aria-disabled', 'false');
+};
+
+describe('RulesPanel', () => {
+  it('mostra as regras do projeto e os três painéis', async () => {
+    const app = await openRules();
+
+    expect(screen.getAllByRole('heading', { level: 2 }).map((title) => title.textContent)).toEqual([
+      'Projeto',
+      'Ambientes',
+      'Serviços',
+      'Regras',
+    ]);
+    expect(app.consistency).toBeChecked();
+    expect(app.pattern).toHaveValue('[A-Z]+-\\d+');
+    expect(app.pattern).toHaveClass('font-mono');
+    expect(app.pattern).toHaveAccessibleDescription(
+      'Usado para achar o ticket quando as branches têm nomes diferentes',
+    );
+    expect(app.duration).toHaveTextContent('24 horas');
+    expect(app.status).toBeEmptyDOMElement();
+    expect(screen.queryByText(/chegam em breve/)).not.toBeInTheDocument();
+    expect(within(panel()).getByRole('heading')).toHaveAttribute('tabindex', '-1');
+
+    await app.user.click(app.duration);
+    expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual([
+      '4 horas',
+      '24 horas',
+      '3 dias',
+      'Até liberar',
+    ]);
+  });
+
+  it('sem mudança, Salvar e Descartar ficam desativados e nada é enviado', async () => {
+    const app = await openRules();
+
+    isOff(app.save, app.discard);
+    await app.user.click(app.save);
+    await app.user.click(app.discard);
+    await app.user.type(app.pattern, '{Enter}');
+
+    expect(app.backend.writes).toEqual([]);
+  });
+
+  it('alterar ativa os botões, e voltar à mão ao salvo desativa de novo', async () => {
+    const app = await openRules();
+
+    await app.user.click(app.consistency);
+    await waitFor(() => isOn(app.save, app.discard));
+    await app.user.click(app.consistency);
+
+    await waitFor(() => isOff(app.save, app.discard));
+  });
+
+  it('Descartar volta ao salvo, limpa o erro e mantém o foco', async () => {
+    const app = await openRules();
+    await app.user.click(app.consistency);
+    await app.user.clear(app.pattern);
+    await app.user.click(app.save);
+    await waitFor(() => expect(app.pattern).toHaveAttribute('aria-invalid', 'true'));
+    await chooseDuration(app, '3 dias');
+
+    await app.user.click(app.discard);
+
+    expect(app.consistency).toBeChecked();
+    expect(app.pattern).toHaveValue(DEFAULT_RULES.ticketRegex);
+    expect(app.pattern).not.toHaveAttribute('aria-invalid');
+    expect(app.duration).toHaveTextContent('24 horas');
+    await waitFor(() => isOff(app.save, app.discard));
+    expect(app.discard).toHaveFocus();
+    expect(app.backend.writes).toEqual([]);
+  });
+
+  it('Salvar envia as três regras e volta a desativar, com o foco no botão', async () => {
+    const app = await openRules();
+    await app.user.click(app.consistency);
+    await app.user.clear(app.pattern);
+    await app.user.type(app.pattern, '  AC-\\d+  ');
+    await chooseDuration(app, 'Até liberar');
+
+    await app.user.click(app.save);
+
+    await waitFor(() => expect(app.status).toHaveTextContent('Regras salvas.'));
+    expect(app.backend.writes).toEqual([
+      {
+        method: 'PUT',
+        path: '/projects/atlas/rules',
+        body: {
+          ticketRegex: 'AC-\\d+',
+          defaultDuration: 'UNTIL_RELEASED',
+          validateConsistency: false,
+        },
+      },
+    ]);
+    // O campo passa a mostrar o que foi gravado, já aparado.
+    expect(app.pattern).toHaveValue('AC-\\d+');
+    expect(app.consistency).not.toBeChecked();
+    expect(app.duration).toHaveTextContent('Até liberar');
+    isOff(app.save, app.discard);
+    expect(app.save).toHaveFocus();
+
+    // A confirmação some na próxima alteração.
+    await app.user.click(app.consistency);
+    await waitFor(() => expect(app.status).toBeEmptyDOMElement());
+  });
+
+  it('dois envios no mesmo instante mandam um pedido só, avisando o envio', async () => {
+    const app = await openRules();
+    const held = saveHeld(app.backend);
+    await app.user.type(app.pattern, 'x');
+
+    await app.user.dblClick(app.save);
+    await app.user.type(app.pattern, '{Enter}');
+
+    await waitFor(() => expect(app.status).toHaveTextContent('Salvando as regras…'));
+    isOff(app.save, app.discard);
+    held.release();
+    await waitFor(() => expect(app.status).toHaveTextContent('Regras salvas.'));
+    expect(held.bodies).toHaveLength(1);
+  });
+
+  it('o que muda durante o envio continua como alteração não salva', async () => {
+    const app = await openRules();
+    const held = saveHeld(app.backend);
+    await app.user.type(app.pattern, 'x');
+    await app.user.click(app.save);
+    await waitFor(() => expect(held.bodies).toHaveLength(1));
+
+    await app.user.type(app.pattern, 'y');
+    held.release();
+
+    await waitFor(() => expect(app.status).toHaveTextContent('Regras salvas.'));
+    expect(app.pattern).toHaveValue('[A-Z]+-\\d+xy');
+    isOn(app.save, app.discard);
+    // Descartar volta ao que acabou de ser salvo.
+    await app.user.click(app.discard);
+    await waitFor(() => isOff(app.save, app.discard));
+    expect(app.pattern).toHaveValue('[A-Z]+-\\d+x');
+  });
+
+  it.each([
+    ['vazio', '', 'Informe o padrão do ticket.'],
+    ['inválido', '(', 'Este padrão é inválido ou não é suportado.'],
+    ['complexo demais', 'a{{1000}b{{1000}', 'Este padrão é complexo demais. Simplifique.'],
+  ])('padrão %s aparece no campo, com o foco nele, sem enviar', async (_name, typed, message) => {
+    const app = await openRules();
+    await app.user.clear(app.pattern);
+    if (typed) await app.user.type(app.pattern, typed);
+
+    await app.user.click(app.save);
+
+    await waitFor(() => expect(app.pattern).toHaveAttribute('aria-invalid', 'true'));
+    expect(app.pattern).toHaveAccessibleDescription(expect.stringContaining(message));
+    expect(app.pattern).toHaveFocus();
+    expect(app.backend.writes).toEqual([]);
+  });
+
+  it('padrão recusado pela API vai para o campo, com o foco, sem faixa', async () => {
+    const app = await openRules();
+    server.use(
+      http.put(RULES_URL, () =>
+        HttpResponse.json(
+          {
+            code: 'VALIDATION',
+            message: 'Dados inválidos.',
+            fields: { ticketRegex: 'Padrão recusado.' },
+          },
+          { status: 400 },
+        ),
+      ),
+    );
+    await app.user.type(app.pattern, 'x');
+
+    await app.user.click(app.save);
+
+    await waitFor(() =>
+      expect(app.pattern).toHaveAccessibleDescription(expect.stringContaining('Padrão recusado.')),
+    );
+    expect(app.pattern).toHaveFocus();
+    expect(app.banner()).not.toBeInTheDocument();
+  });
+
+  it('falha geral mostra a faixa, mantém o digitado e deixa tentar de novo', async () => {
+    const app = await openRules();
+    server.use(http.put(RULES_URL, () => HttpResponse.error(), { once: true }));
+    await app.user.type(app.pattern, 'x');
+
+    await app.user.click(app.save);
+
+    await waitFor(() => expect(app.banner()).toBeInTheDocument());
+    expect(app.banner()).toHaveTextContent('Não foi possível salvar as regras');
+    expect(app.banner()).toHaveTextContent('Confira sua conexão e tente de novo.');
+    expect(app.pattern).toHaveValue('[A-Z]+-\\d+x');
+    expect(app.save).toHaveFocus();
+    isOn(app.save, app.discard);
+
+    await app.user.click(app.save);
+    await waitFor(() => expect(app.status).toHaveTextContent('Regras salvas.'));
+    expect(app.banner()).not.toBeInTheDocument();
+  });
+
+  it('Descartar tira a faixa de falha', async () => {
+    const app = await openRules();
+    server.use(http.put(RULES_URL, () => HttpResponse.error()));
+    await app.user.type(app.pattern, 'x');
+    await app.user.click(app.save);
+    await waitFor(() => expect(app.banner()).toBeInTheDocument());
+
+    await app.user.click(app.discard);
+
+    await waitFor(() => expect(app.banner()).not.toBeInTheDocument());
+  });
+
+  it('nova busca não sobrescreve o que está sendo editado', async () => {
+    const app = await openRules();
+    await app.user.type(app.pattern, 'x');
+    app.backend.set({ rules: { ...DEFAULT_RULES, defaultDuration: 'D3' } });
+
+    await app.client.refetchQueries({ queryKey: ['rules'] });
+    await waitFor(() => expect(app.backend.reads.rules).toBe(2));
+
+    expect(app.pattern).toHaveValue('[A-Z]+-\\d+x');
+    expect(app.duration).toHaveTextContent('24 horas');
+    // Sem alteração, o formulário acompanha o que está salvo.
+    await app.user.click(app.discard);
+    await waitFor(() => expect(app.duration).toHaveTextContent('3 dias'));
+    expect(app.pattern).toHaveValue(DEFAULT_RULES.ticketRegex);
+    isOff(app.save, app.discard);
+  });
+
+  it('sem alteração, a nova busca atualiza o formulário', async () => {
+    const app = await openRules();
+    app.backend.set({ rules: { ...DEFAULT_RULES, ticketRegex: 'HY-\\d+' } });
+
+    await app.client.refetchQueries({ queryKey: ['rules'] });
+
+    await waitFor(() => expect(app.pattern).toHaveValue('HY-\\d+'));
+    isOff(app.save, app.discard);
+  });
+
+  it('projeto que sumiu ao salvar leva a "Projeto não encontrado"', async () => {
+    const app = await openRules();
+    server.use(
+      http.put(RULES_URL, () =>
+        HttpResponse.json(
+          { code: 'NOT_FOUND', message: 'Projeto não encontrado.' },
+          { status: 404 },
+        ),
+      ),
+    );
+    app.projects.set([]);
+    await app.user.type(app.pattern, 'x');
+
+    await app.user.click(app.save);
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Projeto não encontrado' }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe.each([
+  ['Ambientes', 'environments', 'os ambientes', []],
+  ['Serviços', 'services', 'os serviços', []],
+  ['Regras', 'rules', 'as regras', DEFAULT_RULES],
+])('estados do painel %s', (title, resource, subject, body) => {
+  const url = `http://localhost:3333/projects/:project/${resource}`;
+  const noun = subject.slice(3);
+  const region = () => screen.getByRole('region', { name: title });
+  const failure = (status = 500) =>
+    HttpResponse.json({ code: 'INTERNAL', message: 'Erro interno.' }, { status });
+
+  it('carregando mostra o esqueleto, sem ações', async () => {
+    server.use(http.get(url, () => new Promise<never>(() => {})));
+
+    await openPage();
+
+    const loading = within(region())
+      .getAllByRole('status')
+      .find((status) => status.getAttribute('aria-busy') === 'true');
+    expect(loading).toHaveTextContent(`Carregando ${noun}`);
+    expect(within(region()).queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('falha sem dados oferece tentar de novo e, dando certo, foca o título', async () => {
+    let broken = true;
+    server.use(http.get(url, () => (broken ? failure() : HttpResponse.json(body))));
+    const app = await openPage();
+
+    const banner = await within(region()).findByRole('alert');
+    expect(banner).toHaveTextContent(`Não foi possível carregar ${subject}`);
+    expect(banner).toHaveTextContent('Confira sua conexão e tente de novo.');
+    broken = false;
+    await app.user.click(within(banner).getByRole('button', { name: 'Tentar de novo' }));
+
+    await waitFor(() => expect(within(region()).queryByRole('alert')).not.toBeInTheDocument());
+    await waitFor(() => expect(within(region()).getByRole('heading', { level: 2 })).toHaveFocus());
+  });
+
+  it('falha ao atualizar avisa e mantém o painel', async () => {
+    const app = await openPage();
+    await waitFor(() => expect(app.client.isFetching()).toBe(0));
+    server.use(http.get(url, () => failure()));
+
+    await app.client.refetchQueries({ queryKey: [resource] });
+
+    const banner = await within(region()).findByRole('alert');
+    expect(banner).toHaveTextContent(`Não foi possível atualizar ${subject}`);
+    expect(banner).toHaveTextContent(
+      'Mostrando os últimos dados carregados. Confira sua conexão e tente de novo.',
+    );
+    expect(within(region()).queryByText(`Carregando ${noun}`)).not.toBeInTheDocument();
+  });
+
+  it('projeto que sumiu leva a "Projeto não encontrado"', async () => {
+    seedSession();
+    meAnswers(MEMBER);
+    // A primeira lista ainda traz o projeto; as seguintes, não.
+    let gone = false;
+    server.use(
+      http.get(PROJECTS_URL, () => HttpResponse.json(gone ? [] : [ATLAS])),
+      http.get(url, () => {
+        gone = true;
+        return failure(404);
+      }),
+    );
+
+    renderApp('/p/atlas/configuracoes');
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Projeto não encontrado' }),
+    ).toBeInTheDocument();
+  });
+});

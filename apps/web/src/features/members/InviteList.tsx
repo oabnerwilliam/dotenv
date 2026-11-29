@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import type { RefObject } from 'react';
 import { Button } from '../../components/ui/Button';
 import { useRescueFocus } from '../../lib/useRescueFocus';
-import { Panel } from './Panel';
+import { Panel } from '../../components/ui/Panel';
 import { Row } from './Row';
 
 // Dia, mês e ano no fuso do navegador.

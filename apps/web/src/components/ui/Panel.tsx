@@ -8,7 +8,7 @@ type PanelProps = Pick<ComponentProps<'section'>, 'onFocus' | 'onBlur'> & {
   children: (headingId: string) => ReactNode;
 };
 
-/** A caixa das seções da tela de membros, nomeada pelo título. */
+/** A caixa de uma seção da tela, nomeada pelo título. */
 export function Panel({ title, headingRef, children, ...focusEvents }: PanelProps) {
   const headingId = useId();
 

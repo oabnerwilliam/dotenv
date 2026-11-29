@@ -32,11 +32,18 @@ export function Field(props: FieldProps) {
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
 
-  // O que os dois controles recebem por cima das props de quem usa o campo.
+  // O que os dois controles recebem por cima das props de quem usa o campo. Os atributos ARIA
+  // recebidos valem junto: a descrição soma à dica e ao erro, e o `aria-invalid` só é trocado
+  // quando há `error`.
+  const describedBy = cn(
+    Boolean(hint) && hintId,
+    Boolean(error) && errorId,
+    control['aria-describedby'],
+  );
   const shared = {
     id,
-    'aria-invalid': error ? true : undefined,
-    'aria-describedby': cn(Boolean(hint) && hintId, Boolean(error) && errorId) || undefined,
+    'aria-invalid': error ? true : control['aria-invalid'],
+    'aria-describedby': describedBy || undefined,
   };
   const controlClass = cn(
     CONTROL_CLASS,

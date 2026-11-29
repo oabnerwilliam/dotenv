@@ -2,9 +2,9 @@ import type { Member } from '@env/shared';
 import { UserMinus } from 'lucide-react';
 import type { RefObject } from 'react';
 import { TERMO_EQUIPE } from '../../lib/termos';
-import { ConfirmModal, Facts, Question, Warning } from './ConfirmModal';
+import { ConfirmModal, Facts, Question, Warning } from '../../components/ui/ConfirmModal';
 import { useRemoveMember } from './useMemberMutations';
-import { useModalClose } from './useModalClose';
+import { useModalClose } from '../../components/ui/useModalClose';
 
 type RemoveMemberModalProps = {
   /** A pessoa como estava na abertura. */

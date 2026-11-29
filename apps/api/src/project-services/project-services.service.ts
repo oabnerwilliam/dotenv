@@ -1,0 +1,172 @@
+import { SERVICE_LIMIT, type Service, type ServiceInput } from '@env/shared';
+import { Injectable } from '@nestjs/common';
+import { z } from 'zod';
+import { AppError } from '../common/app-error';
+import { lockProject } from '../common/lock-project';
+import type { Prisma } from '../generated/prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { ProjectsService } from '../projects/projects.service';
+
+// Campo a campo: o que a tabela guardar a mais não vai junto na resposta.
+const RESPONSE_FIELDS = {
+  id: true,
+  name: true,
+  repository: true,
+  baseBranch: true,
+  order: true,
+} satisfies Prisma.ServiceSelect;
+
+const BY_ORDER = [
+  { order: 'asc' },
+  { id: 'asc' },
+] satisfies Prisma.ServiceOrderByWithRelationInput[];
+
+const NAME_TAKEN = 'Já existe um serviço com este nome.';
+
+const uuid = z.guid();
+
+// O `teamId` de quem chama resolve o projeto (`findOwned`), e toda consulta de serviço filtra pelo
+// `projectId` obtido: é a barreira entre equipes e entre projetos.
+@Injectable()
+export class ProjectServicesService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly projects: ProjectsService,
+  ) {}
+
+  async list(teamId: string, slug: string): Promise<Service[]> {
+    const { id: projectId } = await this.projects.findOwned(teamId, slug);
+    return this.prisma.service.findMany({
+      where: { projectId },
+      orderBy: BY_ORDER,
+      select: RESPONSE_FIELDS,
+    });
+  }
+
+  /** O serviço novo entra no fim da ordem. */
+  async create(teamId: string, slug: string, input: ServiceInput): Promise<Service> {
+    return this.write(teamId, slug, async (tx, projectId) => {
+      const { _count, _max } = await tx.service.aggregate({
+        where: { projectId },
+        _count: true,
+        _max: { order: true },
+      });
+      if (_count >= SERVICE_LIMIT) {
+        // Sem `fields`: não há campo do formulário que resolva.
+        throw new AppError(
+          'VALIDATION',
+          `Um projeto pode ter no máximo ${SERVICE_LIMIT} serviços.`,
+        );
+      }
+      await assertNameFree(tx, projectId, input.name);
+
+      return tx.service.create({
+        data: { ...input, projectId, order: (_max.order ?? -1) + 1 },
+        select: RESPONSE_FIELDS,
+      });
+    });
+  }
+
+  async update(teamId: string, slug: string, id: string, input: ServiceInput): Promise<Service> {
+    assertId(id);
+
+    return this.write(teamId, slug, async (tx, projectId) => {
+      await findService(tx, projectId, id);
+      await assertNameFree(tx, projectId, input.name, id);
+
+      const [updated] = await tx.service.updateManyAndReturn({
+        where: { id, projectId },
+        data: input,
+        select: RESPONSE_FIELDS,
+      });
+      if (!updated) throw serviceNotFound();
+      return updated;
+    });
+  }
+
+  /** Apaga o serviço. As branches registradas dele somem em cascata, pelo banco. */
+  async remove(teamId: string, slug: string, id: string): Promise<Service> {
+    assertId(id);
+
+    return this.write(teamId, slug, async (tx, projectId) => {
+      const service = await findService(tx, projectId, id);
+      await tx.service.deleteMany({ where: { id, projectId } });
+      return service;
+    });
+  }
+
+  /** `ids` é a lista inteira na ordem desejada. */
+  async reorder(teamId: string, slug: string, ids: string[]): Promise<Service[]> {
+    return this.write(teamId, slug, async (tx, projectId) => {
+      const current = await tx.service.findMany({ where: { projectId }, select: { id: true } });
+      const known = new Set(current.map((service) => service.id));
+      // O schema já recusou repetidos: mesmo tamanho e todos conhecidos é o mesmo conjunto.
+      if (ids.length !== known.size || !ids.every((id) => known.has(id))) {
+        throw new AppError('STATE_CHANGED', 'A lista de serviços mudou. Confira e tente de novo.');
+      }
+
+      for (const [order, id] of ids.entries()) {
+        await tx.service.updateMany({ where: { id, projectId }, data: { order } });
+      }
+      return tx.service.findMany({
+        where: { projectId },
+        orderBy: BY_ORDER,
+        select: RESPONSE_FIELDS,
+      });
+    });
+  }
+
+  // Toda escrita é uma transação com o projeto travado: as conferências e a gravação valem juntas.
+  private async write<T>(
+    teamId: string,
+    slug: string,
+    work: (tx: Prisma.TransactionClient, projectId: string) => Promise<T>,
+  ): Promise<T> {
+    const { id: projectId } = await this.projects.findOwned(teamId, slug);
+    return this.prisma.$transaction(async (tx) => {
+      await lockProject(tx, teamId, projectId);
+      return work(tx, projectId);
+    });
+  }
+}
+
+// O id vem da URL. O que não é um UUID nem chega ao banco (viraria erro 500).
+function assertId(id: string): void {
+  if (!uuid.safeParse(id).success) throw serviceNotFound();
+}
+
+async function findService(
+  tx: Prisma.TransactionClient,
+  projectId: string,
+  id: string,
+): Promise<Service> {
+  const service = await tx.service.findFirst({
+    where: { id, projectId },
+    select: RESPONSE_FIELDS,
+  });
+  if (!service) throw serviceNotFound();
+  return service;
+}
+
+/** `exceptId` é o serviço em edição, que pode mudar a caixa do próprio nome. */
+async function assertNameFree(
+  tx: Prisma.TransactionClient,
+  projectId: string,
+  name: string,
+  exceptId: string | null = null,
+): Promise<void> {
+  // SQL próprio, com a mesma conta do índice único. O `mode: 'insensitive'` do Prisma usa `ILIKE`,
+  // em que `%` e `_` são curingas. Tudo vai como parâmetro.
+  const taken = await tx.$queryRaw<unknown[]>`
+    SELECT 1 FROM "services"
+    WHERE "project_id" = ${projectId}::uuid
+      AND lower("name") = lower(${name})
+      AND "id" IS DISTINCT FROM ${exceptId}::uuid
+    LIMIT 1
+  `;
+  if (taken.length > 0) throw new AppError('CONFLICT', NAME_TAKEN, { name: NAME_TAKEN });
+}
+
+function serviceNotFound(): AppError {
+  return new AppError('NOT_FOUND', 'Serviço não encontrado.');
+}

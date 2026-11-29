@@ -2,7 +2,7 @@
 
 Gerenciador de ambientes de homologação: um board por projeto mostrando se cada ambiente está **livre, reservado, em uso ou bloqueado**, o que está nele e quem é responsável.
 
-**Estado:** em desenvolvimento. Já dá para entrar com Google, criar a equipe com o primeiro projeto, criar, renomear e arquivar projetos e gerenciar membros e convites (convidar, cancelar convite, mudar o papel e remover). Quem não é membro nem convidado fica de fora. Os ambientes ainda não existem: o board e o histórico de cada projeto são telas provisórias, e as Configurações só tratam do próprio projeto.
+**Estado:** em desenvolvimento. Já dá para entrar com Google, criar a equipe com o primeiro projeto, criar, renomear e arquivar projetos e gerenciar membros e convites (convidar, cancelar convite, mudar o papel e remover). Quem não é membro nem convidado fica de fora. Nas Configurações de cada projeto dá para cadastrar serviços, ambientes e regras. O board e o histórico ainda são telas provisórias.
 
 - Fase 1: controle manual, login com Google e convites.
 - Depois: integrações com GitHub e Jira.

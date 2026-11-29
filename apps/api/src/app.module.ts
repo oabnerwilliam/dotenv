@@ -9,11 +9,15 @@ import { ErrorFilter } from './common/error.filter';
 import { RateLimitGuard } from './common/rate-limit.guard';
 import { ENV, type Env } from './config/env';
 import { EnvModule } from './config/env.module';
+import { EnvironmentsModule } from './environments/environments.module';
+import { EventsModule } from './events/events.module';
 import { HealthModule } from './health/health.module';
 import { MeModule } from './me/me.module';
 import { MembersModule } from './members/members.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { ProjectServicesModule } from './project-services/project-services.module';
 import { ProjectsModule } from './projects/projects.module';
+import { RulesModule } from './rules/rules.module';
 import { TeamModule } from './team/team.module';
 
 @Module({
@@ -31,6 +35,10 @@ import { TeamModule } from './team/team.module';
     TeamModule,
     ProjectsModule,
     MembersModule,
+    EventsModule,
+    ProjectServicesModule,
+    EnvironmentsModule,
+    RulesModule,
   ],
   providers: [
     // Registrado como provider, o filtro vale para a API inteira, inclusive nos testes.

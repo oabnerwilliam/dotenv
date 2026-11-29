@@ -131,8 +131,11 @@ export function Select({
                   // O contorno de foco entra para dentro, senão a lista o corta.
                   className="flex min-h-11 shrink-0 cursor-pointer items-center justify-between gap-3 rounded-sm px-3 py-1.5 text-sm select-none focus-visible:-outline-offset-2 data-highlighted:bg-surface-hover-2 data-[state=checked]:bg-accent/10 data-[state=checked]:font-semibold data-[state=checked]:text-accent"
                 >
-                  <SelectPrimitive.ItemText>{option.label}</SelectPrimitive.ItemText>
-                  <SelectPrimitive.ItemIndicator>
+                  {/* O Radix descarta o `className` do `ItemText`: a quebra vai na caixa. */}
+                  <span className="min-w-0 wrap-anywhere">
+                    <SelectPrimitive.ItemText>{option.label}</SelectPrimitive.ItemText>
+                  </span>
+                  <SelectPrimitive.ItemIndicator className="shrink-0">
                     <Check aria-hidden="true" size={16} strokeWidth={1.8} />
                   </SelectPrimitive.ItemIndicator>
                 </SelectPrimitive.Item>

@@ -23,6 +23,37 @@ describe('banco de testes', () => {
     expect(rows).toEqual([{ relrowsecurity: true }]);
   });
 
+  // O Prisma não conhece estes índices: uma migração gerada poderia apagá-los sem aviso.
+  it('os índices escritos à mão existem', async () => {
+    const rows = await app.get(PrismaService).$queryRaw<{ name: string; definition: string }[]>`
+      SELECT indexname::text AS name, indexdef AS definition
+      FROM pg_indexes
+      WHERE schemaname = 'public'
+    `;
+    const definitions = new Map(rows.map((row) => [row.name, row.definition]));
+
+    for (const [name, columns, condition] of [
+      ['teams_singleton_key', '(singleton)', 'WHERE singleton'],
+      ['invites_team_id_email_pending_key', '(team_id, email)', "'pending'"],
+      ['services_project_id_lower_name_key', '(project_id, lower(name))', ''],
+      [
+        'environments_project_id_lower_name_active_key',
+        '(project_id, lower(name))',
+        'WHERE (archived_at IS NULL)',
+      ],
+      [
+        'environments_project_id_slug_active_key',
+        '(project_id, slug)',
+        'WHERE (archived_at IS NULL)',
+      ],
+    ] as const) {
+      const definition = definitions.get(name);
+      expect(definition).toContain('CREATE UNIQUE INDEX');
+      expect(definition).toContain(columns);
+      expect(definition).toContain(condition);
+    }
+  });
+
   // Sem o prazo no servidor, o driver desiste sozinho e devolve ao pool uma conexão ainda presa
   // na transação antiga: as gravações seguintes feitas por ela nunca seriam confirmadas.
   it('o servidor cancela uma consulta demorada em transação, e o que vem depois é gravado', async () => {
