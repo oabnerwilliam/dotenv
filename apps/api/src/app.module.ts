@@ -4,6 +4,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { AuthGuard } from './auth/auth.guard';
 import { AuthModule } from './auth/auth.module';
 import { TeamGuard } from './auth/team.guard';
+import { BoardModule } from './board/board.module';
 import { CommonModule } from './common/common.module';
 import { ErrorFilter } from './common/error.filter';
 import { RateLimitGuard } from './common/rate-limit.guard';
@@ -39,6 +40,7 @@ import { TeamModule } from './team/team.module';
     ProjectServicesModule,
     EnvironmentsModule,
     RulesModule,
+    BoardModule,
   ],
   providers: [
     // Registrado como provider, o filtro vale para a API inteira, inclusive nos testes.

@@ -1,8 +1,15 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { queryKeys } from '../../../lib/queryKeys';
+import { boardBackend } from '../../../test/board';
 import { membersBackend } from '../../../test/members';
-import { ATLAS, HYDRA, projectsAnswers, projectsHeld } from '../../../test/projects';
+import {
+  ATLAS,
+  HYDRA,
+  projectsAnswers,
+  projectsBackend,
+  projectsHeld,
+} from '../../../test/projects';
 import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
 import { seedSession } from '../../../test/session';
 
@@ -17,7 +24,7 @@ const FAILURE = { code: 'INTERNAL', message: 'Erro interno.' };
 
 describe('rotas de projeto', () => {
   it.each([
-    ['/p/atlas', 'Board', '~/projetos/atlas', 'env status --project=atlas'],
+    ['/p/atlas', 'Board', '~/projetos/atlas', 'env list --project=atlas'],
     ['/p/atlas/historico', 'Histórico', '~/projetos/atlas/historico', 'env log --project=atlas'],
     ['/p/atlas/configuracoes', 'Configurações', '~/projetos/atlas/configuracoes', null],
   ])('%s mostra o título da seção do projeto', async (path, title, breadcrumb, command) => {
@@ -25,22 +32,14 @@ describe('rotas de projeto', () => {
 
     expect(await heading(title)).toBeInTheDocument();
     expect(screen.getByText(breadcrumb)).toBeInTheDocument();
-    if (command) expect(screen.getByText(command)).toBeInTheDocument();
+    if (command) expect(await screen.findByText(command)).toBeInTheDocument();
   });
 
-  it('o board e o histórico avisam que ainda estão em construção', async () => {
-    const app = openAsMember('/p/atlas');
+  it('o histórico avisa que ainda está em construção', async () => {
+    openAsMember('/p/atlas/historico');
 
     expect(
-      await screen.findByRole('heading', { level: 2, name: 'Board em construção' }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('main')).toHaveTextContent(
-      'Os ambientes do projeto Atlas vão aparecer aqui.',
-    );
-
-    await act(() => app.router.navigate('/p/atlas/historico'));
-    expect(
-      screen.getByRole('heading', { level: 2, name: 'Histórico em construção' }),
+      await screen.findByRole('heading', { level: 2, name: 'Histórico em construção' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('main')).toHaveTextContent(
       'Os eventos do projeto Atlas vão aparecer aqui.',
@@ -212,5 +211,95 @@ describe('rotas de projeto', () => {
     release();
     expect(await heading('Board')).toBeInTheDocument();
     expect(screen.getByText('~/projetos/hydra')).toBeInTheDocument();
+  });
+});
+
+describe('projeto que some com a tela aberta', () => {
+  const notFound = () => heading('Projeto não encontrado');
+  const GONE = { code: 'NOT_FOUND', message: 'Projeto não encontrado.' };
+
+  async function openProject(path: string) {
+    const projects = projectsBackend([ATLAS, HYDRA]);
+    const board = boardBackend();
+    const app = openAsMember(path);
+    // As seções do menu só aparecem com o projeto na tela.
+    await screen.findByRole('link', { name: 'Histórico', hidden: true });
+    /** Outra pessoa arquivou o Atlas, e a lista é consultada de novo. */
+    const archive = async () => {
+      projects.set([HYDRA]);
+      await act(() => app.client.refetchQueries({ queryKey: queryKeys.projects('user-alex') }));
+    };
+    return { ...app, projects, board, archive };
+  }
+
+  async function expectFocusOnTitle() {
+    const title = await notFound();
+    await waitFor(() => expect(title).toHaveFocus());
+    // Um diálogo que fechou junto não pode levar o foco depois.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(title).toHaveFocus();
+  }
+
+  it('projeto que some com o foco na página leva o foco ao título (card do board)', async () => {
+    const app = await openProject('/p/atlas');
+    const card = await screen.findByRole('link', { name: 'Vega' });
+    act(() => card.focus());
+
+    await app.archive();
+
+    await expectFocusOnTitle();
+  });
+
+  it('com o drawer aberto, quando o board descobre que o projeto sumiu', async () => {
+    const app = await openProject('/p/atlas/ambientes/vega');
+    await screen.findByRole('dialog', { name: 'Ambiente Vega' });
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Fechar painel' })).toHaveFocus(),
+    );
+
+    app.projects.set([HYDRA]);
+    app.board.fail(404, GONE);
+    await act(() => void window.dispatchEvent(new Event('visibilitychange')));
+
+    await expectFocusOnTitle();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('projeto que some com o foco na página leva o foco ao título (modal nas configurações)', async () => {
+    const app = await openProject('/p/atlas/configuracoes');
+    await app.user.click(await screen.findByRole('button', { name: 'Novo ambiente' }));
+    await screen.findByRole('dialog', { name: 'Novo ambiente' });
+
+    await app.archive();
+
+    await expectFocusOnTitle();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('com o foco nas seções do menu, que saem junto', async () => {
+    const app = await openProject('/p/atlas');
+    const section = screen.getByRole('link', { name: 'Histórico' });
+    act(() => section.focus());
+
+    await app.archive();
+
+    await expectFocusOnTitle();
+  });
+
+  it('não puxa o foco de quem está fora da página', async () => {
+    const app = await openProject('/p/atlas');
+    const select = screen.getByRole('combobox', { name: 'Projeto' });
+    act(() => select.focus());
+
+    await app.archive();
+
+    await notFound();
+    expect(select).toHaveFocus();
+  });
+
+  it('um endereço que nunca existiu não rouba o foco', async () => {
+    openAsMember('/p/draco');
+
+    expect(await notFound()).not.toHaveFocus();
   });
 });

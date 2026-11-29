@@ -1,0 +1,660 @@
+// O drawer pelo app inteiro: abre pelo card ou pelo endereço, mostra o ambiente e devolve a
+// pessoa ao board.
+import type { EnvironmentView } from '@env/shared';
+import { focusManager, onlineManager } from '@tanstack/react-query';
+import { act, screen, waitFor, within } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { dataHora } from '../../../lib/tempo';
+import {
+  BOARD_ENVIRONMENTS,
+  BOARD_HOMOLOG,
+  BOARD_HYDRA,
+  BOARD_TEMP,
+  BOARD_URL,
+  BOARD_VEGA,
+  boardBackend,
+  boardServices,
+  GENERATED_AT,
+} from '../../../test/board';
+import { ATLAS, projectsBackend } from '../../../test/projects';
+import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
+import { server } from '../../../test/server';
+import { seedSession } from '../../../test/session';
+import { FROM_CARD } from '../../board/EnvCard';
+
+const FAILURE = { code: 'INTERNAL', message: 'Erro interno.' };
+
+const title = () => screen.getByRole('heading', { level: 1, name: 'Board', hidden: true });
+const card = (name: string) => screen.getByRole('link', { name });
+const column = (name: string) => screen.getByRole('region', { name });
+const drawer = (name: string) => screen.findByRole('dialog', { name: `Ambiente ${name}` });
+const noDrawer = () => waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+const closeButton = () => screen.getByRole('button', { name: 'Fechar painel' });
+/** O evento que o navegador dispara ao voltar para a aba. */
+const focusTab = () => act(() => void window.dispatchEvent(new Event('visibilitychange')));
+/** A data como a tela a escreve, no fuso da máquina. */
+const when = (iso: string) => dataHora(new Date(iso), new Date(GENERATED_AT));
+
+function openAt(path: string) {
+  seedSession();
+  meAnswers(MEMBER);
+  const projects = projectsBackend([ATLAS]);
+  const app = renderApp(path);
+  const address = () => app.router.state.location.pathname + app.router.state.location.search;
+  return { ...app, projects, address };
+}
+
+async function openBoard(environments = BOARD_ENVIRONMENTS, path = '/p/atlas') {
+  const board = boardBackend(environments);
+  const app = openAt(path);
+  await screen.findByRole('button', { name: 'Atualizar o board' });
+  return { ...app, board };
+}
+
+/** Abre o ambiente pelo endereço e devolve o que há no painel. */
+async function openDirect(environment: EnvironmentView) {
+  const board = boardBackend([environment]);
+  const app = openAt(`/p/atlas/ambientes/${environment.slug}`);
+  const dialog = await drawer(environment.name);
+  const panel = within(dialog);
+  const section = (name: string) => within(panel.getByRole('region', { name }));
+  /** O `dd` do rótulo, em "Ligado a"; `null` se a linha não existe. */
+  const linked = (label: string) =>
+    (section('Ligado a').queryByText(`${label}:`)?.nextElementSibling ?? null) as HTMLElement;
+  const labels = () =>
+    section('Ligado a')
+      .getAllByRole('term')
+      .map((term) => term.textContent);
+  return { ...app, board, dialog, panel, section, linked, labels };
+}
+
+beforeEach(() => {
+  // Só o relógio é de mentira: "agora" é a hora da resposta fictícia da API.
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(GENERATED_AT));
+});
+afterEach(() => {
+  vi.useRealTimers();
+  // Valem para o processo inteiro: voltam ao que o navegador disser.
+  act(() => {
+    onlineManager.setOnline(true);
+    focusManager.setFocused(undefined);
+  });
+});
+
+describe('abrir e fechar o drawer', () => {
+  it('link direto abre o drawer, com o board montado atrás e o foco em "Fechar painel"', async () => {
+    const app = await openDirect(BOARD_VEGA);
+
+    expect(app.dialog).toHaveAttribute('data-status', 'livre');
+    await waitFor(() => expect(closeButton()).toHaveFocus());
+    expect(title()).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Vega', hidden: true })).toBeInTheDocument();
+    // O board e o drawer dividem a mesma consulta.
+    expect(app.board.slugs).toHaveLength(1);
+  });
+
+  it.each([
+    ['o X', async (app: App) => app.user.click(closeButton())],
+    ['Esc', async (app: App) => app.user.keyboard('{Escape}')],
+    ['o scrim', async (app: App) => app.user.click(document.querySelector('[data-scrim]')!)],
+  ])('o card abre, e %s fecha', async (_case, close) => {
+    const app = await openBoard();
+
+    await app.user.click(card('Hydra'));
+
+    await drawer('Hydra');
+    expect(app.address()).toBe('/p/atlas/ambientes/hydra');
+    await close(app);
+    await noDrawer();
+    expect(app.address()).toBe('/p/atlas');
+    await waitFor(() => expect(card('Hydra')).toHaveFocus());
+  });
+
+  type App = Awaited<ReturnType<typeof openBoard>>;
+
+  it('aberto pelo card, fechar é voltar: o histórico não ganha entradas', async () => {
+    boardBackend();
+    const app = openAt('/p/atlas/historico');
+    await screen.findByRole('heading', { level: 1, name: 'Histórico' });
+    await act(() => app.router.navigate('/p/atlas'));
+    await app.user.click(await screen.findByRole('link', { name: 'Vega' }));
+    await drawer('Vega');
+
+    await app.user.keyboard('{Escape}');
+    await noDrawer();
+    await act(() => app.router.navigate(-1));
+
+    expect(app.address()).toBe('/p/atlas/historico');
+  });
+
+  it('aberto por link direto, fechar troca o endereço sem sair do app', async () => {
+    boardBackend([BOARD_VEGA]);
+    const app = openAt('/p/atlas/historico');
+    await screen.findByRole('heading', { level: 1, name: 'Histórico' });
+    await act(() => app.router.navigate('/p/atlas/ambientes/vega'));
+    await drawer('Vega');
+
+    await app.user.keyboard('{Escape}');
+    await noDrawer();
+    expect(app.address()).toBe('/p/atlas');
+    // A entrada do ambiente foi substituída: voltar leva à página anterior.
+    await act(() => app.router.navigate(-1));
+    expect(app.address()).toBe('/p/atlas/historico');
+  });
+
+  it('dois Esc seguidos fecham uma vez só', async () => {
+    boardBackend();
+    const app = openAt('/p/atlas/historico');
+    await screen.findByRole('heading', { level: 1, name: 'Histórico' });
+    await act(() => app.router.navigate('/p/atlas'));
+    await app.user.click(await screen.findByRole('link', { name: 'Vega' }));
+    const dialog = await drawer('Vega');
+    const navigate = vi.spyOn(app.router, 'navigate');
+
+    act(() => {
+      for (let i = 0; i < 2; i += 1) {
+        dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      }
+    });
+    await noDrawer();
+
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(app.address()).toBe('/p/atlas');
+  });
+
+  it('duas ativações antes de o drawer aparecer abrem uma vez só', async () => {
+    const app = await openBoard(BOARD_ENVIRONMENTS, '/p/atlas?destaque=livre');
+    const link = card('Vega');
+    const navigate = vi.spyOn(app.router, 'navigate');
+
+    // Clique duplo, ou Enter duas vezes, com a tela ainda por redesenhar.
+    await act(async () => {
+      link.click();
+      await Promise.resolve();
+      link.click();
+    });
+    await drawer('Vega');
+    expect(navigate).toHaveBeenCalledTimes(1);
+
+    await app.user.keyboard('{Escape}');
+
+    await noDrawer();
+    expect(app.address()).toBe('/p/atlas?destaque=livre');
+    await waitFor(() => expect(card('Vega')).toHaveFocus());
+  });
+
+  it('com o ambiente repetido no histórico, o Esc seguinte continua fechando', async () => {
+    const app = await openBoard();
+    for (let i = 0; i < 2; i += 1) {
+      await act(() => app.router.navigate('/p/atlas/ambientes/vega', { state: FROM_CARD }));
+    }
+    await drawer('Vega');
+
+    // Volta à entrada igual: o drawer segue aberto, e precisa continuar atendendo.
+    await app.user.keyboard('{Escape}');
+    await drawer('Vega');
+    await app.user.keyboard('{Escape}');
+
+    await noDrawer();
+    expect(app.address()).toBe('/p/atlas');
+  });
+
+  it('voltar do navegador fecha, e o foco volta ao card', async () => {
+    const app = await openBoard();
+    await app.user.click(card('Vega'));
+    await drawer('Vega');
+
+    await act(() => app.router.navigate(-1));
+
+    await noDrawer();
+    await waitFor(() => expect(card('Vega')).toHaveFocus());
+  });
+
+  it('fechar mantém o destaque', async () => {
+    const app = await openBoard(BOARD_ENVIRONMENTS, '/p/atlas?destaque=livre');
+    await app.user.click(card('Vega'));
+    await drawer('Vega');
+    expect(app.address()).toBe('/p/atlas/ambientes/vega?destaque=livre');
+
+    await app.user.keyboard('{Escape}');
+
+    await noDrawer();
+    expect(app.address()).toBe('/p/atlas?destaque=livre');
+    expect(screen.getByRole('button', { name: '1 Livre' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('link direto com destaque, fechar, mantém o destaque', async () => {
+    boardBackend();
+    const app = openAt('/p/atlas/ambientes/vega?destaque=livre');
+    await drawer('Vega');
+
+    await app.user.keyboard('{Escape}');
+
+    await noDrawer();
+    expect(app.address()).toBe('/p/atlas?destaque=livre');
+  });
+
+  it('fechar devolve o foco ao card que mudou de coluna com o drawer aberto', async () => {
+    const app = await openBoard();
+    await app.user.click(card('Vega'));
+    await drawer('Vega');
+
+    app.board.set([BOARD_HOMOLOG, BOARD_HYDRA, BOARD_TEMP, { ...BOARD_VEGA, status: 'uso' }]);
+    await focusTab();
+    await waitFor(() => expect(screen.getByRole('dialog')).toHaveAttribute('data-status', 'uso'));
+    await app.user.keyboard('{Escape}');
+
+    await noDrawer();
+    await waitFor(() =>
+      expect(within(column('Em uso')).getByRole('link', { name: 'Vega' })).toHaveFocus(),
+    );
+  });
+
+  it('link direto, fechar, foco no card', async () => {
+    const app = await openDirect(BOARD_VEGA);
+
+    await app.user.click(closeButton());
+
+    await noDrawer();
+    await waitFor(() => expect(card('Vega')).toHaveFocus());
+  });
+
+  it('enquanto o board carrega, o drawer não abre', async () => {
+    const board = boardBackend([BOARD_VEGA]);
+    const release = board.hold();
+    openAt('/p/atlas/ambientes/vega');
+
+    await waitFor(() => expect(board.slugs).toHaveLength(1));
+    expect(screen.getByText('Carregando ambientes')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    release();
+    expect(await drawer('Vega')).toBeInTheDocument();
+  });
+
+  it('se o board falha, vale a falha dele; a nova tentativa abre o drawer', async () => {
+    const board = boardBackend([BOARD_VEGA]);
+    board.fail(500, FAILURE);
+    const app = openAt('/p/atlas/ambientes/vega');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar o board');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(app.address()).toBe('/p/atlas/ambientes/vega');
+
+    board.set([BOARD_VEGA]);
+    await app.user.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+
+    await drawer('Vega');
+    await app.user.keyboard('{Escape}');
+    await noDrawer();
+    await waitFor(() => expect(card('Vega')).toHaveFocus());
+  });
+});
+
+describe('ambiente não encontrado', () => {
+  const notice = () => screen.queryByRole('alert');
+
+  it('ambiente inexistente mostra o aviso e volta ao board', async () => {
+    boardBackend([BOARD_VEGA]);
+    const app = openAt('/p/atlas/historico');
+    await screen.findByRole('heading', { level: 1, name: 'Histórico' });
+
+    await act(() => app.router.navigate('/p/atlas/ambientes/draco?destaque=uso'));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Ambiente não encontrado');
+    expect(alert).toHaveTextContent('O endereço pode estar errado, ou o ambiente foi arquivado.');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(app.address()).toBe('/p/atlas?destaque=uso');
+    await waitFor(() => expect(title()).toHaveFocus());
+    // `replace`: voltar não cai de novo no endereço errado.
+    await act(() => app.router.navigate(-1));
+    expect(app.address()).toBe('/p/atlas/historico');
+  });
+
+  it('"Fechar aviso" tira o aviso e leva o foco ao título', async () => {
+    boardBackend([BOARD_VEGA]);
+    const app = openAt('/p/atlas/ambientes/draco');
+
+    await app.user.click(await screen.findByRole('button', { name: 'Fechar aviso' }));
+
+    expect(notice()).not.toBeInTheDocument();
+    expect(title()).toHaveFocus();
+  });
+
+  it('abrir um ambiente tira o aviso', async () => {
+    boardBackend([BOARD_VEGA]);
+    const app = openAt('/p/atlas/ambientes/draco');
+    await screen.findByRole('alert');
+
+    await app.user.click(card('Vega'));
+    await drawer('Vega');
+    await app.user.keyboard('{Escape}');
+    await noDrawer();
+
+    expect(notice()).not.toBeInTheDocument();
+  });
+
+  it('sair do board tira o aviso', async () => {
+    boardBackend([BOARD_VEGA]);
+    const app = openAt('/p/atlas/ambientes/draco');
+    await screen.findByRole('alert');
+
+    await app.user.click(screen.getByRole('link', { name: 'Histórico' }));
+    await screen.findByRole('heading', { level: 1, name: 'Histórico' });
+    await app.user.click(screen.getByRole('link', { name: 'Board' }));
+    await screen.findByRole('link', { name: 'Vega' });
+
+    expect(notice()).not.toBeInTheDocument();
+  });
+
+  it('no board vazio, o aviso aparece junto do vazio', async () => {
+    boardBackend([]);
+    openAt('/p/atlas/ambientes/draco');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ambiente não encontrado');
+    expect(screen.getByRole('heading', { name: 'Nenhum ambiente ainda' })).toBeInTheDocument();
+  });
+
+  it('ambiente que some numa atualização faz o mesmo', async () => {
+    const app = await openBoard();
+    await app.user.click(card('Vega'));
+    await drawer('Vega');
+
+    app.board.set([BOARD_HYDRA]);
+    await focusTab();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ambiente não encontrado');
+    await noDrawer();
+    expect(app.address()).toBe('/p/atlas');
+    await waitFor(() => expect(title()).toHaveFocus());
+  });
+
+  it('com o board em cache, espera a busca terminar antes de dizer que não existe', async () => {
+    const app = await openBoard([BOARD_VEGA]);
+    await act(() => app.router.navigate('/p/atlas/historico'));
+    app.board.set([BOARD_VEGA, BOARD_HYDRA]);
+    const release = app.board.hold();
+
+    await act(() => app.router.navigate('/p/atlas/ambientes/hydra'));
+    expect(app.address()).toBe('/p/atlas/ambientes/hydra');
+    expect(notice()).not.toBeInTheDocument();
+    release();
+
+    expect(await drawer('Hydra')).toBeInTheDocument();
+  });
+
+  /** O board em cache só com o Vega, e a pessoa em outra página. */
+  async function leaveBoard() {
+    const app = await openBoard([BOARD_VEGA]);
+    await act(() => app.router.navigate('/p/atlas/historico'));
+    return app;
+  }
+
+  it('sem rede, não diz que o ambiente fora do cache não existe: mostra a falha', async () => {
+    const app = await leaveBoard();
+    let calls = 0;
+    server.use(
+      http.get(BOARD_URL, () => {
+        calls += 1;
+        return HttpResponse.error();
+      }),
+    );
+    act(() => onlineManager.setOnline(false));
+
+    await act(() => app.router.navigate('/p/atlas/ambientes/hydra'));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Não foi possível atualizar o board');
+    expect(calls).toBeGreaterThan(0);
+    expect(screen.queryByText('Ambiente não encontrado')).not.toBeInTheDocument();
+    expect(app.address()).toBe('/p/atlas/ambientes/hydra');
+
+    // Com a conexão de volta, o ambiente pedido abre.
+    boardBackend([BOARD_VEGA, BOARD_HYDRA]);
+    act(() => onlineManager.setOnline(true));
+    expect(await drawer('Hydra')).toBeInTheDocument();
+  });
+
+  it('busca em pausa (aba escondida entre tentativas) não vira "não encontrado"', async () => {
+    const app = await leaveBoard();
+    app.board.fail(500, FAILURE);
+    act(() => focusManager.setFocused(false));
+
+    await act(() => app.router.navigate('/p/atlas/ambientes/hydra'));
+    await waitFor(() =>
+      expect(app.client.getQueryCache().findAll({ fetchStatus: 'paused' })).toHaveLength(1),
+    );
+
+    expect(notice()).not.toBeInTheDocument();
+    expect(app.address()).toBe('/p/atlas/ambientes/hydra');
+
+    app.board.set([BOARD_VEGA, BOARD_HYDRA]);
+    act(() => focusManager.setFocused(true));
+    expect(await drawer('Hydra')).toBeInTheDocument();
+  });
+});
+
+describe('o conteúdo do drawer', () => {
+  it('mostra nome, tipo, status e desde quando', async () => {
+    const app = await openDirect(BOARD_HYDRA);
+
+    expect(app.panel.getByText('Hydra', { selector: 'span.lowercase' })).toBeInTheDocument();
+    expect(app.panel.getByText('Externo')).toBeInTheDocument();
+    expect(app.panel.getByText('Em uso').closest('p')).toHaveTextContent(
+      `Status: Em uso · desde ${when(BOARD_HYDRA.statusSince)}`,
+    );
+    expect(app.panel.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+      'Ligado a',
+      'Serviços',
+      'Pessoas',
+    ]);
+  });
+
+  it('em uso: Ligado a, Serviços e Pessoas com a origem de cada dado', async () => {
+    const [ui, server, batch] = BOARD_HYDRA.services;
+    const app = await openDirect({
+      ...BOARD_HYDRA,
+      ticket: { ...BOARD_HYDRA.ticket!, origin: 'jira' },
+      dev: { name: 'Caio F.', origin: 'github' },
+      services: [{ ...ui!, origin: 'github' }, server!, batch!],
+    });
+
+    expect(app.labels()).toEqual(['Ticket:', 'Status no Jira:', 'Branch:']);
+    expect(app.linked('Ticket')).toHaveTextContent('AC-88 · Pagamento recorrente Jira');
+    expect(app.linked('Status no Jira')).toHaveTextContent('Em teste Jira');
+    // A origem da branch é a do serviço de referência.
+    expect(app.linked('Branch')).toHaveTextContent('feat/AC-88-recorrencia GitHub');
+
+    const table = app.section('Serviços').getByRole('table', { name: 'Serviços do ambiente' });
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent),
+    ).toEqual(['Serviço', 'Branch', 'Deploy', 'Consistência']);
+    const row = (name: string) =>
+      within(table).getByRole('rowheader', { name }).closest('tr') as HTMLElement;
+    expect(row('ui')).toHaveTextContent('feat/AC-88-recorrencia');
+    expect(row('ui')).toHaveTextContent('GitHub');
+    expect(row('server')).toHaveTextContent('Manual');
+    const time = row('ui').querySelector('time');
+    expect(time).toHaveTextContent('há 3 horas');
+    expect(time).toHaveAttribute('title', when(ui!.deployedAt!));
+
+    const [dev, qa] = app.section('Pessoas').getAllByRole('listitem');
+    expect(dev).toHaveTextContent('DevCaio F.GitHub');
+    expect(qa).toHaveTextContent('QAMarina T.Manual');
+  });
+
+  it('o aviso de divergência nomeia o serviço e a linha é marcada', async () => {
+    const app = await openDirect(BOARD_HYDRA);
+
+    const note = app.panel.getByText('Serviços divergentes').parentElement!;
+    expect(note).toHaveTextContent(
+      'O serviço batch está em main e não combina com feat/AC-88-recorrencia.',
+    );
+    expect(app.panel.queryByRole('alert')).not.toBeInTheDocument();
+    expect(app.section('Serviços').getByText(/2\/3/)).toHaveTextContent('2/3 · batch diverge');
+
+    const batch = app.section('Serviços').getByRole('rowheader', { name: 'batch' }).closest('tr')!;
+    expect(batch).toHaveClass('bg-bloqueado/7');
+    expect(within(batch).getByText('diverge')).toHaveClass('sr-only');
+    expect(within(batch).getByTitle('diverge')).toBeInTheDocument();
+    const ui = app.section('Serviços').getByRole('rowheader', { name: 'ui' }).closest('tr')!;
+    expect(ui).not.toHaveClass('bg-bloqueado/7');
+    expect(within(ui).getByText('alinhado')).toHaveClass('sr-only');
+    expect(within(ui).getByTitle('alinhado')).toBeInTheDocument();
+  });
+
+  it('reservado: a reserva e a nota entram em "Ligado a", como manuais', async () => {
+    const app = await openDirect(BOARD_TEMP);
+
+    expect(app.labels()).toEqual([
+      'Ticket:',
+      'Status no Jira:',
+      'Branch:',
+      'Reserva:',
+      'Nota da reserva:',
+    ]);
+    expect(app.linked('Reserva')).toHaveTextContent(
+      `Sofia N. · até ${when(BOARD_TEMP.reservation!.expiresAt!)} Manual`,
+    );
+    expect(app.linked('Nota da reserva')).toHaveTextContent(
+      'Validar os filtros antes da demonstração. Manual',
+    );
+    // Vazio não tem origem.
+    expect(app.linked('Status no Jira').textContent).toBe('—Não informado');
+    expect(app.panel.queryByText('Ambiente bloqueado')).not.toBeInTheDocument();
+    expect(app.panel.queryByText('Serviços divergentes')).not.toBeInTheDocument();
+  });
+
+  it('reserva sem prazo vale até liberar, e sem nota a linha não existe', async () => {
+    const app = await openDirect({
+      ...BOARD_TEMP,
+      reservation: { ...BOARD_TEMP.reservation!, expiresAt: null, note: null },
+    });
+
+    expect(app.linked('Reserva')).toHaveTextContent('Sofia N. · até liberar Manual');
+    expect(app.linked('Nota da reserva')).toBeNull();
+  });
+
+  it('bloqueado, com reserva por baixo: o aviso, o bloqueio e a reserva', async () => {
+    const app = await openDirect({ ...BOARD_HOMOLOG, reservation: BOARD_TEMP.reservation });
+    const { block } = BOARD_HOMOLOG;
+
+    const note = app.panel.getByText('Ambiente bloqueado').parentElement!;
+    expect(note).toHaveTextContent('Migração de banco em andamento.');
+    expect(note).toHaveTextContent('Não faça deploy neste ambiente até o desbloqueio.');
+    expect(app.panel.queryByRole('alert')).not.toBeInTheDocument();
+    expect(app.labels()).toEqual([
+      'Ticket:',
+      'Status no Jira:',
+      'Branch:',
+      'Reserva:',
+      'Nota da reserva:',
+      'Bloqueado por:',
+      'Desde:',
+      'Previsão:',
+    ]);
+    expect(app.linked('Bloqueado por')).toHaveTextContent('Bruno M. Manual');
+    expect(app.linked('Desde')).toHaveTextContent(`${when(block!.createdAt)} Manual`);
+    expect(app.linked('Previsão')).toHaveTextContent(`${when(block!.forecast!)} Manual`);
+  });
+
+  it('bloqueio sem previsão mostra "—", sem origem', async () => {
+    const app = await openDirect({
+      ...BOARD_HOMOLOG,
+      block: { ...BOARD_HOMOLOG.block!, forecast: null },
+    });
+
+    expect(app.linked('Previsão').textContent).toBe('—Não informado');
+  });
+
+  it('ticket, pessoas e branch vazios mostram "—"', async () => {
+    const app = await openDirect({
+      ...BOARD_VEGA,
+      services: boardServices([null, null, null]),
+      mainServiceId: null,
+      lastDeployAt: null,
+      consistency: null,
+    });
+
+    for (const label of ['Ticket', 'Status no Jira', 'Branch']) {
+      expect(app.linked(label).textContent).toBe('—Não informado');
+    }
+    const row = app.section('Serviços').getByRole('rowheader', { name: 'ui' }).closest('tr')!;
+    expect(within(row).getAllByText('Não informado')).toHaveLength(2);
+    expect(within(row).queryByText('Manual')).not.toBeInTheDocument();
+    const people = app.section('Pessoas').getAllByRole('listitem');
+    expect(people.map((item) => item.textContent)).toEqual([
+      'Dev—Não informado',
+      'QA—Não informado',
+    ]);
+  });
+
+  it('serviço sem branch diz "sem branch" na coluna de consistência', async () => {
+    const app = await openDirect(BOARD_HOMOLOG);
+
+    const batch = app.section('Serviços').getByRole('rowheader', { name: 'batch' }).closest('tr')!;
+    expect(within(batch).getByText('sem branch')).toHaveClass('sr-only');
+    expect(within(batch).queryByText('alinhado')).not.toBeInTheDocument();
+  });
+
+  it('validação desligada não gera aviso, resumo nem coluna', async () => {
+    const app = await openDirect({ ...BOARD_HYDRA, consistency: null });
+
+    expect(app.panel.queryByText('Serviços divergentes')).not.toBeInTheDocument();
+    expect(app.panel.queryByText(/diverge|alinhado|combina/)).not.toBeInTheDocument();
+    expect(
+      app
+        .section('Serviços')
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent),
+    ).toEqual(['Serviço', 'Branch', 'Deploy']);
+  });
+
+  it('projeto sem serviços explica, sem tabela nem resumo', async () => {
+    const app = await openDirect({
+      ...BOARD_VEGA,
+      services: [],
+      mainServiceId: null,
+      consistency: null,
+    });
+
+    expect(
+      app
+        .section('Serviços')
+        .getByText('Nenhum serviço cadastrado. Cadastre os serviços nas Configurações.'),
+    ).toBeInTheDocument();
+    expect(app.panel.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('falha ao atualizar aparece dentro do drawer, e a nova tentativa leva o foco ao X', async () => {
+    const app = await openDirect(BOARD_VEGA);
+
+    app.board.fail(500, FAILURE);
+    await focusTab();
+
+    const alert = await app.panel.findByRole('alert');
+    expect(alert).toHaveTextContent('Não foi possível atualizar o board');
+    expect(alert).toHaveTextContent('Mostrando os últimos dados carregados.');
+    expect(app.panel.getByRole('region', { name: 'Ligado a' })).toBeInTheDocument();
+
+    // A tentativa que falha mantém o foco no botão.
+    app.board.fail(400, FAILURE);
+    const retry = app.panel.getByRole('button', { name: 'Tentar de novo' });
+    const calls = app.board.slugs.length;
+    await app.user.click(retry);
+    await waitFor(() => expect(app.board.slugs).toHaveLength(calls + 1));
+    await waitFor(() => expect(retry).toHaveAttribute('aria-disabled', 'false'));
+    expect(retry).toHaveFocus();
+
+    app.board.set([BOARD_VEGA]);
+    await app.user.click(retry);
+
+    await waitFor(() => expect(app.panel.queryByRole('alert')).not.toBeInTheDocument());
+    await waitFor(() => expect(closeButton()).toHaveFocus());
+  });
+});

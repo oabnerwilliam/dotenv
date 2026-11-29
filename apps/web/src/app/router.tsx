@@ -1,4 +1,5 @@
-import { lazy, Suspense } from 'react';
+import { NuqsAdapter } from 'nuqs/adapters/react-router/v7';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { Navigate, Outlet, type RouteObject } from 'react-router';
 import { BoardPage } from '../features/board/BoardPage';
 import { HistoryPage } from '../features/history/HistoryPage';
@@ -33,6 +34,19 @@ const devRoutes: RouteObject[] = Vitrine
     ]
   : [];
 
+// A moldura das telas de membro, a mesma no início e nas demais: com a árvore idêntica, o React
+// a mantém montada ao ir de uma rota para outra (o foco e os modais abertos sobrevivem). O
+// adaptador do nuqs (estado na URL) usa os hooks do react-router: fica dentro do roteador.
+function MemberShell({ children }: { children: ReactNode }) {
+  return (
+    <RequireMember>
+      <NuqsAdapter>
+        <AppShell>{children}</AppShell>
+      </NuqsAdapter>
+    </RequireMember>
+  );
+}
+
 // Uma lista só: o app monta o roteador do navegador e os testes, um em memória.
 export const routes: RouteObject[] = [
   // Rota à parte, sem filhas: se um dia virar página pública de apresentação, basta trocar o
@@ -40,11 +54,9 @@ export const routes: RouteObject[] = [
   {
     path: '/',
     element: (
-      <RequireMember>
-        <AppShell>
-          <HomePage />
-        </AppShell>
-      </RequireMember>
+      <MemberShell>
+        <HomePage />
+      </MemberShell>
     ),
   },
   { path: '/login', element: <LoginPage /> },
@@ -68,18 +80,24 @@ export const routes: RouteObject[] = [
   // As telas de membro dividem a mesma casca, que continua montada ao trocar de página.
   {
     element: (
-      <RequireMember>
-        <AppShell>
-          <Outlet />
-        </AppShell>
-      </RequireMember>
+      <MemberShell>
+        <Outlet />
+      </MemberShell>
     ),
     children: [
       {
         path: '/p/:projeto',
         element: <ProjectScope />,
         children: [
-          { index: true, element: <BoardPage /> },
+          // O board continua montado com o drawer do ambiente por cima: ele mesmo lê o
+          // endereço, e as filhas não desenham nada.
+          {
+            element: <BoardPage />,
+            children: [
+              { index: true, element: null },
+              { path: 'ambientes/:ambiente', element: null },
+            ],
+          },
           { path: 'historico', element: <HistoryPage /> },
           { path: 'configuracoes', element: <SettingsPage /> },
         ],

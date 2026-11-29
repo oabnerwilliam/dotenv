@@ -1,6 +1,8 @@
-import { act, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { boardBackend } from '../../../test/board';
 import { setNarrow } from '../../../test/matchMedia';
+import { membersBackend } from '../../../test/members';
 import { ATLAS, HYDRA, projectsAnswers, projectsHeld, VEGA } from '../../../test/projects';
 import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
 import { seedSession } from '../../../test/session';
@@ -50,12 +52,64 @@ describe('SideNav', () => {
     await app.user.click(within(projectsNav()).getByRole('link', { name: 'Hydra' }));
 
     expect(app.path()).toBe('/p/hydra');
-    expect(await screen.findByText('env status --project=hydra')).toBeInTheDocument();
+    expect(await screen.findByText('env list --project=hydra')).toBeInTheDocument();
     expect(within(projectsNav()).getByRole('link', { name: 'Atlas' })).toBeInTheDocument();
     expect(within(projectsNav()).getByRole('link', { name: 'Board' })).toHaveAttribute(
       'href',
       '/p/hydra',
     );
+  });
+
+  it.each([
+    ['aberto', false],
+    ['recolhido', true],
+  ])('com o drawer aberto, Board continua como página atual (menu %s)', async (_case, collapse) => {
+    boardBackend();
+    const app = await openAsMember();
+    if (collapse) {
+      await app.user.click(
+        within(sidebar()).getByRole('button', { name: 'Recolher menu lateral' }),
+      );
+    }
+
+    await app.user.click(await screen.findByRole('link', { name: 'Vega' }));
+    await screen.findByRole('dialog', { name: 'Ambiente Vega' });
+
+    // Atrás do drawer, o menu fica escondido do leitor de tela.
+    const link = (name: string) => screen.getByRole('link', { name, hidden: true });
+    expect(current(link('Board'))).toBe('page');
+    expect(current(link('Histórico'))).toBeNull();
+    expect(current(link('Configurações'))).toBeNull();
+  });
+
+  it.each([
+    ['no board', '/p/atlas', 'Board'],
+    ['nas configurações', '/p/atlas/configuracoes', 'Configurações'],
+    ['nos membros, sem projeto aberto', '/equipe/membros', 'Membros'],
+  ])('escolher outro projeto no menu leva o foco ao título (%s)', async (_case, path, title) => {
+    projectsAnswers([ATLAS, HYDRA]);
+    membersBackend();
+    const app = await openAsMember(path, title);
+
+    await app.user.click(await within(projectsNav()).findByRole('link', { name: 'Hydra' }));
+
+    // O link usado vira o item do projeto atual, que não é focável.
+    expect(app.path()).toBe('/p/hydra');
+    const heading = screen.getByRole('heading', { level: 1, name: 'Board' });
+    await waitFor(() => expect(heading).toHaveFocus());
+  });
+
+  it('abrir o projeto em outra aba não guarda o pedido de foco', async () => {
+    projectsAnswers([ATLAS, HYDRA]);
+    const app = await openAsMember('/p/atlas');
+    const link = within(projectsNav()).getByRole('link', { name: 'Hydra' });
+
+    fireEvent.click(link, { ctrlKey: true });
+    // Mais tarde, a pessoa chega ao mesmo endereço por outro caminho.
+    await act(() => app.router.navigate('/p/hydra'));
+
+    expect(await screen.findByText('env list --project=hydra')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Board' })).not.toHaveFocus();
   });
 
   it('mostra a equipe, sem ação, com o nome completo no título', async () => {

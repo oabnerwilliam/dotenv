@@ -59,4 +59,6 @@ canRelease(env: EnvironmentView, member: { userId: string; role: Role }): boolea
 **Produz:** `useEnvironmentAction(mutation)`: no sucesso invalida board e histórico e fecha; em `STATE_CHANGED` invalida, fecha e anuncia "O ambiente mudou enquanto você decidia" numa região `role="status"`.
 - [ ] Testes: o prazo padrão vem das regras; "no seu nome até …" calculado; Liberar escondido quando `canRelease` é falso; clique duplo envia uma vez; o drawer mostra quem reservou e o prazo.
 - [ ] e2e: reservar pelo card e liberar pelo drawer; outro membro não vê Liberar.
+- [ ] Registrado na história 07: `App-Reservar` e `App-Liberar` ainda mostram o board antigo ao fundo; adaptar.
+- [ ] Registrado na homologação da 07: o drawer de ambiente reservado (linhas "Reserva" e "Nota da reserva") só foi visto em testes. Homologar no app com uma reserva de verdade.
 - [ ] Commit `feat(web): modais de reservar e liberar`.

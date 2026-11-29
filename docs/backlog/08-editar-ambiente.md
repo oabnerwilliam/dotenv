@@ -44,6 +44,8 @@ diffEnvironment(before: EnvironmentView, input: EditEnvironment): Change[]   // 
 **Regras:** atualização condicionada à versão (`updateMany where {id, version}`), senão 409 `VERSION_CONFLICT`; branch alterada sem `deployedAt` novo → agora; branch removida → `deployedAt null`; `usageSince` muda só com `usage`; ticket com os três campos vazios → sem ticket; um evento `edited` na mesma transação.
 - [ ] int-spec para cada regra, mais: sem mudança não incrementa a versão nem gera evento; `serviceId` de outro projeto → 400; isolamento → 404; dois envios simultâneos → um vence.
 - [ ] Registrado na revisão da 06: o banco não impede que uma linha de `environment_services` ligue ambiente e serviço de projetos diferentes (nem que um evento aponte ambiente de outro projeto). As linhas nascem aqui: conferir o projeto dos dois lados e testar.
+- [ ] Registrado na história 07: o ticket do ambiente é comparado sem diferenciar maiúsculas, mas sem tirar espaços das pontas. O schema de entrada apara a chave (e os demais textos).
+- [ ] Registrado na revisão da 07: o board calcula a consistência de cada ambiente a cada leitura, e um padrão de ticket patológico custa até 10 ms por branch de 255 caracteres. Quando houver como gravar branches, medir o board no pior caso (50 serviços, branches longas); se preciso, compilar o padrão uma vez por projeto ou memorizar por texto.
 - [ ] Commit `feat(api): edição manual de ambiente`.
 
 ### Tarefa 3 — Formulário [designer, depois front]
@@ -52,4 +54,5 @@ diffEnvironment(before: EnvironmentView, input: EditEnvironment): Change[]   // 
 - [ ] Testes: preenchido com os dados atuais; sugestões de membros via `datalist`, aceitando texto livre; data em horário local convertida para UTC; Cancelar descarta; 409 mostra "Outra pessoa alterou este ambiente" com "Recarregar", preservando o digitado até a pessoa decidir.
 - [ ] A atualização automática não sobrescreve o formulário aberto (teste com nova busca durante a digitação).
 - [ ] e2e: editar branches e ver `⚠ 3/4` no card.
+- [ ] Registrado na história 07: `App-Drawer-Editar` ainda mostra o board antigo ao fundo; adaptar.
 - [ ] Commit `feat(web): editar informações do ambiente`.

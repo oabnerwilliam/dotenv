@@ -1,8 +1,16 @@
+import type { RefObject } from 'react';
 import { useTitleFocus } from '../../lib/titleFocus';
 
 /** Cabeçalho das páginas da casca: o caminho em mono e o título. */
-export function PageHeader({ path, title }: { path: string; title: string }) {
-  const heading = useTitleFocus();
+type PageHeaderProps = {
+  path: string;
+  title: string;
+  /** Para a página levar o foco ao título quando o que estava focado deixa de existir. */
+  headingRef?: RefObject<HTMLHeadingElement | null>;
+};
+
+export function PageHeader({ path, title, headingRef }: PageHeaderProps) {
+  const heading = useTitleFocus(headingRef);
 
   return (
     <div className="flex flex-col gap-1.5">

@@ -51,6 +51,8 @@ interface Evento { quando: string; ambiente: string; tipo: 'deploy'|'reserva'|'l
 8. **Criar equipe** (`App-Onb-Empresa`): nome, endereço (slug em mono) e primeiro projeto, sem stepper. Ver "Acesso (fase 1)". `App-Onb-GitHub` e `App-Onb-Jira` ficam para a fase de integrações.
 
 ## Estados, busca e menu da equipe (artboards no grupo "Estados, busca e menu da equipe")
+Na fase 1, os estados do board são os de "Board e drawer (fase 1)": os três primeiros itens abaixo descrevem a fase de integrações.
+
 - **Board vazio** (`App-Board-Vazio`): painel tracejado com `$ env list --project=atlas`, título "Nenhum ambiente ainda", texto, ações `> Importar do GitHub` (principal) e "Criar ambiente"; mostra quantos environments foram encontrados.
 - **Carregando** (`App-Board-Carregando`): colunas reais com cabeçalho e contagem `–`, cards em esqueleto no formato do card (barras `bg-avatar` com pulso de opacidade; sem animação com `prefers-reduced-motion`). Container `role="status" aria-busy="true"` com texto "Carregando ambientes" para leitor de tela.
 - **Erro de sincronização** (`App-Board-Erro`): faixa `role="alert"` laranja acima do board: título, detalhe com código do erro e idade dos dados mostrados, botões "Tentar de novo" (laranja, com ícone) e "Ver conexões". O indicador de sync vira laranja ("GitHub · falhou · Jira · sincronizado há 12 min"). O board continua visível com os últimos dados.
@@ -110,7 +112,7 @@ Vale sobre o que as seções acima descrevem para busca, menu da equipe e menu l
 ### Rotas e artboards
 | Rota | Situação | Tela |
 |---|---|---|
-| `/p/:projeto` | board (marcador) | `App-Projeto-Board` |
+| `/p/:projeto` | board (ver "Board e drawer (fase 1)") | `App-Board` |
 | `/p/:projeto/historico` | marcador | `App-Projeto-Historico` |
 | `/p/:projeto/configuracoes` | painel "Projeto" | `App-Projeto-Config` |
 | `/equipe/membros` | membros e convites, sem projeto atual (ver "Membros e convites (fase 1)") | `App-Equipe-Membros` |
@@ -126,7 +128,7 @@ Vale sobre o que as seções acima descrevem para busca, menu da equipe e menu l
 | (modal) | renomear | `App-Projeto-Renomear`, `-Erro`, `-Enviando`, `-Falha` |
 | (modal) | arquivar | `App-Projeto-Arquivar`, `-Ultimo`, `-Enviando`, `-Falha` |
 
-`App-Menu-Equipe` e `App-Board` continuam como referência das histórias seguintes. `App-Config` mostra a página de Configurações completa; `App-Projeto-Config` detalha só o painel "Projeto". `App-Projeto-Provisorio` saiu das rotas.
+`App-Menu-Equipe` continua como referência das histórias seguintes. `App-Config` mostra a página de Configurações completa; `App-Projeto-Config` detalha só o painel "Projeto". `App-Projeto-Provisorio` saiu das rotas.
 
 ### Larguras
 - Um corte só: **estreita abaixo de 768px** (`max-width: 767.98px`; `md` do Tailwind para cima é larga).
@@ -154,7 +156,7 @@ Cabeçalho de página (`PageHeader`): caminho em mono e `h1`.
 
 | Página | Caminho | `h1` | Corpo |
 |---|---|---|---|
-| Board | `~/projetos/:projeto` | Board | `env status --project=:projeto` · "Board em construção" · "Os ambientes do projeto :nome vão aparecer aqui." |
+| Board | `~/projetos/:projeto` | Board | ver "Board e drawer (fase 1)" |
 | Histórico | `~/projetos/:projeto/historico` | Histórico | `env log --project=:projeto` · "Histórico em construção" · "Os eventos do projeto :nome vão aparecer aqui." |
 | Configurações | `~/projetos/:projeto/configuracoes` | Configurações | painéis "Projeto", "Ambientes", "Serviços" e "Regras" (ver "Configurações do projeto (fase 1)") |
 | Membros | `~/equipe/membros` | Membros | ver "Membros e convites (fase 1)" |
@@ -389,6 +391,123 @@ O foco nunca termina no `body`. Os `h2` de Ambientes, Serviços e Regras têm `t
 ### Teclado e telas estreitas
 - Ordem do Tab, depois da casca: "Renomear", "Arquivar", ações dos ambientes de cima para baixo, "Novo ambiente", ações dos serviços (subir, descer, Editar, Remover), "Novo serviço", chave, padrão, prazo, "Salvar alterações", "Descartar".
 - Colunas conforme a largura do **painel**, não da janela: ambientes a partir de 672px, serviços a partir de 768px. Abaixo disso, cada linha empilha nome, valores com rótulo e ações. Textos longos quebram (nunca cortam). Sem rolagem horizontal em 375px e 320px, nem dentro do painel.
+
+## Board e drawer (fase 1)
+
+Rotas `/p/:projeto` (board) e `/p/:projeto/ambientes/:ambiente` (board montado, com o drawer por cima), dentro da casca. Componentes: ver COMPONENTS.md > "EnvCard", "EnvColumn", "StatusLine" e "Drawer". Vale sobre o que as outras seções dizem do board e do drawer. Nesta fase não há busca, indicador de sync, "Ver conexões", importação do GitHub, Pull request, "build ok" nem subtítulos do Jira. As ações de status (Reservar, Liberar, Editar, Bloquear, Desbloquear) chegam nas histórias seguintes: o card não tem botão de ação, o drawer não tem rodapé e não existe a frase "Reserve para começar".
+
+### Artboards
+| Situação | Tela |
+|---|---|
+| board nos quatro status, com divergência | `App-Board` |
+| coluna destacada e card com foco | `App-Board-Destaque` |
+| variações dos cards (vazios, validação desligada, sem pessoas, textos longos, vários divergentes) | `App-Board-Variacoes` |
+| atualizando a pedido | `App-Board-Atualizando` |
+| carregando; falha sem dados; falha ao atualizar | `App-Board-Carregando`, `-Erro`, `-Atualizacao-Falha` |
+| vazio | `App-Board-Vazio` |
+| novo ambiente pelo board | `App-Board-Novo-Ambiente` (erro, enviando e falha: os artboards `App-Config-Ambiente-*`) |
+| ambiente não encontrado | `App-Board-Ambiente-Nao-Encontrado` |
+| drawer em uso; livre com campos vazios; reservado; bloqueado com reserva por baixo | `App-Drawer`, `-Livre`, `-Reservado`, `-Bloqueado` |
+| drawer com divergência e serviço sem branch | `App-Drawer-Divergencia` |
+| drawer com validação desligada; projeto sem serviços | `App-Drawer-Validacao-Desligada`, `-Sem-Servicos` |
+| drawer com falha ao atualizar; textos longos | `App-Drawer-Atualizacao-Falha`, `-Longos` |
+
+`App-Projeto-Board` (marcador) saiu das rotas. `App-Drawer-Editar`, `App-Reservar`, `App-Liberar` e `App-Bloquear` são referência das histórias seguintes. Datas, nomes e tickets das telas são fictícios.
+
+### Cabeçalho e linha de status
+- `PageHeader`: `~/projetos/:projeto` e `h1` "Board". O `h1` aparece em todos os estados.
+- Linha de status: `env status --project=:projeto` (`$` decorativo), quatro tokens e o botão atualizar à direita.
+- Tokens: "N livre", "N reservado", "N em uso", "N bloqueado" (rótulo de `STATUS_LABEL`, minúsculo só pela classe; sem plural). São botões com `aria-pressed`, num `role="group"` "Destacar coluna por status"; o nome é o texto visível e o `title` é "Destacar coluna". Pressionado: fundo, borda e `Check` no lugar do ponto.
+- Um token por vez. Clicar liga o destaque e grava `?destaque=`; clicar de novo limpa. Valor desconhecido não destaca nada. O foco fica no token.
+- Destaque: a coluna escolhida ganha borda contínua na cor do status (2px no total) e linha de 2px sob o cabeçalho; as outras ficam com **88% de opacidade** e borda `line-subtle`. Não usar menos: a 85% o texto `fg-muted` do card cai para 4.32:1 (a 88%, 4.54:1).
+- Se a coluna destacada estiver fora da área visível (ao clicar no token ou abrir com `?destaque`), a caixa das colunas rola na horizontal até ela, sem mover o foco nem a página.
+- Botão atualizar: `IconButton` com `RefreshCw`, nome e `title` "Atualizar o board". Durante qualquer busca: `aria-disabled="true"`, ícone girando (parado com `prefers-reduced-motion`) e novos acionamentos ignorados.
+- Linha `role="status"` ao lado do botão, sempre presente. Só na atualização pedida pela pessoa: "Atualizando o board…" e, no sucesso, "Board atualizado." (só para leitor de tela); na falha fica vazia (a faixa avisa). A atualização automática (30 s e ao focar a aba) não anuncia nada.
+
+### Colunas e cards
+- Colunas, nesta ordem: "Livres", "Reservados", "Em uso", "Bloqueados" (nomes dos `h2`; colchetes decorativos). Cards na ordem da API (nome). Coluna sem ambientes mostra só o cabeçalho (contagem 0) e "Novo".
+- "+ Novo" no fim de cada coluna: ícone `Plus` e o texto "Novo". Nomes acessíveis "Novo ambiente (coluna Livres)", "Novo ambiente (coluna Reservados)", "Novo ambiente (coluna Em uso)" e "Novo ambiente (coluna Bloqueados)". Todos abrem o mesmo modal "Novo ambiente" das Configurações; o ambiente criado nasce livre, em qualquer botão.
+- Campos do card, nesta ordem:
+
+| Campo | Mostra | Vazio |
+|---|---|---|
+| Status | "Livre", "Reservado", "Em uso" ou "Bloqueado"; só reservado acrescenta "· há 3 horas" (`tempoRelativo` de `statusSince`) | sempre há |
+| Ticket | chave (mono) "·" título; só um deles, se faltar o outro | "—" em reservado e em uso; em livre e bloqueado a linha some |
+| Branch | branch do `mainServiceId`, uma linha com reticências e `title` | "—" |
+| Deploy | `tempoRelativo` de `lastDeployAt`, em `<time>` com `title` de `dataHora` | "—" |
+| Serviços | resumo de consistência | a linha some se `consistency` for `null` (validação desligada, sem branch ou sem serviços) |
+
+- "—" é sempre `aria-hidden`, com "Não informado" para leitor de tela.
+- Depois dos campos, nesta ordem: frase de divergência, caixa do bloqueio (só status bloqueado: **descrição**, com "!" decorativo e "Bloqueio:" para leitor de tela; sem o motivo) e pessoas (Dev e QA preenchidos, em qualquer status; sem nenhum, o bloco some).
+- Textos longos quebram (nome, título, descrição, pessoas); só a branch corta. O drawer mostra tudo inteiro.
+
+### Textos de consistência
+Nomes de serviço e branches em mono, como gravados. A referência é a branch do `mainServiceId`; nunca dizer "branch da feature".
+
+| Onde | Divergentes | Texto |
+|---|---|---|
+| resumo (card e drawer) | 0 | ":alinhados/:total alinhados" (com um só serviço, "1/1 alinhado"), `Check` verde |
+| resumo (card e drawer) | 1 | ":alinhados/:total · :a diverge", `TriangleAlert` laranja |
+| resumo no card | 2 | ":alinhados/:total · :a e :b divergem" |
+| resumo no card | 3 ou mais | ":alinhados/:total · :a e mais :n divergem" |
+| resumo no drawer | 2 ou mais | todos os nomes: ":alinhados/:total · :a, :b e :c divergem" |
+| frase (card e drawer) | 1 | "O serviço :a está em :branchDeA e não combina com :referência." |
+| frase no card | 2 ou 3 | "Os serviços :a e :b não combinam com :referência." / "Os serviços :a, :b e :c não combinam com :referência." |
+| frase no card | 4 ou mais | "Os serviços :a, :b, :c e mais :n não combinam com :referência." |
+| frase no drawer | 2 ou mais | todos os nomes, no formato "Os serviços :a, :b e :c não combinam com :referência." |
+
+### Estados do board
+- **Carregando:** cabeçalho real, a linha de comando com "Carregando ambientes…" (sem tokens, sem botão atualizar), as quatro colunas com contagem "–" e cards em esqueleto (2, 1, 2, 1), sem "Novo". Caixa `role="status"`, `aria-busy="true"`, com "Carregando ambientes" para leitor de tela (o texto visível é `aria-hidden`). A caixa das colunas é focável (`tabIndex={0}`, `role="group"`, "Colunas do board"), porque não tem outro conteúdo focável para rolar.
+- **Falha sem dados:** só cabeçalho e `Banner` laranja "Não foi possível carregar o board" / "Confira sua conexão e tente de novo.", com "Tentar de novo". O texto não muda durante a nova tentativa.
+- **Falha ao atualizar:** `Banner` laranja abaixo do cabeçalho, "Não foi possível atualizar o board" / "Mostrando os últimos dados carregados. Confira sua conexão e tente de novo.", com "Tentar de novo". O resto continua, inclusive no vazio.
+- **Vazio** (nenhum ambiente ativo): sem linha de status nem colunas. Painel `env list --project=:projeto`, `h2` "Nenhum ambiente ainda", "Cadastre os ambientes de homologação do projeto :nome nas Configurações. Eles entram no board como livres." e o link `> Criar ambiente` (accent), para `/p/:projeto/configuracoes`.
+- **Ambiente não encontrado** (endereço de ambiente que não está na lista, depois de uma busca que deu certo, inclusive o que some com o drawer aberto; se a busca falha, o endereço permanece e vale a faixa de falha): volta ao board (`replace`) com `Banner` laranja abaixo do cabeçalho (e abaixo da faixa de falha, se houver), "Ambiente não encontrado" / "O endereço pode estar errado, ou o ambiente foi arquivado.", com "Fechar aviso" (ghost, 44). O aviso some ao fechar, ao abrir um ambiente ou ao sair do board.
+
+### Drawer
+- Abre pelo card ou pelo endereço. Enquanto o board não tem dados, valem o carregando e a falha do board. Fecha por X ("Fechar painel"), Esc, scrim e voltar do navegador; fechar mantém o `?destaque`. No menu lateral, "Board" continua como página atual.
+- Nome do painel: "Ambiente :nome". Cabeçalho: `EnvName lg`, `Tag` do tipo e "Status: :status · desde :dataHora" ("desde hoje, 09:03", "desde 22/11, 14:20").
+- Corpo, nesta ordem: faixa de falha ao atualizar (a mesma do board; a de trás fica sob o scrim), aviso de bloqueio, aviso de divergência, "Ligado a", "Serviços" e "Pessoas".
+- Aviso de bloqueio (status bloqueado): `Lock`, "Ambiente bloqueado", a descrição e "Não faça deploy neste ambiente até o desbloqueio.".
+- Aviso de divergência: `TriangleAlert`, "Serviços divergentes" e a frase. Os dois avisos não são `role="alert"`.
+- **Ligado a**, com a origem em `Tag` ao lado de cada dado preenchido (vazio não tem origem):
+
+| Linha | Quando | Conteúdo | Origem |
+|---|---|---|---|
+| Ticket | sempre | chave "·" título, ou "—" | a do ticket |
+| Status no Jira | sempre | texto em mono, ou "—" | a do ticket |
+| Branch | sempre | branch de referência, inteira, ou "—" | a do serviço de referência |
+| Reserva | há reserva | ":nome · até :dataHora" ou ":nome · até liberar" | Manual |
+| Nota da reserva | a reserva tem nota | a nota | Manual |
+| Bloqueado por | há bloqueio | nome | Manual |
+| Desde | há bloqueio | `dataHora` da criação | Manual |
+| Previsão | há bloqueio | `dataHora`, ou "—" | Manual |
+
+- **Serviços:** resumo à direita do título e tabela (nome "Serviços do ambiente") com "Serviço", "Branch" (origem embaixo), "Deploy" (`tempoRelativo`) e "Consistência" (cabeçalho só para leitor de tela). A coluna diz "alinhado" (`Check` verde) ou "diverge" (`TriangleAlert` laranja, linha com fundo `bloqueado/7`), em texto para leitor de tela e no `title`; sem branch, "—" com "sem branch". Com `consistency` `null`, a coluna e o resumo somem. Projeto sem serviços: "Nenhum serviço cadastrado. Cadastre os serviços nas Configurações.", sem tabela nem resumo.
+- **Pessoas:** sempre "Dev" e "QA". Preenchido: avatar, nome e origem. Vazio: caixa tracejada decorativa e "—".
+
+### Destino do foco
+| Momento | Foco |
+|---|---|
+| abrir o drawer | "Fechar painel" |
+| fechar o drawer (inclusive aberto por link direto) | link do card do ambiente, onde ele estiver; sem card, `h1` "Board" |
+| ambiente não encontrado ou que sumiu com o drawer aberto | `h1` "Board" |
+| "Fechar aviso" | `h1` "Board" |
+| card focado muda de coluna numa atualização | o link do mesmo ambiente |
+| elemento focado no board deixa de existir (ambiente arquivado, board que vira vazio, faixa que some) | `h1` "Board" |
+| atualizar | o próprio botão |
+| clicar num token | o próprio token |
+| "Tentar de novo": durante a tentativa e se ela falhar | o próprio botão |
+| "Tentar de novo" com sucesso, no board | `h1` "Board" |
+| "Tentar de novo" com sucesso, no drawer | "Fechar painel" |
+| criar ambiente pelo board, ou fechar o modal | o "Novo" que abriu; se ele sumiu, `h1` "Board" |
+| "Criar ambiente" (vazio) | `h1` "Configurações" |
+
+O foco nunca termina no `body`.
+
+### Teclado e telas estreitas
+- Ordem do Tab, depois da casca: faixa ou aviso, tokens, atualizar e, coluna a coluna, os cards de cima para baixo e "Novo".
+- Colunas com no mínimo 260px, rolando na horizontal dentro da própria caixa (também em 1280px com o menu aberto). A página não rola na horizontal. A linha de status quebra: comando, tokens, botão atualizar.
+- Drawer: abaixo de 768px ocupa a largura toda e, em "Ligado a", o rótulo fica acima do valor. A tabela continua tabela, com colunas mais estreitas, e o texto quebra. O corpo é focável (`tabIndex={0}`, `role="group"`, "Detalhes do ambiente"), para rolar pelo teclado.
 
 ## Responsivo
 - Corte entre tela estreita e larga em 768px: ver "Casca e projetos (fase 1)" > Larguras.

@@ -1,5 +1,5 @@
 import type { Project } from '@env/shared';
-import { createContext, Fragment, useContext } from 'react';
+import { createContext, Fragment, useContext, useState } from 'react';
 import { Outlet, useParams } from 'react-router';
 import { ProjectNotFound } from './ProjectNotFound';
 import { ProjectsLoading } from './ProjectsStates';
@@ -14,12 +14,16 @@ const ProjectContext = createContext<Project | null>(null);
 export function ProjectScope() {
   const { projeto = '' } = useParams();
   const { data, isFetching } = useProjects();
-  if (!data) return null;
+  const project = data?.find((candidate) => candidate.slug === projeto);
+  // O último projeto que esteve na tela: se ele deixar a lista, a pessoa o estava usando.
+  const [shown, setShown] = useState<string>();
+  if (project && shown !== project.slug) setShown(project.slug);
 
-  const project = data.find((candidate) => candidate.slug === projeto);
+  if (!data) return null;
   if (!project) {
     // A lista está sendo atualizada: o projeto ainda pode aparecer.
-    return isFetching ? <ProjectsLoading /> : <ProjectNotFound slug={projeto} />;
+    if (isFetching) return <ProjectsLoading />;
+    return <ProjectNotFound slug={projeto} vanished={shown === projeto} />;
   }
 
   return (

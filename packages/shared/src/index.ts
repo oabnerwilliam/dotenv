@@ -1,4 +1,6 @@
 export * from './auth';
+export * from './board';
+export * from './consistency';
 export * from './duration';
 export * from './errors';
 export * from './events';

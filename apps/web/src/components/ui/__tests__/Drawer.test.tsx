@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { createRef, useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Drawer } from '../Drawer';
 
@@ -95,12 +95,68 @@ describe('Drawer', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Ver Lyra' })).toHaveFocus());
   });
 
+  it('focusOnClose troca o destino do foco', async () => {
+    function Redirect() {
+      const [open, setOpen] = useState(false);
+      const other = useRef<HTMLButtonElement>(null);
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>
+            Ver Lyra
+          </button>
+          <button type="button" ref={other}>
+            Card da Lyra
+          </button>
+          <Drawer
+            open={open}
+            onOpenChange={setOpen}
+            label="Ambiente Lyra"
+            header="Cabeçalho"
+            focusOnClose={() => other.current}
+          >
+            Corpo
+          </Drawer>
+        </>
+      );
+    }
+    const user = userEvent.setup();
+    render(<Redirect />);
+    await user.click(screen.getByRole('button', { name: 'Ver Lyra' }));
+
+    await user.keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Card da Lyra' })).toHaveFocus());
+  });
+
+  it('o corpo é um grupo focável, com o anel de foco para dentro', () => {
+    renderOpen();
+
+    const body = screen.getByRole('group', { name: 'Detalhes do ambiente' });
+    expect(body).toHaveAttribute('tabindex', '0');
+    expect(body).toHaveClass('focus-visible:-outline-offset-2');
+    expect(body).toHaveTextContent('Corpo');
+  });
+
+  it('closeRef aponta para o botão de fechar', () => {
+    const closeRef = createRef<HTMLButtonElement>();
+    render(
+      <Drawer open onOpenChange={() => {}} label="Ambiente Vega" header="x" closeRef={closeRef}>
+        Corpo
+      </Drawer>,
+    );
+
+    expect(closeRef.current).toBe(screen.getByRole('button', { name: 'Fechar painel' }));
+  });
+
   it('Tab fica preso dentro', async () => {
     const user = await openDrawer();
     const close = screen.getByRole('button', { name: 'Fechar painel' });
     const edit = screen.getByRole('button', { name: 'Editar' });
     await waitFor(() => expect(close).toHaveFocus());
 
+    // O corpo é uma parada do Tab, para rolar pelo teclado.
+    await user.tab();
+    expect(screen.getByRole('group', { name: 'Detalhes do ambiente' })).toHaveFocus();
     await user.tab();
     expect(screen.getByRole('link', { name: 'AC-1234' })).toHaveFocus();
     await user.tab();

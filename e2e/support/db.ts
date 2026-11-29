@@ -14,8 +14,11 @@ export function testDatabaseUrl(): string {
   return url;
 }
 
-/** Esvazia o banco de testes. A tabela de controle das migrações fica. */
-export async function resetDb(): Promise<void> {
+/**
+ * Roda `work` numa conexão com o banco de testes, e só com ele. É o único caminho dos testes até
+ * o banco: as travas ficam num lugar só.
+ */
+export async function withTestDb(work: (client: Client) => Promise<void>): Promise<void> {
   const client = new Client({
     connectionString: testDatabaseUrl(),
     connectionTimeoutMillis: 5000,
@@ -25,9 +28,17 @@ export async function resetDb(): Promise<void> {
     // Segunda trava: pergunta ao próprio banco. Parâmetros na URL podem trocar o destino.
     const current = await client.query<{ name: string }>('SELECT current_database() AS name');
     if (!current.rows[0]?.name.endsWith('_test')) {
-      throw new Error('resetDb só roda num banco terminado em _test.');
+      throw new Error('Os testes só gravam num banco terminado em _test.');
     }
+    await work(client);
+  } finally {
+    await client.end();
+  }
+}
 
+/** Esvazia o banco de testes. A tabela de controle das migrações fica. */
+export async function resetDb(): Promise<void> {
+  await withTestDb(async (client) => {
     const tables = await client.query<{ name: string }>(
       `SELECT quote_ident(tablename) AS name
        FROM pg_tables
@@ -41,7 +52,5 @@ export async function resetDb(): Promise<void> {
     await client.query(
       `TRUNCATE TABLE ${tables.rows.map((table) => table.name).join(', ')} CASCADE`,
     );
-  } finally {
-    await client.end();
-  }
+  });
 }

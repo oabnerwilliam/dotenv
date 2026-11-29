@@ -40,4 +40,6 @@ unblockSchema = { expectedBlockId: uuid }
 **Arquivos:** `App-Bloquear` adaptada (sem avisar pessoas); `src/features/actions/BlockModal.tsx`; botões do drawer conforme a tabela da spec §7; parâmetro `?acao=bloquear` (estende o `acaoParser`); formulário com React Hook Form
 - [ ] Testes: ações por status exatamente como a tabela (um teste parametrizado nos quatro); descrição obrigatória com erro no campo; o card mostra `! <descrição>`; desbloquear em um clique, sem enviar duas vezes.
 - [ ] e2e: reservar → bloquear → desbloquear → continua reservado.
+- [ ] Registrado na história 07: `App-Bloquear` ainda mostra o board antigo ao fundo; adaptar.
+- [ ] Registrado na homologação da 07: o drawer de ambiente bloqueado (aviso, "Bloqueado por", "Desde", "Previsão") só foi visto em testes. Homologar no app com um bloqueio de verdade.
 - [ ] Commit `feat(web): bloqueio de ambiente`.

@@ -9,6 +9,7 @@ import { routes } from '../app/router';
 import { AuthProvider } from '../lib/auth';
 import { createQueryClient } from '../lib/queryClient';
 import { server } from './server';
+import { syncWindowUrl } from './syncWindowUrl';
 
 export const ME_URL = 'http://localhost:3333/me';
 
@@ -41,6 +42,7 @@ export function renderApp(entry: InitialEntry) {
   const { queries } = client.getDefaultOptions();
   client.setDefaultOptions({ queries: { ...queries, retryDelay: 0 } });
   const router = createMemoryRouter(routes, { initialEntries: [entry] });
+  syncWindowUrl(router);
   const user = userEvent.setup();
   render(
     <QueryClientProvider client={client}>
