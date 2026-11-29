@@ -8,7 +8,7 @@ import { buttonClass } from '../../components/ui/buttonClass';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { RetryButton, type RetryProps } from '../../components/ui/RetryButton';
 import { Skeleton } from '../../components/ui/Skeleton';
-import { focusTitleOn } from '../../lib/titleFocus';
+import { focusTitleOnClick } from '../../lib/titleFocus';
 import { BoardColumns, EnvColumn } from './EnvColumn';
 import { StatusCommand } from './StatusLine';
 
@@ -107,11 +107,8 @@ export function BoardEmpty({ name, slug }: { name: string; slug: string }) {
       actions={
         <Link
           to={settings}
-          // O link some com o board: a página que chega põe o foco no título. Com uma tecla
-          // modificadora o endereço abre em outra aba, e esta fica como está.
-          onClick={({ ctrlKey, metaKey, shiftKey, altKey }) => {
-            if (!(ctrlKey || metaKey || shiftKey || altKey)) focusTitleOn(settings);
-          }}
+          // O link some com o board: a página que chega põe o foco no título.
+          onClick={focusTitleOnClick(settings)}
           className={buttonClass({ variant: 'accent' })}
         >
           <Prompt />

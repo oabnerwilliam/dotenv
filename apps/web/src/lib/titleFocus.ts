@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useRef, type MouseEvent, type RefObject } from 'react';
 import { useLocation } from 'react-router';
 
 // Fora do `state` do histórico de propósito: ele sobrevive ao recarregar, e a página voltaria a
@@ -11,6 +11,16 @@ let pending: string | null = null;
  */
 export function focusTitleOn(pathname: string) {
   pending = pathname;
+}
+
+/**
+ * O `focusTitleOn` no clique de um link. Com uma tecla modificadora o endereço abre em outra aba
+ * ou janela: esta fica como está, e o pedido não pode sobrar.
+ */
+export function focusTitleOnClick(pathname: string) {
+  return ({ ctrlKey, metaKey, shiftKey, altKey }: MouseEvent) => {
+    if (!(ctrlKey || metaKey || shiftKey || altKey)) focusTitleOn(pathname);
+  };
 }
 
 /** Ref para o `h1` da página. Quem também precisa dele passa a própria referência. */

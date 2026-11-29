@@ -14,6 +14,7 @@ import { Skeleton } from '../../components/ui/Skeleton';
 import { ProjectCreateModal } from '../../features/projects/ProjectCreateModal';
 import { cn } from '../../lib/cn';
 import { sigla } from '../../lib/sigla';
+import { focusTitleOnClick } from '../../lib/titleFocus';
 import { TERMO_EQUIPE_TITULO } from '../../lib/termos';
 import { useIsNarrow } from '../../lib/useIsNarrow';
 import { useSidebar } from '../../lib/useSidebar';
@@ -160,7 +161,14 @@ function ExpandedSideNav({
                 {project.id === current?.id ? (
                   <CurrentProject project={project} />
                 ) : (
-                  <Link to={`/p/${project.slug}`} title={project.name} className={ITEM_CLASS}>
+                  // O link vira o item do projeto atual, que não é focável: o foco vai ao
+                  // título da página que chega.
+                  <Link
+                    to={`/p/${project.slug}`}
+                    title={project.name}
+                    onClick={focusTitleOnClick(`/p/${project.slug}`)}
+                    className={ITEM_CLASS}
+                  >
                     <span aria-hidden="true" className="w-2.5 shrink-0" />
                     <span className="min-w-0 truncate">{project.name}</span>
                   </Link>
