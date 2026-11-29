@@ -1,16 +1,13 @@
 # 06 — Configurações do projeto
 
-**Estado:** a fazer · **Depende de:** 05 · **Spec:** §6, §7, §8 · **Tela:** `App-Config`
+**Estado:** concluída · **Depende de:** 05 · **Spec:** §6, §7, §8 · **Tela:** `App-Config`
 
 Como membro, quero cadastrar serviços, ambientes e regras do projeto.
 
-## Situação em 2026-11-29 (pausada pelo usuário, antes dos portões finais)
-Implementada, commitada na branch `feat/06-configuracoes-do-projeto` e sem push. Homologador: APROVADO em `696de22`. Revisor: APROVADO em `696de22` (cinco portões verdes); a conferência das correções em `415b809` leu o diff sem achado grave, rodou `lint` e `typecheck` (verdes) e ficou sem parecer, porque o `pnpm test` foi encerrado por falta de memória. Depois disso só mudou documentação.
+## Conclusão em 2026-11-29
+Revisor: APROVADO em `05ab47c`. Homologador: APROVADO em `696de22` (a correção de tela posterior, "Remover" em 375px, foi conferida pelo revisor e por teste e2e). Portões em `05ab47c`: `lint`, `typecheck`, `test` (shared 149, web 521, api 431), `test:e2e` (39) e `build` verdes.
 
-**Falta:**
-1. `pnpm test`, `pnpm test:e2e` e `pnpm build` sobre o HEAD, e o parecer final do revisor.
-2. Marcar os critérios (o de arquivar com a ressalva D1), os passos e o estado.
-3. Push, PR com o comentário de pareceres e destinos, screenshots (só com dados fictícios; os do homologador mostram nomes do banco de desenvolvimento e não podem ir) e merge com squash.
+Na rodada final o teste `accessAndSignOut` voltou a falhar: a tela de sem acesso aparece antes de assinar o `/me`, e a espera via esse intervalo como calma. Corrigido no teste (pausa antes da espera; teto de pedidos de 8 para 9, o máximo possível sem laço). O revisor sugeriu reabrir só se voltar a falhar (a espera pela assinatura depende de 100 ms).
 
 **Destinos já decididos**
 - Corrigido no PR: limite bruto do nome antes do NFC; teste intermitente `accessAndSignOut`; "Remover" quebrando linha em 375px; teste da trava em toda escrita; `COMPONENTS.md` com o tamanho `row`.
@@ -19,16 +16,16 @@ Implementada, commitada na branch `feat/06-configuracoes-do-projeto` e sem push.
 - Anotar no PR: pacote do web de 898 kB para 1.082 kB (divisão por rota na 12); ajustes técnicos relatados (`lock-timeout.ts`, `projectNotFound`, índice em `service_id`, tamanho `row`).
 
 ## Critérios de aceite
-- [ ] Serviços: criar, editar, ordenar e remover (nome, repositório opcional, branch base).
-- [ ] Remover serviço pede confirmação e apaga as branches registradas dele.
-- [ ] Ambientes: criar, editar e arquivar (nome, tipo, GitHub environment opcional).
-- [ ] Nome de ambiente único no projeto sem diferenciar maiúsculas, guardado como digitado.
-- [ ] Arquivar ambiente com reserva ou bloqueio aberto é recusado com explicação.
-- [ ] Regras: regex do ticket, prazo padrão e validação de consistência.
-- [ ] Regex inválida, não suportada ou com mais de 100 caracteres é recusada ao salvar; a execução usa um motor de tempo linear (RE2), que não trava.
-- [ ] Salvar e Descartar como no design; erros aparecem no campo.
-- [ ] Criar e arquivar ambiente geram evento no histórico (tabela Event).
-- [ ] Isolamento entre equipes testado.
+- [x] Serviços: criar, editar, ordenar e remover (nome, repositório opcional, branch base).
+- [x] Remover serviço pede confirmação e apaga as branches registradas dele.
+- [x] Ambientes: criar, editar e arquivar (nome, tipo, GitHub environment opcional).
+- [x] Nome de ambiente único no projeto sem diferenciar maiúsculas, guardado como digitado.
+- [x] Arquivar ambiente com reserva ou bloqueio aberto é recusado com explicação. *(Ressalva D1: aqui ficam o ponto de extensão, a recusa na tela e o teste com recusa simulada; a regra real é das histórias 09 e 10.)*
+- [x] Regras: regex do ticket, prazo padrão e validação de consistência.
+- [x] Regex inválida, não suportada ou com mais de 100 caracteres é recusada ao salvar; a execução usa um motor de tempo linear (RE2), que não trava.
+- [x] Salvar e Descartar como no design; erros aparecem no campo.
+- [x] Criar e arquivar ambiente geram evento no histórico (tabela Event).
+- [x] Isolamento entre equipes testado.
 
 ## Notas técnicas
 - Cria Service, Environment, EnvironmentService e Event.
@@ -116,40 +113,40 @@ Projeto inexistente, arquivado ou de outra equipe → 404 "Projeto não encontra
 Há trabalho de design: `App-Config` só mostra a tabela de ambientes com "Editar", a de serviços sem nenhuma ação e as regras sem estados.
 
 **Entregar em `docs/design/screens/` (nomes `App-Config*`), desktop e 375px, com dados fictícios:**
-- [ ] Página na ordem Projeto (já existe, `App-Projeto-Config`), Ambientes, Serviços, Regras. Sem status do Jira, liberação automática, busca, Conexões ou troca de equipe.
-- [ ] Ambientes: tabela Nome, Tipo (o design diz "Tag"), GitHub environment ("—" quando vazio) e ações Editar e Arquivar; "+ Novo ambiente"; vazio.
-- [ ] Modal novo/editar ambiente: normal, erro de campo, nome repetido, enviando, falha geral.
-- [ ] Modal arquivar: confirmação (o que acontece; não há desarquivar), enviando, recusado com a explicação da API, outra pessoa já arquivou.
-- [ ] Serviços: ordem, nome, repositório ("—"), branch base, subir, descer, Editar, Remover; "+ Novo serviço"; vazio; limite de 50; ordenando; falha ao ordenar.
-- [ ] Modal novo/editar serviço (branch base começa em `main`): os mesmos estados do de ambiente.
-- [ ] Modal remover serviço: avisa que as branches registradas dele são apagadas em todos os ambientes e que não dá para desfazer; enviando, falha, já removido.
-- [ ] Regras: validar consistência, padrão do ticket (mono, com a dica atual), prazo padrão; "Salvar alterações" e "Descartar" dentro do painel; sem mudança (desativados), alterado, salvando, salvo, erro no campo, falha geral.
-- [ ] Carregando, falha sem dados e falha ao atualizar, por painel.
-- [ ] `SCREENS.md` (textos, nomes acessíveis, destino do foco, linha de Configurações sem "chegam em breve"), `COMPONENTS.md` e `docs/design/index.html`.
-- [ ] Commit `docs(design): telas de configurações do projeto`.
+- [x] Página na ordem Projeto (já existe, `App-Projeto-Config`), Ambientes, Serviços, Regras. Sem status do Jira, liberação automática, busca, Conexões ou troca de equipe.
+- [x] Ambientes: tabela Nome, Tipo (o design diz "Tag"), GitHub environment ("—" quando vazio) e ações Editar e Arquivar; "+ Novo ambiente"; vazio.
+- [x] Modal novo/editar ambiente: normal, erro de campo, nome repetido, enviando, falha geral.
+- [x] Modal arquivar: confirmação (o que acontece; não há desarquivar), enviando, recusado com a explicação da API, outra pessoa já arquivou.
+- [x] Serviços: ordem, nome, repositório ("—"), branch base, subir, descer, Editar, Remover; "+ Novo serviço"; vazio; limite de 50; ordenando; falha ao ordenar.
+- [x] Modal novo/editar serviço (branch base começa em `main`): os mesmos estados do de ambiente.
+- [x] Modal remover serviço: avisa que as branches registradas dele são apagadas em todos os ambientes e que não dá para desfazer; enviando, falha, já removido.
+- [x] Regras: validar consistência, padrão do ticket (mono, com a dica atual), prazo padrão; "Salvar alterações" e "Descartar" dentro do painel; sem mudança (desativados), alterado, salvando, salvo, erro no campo, falha geral.
+- [x] Carregando, falha sem dados e falha ao atualizar, por painel.
+- [x] `SCREENS.md` (textos, nomes acessíveis, destino do foco, linha de Configurações sem "chegam em breve"), `COMPONENTS.md` e `docs/design/index.html`.
+- [x] Commit `docs(design): telas de configurações do projeto`.
 
 ### Tarefa 1 — Regex de ticket [back]
 **Arquivos:** `packages/shared/src/ticket.ts` (validar e extrair); `__tests__/ticket.test.ts`; `package.json` com `re2js@^2` (respeitar o `minimumReleaseAge`).
 
 API: `RE2JS.compile(pattern, RE2JS.CASE_INSENSITIVE)`, `matcher(texto)`, `find()`, `group()`, `programSize()`; `compile` lança exceção em padrão inválido ou não suportado.
 
-- [ ] `extrai a primeira ocorrência em maiúsculas`: `extractTicket('feat/ac-12-x','[A-Z]+-\\d+') === 'AC-12'`.
-- [ ] `sem ocorrência, padrão inválido ou ocorrência vazia devolvem null`, sem lançar.
-- [ ] `recusa vazio, longo demais e não suportado`: vazio, 101 caracteres, `(`, `(a)\\1`, cada um com a sua mensagem; o padrão de fábrica passa.
-- [ ] `recusa programa grande demais`: um padrão de até 100 caracteres cheio de repetições (ex.: `a{1000}b{1000}`) → "complexo demais". Limite inicial: `programSize() > 1000`. Tempo linear não é tempo pequeno: o custo cresce com o tamanho do programa, e a 07 roda o padrão em todas as branches do board.
-- [ ] `(a+)+$ contra 10 000 caracteres termina em menos de 1 s`.
-- [ ] Commit `feat(shared): extração segura de ticket`.
+- [x] `extrai a primeira ocorrência em maiúsculas`: `extractTicket('feat/ac-12-x','[A-Z]+-\\d+') === 'AC-12'`.
+- [x] `sem ocorrência, padrão inválido ou ocorrência vazia devolvem null`, sem lançar.
+- [x] `recusa vazio, longo demais e não suportado`: vazio, 101 caracteres, `(`, `(a)\\1`, cada um com a sua mensagem; o padrão de fábrica passa.
+- [x] `recusa programa grande demais`: um padrão de até 100 caracteres cheio de repetições (ex.: `a{1000}b{1000}`) → "complexo demais". Limite inicial: `programSize() > 1000`. Tempo linear não é tempo pequeno: o custo cresce com o tamanho do programa, e a 07 roda o padrão em todas as branches do board.
+- [x] `(a+)+$ contra 10 000 caracteres termina em menos de 1 s`.
+- [x] Commit `feat(shared): extração segura de ticket`.
 
 ### Tarefa 2 — Contratos de configurações e eventos [back]
 **Arquivos:** `packages/shared/src/{duration,settings,events,team,index}.ts`; `__tests__/{duration,settings,events}.test.ts`.
 
-- [ ] `apara os textos e troca opcional vazio por null`.
-- [ ] `recusa nomes invisíveis, longos e com controle` (`it.each` nos textos de entrada).
-- [ ] `nome decomposto sai em NFC e a caixa é mantida`.
-- [ ] `ordem recusa id repetido, id que não é uuid e mais de 50`.
-- [ ] `rulesSchema leva a mensagem do validateTicketRegex ao campo ticketRegex`.
-- [ ] `todo prazo e todo tipo têm rótulo`; `eventDataSchema recusa tipo desconhecido`.
-- [ ] Commit `feat(shared): contratos de configurações e eventos`.
+- [x] `apara os textos e troca opcional vazio por null`.
+- [x] `recusa nomes invisíveis, longos e com controle` (`it.each` nos textos de entrada).
+- [x] `nome decomposto sai em NFC e a caixa é mantida`.
+- [x] `ordem recusa id repetido, id que não é uuid e mais de 50`.
+- [x] `rulesSchema leva a mensagem do validateTicketRegex ao campo ticketRegex`.
+- [x] `todo prazo e todo tipo têm rótulo`; `eventDataSchema recusa tipo desconhecido`.
+- [x] Commit `feat(shared): contratos de configurações e eventos`.
 
 ### Tarefa 3 — Banco e eventos [back]
 **Arquivos:**
@@ -173,11 +170,11 @@ API: `RE2JS.compile(pattern, RE2JS.CASE_INSENSITIVE)`, `matcher(texto)`, `find()
 
 **Produz:** `EventsService.record(tx, { projectId, environmentId, actorId, data, occurredAt, dedupeKey? }): Promise<void>`. `data.type` vai para a coluna `type`; o resto, para `data`.
 
-- [ ] `events.int-spec` `record grava tipo, autor, origem manual e horário`.
-- [ ] `events.int-spec` `a mesma dedupeKey não duplica nem aborta a transação` (`createMany` com `skipDuplicates`; uma gravação depois dela, na mesma transação, vale).
-- [ ] `db.int-spec` `os índices escritos à mão existem` (os novos e os dois antigos, por `pg_indexes`).
-- [ ] RLS coberto pelo `rls.int-spec` existente.
-- [ ] Commit `feat(api): modelos de ambientes, serviços e eventos`.
+- [x] `events.int-spec` `record grava tipo, autor, origem manual e horário`.
+- [x] `events.int-spec` `a mesma dedupeKey não duplica nem aborta a transação` (`createMany` com `skipDuplicates`; uma gravação depois dela, na mesma transação, vale).
+- [x] `db.int-spec` `os índices escritos à mão existem` (os novos e os dois antigos, por `pg_indexes`).
+- [x] RLS coberto pelo `rls.int-spec` existente.
+- [x] Commit `feat(api): modelos de ambientes, serviços e eventos`.
 
 ### Tarefa 4 — API de serviços [back]
 **Arquivos:**
@@ -187,13 +184,13 @@ API: `RE2JS.compile(pattern, RE2JS.CASE_INSENSITIVE)`, `matcher(texto)`, `find()
 
 **Regras:** o serviço recebe `teamId` e o slug, resolve com `ProjectsService.findOwned` e filtra tudo pelo `projectId` obtido. Toda escrita é uma transação que começa com `lockProject`: nome repetido, limite de 50 e ordem são conferidos sem corrida. O nome é comparado com `lower(name) = lower($1)` por `$queryRaw` parametrizado (o `mode: 'insensitive'` do Prisma usa `ILIKE`, em que `%` e `_` são curingas). `:id` que não é uuid → 404 antes do banco. `PUT order` declarado como rota própria.
 
-- [ ] `cria no fim da ordem e lista por ela`.
-- [ ] `nome repetido sem diferenciar maiúsculas responde 409 no campo name` (criar e editar; mudar só a caixa do próprio nome funciona; `_` e `%` não são curingas).
-- [ ] `o 51º serviço responde 400`, inclusive com duas criações simultâneas no 50º lugar.
-- [ ] `ordenar grava a nova ordem`; `lista de ids desatualizada ou alheia responde 409 sem gravar`.
-- [ ] `remover apaga as branches registradas do serviço` (inserir `EnvironmentService` direto no banco) e mantém os ambientes.
-- [ ] `isolamento`: outra equipe e outro projeto → 404 em todas as rotas, nada muda no banco.
-- [ ] Commit `feat(api): serviços do projeto`.
+- [x] `cria no fim da ordem e lista por ela`.
+- [x] `nome repetido sem diferenciar maiúsculas responde 409 no campo name` (criar e editar; mudar só a caixa do próprio nome funciona; `_` e `%` não são curingas).
+- [x] `o 51º serviço responde 400`, inclusive com duas criações simultâneas no 50º lugar.
+- [x] `ordenar grava a nova ordem`; `lista de ids desatualizada ou alheia responde 409 sem gravar`.
+- [x] `remover apaga as branches registradas do serviço` (inserir `EnvironmentService` direto no banco) e mantém os ambientes.
+- [x] `isolamento`: outra equipe e outro projeto → 404 em todas as rotas, nada muda no banco.
+- [x] Commit `feat(api): serviços do projeto`.
 
 ### Tarefa 5 — API de ambientes [back]
 **Arquivos:** `apps/api/src/environments/{environments.module,environments.controller,environments.service,slug}.ts`; `environments/__tests__/slug.spec.ts`; `apps/api/test/environments.int-spec.ts`.
@@ -205,25 +202,25 @@ API: `RE2JS.compile(pattern, RE2JS.CASE_INSENSITIVE)`, `matcher(texto)`, `find()
 - Não criar linhas de `EnvironmentService` ao criar o ambiente: elas nascem na 08.
 - Arquivar chama `assertCanArchive(tx, environmentId)` dentro da transação, vazio aqui. As histórias 09 e 10 o implementam com teste e precisam usar a mesma trava ao reservar e bloquear.
 
-- [ ] `slug.spec`: nome com acento e espaço; nome curto ou sem letras latinas; colisão em 40 caracteres.
-- [ ] `guarda o nome como digitado e lista por nome`.
-- [ ] `nome repetido sem diferenciar maiúsculas responde 409 no campo name`; `nome arquivado pode ser reutilizado, com o mesmo slug`.
-- [ ] `slug ganha -2 se colidir`; `renomear não muda o slug`; `duas criações simultâneas não repetem nome nem slug`.
-- [ ] `criar e arquivar geram um evento cada`; `falha ao gravar o evento desfaz a ação`.
-- [ ] `recusa de assertCanArchive responde 409 e não arquiva nem grava evento` (método substituído no teste).
-- [ ] `ambiente arquivado ou inexistente responde 404`; `isolamento` → 404 em todas as rotas.
-- [ ] Commit `feat(api): ambientes do projeto`.
+- [x] `slug.spec`: nome com acento e espaço; nome curto ou sem letras latinas; colisão em 40 caracteres.
+- [x] `guarda o nome como digitado e lista por nome`.
+- [x] `nome repetido sem diferenciar maiúsculas responde 409 no campo name`; `nome arquivado pode ser reutilizado, com o mesmo slug`.
+- [x] `slug ganha -2 se colidir`; `renomear não muda o slug`; `duas criações simultâneas não repetem nome nem slug`.
+- [x] `criar e arquivar geram um evento cada`; `falha ao gravar o evento desfaz a ação`.
+- [x] `recusa de assertCanArchive responde 409 e não arquiva nem grava evento` (método substituído no teste).
+- [x] `ambiente arquivado ou inexistente responde 404`; `isolamento` → 404 em todas as rotas.
+- [x] Commit `feat(api): ambientes do projeto`.
 
 ### Tarefa 6 — API de regras [back]
 **Arquivos:** `apps/api/src/rules/{rules.module,rules.controller,rules.service}.ts`; `apps/api/test/rules.int-spec.ts`. Sem migração: as colunas já existem em `projects`.
 
 **Regras:** `PUT` substitui os três campos, com `updateMany` filtrado por `id`, `teamId` e `archivedAt: null`; sem linha → 404. Entre duas gravações, vale a última.
 
-- [ ] `devolve os padrões de um projeto novo`.
-- [ ] `grava e devolve as regras`.
-- [ ] `regex inválida, não suportada, longa ou complexa responde 400 no campo ticketRegex e não grava`.
-- [ ] `isolamento` → 404.
-- [ ] Commit `feat(api): regras do projeto`.
+- [x] `devolve os padrões de um projeto novo`.
+- [x] `grava e devolve as regras`.
+- [x] `regex inválida, não suportada, longa ou complexa responde 400 no campo ticketRegex e não grava`.
+- [x] `isolamento` → 404.
+- [x] Commit `feat(api): regras do projeto`.
 
 ### Tarefa 7 — Componentes que a tela reutiliza [front]
 Caminhos do web relativos a `apps/web/src/`.
@@ -237,7 +234,7 @@ Caminhos do web relativos a `apps/web/src/`.
 - [x] Refatoração: os testes de membros continuam verdes sem mudar asserções. Commit `refactor(web): painel e confirmação como componentes`.
 - [x] `Field.test` `mantém aria-describedby e aria-invalid recebidos`.
 - [x] `vitrine.spec` `em 375px, opção longa do Select quebra e o check aparece`.
-- [ ] Commit `fix(web): atributos do Field e opção longa no Select`.
+- [x] Commit `fix(web): atributos do Field e opção longa no Select`.
 
 As outras duas pendências da 02 sobre o `Select` (lista longa sem indicação e lista vazia sem mensagem) foram para a história 11: aqui as listas têm 3 e 4 opções fixas. `hint`, `className` e `error` nos demais controles só se o desenho pedir.
 
@@ -257,7 +254,7 @@ As outras duas pendências da 02 sobre o `Select` (lista longa sem indicação e
 - [x] `falha geral mostra a faixa e mantém o digitado`; `dois envios no mesmo instante mandam um pedido só`.
 - [x] `nova busca não sobrescreve o que está sendo editado`.
 - [x] `carregando, falha sem dados e falha ao atualizar` com "Tentar de novo".
-- [ ] Commit `feat(web): regras do projeto`.
+- [x] Commit `feat(web): regras do projeto`.
 
 ### Tarefa 9 — Ambientes [front]
 **Arquivos:** `features/settings/{EnvironmentsPanel,EnvironmentModal,ArchiveEnvironmentModal,useEnvironments}.ts(x)`.
@@ -272,7 +269,7 @@ As outras duas pendências da 02 sobre o `Select` (lista longa sem indicação e
 - [x] `recusa ao arquivar mostra a explicação no modal e mantém a linha`.
 - [x] `já arquivado por outra pessoa: aviso, lista atualizada e botão desativado`.
 - [x] `carregando e falhas` do painel.
-- [ ] Commit `feat(web): ambientes nas configurações`.
+- [x] Commit `feat(web): ambientes nas configurações`.
 
 ### Tarefa 10 — Serviços [front]
 **Arquivos:** `features/settings/{ServicesPanel,ServiceModal,RemoveServiceModal,useServices}.ts(x)`.
@@ -286,7 +283,7 @@ As outras duas pendências da 02 sobre o `Select` (lista longa sem indicação e
 - [x] `falha ao ordenar mostra o aviso e a ordem do servidor`.
 - [x] `remover pede confirmação, avisa das branches e leva o foco ao título do painel`.
 - [x] `carregando e falhas` do painel.
-- [ ] Commit `feat(web): serviços nas configurações`.
+- [x] Commit `feat(web): serviços nas configurações`.
 
 ### Tarefa 11 — Ponta a ponta [front]
 **Arquivos:** `e2e/settings.spec.ts`; `docs/design/docs/` se o implementado diferir.
@@ -295,8 +292,8 @@ As outras duas pendências da 02 sobre o `Select` (lista longa sem indicação e
 - [x] `reordenar pelo teclado mantém o foco na linha movida` (o jsdom não reproduz a perda de foco ao mover o elemento).
 - [x] `em 1280px e 375px, tela e modais sem violações do axe e sem rolagem horizontal da página`.
 - [x] `e2e/projects.spec.ts` continua verde.
-- [ ] Anotar no PR o tamanho do pacote antes e depois: o `re2js` entra no web pelo `rulesSchema` (a divisão por rota é da história 12).
-- [ ] Commit `test(e2e): configurações do projeto`.
+- [x] Anotar no PR o tamanho do pacote antes e depois: o `re2js` entra no web pelo `rulesSchema` (a divisão por rota é da história 12).
+- [x] Commit `test(e2e): configurações do projeto`.
 
 ### Revisor e homologador
 - Revisor: isolamento em todas as rotas; toda escrita travada e filtrada; SQL cru parametrizado; migração sem apagar índices; limites em todos os textos e listas.
