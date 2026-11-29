@@ -1,0 +1,217 @@
+// Configurações do projeto de ponta a ponta: navegador, web, API e banco de testes.
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expectAccessibleScreen, expectNoHorizontalScroll } from './support/a11y';
+import { resetDb } from './support/db';
+import { loginAs } from './support/login';
+
+const OWNER = { email: 'dono@acme.example', name: 'Dona Acme' };
+
+// Uma palavra só cada: sem quebra de linha, estoura a tela. Diferentes entre si para os botões
+// "Editar :nome" dos dois painéis não se confundirem.
+const LONG_ENVIRONMENT = 'W'.repeat(40);
+const LONG_SERVICE = 'M'.repeat(40);
+
+// Cada teste começa sem equipe, sem depender da ordem de execução.
+test.beforeEach(async () => {
+  await resetDb();
+});
+
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const textbox = (scope: Page | Locator, name: string) =>
+  scope.getByRole('textbox', { name, exact: true });
+const dialog = (page: Page, name: string) => page.getByRole('dialog', { name, exact: true });
+const panel = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
+const rows = (page: Page, name: string) => panel(page, name).getByRole('listitem');
+
+/** Cria a equipe com o projeto Atlas e abre as configurações dele. */
+async function openSettings(page: Page) {
+  await loginAs(page, OWNER);
+  await page.goto('/onboarding/equipe');
+  await textbox(page, 'Nome da equipe').fill('Acme');
+  await textbox(page, 'Primeiro projeto').fill('Atlas');
+  await button(page, 'Criar equipe').click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Board' })).toBeVisible();
+  await page.goto('/p/atlas/configuracoes');
+  await expect(button(page, 'Novo serviço')).toBeVisible();
+  await expect(button(page, 'Novo ambiente')).toBeVisible();
+}
+
+/** Cria um serviço pelo modal, enviando com Enter (o botão fica fora do `<form>`). */
+async function createService(page: Page, name: string, repository = '') {
+  await button(page, 'Novo serviço').click();
+  const modal = dialog(page, 'Novo serviço');
+  await expect(textbox(modal, 'Nome do serviço')).toBeFocused();
+  await textbox(modal, 'Nome do serviço').fill(name);
+  await textbox(modal, 'Repositório (opcional)').fill(repository);
+  await textbox(modal, 'Nome do serviço').press('Enter');
+  await expect(modal).toBeHidden();
+  await expect(button(page, `Editar ${name}`)).toBeVisible();
+  await expect(button(page, 'Novo serviço')).toBeFocused();
+}
+
+async function createEnvironment(page: Page, name: string, type: string, github = '') {
+  await button(page, 'Novo ambiente').click();
+  const modal = dialog(page, 'Novo ambiente');
+  await textbox(modal, 'Nome do ambiente').fill(name);
+  await modal.getByRole('combobox', { name: 'Tipo' }).click();
+  await page.getByRole('option', { name: type }).click();
+  await textbox(modal, 'GitHub environment (opcional)').fill(github);
+  await textbox(modal, 'Nome do ambiente').press('Enter');
+  await expect(modal).toBeHidden();
+  await expect(button(page, `Editar ${name}`)).toBeVisible();
+  await expect(button(page, 'Novo ambiente')).toBeFocused();
+}
+
+test('criar 4 serviços e 2 ambientes, salvar uma regra e recarregar mantém tudo', async ({
+  page,
+}) => {
+  await openSettings(page);
+
+  await createService(page, 'ui', 'acme/atlas-ui');
+  await createService(page, 'server', 'acme/atlas-server');
+  await createService(page, 'batch');
+  await createService(page, 'menu');
+  await createEnvironment(page, 'Vega', 'Interno', 'vega');
+  await createEnvironment(page, 'Hydra', 'Externo');
+
+  const rules = panel(page, 'Regras');
+  const pattern = textbox(rules, 'Padrão do código do ticket na branch');
+  await pattern.fill('AC-\\d+');
+  await rules.getByRole('switch').click();
+  await rules.getByRole('combobox', { name: 'Prazo padrão da reserva' }).click();
+  await page.getByRole('option', { name: '3 dias' }).click();
+  await button(page, 'Salvar alterações').click();
+  await expect(rules.getByRole('status')).toHaveText('Regras salvas.');
+  await expect(button(page, 'Salvar alterações')).toBeFocused();
+
+  await page.reload();
+
+  await expect(rows(page, 'Serviços')).toHaveText([
+    /ui.*acme\/atlas-ui.*main/,
+    /server.*acme\/atlas-server.*main/,
+    /batch.*Não informado.*main/,
+    /menu.*Não informado.*main/,
+  ]);
+  await expect(rows(page, 'Ambientes')).toHaveText([
+    /Hydra.*Externo.*Não informado/,
+    /Vega.*Interno.*vega/,
+  ]);
+  await expect(pattern).toHaveValue('AC-\\d+');
+  await expect(rules.getByRole('switch')).not.toBeChecked();
+  await expect(rules.getByRole('combobox')).toHaveText('3 dias');
+  await expect(button(page, 'Salvar alterações')).toHaveAttribute('aria-disabled', 'true');
+
+  // O nome repetido volta da API no próprio campo, sem diferenciar maiúsculas.
+  await button(page, 'Novo ambiente').click();
+  await textbox(page, 'Nome do ambiente').fill('vega');
+  await textbox(page, 'Nome do ambiente').press('Enter');
+  await expect(textbox(page, 'Nome do ambiente')).toHaveAccessibleDescription(
+    /Já existe um ambiente com este nome\./,
+  );
+  await page.keyboard.press('Escape');
+
+  // Arquivar e remover valem de verdade, e o foco vai ao título do painel.
+  await button(page, 'Arquivar Hydra').click();
+  await button(page, 'Arquivar ambiente').click();
+  await expect(panel(page, 'Ambientes').getByRole('heading')).toBeFocused();
+  await button(page, 'Remover menu').click();
+  await button(page, 'Remover serviço').click();
+  await expect(panel(page, 'Serviços').getByRole('heading')).toBeFocused();
+  await page.reload();
+  await expect(rows(page, 'Ambientes')).toHaveCount(1);
+  await expect(rows(page, 'Serviços')).toHaveCount(3);
+});
+
+test('reordenar pelo teclado mantém o foco na linha movida', async ({ page }) => {
+  await openSettings(page);
+  for (const name of ['ui', 'server', 'batch']) await createService(page, name);
+  const status = panel(page, 'Serviços').getByRole('status');
+
+  // Descer move o próprio item no documento, e subir move o vizinho: os dois precisam manter o
+  // foco. A ida até a ponta confere o botão desativado.
+  const steps = [
+    { name: 'Descer ui', position: 'ui movido para a posição 2 de 3.', order: 'server ui batch' },
+    { name: 'Descer ui', position: 'ui movido para a posição 3 de 3.', order: 'server batch ui' },
+    { name: 'Subir ui', position: 'ui movido para a posição 2 de 3.', order: 'server ui batch' },
+    { name: 'Subir ui', position: 'ui movido para a posição 1 de 3.', order: 'ui server batch' },
+  ];
+  for (const { name, position, order } of steps) {
+    await button(page, name).focus();
+    await page.keyboard.press('Enter');
+    await expect(status).toHaveText(position);
+    await expect(rows(page, 'Serviços')).toHaveText(
+      order.split(' ').map((service) => new RegExp(`^\\d${service}`)),
+    );
+    await expect(button(page, name)).toBeFocused();
+  }
+  await expect(button(page, 'Subir ui')).toHaveAttribute('aria-disabled', 'true');
+
+  await page.reload();
+  await expect(rows(page, 'Serviços')).toHaveText([/^1ui/, /^2server/, /^3batch/]);
+});
+
+/** A caixa não rola na horizontal por dentro. */
+async function expectNoOverflow(locator: Locator, where: string) {
+  const { content, box } = await locator.evaluate((element) => ({
+    content: element.scrollWidth,
+    box: element.clientWidth,
+  }));
+  expect(content, `${where}: rolagem horizontal`).toBeLessThanOrEqual(box);
+}
+
+const PANELS = ['Ambientes', 'Serviços', 'Regras'];
+
+async function expectScreen(page: Page, screen: string) {
+  await expectAccessibleScreen(page, screen);
+  await page.setViewportSize({ width: 320, height: 667 });
+  await expectNoHorizontalScroll(page, `${screen}, 320px`);
+  await page.setViewportSize({ width: 1280, height: 720 });
+}
+
+/** Abre um modal, confere a tela nas duas larguras e fecha. */
+async function expectModal(page: Page, trigger: string, title: string) {
+  await button(page, trigger).click();
+  const modal = dialog(page, title);
+  await expect(modal).toBeVisible();
+  await expectScreen(page, title);
+  await page.setViewportSize({ width: 375, height: 667 });
+  // O corpo do modal tem rolagem própria: a medida da página não o alcança.
+  await expectNoOverflow(modal.locator('div.overflow-y-auto'), title);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.keyboard.press('Escape');
+  await expect(modal).toBeHidden();
+}
+
+test('em 1280px e 375px, tela e modais são acessíveis e não rolam na horizontal', async ({
+  page,
+}) => {
+  await openSettings(page);
+  await expect(page.getByText('Nenhum serviço cadastrado.')).toBeVisible();
+  await expectScreen(page, 'configurações vazias');
+
+  await createService(page, 'ui', 'acme/atlas-ui');
+  await createService(page, LONG_SERVICE, `acme/${'w'.repeat(135)}`);
+  await createEnvironment(page, 'Vega', 'Interno', 'vega');
+  await createEnvironment(page, LONG_ENVIRONMENT, 'Base', 'w'.repeat(80));
+  await expectScreen(page, 'configurações com cadastros');
+
+  for (const width of [1280, 768, 375, 320]) {
+    await page.setViewportSize({ width, height: 720 });
+    for (const name of PANELS) await expectNoOverflow(panel(page, name), `${name}, ${width}px`);
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
+
+  await expectModal(page, 'Novo ambiente', 'Novo ambiente');
+  await expectModal(page, 'Editar Vega', 'Editar Vega');
+  await expectModal(page, `Arquivar ${LONG_ENVIRONMENT}`, `Arquivar ${LONG_ENVIRONMENT}`);
+  await expectModal(page, 'Novo serviço', 'Novo serviço');
+  await expectModal(page, 'Editar ui', 'Editar serviço');
+  await expectModal(page, `Remover ${LONG_SERVICE}`, 'Remover serviço');
+
+  // Erros de campo e botões ativos nas regras.
+  const rules = panel(page, 'Regras');
+  await textbox(rules, 'Padrão do código do ticket na branch').fill('(');
+  await button(page, 'Salvar alterações').click();
+  await expect(textbox(rules, 'Padrão do código do ticket na branch')).toBeFocused();
+  await expectScreen(page, 'regras com erro');
+});
