@@ -52,8 +52,11 @@ export function BoardPage() {
   const { search, state } = useLocation();
   const navigate = useNavigate();
   const opened = data?.environments.find((environment) => environment.slug === ambiente);
-  // Só depois de a busca terminar: com o board em cache, o ambiente ainda pode chegar.
-  const missing = Boolean(ambiente && data && !opened && !board.isFetching);
+  // Só depois de uma busca que deu certo: com o board em cache, o ambiente ainda pode chegar. Em
+  // andamento, em pausa (`fetchStatus`) ou com falha, não dá para afirmar que ele não existe.
+  const missing = Boolean(
+    ambiente && data && !opened && board.fetchStatus === 'idle' && !board.isError,
+  );
   const [notFound, setNotFound] = useState(false);
   // Ajustes durante o desenho, como o React recomenda para estado que depende de outro.
   if (missing && !notFound) setNotFound(true);

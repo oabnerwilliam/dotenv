@@ -1,7 +1,9 @@
 // O drawer pelo app inteiro: abre pelo card ou pelo endereço, mostra o ambiente e devolve a
 // pessoa ao board.
 import type { EnvironmentView } from '@env/shared';
+import { focusManager, onlineManager } from '@tanstack/react-query';
 import { act, screen, waitFor, within } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { dataHora } from '../../../lib/tempo';
 import {
@@ -9,6 +11,7 @@ import {
   BOARD_HOMOLOG,
   BOARD_HYDRA,
   BOARD_TEMP,
+  BOARD_URL,
   BOARD_VEGA,
   boardBackend,
   boardServices,
@@ -16,6 +19,7 @@ import {
 } from '../../../test/board';
 import { ATLAS, projectsBackend } from '../../../test/projects';
 import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
+import { server } from '../../../test/server';
 import { seedSession } from '../../../test/session';
 
 const FAILURE = { code: 'INTERNAL', message: 'Erro interno.' };
@@ -71,6 +75,11 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.useRealTimers();
+  // Valem para o processo inteiro: voltam ao que o navegador disser.
+  act(() => {
+    onlineManager.setOnline(true);
+    focusManager.setFocused(undefined);
+  });
 });
 
 describe('abrir e fechar o drawer', () => {
@@ -336,6 +345,56 @@ describe('ambiente não encontrado', () => {
     expect(notice()).not.toBeInTheDocument();
     release();
 
+    expect(await drawer('Hydra')).toBeInTheDocument();
+  });
+
+  /** O board em cache só com o Vega, e a pessoa em outra página. */
+  async function leaveBoard() {
+    const app = await openBoard([BOARD_VEGA]);
+    await act(() => app.router.navigate('/p/atlas/historico'));
+    return app;
+  }
+
+  it('sem rede, não diz que o ambiente fora do cache não existe: mostra a falha', async () => {
+    const app = await leaveBoard();
+    let calls = 0;
+    server.use(
+      http.get(BOARD_URL, () => {
+        calls += 1;
+        return HttpResponse.error();
+      }),
+    );
+    act(() => onlineManager.setOnline(false));
+
+    await act(() => app.router.navigate('/p/atlas/ambientes/hydra'));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Não foi possível atualizar o board');
+    expect(calls).toBeGreaterThan(0);
+    expect(screen.queryByText('Ambiente não encontrado')).not.toBeInTheDocument();
+    expect(app.address()).toBe('/p/atlas/ambientes/hydra');
+
+    // Com a conexão de volta, o ambiente pedido abre.
+    boardBackend([BOARD_VEGA, BOARD_HYDRA]);
+    act(() => onlineManager.setOnline(true));
+    expect(await drawer('Hydra')).toBeInTheDocument();
+  });
+
+  it('busca em pausa (aba escondida entre tentativas) não vira "não encontrado"', async () => {
+    const app = await leaveBoard();
+    app.board.fail(500, FAILURE);
+    act(() => focusManager.setFocused(false));
+
+    await act(() => app.router.navigate('/p/atlas/ambientes/hydra'));
+    await waitFor(() =>
+      expect(app.client.getQueryCache().findAll({ fetchStatus: 'paused' })).toHaveLength(1),
+    );
+
+    expect(notice()).not.toBeInTheDocument();
+    expect(app.address()).toBe('/p/atlas/ambientes/hydra');
+
+    app.board.set([BOARD_VEGA, BOARD_HYDRA]);
+    act(() => focusManager.setFocused(true));
     expect(await drawer('Hydra')).toBeInTheDocument();
   });
 });

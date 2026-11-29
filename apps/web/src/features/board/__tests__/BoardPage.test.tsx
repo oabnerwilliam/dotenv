@@ -1,3 +1,4 @@
+import { onlineManager } from '@tanstack/react-query';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -6,6 +7,7 @@ import {
   BOARD_HOMOLOG,
   BOARD_HYDRA,
   BOARD_TEMP,
+  BOARD_URL,
   BOARD_VEGA,
   boardBackend,
 } from '../../../test/board';
@@ -378,6 +380,56 @@ describe('BoardPage', () => {
       'Não foi possível atualizar o board',
     );
     expect(screen.getByRole('link', { name: 'Criar ambiente' })).toBeInTheDocument();
+  });
+});
+
+describe('sem rede', () => {
+  // O navegador avisa que caiu a conexão e toda tentativa de falar com a API falha.
+  function disconnect() {
+    server.use(http.get(BOARD_URL, () => HttpResponse.error()));
+    act(() => onlineManager.setOnline(false));
+  }
+  afterEach(() => {
+    act(() => onlineManager.setOnline(true));
+  });
+
+  it('com dados, mostra a faixa, mantém os cards e não deixa "Atualizando o board…" preso', async () => {
+    const app = await openBoard();
+    disconnect();
+
+    await app.user.click(refresh());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não foi possível atualizar o board',
+    );
+    expect(card('Vega')).toBeInTheDocument();
+    await waitFor(() => expect(refresh()).toHaveAttribute('aria-disabled', 'false'));
+    expect(liveLine()).toHaveTextContent(/^$/);
+  });
+
+  it('sem dados, mostra a falha em vez de carregar para sempre', async () => {
+    boardBackend();
+    const app = openAt('/p/atlas/historico');
+    await screen.findByRole('heading', { level: 1, name: 'Histórico' });
+    disconnect();
+
+    await app.user.click(screen.getByRole('link', { name: 'Board' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar o board');
+    expect(screen.queryByText('Carregando ambientes')).not.toBeInTheDocument();
+  });
+
+  it('quando a conexão volta, busca de novo e tira a faixa', async () => {
+    const app = await openBoard([BOARD_VEGA]);
+    disconnect();
+    await app.user.click(refresh());
+    await screen.findByRole('alert');
+
+    boardBackend([BOARD_VEGA, BOARD_HYDRA]);
+    act(() => onlineManager.setOnline(true));
+
+    expect(await screen.findByRole('link', { name: 'Hydra' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
   });
 });
 

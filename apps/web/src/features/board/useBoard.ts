@@ -34,6 +34,12 @@ export function useBoard() {
     refetchInterval: REFRESH_MS,
     // Já é o padrão da biblioteca; fica escrito porque é uma regra da tela.
     refetchOnWindowFocus: true,
+    // Sem rede a busca tem de falhar e mostrar a faixa. No padrão ('online') ela ficaria em
+    // pausa: nem dados novos, nem erro.
+    networkMode: 'always',
+    // Com `always` a biblioteca desliga isto por conta própria: religado, a volta da conexão
+    // busca na hora.
+    refetchOnReconnect: true,
   });
 
   // `errorUpdateCount` continua acima de zero durante a nova tentativa, então a faixa de erro
