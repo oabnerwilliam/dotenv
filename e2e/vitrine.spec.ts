@@ -117,6 +117,14 @@ test('hover e foco dos botões', async ({ page }) => {
     expect(await background(button)).toBe(before);
   }
 
+  // Desativado por `aria-disabled`: não reage ao mouse, parece desativado e aceita o foco.
+  const off = page.getByRole('button', { name: 'Subir', exact: true });
+  await off.hover({ force: true });
+  await expect(off).toHaveCSS('background-color', TRANSPARENT);
+  await expect(off).toHaveCSS('opacity', '0.5');
+  await off.focus();
+  await expect(off).toBeFocused();
+
   // Na ordem em que aparecem na página.
   const focusable = [
     accent,

@@ -1,7 +1,7 @@
 // Página só de desenvolvimento (`/dev/componentes`): todos os primitivos e seus estados.
 // Não vai para o build de produção; o `scripts/check-bundle.mjs` confere isso.
 import { envStatusSchema, STATUS_LABEL } from '@env/shared';
-import { Lock, RefreshCw, Settings } from 'lucide-react';
+import { ArrowUp, Lock, RefreshCw, Settings } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import { EnvName } from '../../components/env/EnvName';
 import { Avatar } from '../../components/ui/Avatar';
@@ -121,6 +121,10 @@ function Buttons() {
         </IconButton>
         <IconButton label="Configurações" disabled>
           <Settings {...icon} size={18} />
+        </IconButton>
+        {/* Desativado sem perder o foco: o clique é ignorado por quem usa o botão. */}
+        <IconButton label="Subir" aria-disabled>
+          <ArrowUp {...icon} size={18} />
         </IconButton>
       </Row>
     </Section>

@@ -1,0 +1,475 @@
+import type { Service } from '@env/shared';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
+import { describe, expect, it } from 'vitest';
+import { ATLAS, projectsBackend } from '../../../test/projects';
+import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
+import { server } from '../../../test/server';
+import { seedSession } from '../../../test/session';
+import { BATCH, SERVER, SERVICES_URL, settingsBackend, UI } from '../../../test/settings';
+
+const LIMIT_MESSAGE = 'Um projeto pode ter no máximo 50 serviços.';
+
+const panel = () => screen.getByRole('region', { name: 'Serviços' });
+const heading = () => within(panel()).getByRole('heading', { level: 2, name: 'Serviços' });
+const button = (name: string) => within(panel()).getByRole('button', { name });
+const status = () => within(panel()).getByRole('status');
+const list = () => within(panel()).getByRole('list', { name: 'Serviços' });
+const rows = () => within(list()).getAllByRole('listitem');
+// A primeira célula é a posição; a segunda, o nome.
+const rowNames = () => rows().map((row) => row.children[1]?.textContent);
+
+async function openPanel(services: Service[] = [UI, SERVER, BATCH]) {
+  const backend = settingsBackend({ services });
+  seedSession();
+  meAnswers(MEMBER);
+  projectsBackend([ATLAS]);
+  const app = renderApp('/p/atlas/configuracoes');
+  await screen.findByRole('button', { name: 'Novo serviço' });
+  return { ...app, backend };
+}
+
+type App = Awaited<ReturnType<typeof openPanel>>;
+
+async function openModal(app: App, trigger: string, title: string) {
+  await app.user.click(button(trigger));
+  const dialog = await screen.findByRole('dialog', { name: title });
+  const modal = within(dialog);
+  return {
+    dialog,
+    name: modal.getByRole('textbox', { name: 'Nome do serviço' }),
+    repository: modal.getByRole('textbox', { name: 'Repositório (opcional)' }),
+    branch: modal.getByRole('textbox', { name: 'Branch base' }),
+    submit: modal.getByRole('button', { name: /^(Criar serviço|Salvar)$/ }),
+    cancel: modal.getByRole('button', { name: 'Cancelar' }),
+    status: modal.getByRole('status'),
+    banner: () => modal.queryByRole('alert'),
+  };
+}
+
+const openNew = (app: App) => openModal(app, 'Novo serviço', 'Novo serviço');
+const openEdit = (app: App) => openModal(app, 'Editar server', 'Editar serviço');
+
+async function openRemove(app: App) {
+  await app.user.click(button('Remover server'));
+  const dialog = await screen.findByRole('dialog', { name: 'Remover serviço' });
+  const modal = within(dialog);
+  return {
+    dialog,
+    confirm: modal.getByRole('button', { name: 'Remover serviço' }),
+    cancel: modal.getByRole('button', { name: 'Cancelar' }),
+    close: modal.getByRole('button', { name: 'Fechar' }),
+    status: modal.getByRole('status'),
+    banner: () => modal.queryByRole('alert'),
+  };
+}
+
+const closed = () => waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+const failure = (code: string, message: string, status: number, fields?: object) => () =>
+  HttpResponse.json({ code, message, fields }, { status });
+
+/** Segura a resposta até o teste liberar, contando os pedidos. */
+function held(method: 'post' | 'put' | 'delete', url: string, respond: () => Response) {
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  const calls = { count: 0 };
+  server.use(
+    http[method](url, async () => {
+      calls.count += 1;
+      await gate;
+      return respond();
+    }),
+  );
+  return { calls, release: () => release() };
+}
+
+const isOff = (name: string) => {
+  expect(button(name)).toHaveAttribute('aria-disabled', 'true');
+  // `disabled` tiraria o foco do botão.
+  expect(button(name)).toBeEnabled();
+};
+const isOn = (name: string) => expect(button(name)).toHaveAttribute('aria-disabled', 'false');
+
+describe('ServicesPanel', () => {
+  it('lista na ordem, com repositório "—" quando vazio', async () => {
+    await openPanel();
+
+    expect(list().tagName).toBe('OL');
+    expect(rowNames()).toEqual(['ui', 'server', 'batch']);
+    const [ui, , batch] = rows();
+    expect(ui!.children[0]).toHaveTextContent('1');
+    expect(ui!.children[0]).toHaveAttribute('aria-hidden', 'true');
+    expect(
+      within(ui!)
+        .getAllByRole('term')
+        .map((term) => term.textContent),
+    ).toEqual(['Repositório', 'Branch base']);
+    expect(within(ui!).getByText('acme/atlas-ui')).toHaveClass('font-mono');
+    expect(within(batch!).getByText('—')).toHaveAttribute('aria-hidden', 'true');
+    expect(within(batch!).getByText('Não informado')).toHaveClass('sr-only');
+    expect(within(batch!).getByText('master')).toHaveClass('font-mono');
+    expect(
+      within(ui!)
+        .getAllByRole('button')
+        .map((item) => item.getAttribute('aria-label')),
+    ).toEqual(['Subir ui', 'Descer ui', 'Editar ui', 'Remover ui']);
+    expect(button('Subir ui')).toHaveAttribute('title', 'Subir');
+    expect(button('Descer ui')).toHaveAttribute('title', 'Descer');
+    expect(status()).toBeEmptyDOMElement();
+    expect(heading()).toHaveAttribute('tabindex', '-1');
+  });
+
+  it('vazio mostra o aviso e o botão de incluir', async () => {
+    await openPanel([]);
+
+    expect(within(panel()).getByText('Nenhum serviço cadastrado.')).toBeInTheDocument();
+    expect(within(panel()).queryByRole('list')).not.toBeInTheDocument();
+    expect(button('Novo serviço')).toBeInTheDocument();
+  });
+
+  it('com 50 serviços, "Novo serviço" fica desativado e explica por quê', async () => {
+    const many = Array.from({ length: 50 }, (_, index) => ({
+      ...UI,
+      id: `s${index}`,
+      name: `modulo-${index + 1}`,
+      order: index,
+    }));
+    const app = await openPanel(many);
+
+    isOff('Novo serviço');
+    expect(button('Novo serviço')).toHaveAccessibleDescription(LIMIT_MESSAGE);
+    await app.user.click(button('Novo serviço'));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
+describe('ordenar', () => {
+  it('as pontas ficam desativadas e não enviam nada', async () => {
+    const app = await openPanel();
+
+    isOff('Subir ui');
+    isOff('Descer batch');
+    isOn('Descer ui');
+    isOn('Subir batch');
+    await app.user.click(button('Subir ui'));
+    await app.user.click(button('Descer batch'));
+
+    expect(app.backend.writes).toEqual([]);
+  });
+
+  it('descer troca a ordem, anuncia a posição e mantém o foco', async () => {
+    const app = await openPanel();
+    const down = button('Descer ui');
+
+    await app.user.click(down);
+
+    await waitFor(() => expect(rowNames()).toEqual(['server', 'ui', 'batch']));
+    expect(app.backend.writes).toEqual([
+      { method: 'PUT', path: '/projects/atlas/services/order', body: { ids: ['s2', 's1', 's3'] } },
+    ]);
+    expect(status()).toHaveTextContent('ui movido para a posição 2 de 3.');
+    expect(button('Descer ui')).toBe(down);
+    expect(down).toHaveFocus();
+  });
+
+  it('ao chegar na ponta, o botão fica desativado sem perder o foco', async () => {
+    const app = await openPanel();
+    const up = button('Subir server');
+
+    await app.user.click(up);
+
+    await waitFor(() => expect(rowNames()).toEqual(['server', 'ui', 'batch']));
+    isOff('Subir server');
+    expect(up).toHaveFocus();
+  });
+
+  it('a lista só muda com a resposta, e dois cliques enviam um pedido só', async () => {
+    const app = await openPanel();
+    const swapped = [{ ...SERVER, order: 0 }, { ...UI, order: 1 }, BATCH];
+    const request = held('put', `${SERVICES_URL}/order`, () => {
+      app.backend.set({ services: swapped });
+      return HttpResponse.json(swapped);
+    });
+
+    await app.user.dblClick(button('Descer ui'));
+    await app.user.click(button('Subir batch'));
+
+    await waitFor(() => expect(status()).toHaveTextContent('Salvando a ordem…'));
+    expect(rowNames()).toEqual(['ui', 'server', 'batch']);
+    for (const name of ['ui', 'server', 'batch']) {
+      isOff(`Subir ${name}`);
+      isOff(`Descer ${name}`);
+    }
+    for (const name of ['Editar ui', 'Remover ui', 'Novo serviço']) {
+      expect(button(name)).not.toHaveAttribute('aria-disabled', 'true');
+    }
+    request.release();
+    await waitFor(() => expect(rowNames()).toEqual(['server', 'ui', 'batch']));
+    expect(request.calls.count).toBe(1);
+  });
+
+  it.each([
+    ['STATE_CHANGED', 409, 'A lista de serviços mudou. Confira e tente de novo.'],
+    ['NOT_FOUND', 404, 'Serviço não encontrado.'],
+  ])('falha %s mostra o aviso e a ordem do servidor', async (code, httpStatus, message) => {
+    const app = await openPanel();
+    server.use(http.put(`${SERVICES_URL}/order`, failure(code, message, httpStatus)));
+    app.backend.set({ services: [BATCH, UI, SERVER] });
+
+    await app.user.click(button('Descer ui'));
+
+    const banner = await within(panel()).findByRole('alert');
+    expect(banner).toHaveTextContent('Não foi possível mudar a ordem');
+    expect(banner).toHaveTextContent(message);
+    expect(within(banner).queryByRole('button')).not.toBeInTheDocument();
+    await waitFor(() => expect(rowNames()).toEqual(['batch', 'ui', 'server']));
+    expect(button('Descer ui')).toHaveFocus();
+    expect(status()).toBeEmptyDOMElement();
+  });
+
+  it('sem resposta, avisa da conexão, e o aviso some no próximo pedido', async () => {
+    const app = await openPanel();
+    server.use(http.put(`${SERVICES_URL}/order`, () => HttpResponse.error(), { once: true }));
+    await app.user.click(button('Descer ui'));
+    const banner = await within(panel()).findByRole('alert');
+    expect(banner).toHaveTextContent('Confira sua conexão e tente de novo.');
+    expect(rowNames()).toEqual(['ui', 'server', 'batch']);
+    expect(button('Descer ui')).toHaveFocus();
+
+    await app.user.click(button('Descer ui'));
+
+    await waitFor(() => expect(rowNames()).toEqual(['server', 'ui', 'batch']));
+    expect(within(panel()).queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('se a linha movida sumiu da lista atualizada, o foco vai ao título', async () => {
+    const app = await openPanel();
+    server.use(http.put(`${SERVICES_URL}/order`, failure('STATE_CHANGED', 'A lista mudou.', 409)));
+    app.backend.set({ services: [SERVER, BATCH] });
+
+    await app.user.click(button('Descer ui'));
+
+    await waitFor(() => expect(rowNames()).toEqual(['server', 'batch']));
+    await waitFor(() => expect(heading()).toHaveFocus());
+  });
+});
+
+describe('ServiceModal', () => {
+  it('criar começa com branch base main e o foco no nome', async () => {
+    const app = await openPanel();
+
+    const modal = await openNew(app);
+
+    expect(modal.name).toHaveValue('');
+    expect(modal.name).toHaveFocus();
+    expect(modal.repository).toHaveValue('');
+    expect(modal.branch).toHaveValue('main');
+    for (const field of [modal.name, modal.repository, modal.branch]) {
+      expect(field).toHaveClass('font-mono');
+    }
+    expect(modal.name).toHaveAccessibleDescription(
+      'Por exemplo, ui ou server. Não pode repetir no projeto.',
+    );
+    expect(modal.repository).toHaveAccessibleDescription('Por exemplo, acme/atlas-ui.');
+    expect(modal.branch).toHaveAccessibleDescription(
+      'Branch em que o serviço fica quando o ambiente está livre.',
+    );
+  });
+
+  it('criar envia, fecha e põe a linha no fim, com o foco no botão', async () => {
+    const app = await openPanel();
+    const modal = await openNew(app);
+    await app.user.type(modal.name, 'Menu');
+
+    await app.user.click(modal.submit);
+
+    await closed();
+    expect(app.backend.writes).toEqual([
+      {
+        method: 'POST',
+        path: '/projects/atlas/services',
+        body: { name: 'Menu', repository: null, baseBranch: 'main' },
+      },
+    ]);
+    await waitFor(() => expect(rowNames()).toEqual(['ui', 'server', 'batch', 'Menu']));
+    await waitFor(() => expect(button('Novo serviço')).toHaveFocus());
+  });
+
+  it('editar abre preenchido e atualiza a linha no mesmo lugar', async () => {
+    const app = await openPanel();
+    const trigger = button('Editar server');
+    const modal = await openEdit(app);
+    expect(modal.name).toHaveValue('server');
+    expect(modal.name).toHaveFocus();
+    expect(modal.repository).toHaveValue('acme/atlas-server');
+    expect(modal.branch).toHaveValue('main');
+
+    await app.user.clear(modal.name);
+    await app.user.type(modal.name, 'api');
+    await app.user.clear(modal.repository);
+    await app.user.click(modal.submit);
+
+    await closed();
+    expect(app.backend.writes).toEqual([
+      {
+        method: 'PATCH',
+        path: '/projects/atlas/services/s2',
+        body: { name: 'api', repository: null, baseBranch: 'main' },
+      },
+    ]);
+    await waitFor(() => expect(rowNames()).toEqual(['ui', 'api', 'batch']));
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
+
+  it('campos vazios mostram os erros, com o foco no primeiro, sem enviar', async () => {
+    const app = await openPanel();
+    const modal = await openNew(app);
+    await app.user.clear(modal.branch);
+
+    await app.user.click(modal.submit);
+
+    await waitFor(() => expect(modal.name).toHaveAttribute('aria-invalid', 'true'));
+    expect(modal.name).toHaveAccessibleDescription(
+      expect.stringContaining('Informe o nome do serviço.'),
+    );
+    expect(modal.branch).toHaveAccessibleDescription(
+      expect.stringContaining('Informe a branch base.'),
+    );
+    expect(modal.name).toHaveFocus();
+    expect(app.backend.writes).toEqual([]);
+  });
+
+  it('nome repetido aparece no campo, sem faixa', async () => {
+    const app = await openPanel();
+    const message = 'Já existe um serviço com este nome.';
+    server.use(http.post(SERVICES_URL, failure('CONFLICT', message, 409, { name: message })));
+    const modal = await openNew(app);
+    await app.user.type(modal.name, 'UI');
+
+    await app.user.click(modal.submit);
+
+    await waitFor(() =>
+      expect(modal.name).toHaveAccessibleDescription(expect.stringContaining(message)),
+    );
+    expect(modal.name).toHaveFocus();
+    expect(modal.banner()).not.toBeInTheDocument();
+    expect(modal.submit).toBeEnabled();
+  });
+
+  it('com a lista desatualizada, a recusa do limite aparece na faixa', async () => {
+    const app = await openPanel();
+    server.use(http.post(SERVICES_URL, failure('VALIDATION', LIMIT_MESSAGE, 400)));
+    const modal = await openNew(app);
+    await app.user.type(modal.name, 'menu');
+
+    await app.user.click(modal.submit);
+
+    await waitFor(() => expect(modal.banner()).toHaveTextContent(LIMIT_MESSAGE));
+    expect(modal.banner()).toHaveTextContent('Não foi possível criar o serviço');
+    expect(modal.name).toHaveValue('menu');
+  });
+
+  it('dois envios no mesmo instante mandam um pedido só', async () => {
+    const app = await openPanel();
+    const request = held('post', SERVICES_URL, () =>
+      HttpResponse.json({ ...UI, id: 's9', name: 'menu', order: 3 }, { status: 201 }),
+    );
+    const modal = await openNew(app);
+    await app.user.type(modal.name, 'menu');
+
+    const form = modal.dialog.querySelector('form')!;
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+
+    await waitFor(() => expect(modal.status).toHaveTextContent('Criando o serviço…'));
+    expect(modal.submit).toBeDisabled();
+    request.release();
+    await closed();
+    expect(request.calls.count).toBe(1);
+  });
+
+  it('serviço removido por outra pessoa: faixa, botão desativado e foco no título', async () => {
+    const app = await openPanel();
+    const modal = await openEdit(app);
+    app.backend.set({ services: [UI, BATCH] });
+
+    await app.user.click(modal.submit);
+
+    await waitFor(() => expect(modal.banner()).toHaveTextContent('Serviço não encontrado.'));
+    expect(modal.banner()).toHaveTextContent('Não foi possível salvar o serviço');
+    expect(modal.submit).toBeDisabled();
+    await app.user.click(modal.cancel);
+    await closed();
+    await waitFor(() => expect(rowNames()).toEqual(['ui', 'batch']));
+    await waitFor(() => expect(heading()).toHaveFocus());
+  });
+});
+
+describe('RemoveServiceModal', () => {
+  it('pede confirmação, avisa das branches e leva o foco ao título do painel', async () => {
+    const app = await openPanel();
+
+    const modal = await openRemove(app);
+
+    expect(modal.close).toHaveFocus();
+    expect(modal.dialog).toHaveTextContent('Remover o serviço server do projeto?');
+    expect(modal.dialog).toHaveTextContent(
+      'As branches registradas deste serviço são apagadas em todos os ambientes. Não dá para desfazer.',
+    );
+    expect(app.backend.writes).toEqual([]);
+
+    await app.user.click(modal.confirm);
+
+    await closed();
+    expect(app.backend.writes).toEqual([
+      { method: 'DELETE', path: '/projects/atlas/services/s2', body: null },
+    ]);
+    await waitFor(() => expect(rowNames()).toEqual(['ui', 'batch']));
+    await waitFor(() => expect(heading()).toHaveFocus());
+  });
+
+  it('dois cliques mandam um pedido só', async () => {
+    const app = await openPanel();
+    const request = held('delete', `${SERVICES_URL}/s2`, () => HttpResponse.json(SERVER));
+    const modal = await openRemove(app);
+
+    await app.user.dblClick(modal.confirm);
+
+    await waitFor(() => expect(modal.status).toHaveTextContent('Removendo o serviço…'));
+    request.release();
+    await closed();
+    expect(request.calls.count).toBe(1);
+  });
+
+  it('falha mostra a faixa e deixa tentar de novo', async () => {
+    const app = await openPanel();
+    server.use(http.delete(`${SERVICES_URL}/s2`, () => HttpResponse.error(), { once: true }));
+    const modal = await openRemove(app);
+
+    await app.user.click(modal.confirm);
+
+    await waitFor(() => expect(modal.banner()).toBeInTheDocument());
+    expect(modal.banner()).toHaveTextContent('Não foi possível remover o serviço');
+    expect(modal.banner()).toHaveTextContent('Confira sua conexão e tente de novo.');
+    await app.user.click(modal.confirm);
+    await closed();
+  });
+
+  it('já removido por outra pessoa: aviso, lista atualizada e botão desativado', async () => {
+    const app = await openPanel();
+    const modal = await openRemove(app);
+    app.backend.set({ services: [UI, BATCH] });
+
+    await app.user.click(modal.confirm);
+
+    await waitFor(() => expect(modal.banner()).toHaveTextContent('Serviço não encontrado.'));
+    expect(modal.confirm).toBeDisabled();
+    expect(modal.cancel).toHaveFocus();
+    await app.user.click(modal.cancel);
+    await closed();
+    await waitFor(() => expect(rowNames()).toEqual(['ui', 'batch']));
+    await waitFor(() => expect(heading()).toHaveFocus());
+  });
+});

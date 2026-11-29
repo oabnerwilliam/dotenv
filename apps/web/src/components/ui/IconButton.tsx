@@ -12,7 +12,7 @@ export function IconButton({ label, type = 'button', className, ...props }: Icon
       type={type}
       aria-label={label}
       className={cn(
-        'inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md border border-line-strong bg-transparent text-fg-soft enabled:hover:bg-surface-hover-2 disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md border border-line-strong bg-transparent text-fg-soft enabled:not-aria-disabled:hover:bg-surface-hover-2 disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
         className,
       )}
       {...props}

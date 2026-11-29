@@ -1,0 +1,84 @@
+import { serviceInputSchema, type Service, type ServiceInput } from '@env/shared';
+import { zodResolver } from '@hookform/resolvers/zod';
+import type { RefObject } from 'react';
+import { useForm } from 'react-hook-form';
+import type { z } from 'zod';
+import { Field } from '../../components/ui/Field';
+import { useModalClose } from '../../components/ui/useModalClose';
+import { FormModal, useModalSubmit } from './FormModal';
+import { useSaveService } from './useServices';
+
+/** O que está digitado, antes de o schema aparar os textos e trocar o vazio por `null`. */
+type ServiceValues = z.input<typeof serviceInputSchema>;
+
+/** Campos de dado: sem correção, maiúscula automática nem autocompletar. */
+const DATA_FIELD = {
+  mono: true,
+  autoComplete: 'off',
+  autoCapitalize: 'none',
+  autoCorrect: 'off',
+  spellCheck: false,
+} as const;
+
+type ServiceModalProps = {
+  /** O serviço como estava na abertura; sem ele, o modal cria um. */
+  service?: Service;
+  sectionHeading: RefObject<HTMLHeadingElement | null>;
+  onClose: () => void;
+};
+
+/** Quem usa monta o modal só enquanto ele está aberto: assim cada abertura começa limpa. */
+export function ServiceModal({ service, sectionHeading, onClose }: ServiceModalProps) {
+  const close = useModalClose(onClose);
+  const form = useForm<ServiceValues, unknown, ServiceInput>({
+    resolver: zodResolver(serviceInputSchema),
+    defaultValues: {
+      name: service?.name ?? '',
+      repository: service?.repository ?? '',
+      baseBranch: service?.baseBranch ?? 'main',
+    },
+  });
+  const { register, setFocus } = form;
+  const { errors } = form.formState;
+  const save = useSaveService(service?.id, () => close.succeed(false));
+  const submit = useModalSubmit(form, save, ['name', 'repository', 'baseBranch']);
+
+  return (
+    <FormModal
+      title={service ? 'Editar serviço' : 'Novo serviço'}
+      actionLabel={service ? 'Salvar' : 'Criar serviço'}
+      sendingText={service ? 'Salvando o serviço…' : 'Criando o serviço…'}
+      errorTitle={
+        service ? 'Não foi possível salvar o serviço' : 'Não foi possível criar o serviço'
+      }
+      request={save}
+      failure={errors.root?.message}
+      onSubmit={submit}
+      onOpenFocus={() => setFocus('name')}
+      close={close}
+      sectionHeading={sectionHeading}
+    >
+      <Field
+        {...DATA_FIELD}
+        label="Nome do serviço"
+        hint="Por exemplo, ui ou server. Não pode repetir no projeto."
+        error={errors.name?.message}
+        {...register('name')}
+      />
+      <Field
+        {...DATA_FIELD}
+        label="Repositório (opcional)"
+        hint="Por exemplo, acme/atlas-ui."
+        error={errors.repository?.message}
+        {...register('repository')}
+      />
+      <Field
+        {...DATA_FIELD}
+        label="Branch base"
+        hint="Branch em que o serviço fica quando o ambiente está livre."
+        error={errors.baseBranch?.message}
+        {...register('baseBranch')}
+      />
+    </FormModal>
+  );
+}
