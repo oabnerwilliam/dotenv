@@ -9,9 +9,9 @@ Cada linha sai daqui quando é movida para uma história, corrigida ou descartad
 | Origem | Pendência | Onde |
 |---|---|---|
 | PR #10 | Fechar um modal de projeto durante o envio e o pedido falhar não avisa nada. Pede um aviso fora do modal, ainda não desenhado. | `features/projects/*Modal.tsx` |
-| História 15 (revisão) | Antes de existir mais de uma equipe: `TeamService.create` chama `saveUser`, que trocaria a conta de um membro sem conferir se a antiga existe. Inalcançável na fase 1, com uma só equipe. | `apps/api/src/team/team.service.ts` |
 | Pedido do usuário (2026-11-28) | Troca rápida de conta no menu suspenso da equipe, no canto superior direito. Pede desenho e definição do comportamento; a spec lista no menu só Membros, Configurações e Sair. | `apps/web/src/app/layout/TeamMenu.tsx` |
 | PR #18 (homologação) | Clicar no link de um projeto no menu lateral aberto deixa o foco no `body`, porque o link vira o item do projeto atual. | `apps/web/src/app/layout/SideNav.tsx` |
+| PR #19 (revisão) | Com várias equipes, criar uma equipe sendo já membro responderia 500; deveria ser um erro claro (ex.: 409). A proteção da conta depende de `memberships.user_id` ser único: se uma pessoa puder ter várias equipes, conferir a conta antiga antes do `saveUser`. | `apps/api/src/team/team.service.ts` |
 
 ## Precisam de decisão
 
