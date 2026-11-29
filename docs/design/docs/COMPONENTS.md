@@ -6,7 +6,7 @@ Convenção: cada componente em `src/components/ui/` (primitivos) ou `src/compon
 branch → `GitBranch` · check → `Check` · aviso → `TriangleAlert` · busca → `Search` · chevron → `ChevronDown` · fechar → `X` · recolher/expandir → `ChevronLeft`/`ChevronRight` · lock → `Lock` · sincronizar → `RefreshCw` · board → `LayoutDashboard` · histórico → `History` · configurações → `Settings` · menu lateral → `PanelLeft` · arquivar → `Archive` · incluir → `Plus` · subir/descer → `ArrowUp`/`ArrowDown` · apagar → `Trash2` · remover pessoa → `UserMinus` · aviso informativo → `Info` · cancelar convite → `X`. Tamanho 14–18, `stroke-width` 1.8, `aria-hidden`.
 
 ## Button
-Variantes (altura 48, `px-[18px]`, `rounded-sm`, `font-sans font-semibold text-sm`, borda 1px):
+Tamanhos: `md` (48px) e `sm` (44px), ambos com `px-[18px]`; `row` (44px, `px-3.5`), para as ações de linha de cadastro caberem lado a lado em 375px. Variantes (`rounded-sm`, `font-sans font-semibold text-sm`, borda 1px):
 | variante | borda/texto | fundo | hover |
 |---|---|---|---|
 | `accent` (primária) | `accent` | transparente | `bg-accent/12` |
@@ -60,7 +60,7 @@ Só primitivos existentes (`Field`, `Select`, `Button`, `Modal`, `Banner`, `Tag`
 Só primitivos e tokens existentes (`Button`, `IconButton`, `Field`, `Select`, `Switch`, `Tag`, `EnvName`, `Banner`, `RetryButton`, `Modal`, `ModalFooter`, `Skeleton`). Textos e foco em SCREENS.md.
 
 - `Panel`, `ConfirmModal` (com `Question`, `Facts` e `Warning`) e `useModalClose` passam de `features/members/` para `components/ui/`, sem mudar a aparência. Os painéis daqui usam `Panel` com `headingRef`.
-- Linhas de cadastro: lista (`<ul>` em ambientes, `<ol>` em serviços) com `aria-labelledby` do `h2`, e não `<table>`, para empilhar sem rolagem horizontal. Linha `flex flex-wrap items-center gap-x-3 gap-y-2 min-h-14 border-t border-line-subtle py-3`; valores em `<dl>` (rótulo 12px `fg-muted` em 120px + valor mono 13px `fg-soft`, `wrap-anywhere`); ações `flex flex-wrap gap-2 w-full`, botões `size="sm"` com `flex-auto`.
+- Linhas de cadastro: lista (`<ul>` em ambientes, `<ol>` em serviços) com `aria-labelledby` do `h2`, e não `<table>`, para empilhar sem rolagem horizontal. Linha `flex flex-wrap items-center gap-x-3 gap-y-2 min-h-14 border-t border-line-subtle py-3`; valores em `<dl>` (rótulo 12px `fg-muted` em 120px + valor mono 13px `fg-soft`, `wrap-anywhere`); ações `flex flex-wrap gap-2 w-full`, botões `size="row"` (44px, `px-3.5`) com `flex-auto`.
 - Em colunas (consulta de contêiner no painel, `@container`): ambientes em `@2xl`, `grid-cols-[minmax(0,1.1fr)_120px_minmax(0,1.4fr)_224px]`; serviços em `@3xl`, `grid-cols-[48px_minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,1fr)_320px]`. O `dl` entra na grade (`contents`), os `dt` ficam `sr-only` e uma linha de cabeçalho `aria-hidden`, 12px `fg-muted` e altura mín. 32, dá os títulos. Ações à direita.
 - Nome do ambiente: `<EnvName size="inline">`. Nome do serviço: mono 600 13px, como digitado. Posição: mono 13px `fg-muted`, `aria-hidden` (a `<ol>` já informa).
 - Botão de incluir: `Button variant="ghost"` com `w-full border-dashed` e `Plus` 16.
