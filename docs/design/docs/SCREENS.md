@@ -32,7 +32,7 @@ interface Evento { quando: string; ambiente: string; tipo: 'deploy'|'reserva'|'l
 - **Descoberta do QA:** assignee da subtask de homologação do ticket; Dev: assignee do ticket.
 - **Equipe/organização:** o nome do conceito ("equipe" na UI por enquanto) ainda não foi decidido; manter o rótulo num único lugar (constante de i18n) para trocar fácil.
 - **Serviços alinhados:** os 4 serviços (ui, server, batch, menu) na mesma branch. Senão: `3/4`, aviso laranja no card e no drawer apontando o serviço divergente.
-- **Reservar:** ticket opcional (busca no Jira), prazo (4 horas, 1 dia, 3 dias, até liberar; padrão = Configurações, 1 dia), nota opcional. Resultado: status reservado em nome de quem reservou até o prazo. Ao expirar, volta a livre.
+- **Reservar:** ticket opcional (busca no Jira), prazo (4 horas, 24 horas, 3 dias, até liberar; padrão = Configurações, 24 horas), nota opcional. Resultado: status reservado em nome de quem reservou até o prazo. Ao expirar, volta a livre.
 - **Liberar:** encerra a reserva (ou o uso manual) e volta a livre; nota opcional; opção de avisar quem reservou. Só quem reservou (ou admin) libera.
 - **Bloquear:** motivo (Migração de banco, Deploy quebrado, Manutenção de infra, Outro), descrição (aparece no card), previsão opcional, avisar quem está usando. Bloqueado ignora o sync para o status (continua mostrando deploys). **Desbloquear** devolve ao status detectado.
 - **Edição manual:** Status, Ticket, Dev e QA são editáveis; o valor editado vira "Editado manualmente" com o detectado ao lado e "restaurar"; **o sync não sobrescreve campos manuais** até restaurar.
@@ -46,7 +46,7 @@ interface Evento { quando: string; ambiente: string; tipo: 'deploy'|'reserva'|'l
 3. **Editar informações** (`App-Drawer-Editar`): nota "o que você editar fica marcado como manual…", campos Status (select), Ticket (mono), Dev, QA, cada um com a dica do valor detectado e a origem; "restaurar" nos editados. Salvar (`> Salvar alterações`) / Cancelar.
 4. **Reservar** (`App-Reservar`), **Bloquear** (`App-Bloquear`), **Liberar** (`App-Liberar`): modais. Select aberto: `App-Select-Aberto`.
 5. **Histórico** (`App-Historico`): filtros Ambiente, Tipo, Período (7 dias, Hoje, 30 dias); eventos agrupados por dia, mais recentes primeiro; cada linha com hora, ambiente (inline com ponto de status), texto (verbo em negrito, branches/tickets em mono) e Tag da origem.
-6. **Configurações** (`App-Config`): painéis **Ambientes** (tabela nome/tag/GitHub environment + Editar; `+ Novo ambiente`), **Serviços** (serviço, repositório, branch base), **Regras** (status do Jira em uso, validar consistência de branch, regex do ticket, liberar automaticamente, prazo padrão). Salvar/Descartar no fim.
+6. **Configurações** (`App-Config`): painéis **Projeto**, **Ambientes**, **Serviços** e **Regras**. Ver "Configurações do projeto (fase 1)". Status do Jira e liberação automática ficam para a fase de integrações.
 7. **Login** (`App-Login`): só `> Continuar com Google`. Sem e-mail, senha ou links. Ver "Acesso (fase 1)".
 8. **Criar equipe** (`App-Onb-Empresa`): nome, endereço (slug em mono) e primeiro projeto, sem stepper. Ver "Acesso (fase 1)". `App-Onb-GitHub` e `App-Onb-Jira` ficam para a fase de integrações.
 
@@ -126,7 +126,7 @@ Vale sobre o que as seções acima descrevem para busca, menu da equipe e menu l
 | (modal) | renomear | `App-Projeto-Renomear`, `-Erro`, `-Enviando`, `-Falha` |
 | (modal) | arquivar | `App-Projeto-Arquivar`, `-Ultimo`, `-Enviando`, `-Falha` |
 
-`App-Menu-Equipe`, `App-Board` e `App-Config` continuam como referência das histórias seguintes. `App-Projeto-Provisorio` saiu das rotas.
+`App-Menu-Equipe` e `App-Board` continuam como referência das histórias seguintes. `App-Config` mostra a página de Configurações completa; `App-Projeto-Config` detalha só o painel "Projeto". `App-Projeto-Provisorio` saiu das rotas.
 
 ### Larguras
 - Um corte só: **estreita abaixo de 768px** (`max-width: 767.98px`; `md` do Tailwind para cima é larga).
@@ -156,7 +156,7 @@ Cabeçalho de página (`PageHeader`): caminho em mono e `h1`.
 |---|---|---|---|
 | Board | `~/projetos/:projeto` | Board | `env status --project=:projeto` · "Board em construção" · "Os ambientes do projeto :nome vão aparecer aqui." |
 | Histórico | `~/projetos/:projeto/historico` | Histórico | `env log --project=:projeto` · "Histórico em construção" · "Os eventos do projeto :nome vão aparecer aqui." |
-| Configurações | `~/projetos/:projeto/configuracoes` | Configurações | painel "Projeto" e a nota "Ambientes, serviços e regras chegam em breve." |
+| Configurações | `~/projetos/:projeto/configuracoes` | Configurações | painéis "Projeto", "Ambientes", "Serviços" e "Regras" (ver "Configurações do projeto (fase 1)") |
 | Membros | `~/equipe/membros` | Membros | ver "Membros e convites (fase 1)" |
 
 - **Nenhum projeto:** `env project list`, `h1` "Nenhum projeto ainda", "Crie um projeto para organizar os ambientes de homologação da equipe.", `> Criar projeto`.
@@ -277,6 +277,118 @@ Quem tira o foco de "Tentar de novo" durante a tentativa não é puxado de volta
 ### Teclado e telas estreitas
 - Ordem do Tab, depois da casca: E-mail, Papel, "Convidar", ações das linhas de cima para baixo (mudar papel antes de remover), convites.
 - Abaixo de 768px: campos empilhados, "Convidar" na largura toda; em cada linha, identidade, depois o papel, depois as ações dividindo a largura. Nomes e e-mails quebram (nunca cortam). Sem rolagem horizontal em 375px e 320px.
+
+## Configurações do projeto (fase 1)
+
+Rota `/p/:projeto/configuracoes`, dentro da casca. `PageHeader` com `~/projetos/:projeto/configuracoes` e `h1` "Configurações". Quatro painéis, nesta ordem: **Projeto** (ver "Casca e projetos" > Painel "Projeto"), **Ambientes**, **Serviços** e **Regras**. Admin e membro veem e fazem o mesmo. Sem status do Jira, liberação automática, busca, Conexões ou troca de equipe. Nada fica na URL. Componentes: ver COMPONENTS.md > "Configurações do projeto".
+
+### Artboards
+| Situação | Tela |
+|---|---|
+| página completa (regras sem alteração: botões desativados) | `App-Config` |
+| sem ambientes nem serviços | `App-Config-Vazio` |
+| carregando; falha sem dados; falha ao atualizar | `App-Config-Carregando`, `-Erro`, `-Atualizacao-Falha` |
+| textos longos | `App-Config-Longos` |
+| ambiente: novo, editar | `App-Config-Ambiente-Novo`, `-Ambiente-Editar` |
+| ambiente: erro de campo, nome repetido, enviando, falha geral | `App-Config-Ambiente-Erro`, `-Ambiente-Repetido`, `-Ambiente-Enviando`, `-Ambiente-Falha` |
+| arquivar: confirmação, enviando, recusado, já arquivado | `App-Config-Arquivar`, `-Arquivar-Enviando`, `-Arquivar-Recusado`, `-Arquivar-Ja-Arquivado` |
+| serviços: limite de 50, salvando a ordem, ordem salva, falha ao ordenar | `App-Config-Servicos-Limite`, `-Servicos-Ordenando`, `-Servicos-Movido`, `-Servicos-Ordem-Falha` |
+| serviço: novo, editar | `App-Config-Servico-Novo`, `-Servico-Editar` |
+| serviço: erro de campo, nome repetido, enviando, falha geral | `App-Config-Servico-Erro`, `-Servico-Repetido`, `-Servico-Enviando`, `-Servico-Falha` |
+| remover: confirmação, enviando, falha, já removido | `App-Config-Remover`, `-Remover-Enviando`, `-Remover-Falha`, `-Remover-Ja-Removido` |
+| regras: alterado, lista de prazos, salvando, salvo, erro no campo, falha | `App-Config-Regras-Alterado`, `-Regras-Prazo-Aberto`, `-Regras-Salvando`, `-Regras-Salvo`, `-Regras-Erro`, `-Regras-Falha` |
+
+### Painel "Ambientes"
+- Colunas "Nome", "Tipo" (o design antigo dizia "Tag"), "GitHub environment" e as ações. Só os ativos, na ordem da API (nome).
+- Nome em `<EnvName size="inline">`; tipo em `Tag` ("Interno", "Externo", "Base"); GitHub environment em mono, "—" quando vazio (o travessão é `aria-hidden` e há um "Não informado" só para leitor de tela).
+- Ações da linha: "Editar" (ghost, 44) e "Arquivar" (laranja, 44, ícone `Archive`). Nomes acessíveis "Editar :nome" e "Arquivar :nome", com o nome na caixa original.
+- No fim, botão de largura total "Novo ambiente" (ícone `Plus`, borda tracejada). O `+` do desenho é o ícone: o nome acessível é "Novo ambiente".
+- Vazio: "Nenhum ambiente cadastrado." e o botão.
+
+### Painel "Serviços"
+- Colunas "Ordem" (posição, em mono), "Serviço", "Repositório" ("—" quando vazio, como acima), "Branch base" e as ações. Lista ordenada (`<ol>`), na ordem da API.
+- Ações da linha, nesta ordem: subir e descer (`IconButton` 44×44, `ArrowUp`/`ArrowDown`, nomes "Subir :nome" e "Descer :nome", `title` "Subir"/"Descer"), "Editar" (ghost) e "Remover" (laranja, `Trash2`). Nomes "Editar :nome" e "Remover :nome".
+- No fim, "Novo serviço" (como "Novo ambiente"). Vazio: "Nenhum serviço cadastrado." e o botão.
+- **Limite de 50:** com 50 serviços na lista, "Novo serviço" fica desativado por `aria-disabled="true"` (continua focável e ignora acionamentos) e, abaixo, "Um projeto pode ter no máximo 50 serviços." (ligada por `aria-describedby`). Se a lista estiver desatualizada e a API recusar, a mesma mensagem aparece na faixa do modal.
+- **Ordenar:** um clique envia a lista inteira; um pedido por vez. A lista só muda com a resposta. Os botões das pontas ficam sempre desativados; durante o envio, todos os de subir e descer. Desativado só por `aria-disabled`, nunca `disabled`. "Editar", "Remover" e "Novo serviço" continuam ativos.
+- Linha de situação `role="status"` abaixo da lista, sempre presente: "Salvando a ordem…" e, no sucesso, ":nome movido para a posição :n de :total." (nome como digitado). Some no próximo pedido.
+- **Falha ao ordenar:** `Banner` laranja abaixo da linha de situação, "Não foi possível mudar a ordem", com a mensagem da API (sem resposta: "Confira sua conexão e tente de novo."). A tela mostra a ordem do servidor; em 409 ("A lista de serviços mudou. Confira e tente de novo.") e 404 a lista é atualizada. A faixa não tem botão e some no próximo pedido de ordem.
+
+### Modais de ambiente e de serviço
+| Modal | Título | Ações | Enviando | Faixa de erro |
+|---|---|---|---|---|
+| Novo ambiente | Novo ambiente | `> Criar ambiente`, Cancelar | "Criando o ambiente…" | "Não foi possível criar o ambiente" |
+| Editar ambiente | Editar + `EnvName md` | `> Salvar`, Cancelar | "Salvando o ambiente…" | "Não foi possível salvar o ambiente" |
+| Novo serviço | Novo serviço | `> Criar serviço`, Cancelar | "Criando o serviço…" | "Não foi possível criar o serviço" |
+| Editar serviço | Editar serviço | `> Salvar`, Cancelar | "Salvando o serviço…" | "Não foi possível salvar o serviço" |
+
+- Campos do ambiente: "Nome do ambiente" (mono; dica "Não pode repetir no projeto. Nas telas, aparece em minúsculas."), "Tipo" (`Select`, padrão "Interno"; opções "Interno", "Externo", "Base") e "GitHub environment (opcional)" (mono; dica "Nome do environment no GitHub.").
+- Campos do serviço: "Nome do serviço" (mono; dica "Por exemplo, ui ou server. Não pode repetir no projeto."), "Repositório (opcional)" (mono; dica "Por exemplo, acme/atlas-ui.") e "Branch base" (mono, começa em `main`; dica "Branch em que o serviço fica quando o ambiente está livre.").
+- Campos de dado sem correção, maiúscula automática nem autocompletar. O nome é guardado como digitado.
+- Erros abaixo da dica: "Informe o nome do ambiente.", "Informe o nome do serviço.", "Informe a branch base.", "Escolha o tipo." e demais mensagens do schema. Nome repetido ("Já existe um ambiente com este nome." / "Já existe um serviço com este nome.") só no campo, sem faixa. Foco no primeiro campo com erro.
+- Abrir: foco no campo de nome. Editar abre preenchido; o título do ambiente mantém o nome salvo enquanto se digita.
+- Enviando: só o botão principal fica desativado; a linha `role="status"` fica no rodapé. Dois envios no mesmo instante mandam um pedido só. Fechar não cancela o pedido.
+- Falha geral: `Banner` laranja no fim do corpo, com a mensagem da API (sem resposta: "Confira sua conexão e tente de novo."). O digitado fica. Em 404 (outra pessoa arquivou ou removeu), a lista é atualizada atrás e o botão principal continua desativado.
+- Limite conhecido (pendência do PR #10): se o modal for fechado durante o envio e o pedido falhar, nada avisa.
+
+### Arquivar ambiente e remover serviço
+| | Arquivar ambiente | Remover serviço |
+|---|---|---|
+| Título | Arquivar + `EnvName md` | Remover serviço |
+| Corpo | "Arquivar o ambiente **:nome**?" (`EnvName inline`) · lista: "Ele sai das listas e do board de toda a equipe." / "Os eventos dele continuam no histórico." / "O nome fica livre para um novo ambiente." / "Não dá para desfazer pelo app." | "Remover o serviço **:nome** do projeto?" (nome em mono) · caixa de aviso: "As branches registradas deste serviço são apagadas em todos os ambientes. Não dá para desfazer." |
+| Botões | `Arquivar ambiente` (laranja, `Archive`), Cancelar | `Remover serviço` (laranja, `Trash2`), Cancelar |
+| Enviando | "Arquivando o ambiente…" | "Removendo o serviço…" |
+| Faixa de erro | "Não foi possível arquivar o ambiente" | "Não foi possível remover o serviço" |
+
+- Abrir: foco em "Fechar". Seguem as regras das confirmações de Membros (envio único; foco em "Cancelar" durante o envio; falha de rede permite tentar de novo).
+- Recusa por reserva ou bloqueio aberto: o modal fica aberto, a faixa mostra a explicação da API, o botão principal volta a ficar ativo e a linha continua na lista. O texto do artboard é um exemplo: a mensagem final vem das histórias 09 e 10.
+- Já arquivado ou já removido (404): a faixa mostra "Ambiente não encontrado." ou "Serviço não encontrado.", a lista é atualizada atrás e o botão principal continua desativado. O modal mantém o nome de quando abriu.
+
+### Painel "Regras"
+- Ordem: chave "Validar consistência de branch entre os serviços"; campo "Padrão do código do ticket na branch" (mono; dica "Usado para achar o ticket quando as branches têm nomes diferentes"); `Select` "Prazo padrão da reserva" (largura máx. 260; opções "4 horas", "24 horas", "3 dias", "Até liberar"); faixa de erro; `> Salvar alterações` (accent) e "Descartar" (ghost); linha de situação. Tudo dentro do painel.
+- **Sem alteração:** os dois botões desativados só por `aria-disabled` (não perdem o foco) e ignoram acionamentos; Enter no campo não envia.
+- **Alterado:** os dois ativos. Voltar à mão ao valor salvo desativa de novo. "Descartar" volta ao salvo, limpa erros e faixa, e o foco fica no botão.
+- **Salvando:** os dois desativados; "Salvando as regras…". Os campos continuam editáveis; o que for alterado durante o envio fica como alteração não salva.
+- **Salvo:** "Regras salvas." com `Check` em `livre`; o foco fica onde estava; a linha some na próxima alteração ou envio.
+- **Erro no campo:** abaixo da dica, com o foco no campo: "Informe o padrão do ticket.", "O padrão pode ter no máximo 100 caracteres.", "Este padrão é inválido ou não é suportado.", "Este padrão é complexo demais. Simplifique.". Erro do prazo ("Escolha o prazo.") abaixo do `Select`.
+- **Falha geral:** `Banner` laranja acima dos botões, "Não foi possível salvar as regras", com a mensagem da API (sem resposta: "Confira sua conexão e tente de novo."). O digitado fica; os botões voltam a ficar ativos.
+- Uma atualização em segundo plano só muda o formulário se ele não tiver alteração.
+
+### Estados por painel
+Cada painel tem a própria consulta; um não espera o outro. A caixa e o `h2` aparecem sempre.
+
+| Painel | Carregando (texto para leitor de tela) | Falha sem dados | Falha ao atualizar |
+|---|---|---|---|
+| Ambientes | "Carregando ambientes" | "Não foi possível carregar os ambientes" | "Não foi possível atualizar os ambientes" |
+| Serviços | "Carregando serviços" | "Não foi possível carregar os serviços" | "Não foi possível atualizar os serviços" |
+| Regras | "Carregando regras" | "Não foi possível carregar as regras" | "Não foi possível atualizar as regras" |
+
+- Carregando: esqueleto dentro do painel, `role="status"`, `aria-busy="true"`. Sem botões de ação.
+- Falhas: `Banner` laranja no topo do corpo do painel, com "Tentar de novo". Sem dados: "Confira sua conexão e tente de novo."; com dados: "Mostrando os últimos dados carregados. Confira sua conexão e tente de novo.", e o painel continua utilizável.
+- 404 do projeto: a lista de projetos é atualizada e a tela passa a "Projeto não encontrado".
+
+### Destino do foco
+| Momento | Foco |
+|---|---|
+| abrir a página | como nas demais páginas da casca |
+| criar ou editar com sucesso | o botão que abriu ("Novo ambiente", "Novo serviço" ou o "Editar" da linha, o mesmo elemento mesmo que a linha mude de lugar) |
+| fechar modal por X, Esc, clique fora ou "Cancelar" | o botão que abriu |
+| erro de validação ou nome repetido | primeiro campo com erro |
+| enviando num modal, com o foco no botão principal | "Cancelar", onde fica se houver falha |
+| arquivar com sucesso | `h2` "Ambientes" |
+| remover com sucesso | `h2` "Serviços" |
+| o botão que abriu sumiu (404) | `h2` do painel |
+| subir ou descer (durante, sucesso e falha) | o mesmo botão, que acompanha a linha, mesmo desativado na ponta |
+| a linha movida sumiu da lista atualizada | `h2` "Serviços" |
+| Salvar ou Descartar | o próprio botão (com erro de campo, o campo) |
+| "Tentar de novo": durante a tentativa e se ela falhar | o próprio botão |
+| "Tentar de novo" com sucesso | `h2` do painel |
+
+O foco nunca termina no `body`. Os `h2` de Ambientes, Serviços e Regras têm `tabIndex={-1}`.
+
+### Teclado e telas estreitas
+- Ordem do Tab, depois da casca: "Renomear", "Arquivar", ações dos ambientes de cima para baixo, "Novo ambiente", ações dos serviços (subir, descer, Editar, Remover), "Novo serviço", chave, padrão, prazo, "Salvar alterações", "Descartar".
+- Colunas conforme a largura do **painel**, não da janela: ambientes a partir de 672px, serviços a partir de 768px. Abaixo disso, cada linha empilha nome, valores com rótulo e ações. Textos longos quebram (nunca cortam). Sem rolagem horizontal em 375px e 320px, nem dentro do painel.
 
 ## Responsivo
 - Corte entre tela estreita e larga em 768px: ver "Casca e projetos (fase 1)" > Larguras.

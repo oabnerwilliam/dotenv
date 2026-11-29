@@ -3,7 +3,7 @@
 Convenção: cada componente em `src/components/ui/` (primitivos) ou `src/components/env/` (de domínio). Tamanhos em px; classes Tailwind sugeridas entre crases. Estados obrigatórios: padrão, hover, foco (`:focus-visible`), desativado, e erro quando for campo.
 
 ## Ícones (lucide-react)
-branch → `GitBranch` · check → `Check` · aviso → `TriangleAlert` · busca → `Search` · chevron → `ChevronDown` · fechar → `X` · recolher/expandir → `ChevronLeft`/`ChevronRight` · lock → `Lock` · sincronizar → `RefreshCw` · board → `LayoutDashboard` · histórico → `History` · configurações → `Settings` · menu lateral → `PanelLeft` · remover pessoa → `UserMinus` · aviso informativo → `Info` · cancelar convite → `X`. Tamanho 14–18, `stroke-width` 1.8, `aria-hidden`.
+branch → `GitBranch` · check → `Check` · aviso → `TriangleAlert` · busca → `Search` · chevron → `ChevronDown` · fechar → `X` · recolher/expandir → `ChevronLeft`/`ChevronRight` · lock → `Lock` · sincronizar → `RefreshCw` · board → `LayoutDashboard` · histórico → `History` · configurações → `Settings` · menu lateral → `PanelLeft` · arquivar → `Archive` · incluir → `Plus` · subir/descer → `ArrowUp`/`ArrowDown` · apagar → `Trash2` · remover pessoa → `UserMinus` · aviso informativo → `Info` · cancelar convite → `X`. Tamanho 14–18, `stroke-width` 1.8, `aria-hidden`.
 
 ## Button
 Variantes (altura 48, `px-[18px]`, `rounded-sm`, `font-sans font-semibold text-sm`, borda 1px):
@@ -13,9 +13,9 @@ Variantes (altura 48, `px-[18px]`, `rounded-sm`, `font-sans font-semibold text-s
 | `green` (reservar, liberar, desbloquear) | `livre` | `livre/8` | fundo `livre`, texto `bg` |
 | `orange` (bloquear) | `bloqueado` | `bloqueado/8` | fundo `bloqueado`, texto `bg` |
 | `ghost` (cancelar, secundário) | `line-strong`, texto `fg-soft` | transparente | `surface-hover-2` |
-Ações principais levam o glifo `>` em mono antes do rótulo (`> Reservar`); `Bloquear` leva o ícone `Lock`. Ícone-botão: 44×44, `rounded-md`, borda `line-strong`. Em rodapé de drawer/modal os botões ficam em linha com `flex-1`, quebrando linha se faltar espaço. Botão secundário dentro de tabela: altura 44.
+Ações principais levam o glifo `>` em mono antes do rótulo (`> Reservar`); `Bloquear` leva o ícone `Lock`. Ícone-botão: 44×44, `rounded-md`, borda `line-strong`; também aceita `aria-disabled="true"`, com a aparência de desativado e sem hover (setas de ordenar). Em rodapé de drawer/modal os botões ficam em linha com `flex-1`, quebrando linha se faltar espaço. Botão secundário dentro de tabela: altura 44.
 
-Em envio: `disabled`, rótulo mantido (o nome acessível não muda) e, abaixo, uma linha de situação `role="status"` em `text-[13.5px] text-fg-muted` ("Criando a equipe…"). A região existe antes de ter texto, para o leitor de tela anunciar a troca; vazia, não deve ocupar espaço visível. O texto garante que a situação não dependa só do botão esmaecido. Exceção: quando o botão fica na tela, com o foco, enquanto o pedido corre ("Criar equipe", "Convidar", "Tentar de novo" e "Continuar com Google"), ele usa `aria-disabled="true"` no lugar de `disabled` (que tira o foco), com a mesma aparência, e quem o usa ignora novos acionamentos.
+Em envio: `disabled`, rótulo mantido (o nome acessível não muda) e, abaixo, uma linha de situação `role="status"` em `text-[13.5px] text-fg-muted` ("Criando a equipe…"). A região existe antes de ter texto, para o leitor de tela anunciar a troca; vazia, não deve ocupar espaço visível. O texto garante que a situação não dependa só do botão esmaecido. Exceção: quando o botão fica na tela, com o foco, enquanto o pedido corre ("Criar equipe", "Convidar", "Tentar de novo", "Continuar com Google", "Salvar alterações", "Descartar" e as setas de ordenar), ele usa `aria-disabled="true"` no lugar de `disabled` (que tira o foco), com a mesma aparência, e quem o usa ignora novos acionamentos.
 
 ## AuthLayout e Logo (`app/layout/`)
 - `Logo`: `.env_` em `font-mono font-bold text-[21px]`; o `_` em `text-accent cursor-blink` e `aria-hidden`.
@@ -55,6 +55,18 @@ Só primitivos existentes (`Field`, `Select`, `Button`, `Modal`, `Banner`, `Tag`
 - Modais: corpo com pergunta `text-[15px] leading-relaxed text-fg-soft wrap-anywhere` (`strong` em `text-fg`), lista como a de arquivar projeto ou a caixa de aviso laranja, e `Banner` no fim.
 - `ModalFooter` (o antigo rodapé dos modais de projeto): ganha a prop opcional `cancelLabel` (padrão "Cancelar"). Cancelar convite usa "Manter convite", para não ter dois botões "Cancelar…" lado a lado.
 - Esqueleto: dois painéis; título 160×20 e 180×20; linhas com quadrado 32 (membros), barras 40–60% e 55–70%, tag 56×22.
+
+## Configurações do projeto (`features/settings/`)
+Só primitivos e tokens existentes (`Button`, `IconButton`, `Field`, `Select`, `Switch`, `Tag`, `EnvName`, `Banner`, `RetryButton`, `Modal`, `ModalFooter`, `Skeleton`). Textos e foco em SCREENS.md.
+
+- `Panel`, `ConfirmModal` (com `Question`, `Facts` e `Warning`) e `useModalClose` passam de `features/members/` para `components/ui/`, sem mudar a aparência. Os painéis daqui usam `Panel` com `headingRef`.
+- Linhas de cadastro: lista (`<ul>` em ambientes, `<ol>` em serviços) com `aria-labelledby` do `h2`, e não `<table>`, para empilhar sem rolagem horizontal. Linha `flex flex-wrap items-center gap-x-3 gap-y-2 min-h-14 border-t border-line-subtle py-3`; valores em `<dl>` (rótulo 12px `fg-muted` em 120px + valor mono 13px `fg-soft`, `wrap-anywhere`); ações `flex flex-wrap gap-2 w-full`, botões `size="sm"` com `flex-auto`.
+- Em colunas (consulta de contêiner no painel, `@container`): ambientes em `@2xl`, `grid-cols-[minmax(0,1.1fr)_120px_minmax(0,1.4fr)_224px]`; serviços em `@3xl`, `grid-cols-[48px_minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,1fr)_320px]`. O `dl` entra na grade (`contents`), os `dt` ficam `sr-only` e uma linha de cabeçalho `aria-hidden`, 12px `fg-muted` e altura mín. 32, dá os títulos. Ações à direita.
+- Nome do ambiente: `<EnvName size="inline">`. Nome do serviço: mono 600 13px, como digitado. Posição: mono 13px `fg-muted`, `aria-hidden` (a `<ol>` já informa).
+- Botão de incluir: `Button variant="ghost"` com `w-full border-dashed` e `Plus` 16.
+- Vazio: `border-t border-line-subtle pt-4 text-sm text-fg-muted` (o `EmptyState` de página não é usado dentro de painel).
+- Regras: formulário `flex flex-col gap-4`; `Select` numa caixa `max-w-[260px]`; botões em `flex flex-wrap gap-2` (Salvar `flex-auto md:flex-none`); linha de situação como a do convite (`Check` em `livre` no sucesso).
+- Esqueletos: ambientes e serviços com três linhas (barra 96×14, tag 56×22, barra 40%, bloco 88×44); regras com duas barras de 48px de altura na largura toda e uma de 260px.
 
 ## EnvName (nome do ambiente)
 Sempre minúsculo e mono, dentro de caixa escura (`bg-bg border rounded`), com prompt:
@@ -107,13 +119,13 @@ Centralizado, `max-w-[540px]`, fundo `surface`, borda `line-strong`, `rounded-lg
 
 ## Field, Select e demais controles
 - Campo: `<label>` 13px/600 `fg-soft` + controle 48px (`bg-surface-2 border border-line-strong rounded-sm px-3 text-sm`) + dica 12.5px `fg-muted`. `textarea` min 96px. Campos de dado (ticket, regex) em `font-mono`. Erro: borda `uso`, texto de erro abaixo com ícone; `aria-invalid` e `aria-describedby`.
-- **Select (componente próprio, não o nativo).** Gatilho igual ao campo, com chevron; aberto: borda e anel em `accent` (`ring-[3px] ring-accent/15`), chevron girado. Lista: `bg-surface border border-line-strong rounded-md shadow-[0_16px_40px_rgb(0_0_0/.55)] p-1.5`, itens de 44px `rounded-sm px-3`; hover `surface-hover-2`; selecionado `bg-accent/10 text-accent font-semibold` com `Check` à direita. Usar `Radix Select` (`role="listbox"`/`option`, teclado e typeahead). Mesma lógica para o seletor de projeto da nav (mono) e os filtros do histórico.
+- **Select (componente próprio, não o nativo).** Opção longa quebra linha e o check não encolhe. Gatilho igual ao campo, com chevron; aberto: borda e anel em `accent` (`ring-[3px] ring-accent/15`), chevron girado. Lista: `bg-surface border border-line-strong rounded-md shadow-[0_16px_40px_rgb(0_0_0/.55)] p-1.5`, itens de 44px `rounded-sm px-3`; hover `surface-hover-2`; selecionado `bg-accent/10 text-accent font-semibold` com `Check` à direita. Usar `Radix Select` (`role="listbox"`/`option`, teclado e typeahead). Mesma lógica para o seletor de projeto da nav (mono) e os filtros do histórico.
 - Switch: trilho 44×26 `rounded-full`, ligado `livre/25` com bolinha `livre`; desligado `avatar` com bolinha `fg-muted`; rótulo à esquerda, linha 48.
 - Radio em chips (prazo da reserva): `min-h-11 px-4 py-1.5 rounded-sm` (altura mínima 44; texto longo, mesmo sem espaços, quebra), marcado `livre` com `livre/12`. O hover só muda o chip desmarcado.
 - Chips de múltipla escolha (status do Jira, repositórios): `role="checkbox"`, `h-11`, marcado com `Check` e cor `livre`; status do Jira em mono.
 
 ## Tabela / lista
-Cabeçalho 12px `fg-muted`; linhas 52–56px com borda superior `line-subtle`; hover `bg-surface`. Em largura estreita: caixa `overflow-x-auto` com `min-w-[620px]`. Histórico: `grid-cols-[56px_128px_1fr_84px]` (hora mono, ambiente, evento, origem em Tag), agrupado por dia ("Hoje · quarta, 25 nov").
+Nas Configurações as linhas empilham em vez de rolar (ver "Configurações do projeto"). Cabeçalho 12px `fg-muted`; linhas 52–56px com borda superior `line-subtle`; hover `bg-surface`. Em largura estreita: caixa `overflow-x-auto` com `min-w-[620px]`. Histórico: `grid-cols-[56px_128px_1fr_84px]` (hora mono, ambiente, evento, origem em Tag), agrupado por dia ("Hoje · quarta, 25 nov").
 
 ## Stepper (onboarding)
 Lista ordenada horizontal: caixa 32 com número mono (ou check verde se concluído), rótulo 14/600; ativo em `accent`, concluído em `livre`, pendente em `fg-muted`; linha de 1px entre etapas (`livre` se concluída). `aria-current="step"`.
