@@ -24,6 +24,8 @@ export function ProjectCreateModal({ onClose }: { onClose: () => void }) {
     dismissed.current = true;
     onClose();
   };
+  // Criado o projeto, o foco é do título da página nova: o modal não o devolve a quem abriu.
+  const created = useRef(false);
   const { register, handleSubmit, setValue, setError, setFocus, formState } =
     useForm<CreateProjectInput>({
       resolver: zodResolver(createProjectSchema),
@@ -35,6 +37,7 @@ export function ProjectCreateModal({ onClose }: { onClose: () => void }) {
 
   const create = useCreateProject((project) => {
     if (dismissed.current) return;
+    created.current = true;
     onClose();
     // `flushSync`: a tela nova entra antes de a antiga reagir à lista que acabou de mudar.
     const board = `/p/${project.slug}`;
@@ -68,6 +71,8 @@ export function ProjectCreateModal({ onClose }: { onClose: () => void }) {
       onOpenChange={dismiss}
       title="Novo projeto"
       focusOnOpen={() => setFocus('name')}
+      // O botão do menu lateral continua na tela e tiraria o foco do título.
+      focusOnClose={(opener) => (created.current ? null : opener)}
       footer={
         <ModalFooter onCancel={dismiss} status={sending ? 'Criando o projeto…' : null}>
           {/* Fica fora do `<form>`, no rodapé: o atributo `form` liga um ao outro. */}
