@@ -1,13 +1,21 @@
 import { envStatusSchema, type EnvironmentView, type EnvStatus } from '@env/shared';
 import { useQueryState } from 'nuqs';
 import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import { PageHeader } from '../../app/layout/PageHeader';
 import { useRescueFocus } from '../../lib/useRescueFocus';
 import { destaqueParser } from '../../lib/urlState';
+import { EnvironmentDrawer } from '../environment/EnvironmentDrawer';
 import { useProject } from '../projects/ProjectScope';
 import { EnvironmentModal } from '../settings/EnvironmentModal';
-import { BoardEmpty, BoardLoadError, BoardLoading, BoardStale } from './BoardStates';
-import { EnvCard } from './EnvCard';
+import {
+  BoardEmpty,
+  BoardLoadError,
+  BoardLoading,
+  BoardStale,
+  EnvironmentNotFound,
+} from './BoardStates';
+import { EnvCard, FROM_CARD } from './EnvCard';
 import { BoardColumns, EnvColumn, revealColumn } from './EnvColumn';
 import { StatusLine } from './StatusLine';
 import { useBoard } from './useBoard';
@@ -16,6 +24,10 @@ import { useBoard } from './useBoard';
 const inStatus = (environments: EnvironmentView[], status: EnvStatus) =>
   environments.filter((environment) => environment.status === status);
 
+/**
+ * O board, em `/p/:projeto` e em `/p/:projeto/ambientes/:ambiente`, onde o drawer do ambiente
+ * abre por cima.
+ */
 export function BoardPage() {
   const { name, slug } = useProject();
   const board = useBoard();
@@ -24,15 +36,43 @@ export function BoardPage() {
   const heading = useRef<HTMLHeadingElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const columns = useRef<HTMLDivElement>(null);
+  const cardLink = (id: string | null) =>
+    Array.from(content.current?.querySelectorAll<HTMLElement>('[data-env]') ?? []).find(
+      (link) => link.dataset.env === id,
+    );
   // O elemento focado deixou de existir. O card que mudou de coluna é recriado: o foco vai ao
   // link do mesmo ambiente. Nos outros casos (arquivado, faixa que some), ao título.
-  const rescue = useRescueFocus((lost) => {
-    const id = lost.getAttribute('data-env');
-    const links = Array.from(content.current?.querySelectorAll<HTMLElement>('[data-env]') ?? []);
-    return links.find((link) => link.dataset.env === id) ?? heading.current;
-  });
+  const rescue = useRescueFocus(
+    (lost) => cardLink(lost.getAttribute('data-env')) ?? heading.current,
+  );
   const { data } = board;
   const hasColumns = Boolean(data?.environments.length);
+
+  const { ambiente } = useParams();
+  const { search, state } = useLocation();
+  const navigate = useNavigate();
+  const opened = data?.environments.find((environment) => environment.slug === ambiente);
+  // Só depois de a busca terminar: com o board em cache, o ambiente ainda pode chegar.
+  const missing = Boolean(ambiente && data && !opened && !board.isFetching);
+  const [notFound, setNotFound] = useState(false);
+  // Ajustes durante o desenho, como o React recomenda para estado que depende de outro.
+  if (missing && !notFound) setNotFound(true);
+  // Abrir um ambiente tira o aviso.
+  if (opened && notFound) setNotFound(false);
+
+  useEffect(() => {
+    if (!missing) return;
+    heading.current?.focus();
+    // `replace`: voltar no histórico não cai de novo no endereço errado.
+    void navigate({ pathname: `/p/${slug}`, search }, { replace: true });
+  }, [missing, navigate, slug, search]);
+
+  function closeDrawer() {
+    // Aberto por um card, a entrada anterior é o board. Por link direto, não há para onde voltar
+    // dentro do app.
+    if ((state as typeof FROM_CARD | null)?.fromCard) void navigate(-1);
+    else void navigate({ pathname: `/p/${slug}`, search }, { replace: true });
+  }
 
   // Ao clicar num token ou abrir com `?destaque`. Uma atualização não rola de novo.
   useEffect(() => {
@@ -49,6 +89,7 @@ export function BoardPage() {
       <div ref={content} {...rescue} className="contents">
         {board.failedToLoad && <BoardLoadError {...retry} />}
         {data && board.isError && <BoardStale {...retry} />}
+        {notFound && !ambiente && <EnvironmentNotFound onDismiss={() => setNotFound(false)} />}
         {!data && !board.failedToLoad && <BoardLoading slug={slug} />}
         {data && !hasColumns && <BoardEmpty name={name} slug={slug} />}
         {data && hasColumns && (
@@ -84,6 +125,16 @@ export function BoardPage() {
           </>
         )}
       </div>
+      {/* Fora da caixa que observa o foco: o que acontece no drawer é com ele. */}
+      {opened && (
+        <EnvironmentDrawer
+          key={opened.id}
+          environment={opened}
+          stale={board.isError && <BoardStale {...retry} />}
+          onClose={closeDrawer}
+          focusOnClose={() => cardLink(opened.id) ?? heading.current}
+        />
+      )}
       {/* Fora dos estados do board: o modal continua aberto se uma atualização mudar a tela. */}
       {creating && <EnvironmentModal sectionHeading={heading} onClose={() => setCreating(false)} />}
     </>

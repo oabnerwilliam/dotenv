@@ -89,7 +89,15 @@ export const routes: RouteObject[] = [
         path: '/p/:projeto',
         element: <ProjectScope />,
         children: [
-          { index: true, element: <BoardPage /> },
+          // O board continua montado com o drawer do ambiente por cima: ele mesmo lê o
+          // endereço, e as filhas não desenham nada.
+          {
+            element: <BoardPage />,
+            children: [
+              { index: true, element: null },
+              { path: 'ambientes/:ambiente', element: null },
+            ],
+          },
           { path: 'historico', element: <HistoryPage /> },
           { path: 'configuracoes', element: <SettingsPage /> },
         ],

@@ -3,7 +3,7 @@
 import { envStatusSchema, type EnvStatus } from '@env/shared';
 import { Link } from 'react-router';
 import { Banner } from '../../components/ui/Banner';
-import { Prompt } from '../../components/ui/Button';
+import { Button, Prompt } from '../../components/ui/Button';
 import { buttonClass } from '../../components/ui/buttonClass';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { RetryButton, type RetryProps } from '../../components/ui/RetryButton';
@@ -34,6 +34,23 @@ export function BoardStale(props: RetryProps) {
       actions={<RetryButton {...props} />}
     >
       Mostrando os últimos dados carregados. Confira sua conexão e tente de novo.
+    </Banner>
+  );
+}
+
+/** O endereço pedia um ambiente que não está no board. */
+export function EnvironmentNotFound({ onDismiss }: { onDismiss: () => void }) {
+  return (
+    <Banner
+      status="bloqueado"
+      title="Ambiente não encontrado"
+      actions={
+        <Button variant="ghost" size="sm" onClick={onDismiss}>
+          Fechar aviso
+        </Button>
+      }
+    >
+      O endereço pode estar errado, ou o ambiente foi arquivado.
     </Banner>
   );
 }

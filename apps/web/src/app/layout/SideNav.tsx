@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { useRef, useState, type Ref, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
-import { Link, NavLink } from 'react-router';
+import { Link, NavLink, useMatch } from 'react-router';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { ProjectCreateModal } from '../../features/projects/ProjectCreateModal';
 import { cn } from '../../lib/cn';
@@ -32,6 +32,13 @@ const SECTIONS = [
   { path: '/historico', label: 'Histórico', icon: History, end: false },
   { path: '/configuracoes', label: 'Configurações', icon: Settings, end: false },
 ];
+
+/** As seções, com a regra de qual está aberta no endereço atual. */
+function useSections() {
+  // O drawer de um ambiente é parte do board: o item continua marcado.
+  const onEnvironment = useMatch('/p/:projeto/ambientes/:ambiente') !== null;
+  return SECTIONS.map((section) => ({ ...section, end: section.end && !onEnvironment }));
+}
 
 const ITEM_CLASS =
   'flex h-11 w-full min-w-0 shrink-0 items-center gap-2 rounded-sm px-2.5 text-sm font-medium text-fg-soft hover:bg-surface-hover aria-[current=page]:bg-surface-hover aria-[current=page]:text-accent';
@@ -194,6 +201,8 @@ function ExpandedSideNav({
 
 /** O projeto aberto não é link: embaixo dele ficam as seções. */
 function CurrentProject({ project }: { project: Project }) {
+  const sections = useSections();
+
   return (
     <>
       <div
@@ -206,7 +215,7 @@ function CurrentProject({ project }: { project: Project }) {
         <span className="min-w-0 truncate">{project.name}</span>
       </div>
       <ul className="ml-3.5 flex flex-col gap-0.5 border-l border-dashed border-line-dashed pl-2">
-        {SECTIONS.map(({ path, label, icon: Icon, end }) => (
+        {sections.map(({ path, label, icon: Icon, end }) => (
           <li key={label}>
             <NavLink to={`/p/${project.slug}${path}`} end={end} className={ITEM_CLASS}>
               <Icon {...iconProps} size={16} />
@@ -239,6 +248,7 @@ function CollapsedSideNav({
   const loading = !projects && !failed;
   const teamLabel = `${TERMO_EQUIPE_TITULO} ${team.name}`;
   const idle = 'border-transparent text-fg-soft hover:bg-surface-hover';
+  const sections = useSections();
 
   return (
     // Na tela estreita o menu recolhido não ocupa espaço: resta o botão da nav.
@@ -305,7 +315,7 @@ function CollapsedSideNav({
           <Rule />
           <nav aria-label="Seções do projeto">
             <ul className="flex flex-col gap-1">
-              {SECTIONS.map(({ path, label, icon: Icon, end }) => (
+              {sections.map(({ path, label, icon: Icon, end }) => (
                 <li key={label}>
                   <NavLink
                     to={`/p/${current.slug}${path}`}

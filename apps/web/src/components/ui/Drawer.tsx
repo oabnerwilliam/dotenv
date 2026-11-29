@@ -1,7 +1,7 @@
 import type { EnvStatus } from '@env/shared';
 import { X } from 'lucide-react';
 import { Dialog } from 'radix-ui';
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { cn } from '../../lib/cn';
 import { IconButton } from './IconButton';
 import { useReturnFocus } from './useReturnFocus';
@@ -16,6 +16,10 @@ type DrawerProps = {
   header: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
+  /** Troca o destino do foco no fechamento. Sem isto, ele volta para quem abriu. */
+  focusOnClose?: (opener: HTMLElement | null) => HTMLElement | null;
+  /** O botão "Fechar painel", para levar o foco a ele quando o focado deixa de existir. */
+  closeRef?: Ref<HTMLButtonElement>;
 };
 
 export function Drawer({
@@ -26,8 +30,10 @@ export function Drawer({
   header,
   children,
   footer,
+  focusOnClose,
+  closeRef,
 }: DrawerProps) {
-  const returnFocus = useReturnFocus();
+  const returnFocus = useReturnFocus(focusOnClose);
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -49,12 +55,20 @@ export function Drawer({
           >
             <div className="flex min-w-0 flex-1 flex-col items-start gap-2.5">{header}</div>
             <Dialog.Close asChild>
-              <IconButton label="Fechar painel">
+              <IconButton ref={closeRef} label="Fechar painel">
                 <X aria-hidden="true" size={18} strokeWidth={1.8} />
               </IconButton>
             </Dialog.Close>
           </div>
-          <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto px-5 py-6">
+          {/* Focável para rolar pelo teclado, mesmo sem nenhum controle dentro. O anel de foco
+              fica para dentro, senão a borda da tela o corta. */}
+          <div
+            role="group"
+            aria-label="Detalhes do ambiente"
+            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+            tabIndex={0}
+            className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto px-5 py-6 *:shrink-0 focus-visible:-outline-offset-2"
+          >
             {children}
           </div>
           {footer && (

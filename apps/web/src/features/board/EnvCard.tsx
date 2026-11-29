@@ -9,6 +9,9 @@ import { Tag } from '../../components/ui/Tag';
 import { dataHora, tempoRelativo } from '../../lib/tempo';
 import { ConsistencyLabel, DivergenceNote } from './ConsistencyLabel';
 
+/** Vai no `state` da navegação: fechar o drawer aberto por um card é voltar no histórico. */
+export const FROM_CARD = { fromCard: true };
+
 type EnvCardProps = {
   env: EnvironmentView;
   /** Os botões do card (histórias de ação). Ficam por cima do link que cobre o card. */
@@ -41,6 +44,7 @@ export function EnvCard({ env, actions }: EnvCardProps) {
           {/* `data-env`: o board acha o link do mesmo ambiente quando o card muda de coluna. */}
           <Link
             to={{ pathname: `ambientes/${env.slug}`, search }}
+            state={FROM_CARD}
             data-env={env.id}
             className="card-link inline-flex min-h-11 max-w-full min-w-0 items-center rounded-sm"
           >

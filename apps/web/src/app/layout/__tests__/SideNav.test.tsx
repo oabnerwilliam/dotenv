@@ -1,5 +1,6 @@
 import { act, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { boardBackend } from '../../../test/board';
 import { setNarrow } from '../../../test/matchMedia';
 import { ATLAS, HYDRA, projectsAnswers, projectsHeld, VEGA } from '../../../test/projects';
 import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
@@ -56,6 +57,28 @@ describe('SideNav', () => {
       'href',
       '/p/hydra',
     );
+  });
+
+  it.each([
+    ['aberto', false],
+    ['recolhido', true],
+  ])('com o drawer aberto, Board continua como página atual (menu %s)', async (_case, collapse) => {
+    boardBackend();
+    const app = await openAsMember();
+    if (collapse) {
+      await app.user.click(
+        within(sidebar()).getByRole('button', { name: 'Recolher menu lateral' }),
+      );
+    }
+
+    await app.user.click(await screen.findByRole('link', { name: 'Vega' }));
+    await screen.findByRole('dialog', { name: 'Ambiente Vega' });
+
+    // Atrás do drawer, o menu fica escondido do leitor de tela.
+    const link = (name: string) => screen.getByRole('link', { name, hidden: true });
+    expect(current(link('Board'))).toBe('page');
+    expect(current(link('Histórico'))).toBeNull();
+    expect(current(link('Configurações'))).toBeNull();
   });
 
   it('mostra a equipe, sem ação, com o nome completo no título', async () => {
