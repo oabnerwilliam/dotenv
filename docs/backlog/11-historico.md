@@ -42,6 +42,7 @@ eventPageSchema = { items: eventViewSchema[]; nextCursor: string|null }
 
 ### Tarefa 3 — Tela [designer, depois front]
 **Arquivos:** `src/features/history/{HistoryPage,HistoryFilters,HistoryRow}.tsx`; parâmetros `?ambiente=&tipo=&periodo=` (padrão `7d`), com `useQueryStates` do nuqs; os filtros entram na chave do React Query e "Carregar mais" usa `useInfiniteQuery`
+- [ ] Pendência da revisão da 02 (movida da história 06): no `Select`, lista longa sem indicação de que há mais itens e lista vazia sem mensagem. O filtro por ambiente é a primeira lista que cresce.
 - [ ] Testes: filtros leem e escrevem a URL (valor desconhecido cai no padrão); "Carregar mais"; o mesmo dia dividido entre páginas vira um grupo; vazio, sem resultado, carregando e erro; em largura estreita rola só a tabela.
 - [ ] e2e: ações geram linhas na ordem certa.
 - [ ] Commit `feat(web): tela de histórico`.
