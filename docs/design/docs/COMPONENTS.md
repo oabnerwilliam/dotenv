@@ -82,37 +82,54 @@ Não usar no menu lateral, em textos longos nem para nomes de pessoas. Receber `
 ## StatusText e tokens de status
 - No card: linha "Status: **Livre**" com o valor em `text-[status] font-semibold`; reservado mostra também `· há 3 h` em `fg-muted`.
 - Cabeçalho de coluna: `font-mono font-bold text-[13px] text-[status] lowercase` com colchetes `[livres]` e contagem à direita (`font-mono font-semibold`), borda inferior `status/50`.
-- Token da linha de status (`2 livre`): botão `h-11 px-3 rounded-sm font-mono text-[13px] font-medium` com ponto de 6px na cor; `aria-pressed`. Ativo: fundo `status/16` e borda `status/60`.
+- Token da linha de status (`2 livre`): botão `h-11 px-3 rounded-sm border border-transparent font-mono text-[13px] font-medium lowercase text-(--status)` com ponto de 6px na cor; `aria-pressed`; hover `status/8`. Ativo: fundo `status/16`, borda `status/60` e `Check` 14 no lugar do ponto.
 
 ## Avatar de pessoa
 Quadrado `rounded-sm`, fundo `avatar`, borda `status/45`, iniciais `font-bold`. Tamanhos 30–32 (card), 44 (drawer). Decorativo (`aria-hidden`); o nome fica ao lado.
 
 ## EnvCard (ver `.env-card` em tokens.css)
 Estrutura, nesta ordem: cabeçalho (`EnvName md` + `Tag`), lista de campos `dl` (rótulo `fg-muted text-[13px]` 84px + valor `text-sm`), aviso opcional, ação ou pessoas.
-Campos: **Status**, **Ticket** (mono 700 + título em `fg-soft`), **Branch** (ícone + mono, truncar com reticências), **Deploy** (relativo), **Serviços** (`✓ 4/4 alinhados` em verde, ou `⚠ 3/4 · batch diverge` em laranja).
-Variações por status:
-- livre: botão `green` de largura total `> Reservar ambiente`.
-- reservado/em uso: bloco de pessoas (Dev, QA) com borda superior tracejada na cor do status.
-- em uso com divergência: frase em laranja sob os campos ("O batch ainda está em main, fora da branch da feature.").
-- bloqueado: caixa de aviso `status/10` com borda `status/32` e o motivo (`! Migração de banco em andamento`).
-Padding 16, gap 14. **O card inteiro abre o drawer**: o nome é um `<a>` com a classe `card-link` (área esticada), e botões dentro levam `card-action`. Hover e foco-dentro mostram contorno claro. Rota: `/p/:projeto/ambientes/:ambiente`.
+Campos: **Status**, **Ticket** (mono 700 + título em `fg-soft`), **Branch** (ícone + mono, truncar com reticências), **Deploy** (relativo), **Serviços** (`ConsistencyLabel`). Quando cada um aparece: SCREENS.md > "Board e drawer (fase 1)".
+Depois dos campos:
+- divergência (qualquer status): frase `text-[13px] text-bloqueado wrap-anywhere` ("O serviço batch está em main e não combina com feat/PAY-88-pix."), serviços e branches em mono.
+- bloqueado: caixa `rounded-sm border border-bloqueado/32 bg-bloqueado/10 px-3 py-2.5 text-[13px]` com "!" em laranja e a **descrição**.
+- pessoas (Dev, QA; qualquer status): lista com borda superior tracejada `status/45`, `Avatar` 32 com o status, papel 12px `fg-muted` sobre o nome 14px.
+- ações (prop `actions`, vazia até as histórias de ação): no fim, em `card-action` (no design, no livre, botão `green` de largura total `> Reservar ambiente`).
+
+Padding 16, gap 14. Cabeçalho com `flex-wrap`: nome longo ocupa a linha e a `Tag` desce. `dl` em `grid-cols-[84px_minmax(0,1fr)] gap-2`. **O card inteiro abre o drawer**: o nome (`h3`) é um `<a>` com a classe `card-link` (área esticada) e `min-h-11`, com o anel de foco padrão no próprio link; botões dentro levam `card-action`. Hover e foco-dentro mostram contorno claro. Rota: `/p/:projeto/ambientes/:ambiente`, mantendo `?destaque`.
+
+## ConsistencyLabel
+`inline-flex items-start gap-1.5 text-[13px]`: `Check` 15 e texto em `livre`, ou `TriangleAlert` 15 e texto em `bloqueado`; nomes de serviço em mono. Usado no card e no título da seção "Serviços" (textos em SCREENS.md).
+
+## StatusLine
+`flex flex-wrap items-center justify-between gap-x-5 gap-y-2`. À esquerda, o comando (mono 13 `fg-muted`, `$` em acento) e o grupo de tokens (`flex flex-wrap gap-x-2 gap-y-1`). À direita (`ml-auto flex items-center gap-3`), a linha `role="status"` (13.5 `fg-muted`) e o `IconButton` de atualizar; ocupado, `aria-disabled` e `animate-spin` no ícone.
 
 ## EnvColumn
-`env-column`, `min-w-[260px]`, `flex-1 basis-[260px]`, `min-h-[600px]`, padding 12, gap 12. Cabeçalho, cards, e no fim botão `+ Novo` (altura 48, borda tracejada `status/32`, texto `fg-muted`). Linha de colunas: `flex gap-4 overflow-x-auto`. Quando um status está em foco (token pressionado), as outras colunas ficam com `opacity-35` (transição 200ms).
+`<section>` com `env-column relative`, `min-w-[260px]`, `flex-1 basis-[260px]`, `min-h-[600px]`, padding 12, gap 12. Cabeçalho (`h2` e contagem; para leitor de tela, "2 ambientes"), cards e no fim o botão "Novo" (`Plus` 16, altura 48, borda tracejada `status/32`, texto `fg-muted`; no hover, borda e texto na cor). Linha de colunas: `flex min-w-0 gap-4 overflow-x-auto pb-2`. O `relative` na coluna é necessário: sem ele, os textos `sr-only` saem da caixa de rolagem e a página rola na horizontal.
+
+Destaque (token pressionado), transição de 200ms:
+- escolhida: `border-solid border-(--status) shadow-[inset_0_0_0_1px_var(--status)]`, cabeçalho com borda inferior de 2px na cor;
+- demais: `opacity-88 border-line-subtle`. O 88% é o limite de contraste; não reduzir.
 
 ## Drawer
-`Dialog` à direita, `w-full max-w-[560px]`, fundo `surface-2`, borda esquerda `line-strong`, sombra `-24px 0 64px rgb(0 0 0/.5)`.
-- Cabeçalho: padding `20 20 16`, gradiente `status/8`, `EnvName lg`, `Tag`, botão X (44) à direita; abaixo "Status: **Em uso** · desde há 3 dias".
-- Corpo: padding `24 20`, seções com gap 32. Cada seção: título `text-sm font-semibold text-[status]` + linha de 1px `status/35` + conteúdo; à direita do título pode haver um resumo (ex.: `✓ 4/4 alinhados`).
+`Dialog` à direita (`focusOnClose` troca o destino do foco, como no `Modal`), `w-full max-w-[560px]`, fundo `surface-2`, borda esquerda `line-strong`, sombra `-24px 0 64px rgb(0 0 0/.5)`.
+- Cabeçalho: padding `20 20 16`, gradiente `status/8`, `EnvName lg`, `Tag`, botão X (44) à direita; nome e `Tag` em `flex flex-wrap gap-x-2.5 gap-y-2`; abaixo "Status: **Em uso** · desde 22/11, 14:20".
+- Corpo: focável (`tabIndex={0}`, `role="group"`, "Detalhes do ambiente", anel de foco para dentro), padding `24 20`, seções com gap 32. Cada seção: título `text-sm font-semibold text-[status]` + linha de 1px `status/35` + conteúdo; à direita do título pode haver um resumo (ex.: `✓ 4/4 alinhados`).
 - Rodapé: fundo `bg`, borda superior `line`, padding `16 20`, botões em linha.
-Seções (sempre as 3): **Ligado a** (ticket, status no Jira, branch, PR, reserva — conforme o caso), **Serviços** (tabela ui/server/batch/menu com branch, deploy e check/aviso; linha divergente com fundo `bloqueado/7`), **Pessoas**. Ações do rodapé por status:
+Seções (sempre as 3): **Ligado a**, **Serviços** e **Pessoas** (conteúdo em SCREENS.md > "Board e drawer (fase 1)"; PR fica para as integrações).
+- **Ligado a** (`LinkedSection`): `dl` em `grid-cols-[140px_minmax(0,1fr)] gap-x-2 gap-y-4` (abaixo de `md`, uma coluna, rótulo acima); valor 15px com a origem (`OriginTag`: `Tag` "Manual", "GitHub" ou "Jira") ao lado.
+- **Serviços** (`ServicesTable`): `<table class="w-full table-fixed">` numa caixa `overflow-hidden rounded-md border border-line`; colunas 96 / resto / 104 / 40px (abaixo de `md`: 72 / resto / 76 / 34); cabeçalho 36px `bg-surface`, 12px `fg-muted`; linhas de no mínimo 52px; serviço mono 600 13px (`th scope="row"`); branch mono 13px `fg-soft`, inteira (`wrap-anywhere`), com a `OriginTag` embaixo; deploy 13px `fg-muted`; linha divergente com fundo `bloqueado/7`.
+- **Pessoas** (`PeopleSection`): `Avatar` 44 com o status, papel 13px `fg-muted`, nome 17px, `OriginTag` à direita; vazio, caixa 44 tracejada `line-strong`.
+- Avisos no topo: `rounded-md border border-bloqueado/32 bg-bloqueado/10 px-3.5 py-3 text-[13.5px]`, ícone laranja 18 (`Lock` no bloqueio, `TriangleAlert` na divergência) e título 14px 600 laranja.
+
+Sem ações, o drawer não tem rodapé. Ações do rodapé por status (histórias de ação; a spec §7 vale):
 | status | ações |
 |---|---|
-| livre | Reservar (green), Bloquear (orange) |
+| livre | Reservar (green), Editar (accent), Bloquear (orange) |
 | reservado | Liberar (green), Editar (accent), Bloquear |
-| em uso | Editar (accent), Bloquear |
+| em uso | Liberar (green), Editar (accent), Bloquear |
 | bloqueado | Desbloquear (green), Editar (accent) |
-Aviso no topo do corpo quando houver: divergência de serviços (laranja) ou motivo do bloqueio (cor do status).
+Avisos no topo do corpo quando houver: bloqueio (descrição) e divergência de serviços.
 
 ## Modal
 Centralizado, `max-w-[540px]`, fundo `surface`, borda `line-strong`, `rounded-lg`, sombra `0 24px 64px rgb(0 0 0/.6)`. Cabeçalho (título 20px/600 + X 44), corpo padding 20 com gap 18, rodapé com borda superior. Título de ação com `EnvName md` ("Reservar `> vega`"). Primeira linha do corpo: `EnvName sm` + Tag + status + ticket.
