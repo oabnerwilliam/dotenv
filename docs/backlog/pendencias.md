@@ -11,10 +11,13 @@ Cada linha sai daqui quando é movida para uma história, corrigida ou descartad
 | PR #10 | Fechar um modal de projeto durante o envio e o pedido falhar não avisa nada. Pede um aviso fora do modal, ainda não desenhado. | `features/projects/*Modal.tsx` |
 | História 15 (revisão) | Antes de existir mais de uma equipe: `TeamService.create` chama `saveUser`, que trocaria a conta de um membro sem conferir se a antiga existe. Inalcançável na fase 1, com uma só equipe. | `apps/api/src/team/team.service.ts` |
 | Pedido do usuário (2026-11-28) | Troca rápida de conta no menu suspenso da equipe, no canto superior direito. Pede desenho e definição do comportamento; a spec lista no menu só Membros, Configurações e Sair. | `apps/web/src/app/layout/TeamMenu.tsx` |
+| PR #18 (homologação) | Clicar no link de um projeto no menu lateral aberto deixa o foco no `body`, porque o link vira o item do projeto atual. | `apps/web/src/app/layout/SideNav.tsx` |
 
 ## Precisam de decisão
 
-Nenhuma no momento.
+| Origem | Pendência | Onde |
+|---|---|---|
+| PR #18 (homologação) | Equipe sem projeto: fechar "Novo projeto" em `/` durante o envio ainda leva ao projeto criado, e o foco se perde. Decidir se a tela deve ir ao projeto (com foco no título) ou ficar onde está. | `pages/HomePage.tsx` |
 
 ## Descartadas das revisões antigas (PRs #3 a #11)
 
