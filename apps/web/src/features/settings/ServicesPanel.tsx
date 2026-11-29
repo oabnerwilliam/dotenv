@@ -185,7 +185,7 @@ function Row({ service, position, first, last, sending, onMove, onEdit, onRemove
         </span>
         <Button
           variant="ghost"
-          size="sm"
+          size="row"
           aria-label={`Editar ${name}`}
           className="flex-auto @3xl:flex-none"
           onClick={onEdit}
@@ -194,7 +194,7 @@ function Row({ service, position, first, last, sending, onMove, onEdit, onRemove
         </Button>
         <Button
           variant="orange"
-          size="sm"
+          size="row"
           aria-label={`Remover ${name}`}
           className="flex-auto @3xl:flex-none"
           onClick={onRemove}

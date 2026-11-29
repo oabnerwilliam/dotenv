@@ -14,7 +14,9 @@ const VARIANTS = {
     'border-line-strong bg-transparent text-fg-soft not-disabled:not-aria-disabled:hover:bg-surface-hover-2',
 };
 
-const SIZES = { md: 'h-12', sm: 'h-11' };
+// A margem lateral fica no tamanho: o `cn` não resolve duas classes de padding. `row` são as
+// ações de uma linha de cadastro, mais justas para caberem lado a lado em 375px.
+const SIZES = { md: 'h-12 px-[18px]', sm: 'h-11 px-[18px]', row: 'h-11 px-3.5' };
 
 export type ButtonStyle = {
   variant: keyof typeof VARIANTS;
@@ -25,7 +27,7 @@ export type ButtonStyle = {
 /** A aparência de botão, também para as ações que são links (`<a>`). */
 export function buttonClass({ variant, size = 'md', className }: ButtonStyle): string {
   return cn(
-    'inline-flex cursor-pointer items-center justify-center gap-2 rounded-sm border px-[18px] font-sans text-sm font-semibold whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
+    'inline-flex cursor-pointer items-center justify-center gap-2 rounded-sm border font-sans text-sm font-semibold whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
     VARIANTS[variant],
     SIZES[size],
     className,

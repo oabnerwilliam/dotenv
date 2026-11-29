@@ -1,6 +1,10 @@
 // Configurações do projeto de ponta a ponta: navegador, web, API e banco de testes.
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { expectAccessibleScreen, expectNoHorizontalScroll } from './support/a11y';
+import {
+  expectAccessibleScreen,
+  expectNoHorizontalScroll,
+  expectTargetSizes,
+} from './support/a11y';
 import { resetDb } from './support/db';
 import { loginAs } from './support/login';
 
@@ -148,6 +152,22 @@ test('reordenar pelo teclado mantém o foco na linha movida', async ({ page }) =
 
   await page.reload();
   await expect(rows(page, 'Serviços')).toHaveText([/^1ui/, /^2server/, /^3batch/]);
+});
+
+test('em 375px, as quatro ações do serviço ficam numa linha só', async ({ page }) => {
+  await openSettings(page);
+  for (const name of ['ui', 'server']) await createService(page, name);
+  await page.setViewportSize({ width: 375, height: 667 });
+
+  for (const name of ['ui', 'server']) {
+    const tops: number[] = [];
+    for (const action of ['Subir', 'Descer', 'Editar', 'Remover']) {
+      tops.push((await button(page, `${action} ${name}`).boundingBox())!.y);
+    }
+    expect(new Set(tops).size, `${name}: ${tops.join(', ')}`).toBe(1);
+  }
+  await expectTargetSizes(panel(page, 'Serviços'), 'serviços, 375px');
+  await expectNoOverflow(panel(page, 'Serviços'), 'serviços, 375px');
 });
 
 /** A caixa não rola na horizontal por dentro. */

@@ -107,7 +107,7 @@ function Row({ environment, onEdit, onArchive }: RowProps) {
       <div className="flex w-full flex-wrap gap-2 @2xl:justify-end">
         <Button
           variant="ghost"
-          size="sm"
+          size="row"
           aria-label={`Editar ${name}`}
           className="flex-auto @2xl:flex-none"
           onClick={onEdit}
@@ -116,7 +116,7 @@ function Row({ environment, onEdit, onArchive }: RowProps) {
         </Button>
         <Button
           variant="orange"
-          size="sm"
+          size="row"
           aria-label={`Arquivar ${name}`}
           className="flex-auto @2xl:flex-none"
           onClick={onArchive}
