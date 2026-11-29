@@ -17,6 +17,7 @@ import { MembersModule } from './members/members.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ProjectServicesModule } from './project-services/project-services.module';
 import { ProjectsModule } from './projects/projects.module';
+import { RulesModule } from './rules/rules.module';
 import { TeamModule } from './team/team.module';
 
 @Module({
@@ -37,6 +38,7 @@ import { TeamModule } from './team/team.module';
     EventsModule,
     ProjectServicesModule,
     EnvironmentsModule,
+    RulesModule,
   ],
   providers: [
     // Registrado como provider, o filtro vale para a API inteira, inclusive nos testes.

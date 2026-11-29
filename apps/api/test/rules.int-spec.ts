@@ -1,0 +1,219 @@
+import { randomUUID } from 'node:crypto';
+import { apiErrorSchema, rulesSchema } from '@env/shared';
+import type { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import { JWKS } from '../src/auth/token-verifier';
+import { PrismaService } from '../src/prisma/prisma.service';
+import { ProjectsService } from '../src/projects/projects.service';
+import { createApp } from './create-app';
+import { apiClient, type Method } from './support/api-client';
+import { createTestAuth } from './support/auth';
+import { resetDb } from './support/reset-db';
+import { createTwoTeams } from './support/two-teams';
+
+const PROJECT_NOT_FOUND = { code: 'NOT_FOUND', message: 'Projeto não encontrado.' };
+const DEFAULTS = {
+  ticketRegex: String.raw`[A-Z]+-\d+`,
+  defaultDuration: 'D1',
+  validateConsistency: true,
+};
+const CHANGED = {
+  ticketRegex: String.raw`(?:ATL|VEGA)-\d{1,6}`,
+  defaultDuration: 'UNTIL_RELEASED',
+  validateConsistency: false,
+};
+
+type Teams = Awaited<ReturnType<typeof createTwoTeams>>;
+type Person = Teams['a']['member'];
+
+describe('regras do projeto', () => {
+  let auth: Awaited<ReturnType<typeof createTestAuth>>;
+  let app: INestApplication;
+  let prisma: PrismaService;
+  let teams: Teams;
+
+  beforeAll(async () => {
+    auth = await createTestAuth(process.env.SUPABASE_URL as string);
+    app = await createApp((builder) => builder.overrideProvider(JWKS).useValue(auth.jwks));
+    prisma = app.get(PrismaService);
+  });
+
+  beforeEach(async () => {
+    await resetDb(prisma);
+    teams = await createTwoTeams(prisma);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  afterAll(async () => {
+    if (prisma) await resetDb(prisma);
+    await app?.close();
+  });
+
+  const send = apiClient(() => ({ app, auth }));
+  const path = (slug = teams.a.project.slug) => `/projects/${slug}/rules`;
+  const read = (person: Person = teams.a.member, slug?: string) => send(person, 'get', path(slug));
+  const save = (body: object, person: Person = teams.a.member, slug?: string) =>
+    send(person, 'put', path(slug), body);
+
+  /** As linhas como estão no banco, para provar que nada mudou. */
+  const rows = () => prisma.project.findMany({ orderBy: [{ teamId: 'asc' }, { slug: 'asc' }] });
+
+  it('devolve os padrões de um projeto novo', async () => {
+    const response = await read();
+
+    expect(response.status).toBe(200);
+    // Só as três regras: o resto do projeto não vai junto.
+    expect(response.body).toEqual(DEFAULTS);
+    expect(rulesSchema.parse(response.body)).toEqual(DEFAULTS);
+  });
+
+  it('grava e devolve as regras', async () => {
+    const { a, b } = teams;
+
+    const response = await save({
+      ...CHANGED,
+      ticketRegex: `  ${CHANGED.ticketRegex} `,
+      name: 'Invasão',
+      slug: 'outro',
+      teamId: b.team.id,
+      archivedAt: new Date().toISOString(),
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual(CHANGED);
+    expect((await read()).body).toEqual(CHANGED);
+    // Nada além das três regras muda.
+    await expect(
+      prisma.project.findUniqueOrThrow({ where: { id: a.project.id } }),
+    ).resolves.toEqual({ ...a.project, ...CHANGED });
+    await expect(
+      prisma.project.findUniqueOrThrow({ where: { id: b.project.id } }),
+    ).resolves.toEqual(b.project);
+  });
+
+  it.each([
+    ['inválida', '(', 'Este padrão é inválido ou não é suportado.'],
+    ['não suportada', String.raw`(a)\1`, 'Este padrão é inválido ou não é suportado.'],
+    ['com caractere nulo', 'AC\u0000', 'Este padrão é inválido ou não é suportado.'],
+    ['longa', 'a'.repeat(101), 'O padrão pode ter no máximo 100 caracteres.'],
+    ['complexa', 'a{1000}b{1000}', 'Este padrão é complexo demais. Simplifique.'],
+    ['vazia', '   ', 'Informe o padrão do ticket.'],
+  ])(
+    'regex %s responde 400 no campo ticketRegex e não grava',
+    async (_label, ticketRegex, message) => {
+      const before = await rows();
+
+      const response = await save({ ...CHANGED, ticketRegex });
+
+      expect(response.status).toBe(400);
+      expect(apiErrorSchema.parse(response.body)).toMatchObject({
+        code: 'VALIDATION',
+        fields: { ticketRegex: message },
+      });
+      await expect(rows()).resolves.toEqual(before);
+    },
+  );
+
+  // O `PUT` substitui as três regras: faltar uma é erro, e não "manter como está".
+  it('corpo incompleto responde 400 nos campos que faltam', async () => {
+    const before = await rows();
+
+    const response = await save({});
+
+    expect(response.status).toBe(400);
+    expect(Object.keys(apiErrorSchema.parse(response.body).fields ?? {}).sort()).toEqual([
+      'defaultDuration',
+      'ticketRegex',
+      'validateConsistency',
+    ]);
+    await expect(rows()).resolves.toEqual(before);
+  });
+
+  it('projeto arquivado no meio do caminho: 404 e nada é gravado', async () => {
+    const service = app.get(ProjectsService);
+    const findOwned = service.findOwned.bind(service);
+    jest.spyOn(service, 'findOwned').mockImplementationOnce(async (teamId, slug) => {
+      const found = await findOwned(teamId, slug);
+      await prisma.project.update({ where: { id: found.id }, data: { archivedAt: new Date() } });
+      return found;
+    });
+
+    const response = await save(CHANGED);
+
+    expect(response.status).toBe(404);
+    expect(apiErrorSchema.parse(response.body)).toEqual(PROJECT_NOT_FOUND);
+    await expect(
+      prisma.project.findUniqueOrThrow({ where: { id: teams.a.project.id } }),
+    ).resolves.toMatchObject(DEFAULTS);
+  });
+
+  describe('isolamento', () => {
+    it.each(['a', 'b'] as const)(
+      'a equipe %s não lê nem grava as regras do projeto da outra',
+      async (own) => {
+        const me = teams[own];
+        const other = teams[own === 'a' ? 'b' : 'a'];
+        const before = await rows();
+
+        for (const slug of [other.project.slug, 'nao-existe', 'Maiuscula', '%00']) {
+          for (const response of [
+            await read(me.admin, slug),
+            await save(CHANGED, me.admin, slug),
+          ]) {
+            expect([slug, response.status]).toEqual([slug, 404]);
+            expect(apiErrorSchema.parse(response.body)).toEqual(PROJECT_NOT_FOUND);
+          }
+        }
+        await expect(rows()).resolves.toEqual(before);
+      },
+    );
+
+    it('com o mesmo slug nas duas equipes, cada uma vê e grava o seu', async () => {
+      const { a, b } = teams;
+      const add = (teamId: string) =>
+        prisma.project.create({ data: { teamId, name: 'Atlas', slug: 'atlas' } });
+      // O da outra equipe é gravado antes: uma busca sem o filtro o encontraria primeiro.
+      const theirs = await add(b.team.id);
+      await add(a.team.id);
+
+      expect((await save(CHANGED, a.member, 'atlas')).body).toEqual(CHANGED);
+
+      expect((await read(a.member, 'atlas')).body).toEqual(CHANGED);
+      expect((await read(b.member, 'atlas')).body).toEqual(DEFAULTS);
+      await expect(prisma.project.findUniqueOrThrow({ where: { id: theirs.id } })).resolves.toEqual(
+        theirs,
+      );
+    });
+
+    it('projeto arquivado responde 404', async () => {
+      await prisma.project.update({
+        where: { id: teams.a.project.id },
+        data: { archivedAt: new Date() },
+      });
+      const before = await rows();
+
+      for (const response of [await read(), await save(CHANGED)]) {
+        expect(apiErrorSchema.parse(response.body)).toEqual(PROJECT_NOT_FOUND);
+      }
+      await expect(rows()).resolves.toEqual(before);
+    });
+  });
+
+  describe('acesso', () => {
+    it('sem token responde 401 e quem não é membro, 403', async () => {
+      const before = await rows();
+      const outsider = { ...teams.a.member, supabaseId: randomUUID() };
+
+      for (const method of ['get', 'put'] satisfies Method[]) {
+        const anonymous = await request(app.getHttpServer())[method](path()).send(CHANGED);
+        const stranger = await send(outsider, method, path(), CHANGED);
+
+        expect([anonymous.status, stranger.status]).toEqual([401, 403]);
+      }
+      await expect(rows()).resolves.toEqual(before);
+    });
+  });
+});
