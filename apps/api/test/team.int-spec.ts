@@ -246,8 +246,45 @@ describe('POST /team', () => {
     },
   );
 
-  // Controle do teste acima: no mesmo cenário, sem vínculo anterior, a criação passa. A recusa lá
-  // vem do vínculo, não da equipe que já existe.
+  // E-mail e conta em linhas diferentes, com uma delas membro de outra equipe. Quando o membro é o
+  // do e-mail, `saveUser` grava nas duas linhas antes da recusa, e as duas precisam voltar.
+  it.each(['do e-mail', 'da conta'] as const)(
+    'com e-mail e conta separados e o vínculo na linha %s, não muda nada',
+    async (linked) => {
+      const { supabaseId, token } = person(OWNER);
+      const team = await prisma.team.create({
+        data: { name: 'Vega', slug: 'vega', singleton: false },
+      });
+      const byEmail = await prisma.user.create({
+        data: { supabaseId: randomUUID(), email: OWNER, name: 'Pelo e-mail' },
+      });
+      const byAccount = await prisma.user.create({
+        data: { supabaseId, email: 'antigo@acme.example', name: 'Pela conta' },
+      });
+      await prisma.membership.create({
+        data: {
+          teamId: team.id,
+          userId: linked === 'do e-mail' ? byEmail.id : byAccount.id,
+          role: 'member',
+        },
+      });
+      const snapshot = () =>
+        Promise.all([
+          prisma.user.findMany({ orderBy: { id: 'asc' } }),
+          prisma.membership.findMany(),
+        ]);
+      const before = await snapshot();
+
+      const response = await postTeam(token);
+
+      expect(response.status).toBe(500);
+      await expect(snapshot()).resolves.toEqual(before);
+      await expect(counts()).resolves.toEqual({ teams: 1, users: 2, memberships: 1, projects: 0 });
+    },
+  );
+
+  // Controle dos testes acima: com uma equipe não principal e sem vínculo anterior, a criação
+  // passa. A recusa lá vem do vínculo, não da equipe que já existe.
   it('com uma equipe que não é a principal, o dono sem vínculo cria a equipe', async () => {
     await prisma.team.create({ data: { name: 'Vega', slug: 'vega', singleton: false } });
 
