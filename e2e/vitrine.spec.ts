@@ -261,6 +261,26 @@ test('o ponto do EnvName inline mantém 7px quando o nome quebra', async ({ page
   expect(box.height).toBeCloseTo(7, 1);
 });
 
+test('os cards mostram os quatro status, a divergência e o bloqueio, sem estourar', async ({
+  page,
+}) => {
+  const section = page.getByRole('region', { name: 'Cards do ambiente' });
+  const cards = section.getByRole('article');
+  // Reservado e bloqueado só existem aqui até as histórias que criam reservas e bloqueios.
+  await expect(cards).toHaveText([
+    /vega.*Livre.*3\/3 alinhados/i,
+    /lyra.*Reservado · há 3 horas.*AC-1301/i,
+    /hydra.*Em uso.*2\/3 · batch diverge.*não combina com feat\/AC-88-recorrencia/i,
+    /atlas.*Bloqueado.*Migração de banco em andamento\./i,
+  ]);
+  const statuses = await cards.evaluateAll((all) => all.map((card) => card.dataset.status));
+  expect(statuses).toEqual(['livre', 'reservado', 'uso', 'bloqueado']);
+
+  await page.setViewportSize({ width: 375, height: 667 });
+  for (const card of await cards.all()) await expectNoOverflow(card, 'card, 375px');
+  await expectTargetSizes(section, 'cards, 375px');
+});
+
 test('o mouse não apaga o destaque do chip marcado', async ({ page }) => {
   const group = page.getByRole('radiogroup', { name: 'Prazo', exact: true });
   const checked = group.getByRole('radio', { checked: true });

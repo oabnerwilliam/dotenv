@@ -1,0 +1,334 @@
+// O board e o drawer de ponta a ponta: navegador, web, API e banco de testes.
+import { expect, test, type Page } from '@playwright/test';
+import { expectAccessibleScreen } from './support/a11y';
+import { resetDb } from './support/db';
+import { loginAs } from './support/login';
+import { archiveEnvironment, archiveProject, seedProject, type SeedOptions } from './support/seed';
+
+const OWNER = { email: 'dono@acme.example', name: 'Dona Acme' };
+
+const DESKTOP = { width: 1280, height: 720 };
+const PHONE = { width: 375, height: 667 };
+
+// Uma palavra só: sem quebra de linha, estoura a tela.
+const LONG_NAME = 'W'.repeat(40);
+
+const SERVICES = [{ name: 'ui' }, { name: 'server' }, { name: 'batch', baseBranch: 'master' }];
+
+const ATLAS: SeedOptions = {
+  project: 'atlas',
+  services: SERVICES,
+  environments: [
+    {
+      name: 'Vega',
+      branches: { ui: 'main', server: 'main', batch: 'master' },
+      deployedMinutesAgo: 2 * 24 * 60,
+    },
+    {
+      name: 'Lyra',
+      usage: 'in_use',
+      ticket: { key: 'AC-1234', title: 'Nova tela de checkout', jiraStatus: 'in homolog' },
+      dev: 'Pedro L.',
+      qa: 'Marina T.',
+      branches: {
+        ui: 'feat/AC-1234-checkout',
+        server: 'feat/AC-1234-checkout',
+        batch: 'feat/AC-1234-checkout',
+      },
+      deployedMinutesAgo: 40,
+    },
+    {
+      name: 'Hydra',
+      type: 'external',
+      usage: 'in_use',
+      ticket: { key: 'AC-88', title: 'Pagamento recorrente' },
+      dev: 'Caio F.',
+      // O `batch` ficou em `main`, que não é a base dele nem a branch do ticket: diverge.
+      branches: { ui: 'feat/AC-88-recorrencia', server: 'feat/AC-88-recorrencia', batch: 'main' },
+      deployedMinutesAgo: 3 * 60,
+    },
+  ],
+};
+
+// Cada teste começa sem equipe, sem depender da ordem de execução.
+test.beforeEach(async () => {
+  await resetDb();
+});
+
+const heading = (page: Page, name: string) => page.getByRole('heading', { level: 1, name });
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const textbox = (page: Page, name: string) => page.getByRole('textbox', { name });
+const column = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
+const card = (page: Page, name: string) => page.getByRole('link', { name, exact: true });
+const drawer = (page: Page, name: string) => page.getByRole('dialog', { name: `Ambiente ${name}` });
+// Os tokens aparecem em minúsculas só por estilo.
+const token = (page: Page, text: string) =>
+  page.getByRole('button', { name: new RegExp(`^${text}$`, 'i') });
+
+/** O que o navegador dispara ao voltar para a aba: o app busca os dados de novo. */
+const focusTab = (page: Page) =>
+  page.evaluate(() => void window.dispatchEvent(new Event('visibilitychange')));
+
+/**
+ * O fechamento de um diálogo mexe no foco num passo à parte: um `toBeFocused` imediato passaria
+ * mesmo que o foco fosse tirado logo depois.
+ */
+async function expectKeepsFocus(page: Page, target: ReturnType<Page['locator']>) {
+  await expect(target).toBeFocused();
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 100)));
+  await expect(target).toBeFocused();
+}
+
+/** Entra como dona e cria a equipe pela tela, chegando ao board vazio do Atlas. */
+async function createTeam(page: Page) {
+  await loginAs(page, OWNER);
+  await page.goto('/onboarding/equipe');
+  await textbox(page, 'Nome da equipe').fill('Acme');
+  await textbox(page, 'Primeiro projeto').fill('Atlas');
+  await button(page, 'Criar equipe').click();
+  await expect(page.getByRole('heading', { name: 'Nenhum ambiente ainda' })).toBeVisible();
+}
+
+/** O board do Atlas com os ambientes do banco. */
+async function openBoard(page: Page) {
+  await createTeam(page);
+  await seedProject(ATLAS);
+  await page.goto('/p/atlas');
+  await expect(card(page, 'Vega')).toBeVisible();
+}
+
+test('board mostra colunas, contagens, alinhados e divergência', async ({ page }) => {
+  await openBoard(page);
+
+  for (const text of ['1 Livre', '0 Reservado', '2 Em uso', '0 Bloqueado']) {
+    await expect(token(page, text)).toBeVisible();
+  }
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText([
+    /Livres/,
+    /Reservados/,
+    /Em uso/,
+    /Bloqueados/,
+  ]);
+  await expect(column(page, 'Livres').getByRole('article')).toHaveText([/Vega.*3\/3 alinhados/]);
+  await expect(column(page, 'Reservados').getByRole('article')).toHaveCount(0);
+  await expect(column(page, 'Bloqueados').getByRole('article')).toHaveCount(0);
+  // Por nome, como a API devolve.
+  await expect(column(page, 'Em uso').getByRole('article')).toHaveText([/Hydra/, /Lyra/]);
+
+  const lyra = page.getByRole('article', { name: 'Lyra' });
+  await expect(lyra).toContainText('AC-1234 · Nova tela de checkout');
+  await expect(lyra).toContainText('feat/AC-1234-checkout');
+  await expect(lyra).toContainText('há 40 min');
+  await expect(lyra).toContainText('3/3 alinhados');
+  await expect(lyra.getByRole('list', { name: 'Pessoas' })).toContainText('Marina T.');
+
+  const hydra = page.getByRole('article', { name: 'Hydra' });
+  await expect(hydra).toContainText('2/3 · batch diverge');
+  await expect(hydra).toContainText(
+    'O serviço batch está em main e não combina com feat/AC-88-recorrencia.',
+  );
+
+  await card(page, 'Hydra').click();
+  const panel = drawer(page, 'Hydra');
+  await expect(panel).toContainText('Serviços divergentes');
+  await expect(panel.getByRole('table', { name: 'Serviços do ambiente' })).toBeVisible();
+  await expect(panel.getByRole('row')).toHaveText([
+    /Serviço.*Branch.*Deploy/,
+    /ui.*feat\/AC-88-recorrencia.*Manual.*há 3 horas.*alinhado/,
+    /server.*feat\/AC-88-recorrencia.*alinhado/,
+    /batch.*main.*diverge/,
+  ]);
+});
+
+test('destaque fica na URL e sobrevive a abrir e fechar o drawer', async ({ page }) => {
+  await openBoard(page);
+
+  await token(page, '2 Em uso').click();
+  await expect(page).toHaveURL('/p/atlas?destaque=uso');
+  await expect(column(page, 'Livres')).toHaveCSS('opacity', '0.88');
+  await expect(column(page, 'Em uso')).toHaveCSS('opacity', '1');
+
+  await card(page, 'Lyra').click();
+  await expect(page).toHaveURL('/p/atlas/ambientes/lyra?destaque=uso');
+  await expect(drawer(page, 'Lyra')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await expect(drawer(page, 'Lyra')).toBeHidden();
+  await expect(page).toHaveURL('/p/atlas?destaque=uso');
+  await expect(token(page, '2 Em uso')).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(token(page, '2 Em uso')).toHaveAttribute('aria-pressed', 'true');
+  await expect(column(page, 'Livres')).toHaveCSS('opacity', '0.88');
+
+  await token(page, '2 Em uso').click();
+  await expect(page).toHaveURL('/p/atlas');
+  await expect(column(page, 'Livres')).toHaveCSS('opacity', '1');
+});
+
+test('abrir pelo teclado, fechar com Esc e voltar ao card', async ({ page }) => {
+  await openBoard(page);
+
+  await card(page, 'Lyra').focus();
+  await page.keyboard.press('Enter');
+  await expect(drawer(page, 'Lyra')).toBeVisible();
+  await expect(button(page, 'Fechar painel')).toBeFocused();
+  // O corpo é uma parada do Tab, e o foco não sai do painel.
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('group', { name: 'Detalhes do ambiente' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(button(page, 'Fechar painel')).toBeFocused();
+
+  await page.keyboard.press('Escape');
+  await expect(drawer(page, 'Lyra')).toBeHidden();
+  await expect(page).toHaveURL('/p/atlas');
+  await expectKeepsFocus(page, card(page, 'Lyra'));
+
+  // O histórico do navegador também abre e fecha.
+  await page.goForward();
+  await expect(drawer(page, 'Lyra')).toBeVisible();
+  await page.goBack();
+  await expect(drawer(page, 'Lyra')).toBeHidden();
+  await expectKeepsFocus(page, card(page, 'Lyra'));
+});
+
+test('link direto, fechar, foco no card', async ({ page }) => {
+  await openBoard(page);
+
+  await page.goto('/p/atlas/ambientes/vega');
+  await expect(drawer(page, 'Vega')).toBeVisible();
+  await button(page, 'Fechar painel').click();
+
+  await expect(drawer(page, 'Vega')).toBeHidden();
+  await expect(page).toHaveURL('/p/atlas');
+  await expectKeepsFocus(page, card(page, 'Vega'));
+
+  await page.goto('/p/atlas/ambientes/draco');
+  await expect(page.getByRole('alert')).toContainText('Ambiente não encontrado');
+  await expect(page).toHaveURL('/p/atlas');
+  await expectKeepsFocus(page, heading(page, 'Board'));
+  await button(page, 'Fechar aviso').press('Enter');
+  await expect(page.getByRole('alert')).toBeHidden();
+  await expectKeepsFocus(page, heading(page, 'Board'));
+});
+
+test('Atualizar mostra um ambiente inserido por fora', async ({ page }) => {
+  await openBoard(page);
+  await seedProject({ project: 'atlas', environments: [{ name: 'Atria' }] });
+  await expect(card(page, 'Atria')).toHaveCount(0);
+
+  await button(page, 'Atualizar o board').press('Enter');
+
+  await expect(card(page, 'Atria')).toBeVisible();
+  await expect(token(page, '2 Livre')).toBeVisible();
+  await expect(page.getByRole('status')).toHaveText('Board atualizado.');
+  await expect(button(page, 'Atualizar o board')).toBeFocused();
+});
+
+test('ambiente arquivado por fora com o drawer aberto volta ao board', async ({ page }) => {
+  await openBoard(page);
+  await card(page, 'Vega').click();
+  await expect(drawer(page, 'Vega')).toBeVisible();
+
+  await archiveEnvironment('atlas', 'vega');
+  await focusTab(page);
+
+  await expect(page.getByRole('alert')).toContainText('Ambiente não encontrado');
+  await expect(drawer(page, 'Vega')).toBeHidden();
+  await expect(page).toHaveURL('/p/atlas');
+  await expectKeepsFocus(page, heading(page, 'Board'));
+});
+
+test('o foco vai ao título ao trocar de projeto pelo menu e ao projeto sumir', async ({ page }) => {
+  await openBoard(page);
+  await button(page, 'Novo projeto').click();
+  await textbox(page, 'Nome do projeto').fill('Lyra Web');
+  await textbox(page, 'Nome do projeto').press('Enter');
+  await expect(page).toHaveURL('/p/lyra-web');
+
+  const projects = page.getByRole('navigation', { name: 'Projetos' });
+  await projects.getByRole('link', { name: 'Atlas' }).press('Enter');
+  await expect(page).toHaveURL('/p/atlas');
+  await expectKeepsFocus(page, heading(page, 'Board'));
+
+  await card(page, 'Vega').click();
+  await expect(drawer(page, 'Vega')).toBeVisible();
+  await archiveProject('atlas');
+  await focusTab(page);
+
+  await expect(drawer(page, 'Vega')).toBeHidden();
+  await expectKeepsFocus(page, heading(page, 'Projeto não encontrado'));
+});
+
+/** A caixa não rola na horizontal por dentro. */
+async function expectNoOverflow(page: Page, selector: string, where: string) {
+  const { content, box } = await page.locator(selector).evaluate((element) => ({
+    content: element.scrollWidth,
+    box: element.clientWidth,
+  }));
+  expect(content, `${where}: rolagem horizontal`).toBeLessThanOrEqual(box);
+}
+
+/** Axe, alvos e largura em 1280px e 375px; a tela volta ao tamanho de mesa. */
+async function expectScreen(page: Page, screen: string) {
+  await expectAccessibleScreen(page, screen);
+  await page.setViewportSize(DESKTOP);
+}
+
+test('em 1280px e 375px, board (com e sem destaque), drawer, vazio e modal sem violações do axe, alvos de 44px e sem rolagem horizontal da página', async ({
+  page,
+}) => {
+  test.slow();
+  await createTeam(page);
+  await expectScreen(page, 'board vazio');
+
+  await seedProject(ATLAS);
+  // Nomes e textos longos, sem espaços, e um serviço sem branch.
+  await seedProject({
+    project: 'atlas',
+    environments: [
+      {
+        name: LONG_NAME,
+        type: 'base',
+        usage: 'in_use',
+        ticket: { key: 'AC-9999999', title: 'T'.repeat(80), jiraStatus: 'j'.repeat(60) },
+        dev: 'D'.repeat(60),
+        qa: 'Q'.repeat(60),
+        branches: { ui: `feat/${'b'.repeat(120)}`, server: 'main' },
+      },
+    ],
+  });
+  await page.goto('/p/atlas');
+  await expect(card(page, LONG_NAME)).toBeVisible();
+  await expectScreen(page, 'board');
+
+  await token(page, '1 Livre').click();
+  // Mede depois da transição de opacidade.
+  await expect(column(page, 'Em uso')).toHaveCSS('opacity', '0.88');
+  await expectScreen(page, 'board com destaque');
+  await token(page, '1 Livre').click();
+  await expect(column(page, 'Em uso')).toHaveCSS('opacity', '1');
+
+  for (const name of ['Hydra', LONG_NAME]) {
+    await card(page, name).click();
+    await expect(drawer(page, name)).toBeVisible();
+    await expectScreen(page, `drawer ${name}`);
+    await page.setViewportSize(PHONE);
+    // O corpo do drawer tem rolagem própria: a medida da página não o alcança.
+    await expectNoOverflow(page, '[aria-label="Detalhes do ambiente"]', `drawer ${name}`);
+    await page.setViewportSize(DESKTOP);
+    await page.keyboard.press('Escape');
+    await expect(drawer(page, name)).toBeHidden();
+  }
+
+  await button(page, 'Novo ambiente (coluna Livres)').click();
+  const modal = page.getByRole('dialog', { name: 'Novo ambiente' });
+  await expect(modal).toBeVisible();
+  await expectScreen(page, 'modal pelo board');
+  await page.keyboard.press('Escape');
+  await expect(modal).toBeHidden();
+  await expectKeepsFocus(page, button(page, 'Novo ambiente (coluna Livres)'));
+
+  await page.goto('/p/atlas/ambientes/draco');
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expectScreen(page, 'ambiente não encontrado');
+});
