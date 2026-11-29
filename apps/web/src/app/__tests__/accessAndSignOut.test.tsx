@@ -41,16 +41,20 @@ describe('perda de acesso', () => {
       level: 1,
       name: 'Você não tem acesso a esta equipe',
     });
-    // As repetições do `/me` não têm hora para acabar: espera as consultas pararem.
+    // A tela nova aparece antes de assinar o `/me` e, ao assinar, consulta de novo: sem a pausa,
+    // o "parado" pode ser o intervalo entre o ciclo antigo e o dela. Depois, as repetições não têm
+    // hora para acabar.
+    await pause();
     await waitFor(() => expect(app.client.isFetching()).toBe(0));
     const settled = me.count;
     await pause();
 
     expect(app.path()).toBe('/sem-permissao');
     expect(asked).toEqual({ members: 1, projects: 1 });
-    // Uma consulta e três repetições por recusa, no máximo; depois disso, silêncio.
+    // Depois disso, silêncio. No máximo: um pedido interrompido pela segunda recusa, um ciclo
+    // (consulta e três repetições) pela recusa e outro quando a tela nova monta.
     expect(me.count).toBe(settled);
-    expect(me.count).toBeLessThanOrEqual(8);
+    expect(me.count).toBeLessThanOrEqual(9);
   });
 });
 
