@@ -41,7 +41,8 @@ describe('perda de acesso', () => {
       level: 1,
       name: 'Você não tem acesso a esta equipe',
     });
-    await pause();
+    // As repetições do `/me` não têm hora para acabar: espera as consultas pararem.
+    await waitFor(() => expect(app.client.isFetching()).toBe(0));
     const settled = me.count;
     await pause();
 
