@@ -99,7 +99,7 @@ class AppError extends Error { constructor(code: ErrorCode, message: string, fie
 - **Servidor:** só React Query (`useQuery`, `useMutation`). Não copiar a resposta para `useState` ou Zustand.
 - **Formulários:** React Hook Form com `zodResolver(schema)` de `@env/shared`. `register` em inputs; `Controller` em `Select`, `Switch` e `ChipRadioGroup`. Os `fields` do `ApiError` vão para o campo com `applyApiErrors(error, setError)` em `lib/forms.ts`.
 - **Global do navegador:** Zustand, um store pequeno por assunto, com seletores. Token e sessão ficam com o `supabase-js`.
-- **URL:** nuqs, com os parsers em `lib/urlState.ts`; valor desconhecido cai no padrão. Testes com `NuqsTestingAdapter`.
+- **URL:** nuqs, com os parsers em `lib/urlState.ts`; valor desconhecido cai no padrão. Nos testes do app inteiro vale o adaptador real: o `renderApp` mantém `window.location` igual ao roteador em memória (`test/syncWindowUrl.ts`). `NuqsTestingAdapter` só em componente testado isolado, sem as rotas do app.
 
 ## Segurança
 - Schemas de entrada têm tamanho máximo em todo texto e lista.

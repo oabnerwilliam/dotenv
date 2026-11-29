@@ -131,11 +131,13 @@ export const BOARD_ENVIRONMENTS = [BOARD_HOMOLOG, BOARD_HYDRA, BOARD_TEMP, BOARD
 export function boardBackend(initial: EnvironmentView[] = BOARD_ENVIRONMENTS) {
   let environments = initial;
   let failure: { status: number; body: object } | null = null;
+  let gate: Promise<void> | null = null;
   const slugs: string[] = [];
 
   server.use(
-    http.get(BOARD_URL, ({ params }) => {
+    http.get(BOARD_URL, async ({ params }) => {
       slugs.push(String(params.project));
+      await gate;
       if (failure) return HttpResponse.json(failure.body, { status: failure.status });
       return HttpResponse.json({ environments, generatedAt: GENERATED_AT });
     }),
@@ -147,6 +149,15 @@ export function boardBackend(initial: EnvironmentView[] = BOARD_ENVIRONMENTS) {
     set(next: EnvironmentView[]) {
       environments = next;
       failure = null;
+    },
+    /** Segura as próximas respostas até o teste liberar, para ver a tela durante a busca. */
+    hold() {
+      let release = () => {};
+      gate = new Promise<void>((resolve) => (release = resolve));
+      return () => {
+        gate = null;
+        release();
+      };
     },
     /** As próximas consultas recebem este erro. */
     fail(status: number, body: object) {

@@ -1,6 +1,6 @@
 // Página só de desenvolvimento (`/dev/componentes`): todos os primitivos e seus estados.
 // Não vai para o build de produção; o `scripts/check-bundle.mjs` confere isso.
-import { envStatusSchema, STATUS_LABEL } from '@env/shared';
+import { envStatusSchema, STATUS_LABEL, type EnvironmentView } from '@env/shared';
 import { ArrowUp, Lock, RefreshCw, Settings } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import { EnvName } from '../../components/env/EnvName';
@@ -17,6 +17,7 @@ import { Select } from '../../components/ui/Select';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { Switch } from '../../components/ui/Switch';
 import { Tag } from '../../components/ui/Tag';
+import { EnvCard } from '../../features/board/EnvCard';
 import { TERMO_EQUIPE } from '../../lib/termos';
 
 const STATUSES = envStatusSchema.options;
@@ -266,6 +267,102 @@ function Identity() {
         ))}
       </Section>
     </>
+  );
+}
+
+const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
+
+/** Os serviços fictícios de um card, na ordem; `null` é serviço sem branch. */
+const cardServices = (branches: (string | null)[]): EnvironmentView['services'] =>
+  ['ui', 'server', 'batch'].map((name, order) => ({
+    serviceId: name,
+    name,
+    baseBranch: 'main',
+    order,
+    branch: branches[order] ?? null,
+    deployedAt: branches[order] ? hoursAgo(5) : null,
+    origin: 'manual',
+  }));
+
+const FREE_CARD: EnvironmentView = {
+  id: 'vitrine-livre',
+  slug: 'vega',
+  name: 'Vega',
+  type: 'internal',
+  githubEnvironment: null,
+  version: 1,
+  status: 'livre',
+  statusSince: hoursAgo(48),
+  usage: 'free',
+  ticket: null,
+  dev: null,
+  qa: null,
+  services: cardServices(['main', 'main', 'main']),
+  mainServiceId: 'ui',
+  lastDeployAt: hoursAgo(5),
+  consistency: { total: 3, alinhados: 3, divergentes: [] },
+  reservation: null,
+  block: null,
+};
+
+// Reservado e bloqueado só aparecem aqui até as histórias que criam reservas e bloqueios.
+const CARDS: EnvironmentView[] = [
+  FREE_CARD,
+  {
+    ...FREE_CARD,
+    id: 'vitrine-reservado',
+    slug: 'lyra',
+    name: 'Lyra',
+    status: 'reservado',
+    statusSince: hoursAgo(3),
+    ticket: { key: 'AC-1301', title: 'Ajuste de filtros', jiraStatus: null, origin: 'manual' },
+    dev: { name: 'Marina Teste Lima', origin: 'manual' },
+  },
+  {
+    ...FREE_CARD,
+    id: 'vitrine-uso',
+    slug: 'hydra',
+    name: 'Hydra',
+    type: 'external',
+    status: 'uso',
+    usage: 'in_use',
+    ticket: { key: 'AC-88', title: 'Pagamento recorrente', jiraStatus: null, origin: 'manual' },
+    dev: { name: 'Bruno Exemplo', origin: 'manual' },
+    qa: { name: 'Marina Teste Lima', origin: 'manual' },
+    services: cardServices(['feat/AC-88-recorrencia', 'feat/AC-88-recorrencia', 'main']),
+    consistency: { total: 3, alinhados: 2, divergentes: ['batch'] },
+  },
+  {
+    ...FREE_CARD,
+    id: 'vitrine-bloqueado',
+    slug: 'atlas',
+    name: 'Atlas',
+    type: 'base',
+    status: 'bloqueado',
+    services: cardServices([null, null, null]),
+    mainServiceId: null,
+    lastDeployAt: null,
+    consistency: null,
+    block: {
+      id: 'vitrine-bloqueio',
+      by: { userId: 'vitrine', name: 'Bruno Exemplo', avatarUrl: null },
+      reason: 'Migração de banco',
+      description: 'Migração de banco em andamento.',
+      forecast: null,
+      createdAt: hoursAgo(1),
+    },
+  },
+];
+
+function EnvCards() {
+  return (
+    <Section title="Cards do ambiente">
+      <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-4">
+        {CARDS.map((env) => (
+          <EnvCard key={env.id} env={env} />
+        ))}
+      </div>
+    </Section>
   );
 }
 
@@ -553,6 +650,7 @@ export function Vitrine() {
       <Choices />
       <Identity />
       <Feedback />
+      <EnvCards />
       <LongTexts />
     </main>
   );

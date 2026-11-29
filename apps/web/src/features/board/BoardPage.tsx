@@ -1,17 +1,91 @@
+import { envStatusSchema, type EnvironmentView, type EnvStatus } from '@env/shared';
+import { useQueryState } from 'nuqs';
+import { useEffect, useRef, useState } from 'react';
 import { PageHeader } from '../../app/layout/PageHeader';
-import { EmptyState } from '../../components/ui/EmptyState';
+import { useRescueFocus } from '../../lib/useRescueFocus';
+import { destaqueParser } from '../../lib/urlState';
 import { useProject } from '../projects/ProjectScope';
+import { EnvironmentModal } from '../settings/EnvironmentModal';
+import { BoardEmpty, BoardLoadError, BoardLoading, BoardStale } from './BoardStates';
+import { EnvCard } from './EnvCard';
+import { BoardColumns, EnvColumn, revealColumn } from './EnvColumn';
+import { StatusLine } from './StatusLine';
+import { useBoard } from './useBoard';
 
-/** Marcador do board, até os ambientes existirem. */
+/** Os ambientes de uma coluna, na ordem da API (por nome). */
+const inStatus = (environments: EnvironmentView[], status: EnvStatus) =>
+  environments.filter((environment) => environment.status === status);
+
 export function BoardPage() {
   const { name, slug } = useProject();
+  const board = useBoard();
+  const [highlighted, setHighlighted] = useQueryState('destaque', destaqueParser);
+  const [creating, setCreating] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const columns = useRef<HTMLDivElement>(null);
+  // O elemento focado deixou de existir. O card que mudou de coluna é recriado: o foco vai ao
+  // link do mesmo ambiente. Nos outros casos (arquivado, faixa que some), ao título.
+  const rescue = useRescueFocus((lost) => {
+    const id = lost.getAttribute('data-env');
+    const links = Array.from(content.current?.querySelectorAll<HTMLElement>('[data-env]') ?? []);
+    return links.find((link) => link.dataset.env === id) ?? heading.current;
+  });
+  const { data } = board;
+  const hasColumns = Boolean(data?.environments.length);
+
+  // Ao clicar num token ou abrir com `?destaque`. Uma atualização não rola de novo.
+  useEffect(() => {
+    if (highlighted && hasColumns && columns.current) revealColumn(columns.current, highlighted);
+  }, [highlighted, hasColumns]);
+
+  const retry = { retrying: board.isFetching, onRetry: () => void board.refetch() };
 
   return (
     <>
-      <PageHeader path={`~/projetos/${slug}`} title="Board" />
-      <EmptyState command={`env status --project=${slug}`} title="Board em construção">
-        Os ambientes do projeto {name} vão aparecer aqui.
-      </EmptyState>
+      {/* Fica em todos os estados: é o destino do foco quando o resto some. */}
+      <PageHeader path={`~/projetos/${slug}`} title="Board" headingRef={heading} />
+      {/* `contents`: a caixa só observa o foco, sem entrar no layout. */}
+      <div ref={content} {...rescue} className="contents">
+        {board.failedToLoad && <BoardLoadError {...retry} />}
+        {data && board.isError && <BoardStale {...retry} />}
+        {!data && !board.failedToLoad && <BoardLoading slug={slug} />}
+        {data && !hasColumns && <BoardEmpty name={name} slug={slug} />}
+        {data && hasColumns && (
+          <>
+            <StatusLine
+              slug={slug}
+              counts={envStatusSchema.options.map((status) => ({
+                status,
+                count: inStatus(data.environments, status).length,
+              }))}
+              highlighted={highlighted}
+              onHighlight={(status) => void setHighlighted(status)}
+              query={board}
+            />
+            <BoardColumns ref={columns}>
+              {envStatusSchema.options.map((status) => {
+                const environments = inStatus(data.environments, status);
+                return (
+                  <EnvColumn
+                    key={status}
+                    status={status}
+                    count={environments.length}
+                    highlight={highlighted ? (highlighted === status ? 'on' : 'off') : undefined}
+                    onNew={() => setCreating(true)}
+                  >
+                    {environments.map((env) => (
+                      <EnvCard key={env.id} env={env} />
+                    ))}
+                  </EnvColumn>
+                );
+              })}
+            </BoardColumns>
+          </>
+        )}
+      </div>
+      {/* Fora dos estados do board: o modal continua aberto se uma atualização mudar a tela. */}
+      {creating && <EnvironmentModal sectionHeading={heading} onClose={() => setCreating(false)} />}
     </>
   );
 }

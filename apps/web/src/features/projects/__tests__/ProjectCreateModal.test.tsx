@@ -114,7 +114,7 @@ describe('ProjectCreateModal', () => {
     expect(app.backend.writes).toEqual([
       { method: 'POST', path: '/projects', body: { name: 'Draco', slug: 'draco' } },
     ]);
-    expect(screen.getByText('env status --project=draco')).toBeInTheDocument();
+    expect(await screen.findByText('env list --project=draco')).toBeInTheDocument();
     expect(menuLinks().getByTitle('Draco')).toBeInTheDocument();
     // A lista e o `/me` são consultados de novo.
     await waitFor(() => expect(app.me.count).toBeGreaterThan(meBefore));
@@ -129,7 +129,7 @@ describe('ProjectCreateModal', () => {
 
     await app.user.click(submit);
 
-    expect(await screen.findByText('env status --project=draco')).toBeInTheDocument();
+    expect(await screen.findByText('env list --project=draco')).toBeInTheDocument();
     expect(
       menuLinks()
         .getAllByRole('listitem')
@@ -170,7 +170,7 @@ describe('ProjectCreateModal', () => {
 
       await app.user.click(submit);
 
-      expect(await screen.findByText('env status --project=draco')).toBeInTheDocument();
+      expect(await screen.findByText('env list --project=draco')).toBeInTheDocument();
       await afterModalFocus();
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       expect(screen.getByRole('heading', { level: 1, name: 'Board' })).toHaveFocus();
@@ -192,7 +192,7 @@ describe('ProjectCreateModal', () => {
       expect(within(dialog).getByRole('button', { name: 'Criar projeto' })).toHaveFocus();
       await app.user.keyboard('{Enter}');
 
-      expect(await screen.findByText('env status --project=draco')).toBeInTheDocument();
+      expect(await screen.findByText('env list --project=draco')).toBeInTheDocument();
       await afterModalFocus();
       expect(screen.getByRole('heading', { level: 1, name: 'Board' })).toHaveFocus();
     },

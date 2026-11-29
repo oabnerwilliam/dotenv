@@ -50,7 +50,7 @@ describe('SideNav', () => {
     await app.user.click(within(projectsNav()).getByRole('link', { name: 'Hydra' }));
 
     expect(app.path()).toBe('/p/hydra');
-    expect(await screen.findByText('env status --project=hydra')).toBeInTheDocument();
+    expect(await screen.findByText('env list --project=hydra')).toBeInTheDocument();
     expect(within(projectsNav()).getByRole('link', { name: 'Atlas' })).toBeInTheDocument();
     expect(within(projectsNav()).getByRole('link', { name: 'Board' })).toHaveAttribute(
       'href',

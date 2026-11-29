@@ -3,6 +3,7 @@
 import { Plus } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 import { Button } from '../../components/ui/Button';
+import { NotInformed } from '../../components/ui/NotInformed';
 
 export const ROW_CLASS =
   'flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 border-t border-line-subtle py-3';
@@ -32,12 +33,7 @@ export function Values({ items, contents, labelClass }: ValuesProps) {
 /** Um dado em mono, ou um travessão quando não foi informado. */
 export function OptionalData({ value }: { value: string | null }) {
   if (value !== null) return <span className="font-mono">{value}</span>;
-  return (
-    <>
-      <span aria-hidden="true">—</span>
-      <span className="sr-only">Não informado</span>
-    </>
-  );
+  return <NotInformed />;
 }
 
 export function EmptyList({ children }: { children: ReactNode }) {

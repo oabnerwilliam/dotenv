@@ -17,7 +17,7 @@ const FAILURE = { code: 'INTERNAL', message: 'Erro interno.' };
 
 describe('rotas de projeto', () => {
   it.each([
-    ['/p/atlas', 'Board', '~/projetos/atlas', 'env status --project=atlas'],
+    ['/p/atlas', 'Board', '~/projetos/atlas', 'env list --project=atlas'],
     ['/p/atlas/historico', 'Histórico', '~/projetos/atlas/historico', 'env log --project=atlas'],
     ['/p/atlas/configuracoes', 'Configurações', '~/projetos/atlas/configuracoes', null],
   ])('%s mostra o título da seção do projeto', async (path, title, breadcrumb, command) => {
@@ -25,22 +25,14 @@ describe('rotas de projeto', () => {
 
     expect(await heading(title)).toBeInTheDocument();
     expect(screen.getByText(breadcrumb)).toBeInTheDocument();
-    if (command) expect(screen.getByText(command)).toBeInTheDocument();
+    if (command) expect(await screen.findByText(command)).toBeInTheDocument();
   });
 
-  it('o board e o histórico avisam que ainda estão em construção', async () => {
-    const app = openAsMember('/p/atlas');
+  it('o histórico avisa que ainda está em construção', async () => {
+    openAsMember('/p/atlas/historico');
 
     expect(
-      await screen.findByRole('heading', { level: 2, name: 'Board em construção' }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('main')).toHaveTextContent(
-      'Os ambientes do projeto Atlas vão aparecer aqui.',
-    );
-
-    await act(() => app.router.navigate('/p/atlas/historico'));
-    expect(
-      screen.getByRole('heading', { level: 2, name: 'Histórico em construção' }),
+      await screen.findByRole('heading', { level: 2, name: 'Histórico em construção' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('main')).toHaveTextContent(
       'Os eventos do projeto Atlas vão aparecer aqui.',

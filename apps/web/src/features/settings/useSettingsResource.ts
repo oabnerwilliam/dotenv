@@ -28,6 +28,10 @@ export function useSettingsCache<T>(resource: Resource) {
     refresh() {
       void queryClient.invalidateQueries({ queryKey });
     },
+    /** O board mostra os cadastros: pede os dados dele de novo. */
+    refreshBoard() {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.board(userId, slug) });
+    },
     /** O projeto sumiu: com a lista nova, a tela passa a "Projeto não encontrado". */
     refreshProjects() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.projects(userId) });
