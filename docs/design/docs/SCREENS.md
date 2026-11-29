@@ -92,14 +92,14 @@ Todas as telas desta seção usam `AuthLayout` (logo no topo, sem nav, menu late
 - Ações: `> Criar equipe` (Enter envia) e "Sair". Não há "Voltar".
 
 ### Sem permissão
-Painel tracejado com cadeado, `h1` "Você não tem acesso a esta equipe", texto sobre convite, "E-mail em uso" com o e-mail (quebra a linha se for longo) e "Sair". Sem "Pedir acesso", sem lista de administradores e sem nome de equipe ou projeto (quem está de fora não recebe esses dados).
+Painel tracejado com cadeado, `h1` "Você não tem acesso a esta equipe", texto sobre convite, "E-mail em uso" com o e-mail (quebra a linha se for longo) e "Sair". Texto: "Só entra quem faz parte da equipe ou recebeu um convite. Se esperava ter acesso, peça um convite para o e-mail abaixo ou saia para usar outra conta." (serve com ou sem outra conta salva). Saindo: `App-Sem-Permissao-Saindo`. Sem "Pedir acesso", sem lista de administradores e sem nome de equipe ou projeto (quem está de fora não recebe esses dados).
 
 ### Sessão
 - Carregando: painel em esqueleto com `role="status"`, `aria-busy="true"` e o texto "Carregando sua sessão" para leitor de tela. Sem pulso com `prefers-reduced-motion`.
 - Falha: `Banner` laranja "Não foi possível carregar sua conta" / "Confira sua conexão e tente de novo." (com 429: "Muitas requisições. Aguarde um instante e tente de novo."; o texto não muda durante a nova tentativa) com "Tentar de novo" (laranja, 44px, ícone) e "Sair" (ghost, 44px). Durante a nova tentativa só "Tentar de novo" fica desativado (só por `aria-disabled="true"`, sem perder o foco; novos acionamentos são ignorados). `h1` só para leitor de tela.
 
 ### Sair
-Encerra a sessão só neste navegador, limpa os dados em cache e leva a `/login`, mesmo se o servidor de login falhar. Depois de "Sair", o próximo login nesta aba não volta ao endereço anterior; quando a sessão expira, ele volta.
+Remove só a conta atual, neste navegador, e limpa os dados em cache, mesmo se o servidor de login falhar. Com outra conta salva, passa à usada mais recentemente e recarrega em `/`; sem outra, leva a `/login`. Vale no menu, em sem permissão, em criar equipe e no erro de sessão (andamento: ver "Casca e projetos" > "Troca de conta"). Depois de "Sair", o próximo login nesta aba não volta ao endereço anterior; quando a sessão expira, ele volta.
 
 ### Foco e telas estreitas
 - Anel de foco em acento em botões e campos. Ordem do Tab igual à ordem visual.
@@ -123,7 +123,10 @@ Vale sobre o que as seções acima descrevem para busca, menu da equipe e menu l
 | rotas da casca | falha com dados na tela | `App-Projetos-Atualizacao-Falha` |
 | (casca) | menu lateral recolhido; aberto em tela estreita; nomes longos | `App-Casca-Recolhida`, `App-Casca-Menu-Aberto`, `App-Casca-Nomes-Longos` |
 | (casca) | seletor de projeto aberto | `App-Casca-Seletor-Aberto`, `App-Casca-Seletor-Longo` |
-| (casca) | menu da equipe | `App-Menu-Equipe-Fase1`, `App-Menu-Equipe-Sem-Projeto` |
+| (casca) | menu da equipe, uma conta | `App-Menu-Equipe-Fase1`, `App-Menu-Equipe-Sem-Projeto` |
+| (casca) | menu da equipe, várias contas | `App-Menu-Equipe-Contas`, `-Limite`, `-Longos` |
+| (casca) | saindo | `App-Menu-Equipe-Saindo` |
+| (casca) | falha ao adicionar uma conta | `App-Conta-Falha` |
 | (modal) | novo projeto | `App-Projeto-Novo`, `-Erro`, `-Conflito`, `-Enviando`, `-Falha` |
 | (modal) | renomear | `App-Projeto-Renomear`, `-Erro`, `-Enviando`, `-Falha` |
 | (modal) | arquivar | `App-Projeto-Arquivar`, `-Ultimo`, `-Enviando`, `-Falha` |
@@ -149,7 +152,39 @@ Vale sobre o que as seções acima descrevem para busca, menu da equipe e menu l
 - Seletor: prefixo `~/projetos/` e slug; escolher leva ao board. Sem projeto atual, "escolher"; desativado com "carregando…", "indisponível" ou "nenhum".
 
 ### Menu da equipe
-Cabeçalho (sigla, nome da equipe, slug em mono), "Membros" (`/equipe/membros`, sem contagem), "Configurações" (do projeto atual; fora de um projeto, do padrão), separador, nome e e-mail, "Sair". Sem projeto, "Configurações" fica desativado com a dica "sem projeto". Sem Conexões, troca ou criação de equipe. Esc, clique fora e escolher um item fecham; o foco volta ao avatar.
+Cabeçalho (sigla, nome da equipe, slug em mono), "Membros" (`/equipe/membros`, sem contagem), "Configurações" (do projeto atual; fora de um projeto, do padrão), separador e as contas (ver "Troca de conta"). Sem projeto, "Configurações" fica desativado com a dica "sem projeto". Sem Conexões, troca ou criação de equipe. Esc, clique fora e escolher um item fecham; o foco volta ao avatar (exceção: "Troca de conta" > Andamento).
+
+### Troca de conta
+Comportamento na [spec da troca de conta](../../superpowers/specs/2026-11-29-troca-de-conta-design.md). Componentes: COMPONENTS.md > "Itens de conta".
+
+| Situação | Depois do segundo separador, nesta ordem |
+|---|---|
+| 1 conta | nome e e-mail (estático), "Adicionar conta", "Sair" |
+| 2 a 4 contas | contas, "Adicionar conta", "Sair", separador, "Sair de todas as contas" |
+| 5 contas | igual, com "Adicionar conta" desativado e a dica "limite de 5 contas" |
+| lista indisponível (armazenamento bloqueado) | nome e e-mail, "Sair" |
+
+- **Ordem das contas:** a de entrada. A atual é marcada no lugar onde está; trocar não reordena.
+- **Escolher:** outra conta recarrega a página em `/` (sem indicação de andamento); a atual só fecha o menu, sem recarregar.
+- **Teclado:** setas percorrem os itens ativos, Enter ou Espaço escolhem; digitar a inicial salta (padrão do Radix). Foco inicial e volta ao avatar como hoje.
+- **Leitor de tela:** grupo "Contas"; cada conta é lida com nome, e-mail e marcada ou não.
+- **Altura:** o painel rola inteiro quando não cabe (5 contas em 375×667 rolam). O item focado entra na área visível. Sem cabeçalho ou rodapé fixos.
+- **375px:** o painel mantém 320px (no máximo a largura da tela menos 32px); nomes e e-mails quebram em quantas linhas precisarem, sem rolagem horizontal.
+- **Sem estados de vazio ou carregando:** a lista é local e lida ao abrir o menu; há sempre ao menos a conta em uso.
+- **Adicionar conta:** o menu fecha e o navegador vai ao Google, sem indicação própria. Na volta, o carregando é o de `App-Sessao-Carregando`.
+
+**Andamento de "Sair" e "Sair de todas as contas"** (sem rede podem levar cerca de 30 s)
+- No menu: ele continua aberto, o item acionado mantém o foco e o rótulo, ganha a dica "saindo…" e ignora novos acionamentos; as contas, "Adicionar conta" e a outra saída ficam desativadas. "Membros" e "Configurações" continuam ativos. Fechar o menu não cancela; reabrir mostra o mesmo estado.
+- Anúncio: texto só para leitor de tela "Saindo…" numa região `role="status" aria-live="polite"` fora do painel, que existe antes de ter texto.
+- Em sem permissão, criar equipe e erro de sessão: o botão "Sair" fica com `aria-disabled="true"` (mantém o foco, ignora novos acionamentos) e a linha `role="status"` "Saindo…" aparece abaixo das ações (padrão "Em envio" de COMPONENTS.md > Button).
+- Não há estado de falha: a cópia local é apagada mesmo que o servidor falhe.
+
+**Falha ao adicionar** (`App-Conta-Falha`)
+- `Banner` laranja no topo do conteúdo da casca, acima das faixas de projetos e do cabeçalho da página, também enquanto a lista de projetos carrega ou se ela falhar.
+- Título "Não foi possível adicionar a conta". Detalhe: "O login não foi concluído ou este navegador já tem 5 contas. As contas salvas continuam como estavam." Um texto fixo para desistência, erro e limite; nunca o texto vindo da URL.
+- Ação "Fechar" (nome acessível "Fechar aviso"). Não some por tempo. Some ao fechar, ao pedir "Adicionar conta" de novo e ao recarregar, trocar ou sair; navegar entre as páginas da casca não o remove. Depois de sumir, não volta.
+- Foco: ao aparecer, não se move (`role="alert"` anuncia). Ao fechar, vai ao `h1` da página; se ele ainda não existir, vai quando aparecer.
+- Sem sessão anterior, o retorno com erro segue para `App-Login-Erro`, sem este aviso.
 
 ### Páginas
 Cabeçalho de página (`PageHeader`): caminho em mono e `h1`.
