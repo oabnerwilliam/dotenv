@@ -5,7 +5,7 @@ import { Avatar } from '../../components/ui/Avatar';
 import { Button } from '../../components/ui/Button';
 import { TERMO_EQUIPE } from '../../lib/termos';
 import { useRescueFocus } from '../../lib/useRescueFocus';
-import { Panel } from './Panel';
+import { Panel } from '../../components/ui/Panel';
 import { roleActionLabel } from './roles';
 import { Row } from './Row';
 

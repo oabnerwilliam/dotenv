@@ -11,15 +11,11 @@ import {
   type Role,
 } from '@env/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ApiError, apiFetch } from '../../lib/api';
+import { apiFetch } from '../../lib/api';
 import { useSession } from '../../lib/auth';
-import { withBody } from '../../lib/mutations';
+import { isGone, withBody } from '../../lib/mutations';
 import { queryKeys } from '../../lib/queryKeys';
 import { focusTitleOn } from '../../lib/titleFocus';
-
-/** 404 ou convite já aceito: o alvo mudou por fora, e repetir o pedido não adianta. */
-export const isGone = (error: unknown) =>
-  error instanceof ApiError && (error.status === 404 || error.code === 'STATE_CHANGED');
 
 function useMembersCache() {
   const { userId } = useSession();

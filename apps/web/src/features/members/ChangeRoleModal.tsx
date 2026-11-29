@@ -1,10 +1,10 @@
 import type { Member } from '@env/shared';
 import type { RefObject } from 'react';
 import { TERMO_EQUIPE } from '../../lib/termos';
-import { ConfirmModal, Facts, Question, Warning } from './ConfirmModal';
+import { ConfirmModal, Facts, Question, Warning } from '../../components/ui/ConfirmModal';
 import { nextRole, roleActionLabel } from './roles';
 import { useChangeRole } from './useMemberMutations';
-import { useModalClose } from './useModalClose';
+import { useModalClose } from '../../components/ui/useModalClose';
 
 type ChangeRoleModalProps = {
   /** A pessoa como estava na abertura: o papel novo é o contrário do que ela tinha. */

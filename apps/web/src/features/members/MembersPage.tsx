@@ -9,7 +9,7 @@ import { InviteForm } from './InviteForm';
 import { InviteList } from './InviteList';
 import { MemberList } from './MemberList';
 import { MembersError, MembersLoading, MembersStale } from './MembersStates';
-import { Panel } from './Panel';
+import { Panel } from '../../components/ui/Panel';
 import { RemoveMemberModal } from './RemoveMemberModal';
 import { useMembers } from './useMembers';
 

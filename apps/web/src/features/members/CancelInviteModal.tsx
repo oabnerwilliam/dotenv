@@ -2,9 +2,9 @@ import type { PendingInvite } from '@env/shared';
 import { X } from 'lucide-react';
 import type { RefObject } from 'react';
 import { TERMO_EQUIPE } from '../../lib/termos';
-import { ConfirmModal, Facts, Question } from './ConfirmModal';
+import { ConfirmModal, Facts, Question } from '../../components/ui/ConfirmModal';
 import { useCancelInvite } from './useMemberMutations';
-import { useModalClose } from './useModalClose';
+import { useModalClose } from '../../components/ui/useModalClose';
 
 type CancelInviteModalProps = {
   /** O convite como estava na abertura. */
