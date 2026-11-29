@@ -50,7 +50,8 @@ const HAS_VISIBLE = new RegExp(VISIBLE, 'u');
 // Efeito colateral: emojis compostos usam o `U+200D` (de formato) e também são recusados.
 // Uma expressão só, para o nome recusado ter um erro só. O vazio passa aqui porque a mensagem
 // dele é a do mínimo.
-const NAME_PATTERN = new RegExp(
+// Vale para todo texto que alguém digita (nomes, branch, repositório, padrão do ticket).
+export const TEXT_PATTERN = new RegExp(
   String.raw`^(?:(?=.*${VISIBLE})[^\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}${BLANK}]+)?$`,
   'u',
 );
@@ -79,7 +80,7 @@ export function nameSchema(subject: string) {
     .trim()
     .min(1, required)
     .max(NAME_MAX, `O nome ${subject} pode ter no máximo ${NAME_MAX} caracteres.`)
-    .regex(NAME_PATTERN, `O nome ${subject} tem caracteres que não são permitidos.`);
+    .regex(TEXT_PATTERN, `O nome ${subject} tem caracteres que não são permitidos.`);
 }
 
 // Corpo de `POST /team`: a equipe e o primeiro projeto.
