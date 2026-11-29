@@ -220,9 +220,9 @@ Caminhos do web relativos a `apps/web/src/`.
 - `components/ui/Select.tsx`: opção longa quebra linha e o check não encolhe.
 - `pages/dev/Vitrine.tsx` e `e2e/vitrine.spec.ts`.
 
-- [ ] Refatoração: os testes de membros continuam verdes sem mudar asserções. Commit `refactor(web): painel e confirmação como componentes`.
-- [ ] `Field.test` `mantém aria-describedby e aria-invalid recebidos`.
-- [ ] `vitrine.spec` `em 375px, opção longa do Select quebra e o check aparece`.
+- [x] Refatoração: os testes de membros continuam verdes sem mudar asserções. Commit `refactor(web): painel e confirmação como componentes`.
+- [x] `Field.test` `mantém aria-describedby e aria-invalid recebidos`.
+- [x] `vitrine.spec` `em 375px, opção longa do Select quebra e o check aparece`.
 - [ ] Commit `fix(web): atributos do Field e opção longa no Select`.
 
 As outras duas pendências da 02 sobre o `Select` (lista longa sem indicação e lista vazia sem mensagem) foram para a história 11: aqui as listas têm 3 e 4 opções fixas. `hint`, `className` e `error` nos demais controles só se o desenho pedir.
@@ -236,13 +236,13 @@ As outras duas pendências da 02 sobre o `Select` (lista longa sem indicação e
 
 **Regras:** React Query para os dados, com `networkMode: 'always'` nas gravações e trava por `useRef` contra envio duplo. 404 do projeto atualiza a lista de projetos (a tela passa a "não encontrado"). O formulário nasce dos dados carregados; busca nova só o atualiza se ele não foi alterado, e nunca sobrescreve o digitado. Salvar e Descartar dependem de `isDirty`, desativados por `aria-disabled` (o botão focado não perde o foco) e ignorando acionamentos; sucesso e descarte usam `reset`. `Controller` no `Select` e no `Switch`; erros por `applyApiErrors` e `displayError`.
 
-- [ ] `mostra as regras do projeto e os três painéis`.
-- [ ] `sem mudança, Salvar e Descartar ficam desativados`.
-- [ ] `Descartar volta ao salvo`; `Salvar envia as três regras e volta a desativar, com o foco no botão`.
-- [ ] `regex recusada mostra o erro no campo e foca nele, sem enviar quando o schema já recusa`.
-- [ ] `falha geral mostra a faixa e mantém o digitado`; `dois envios no mesmo instante mandam um pedido só`.
-- [ ] `nova busca não sobrescreve o que está sendo editado`.
-- [ ] `carregando, falha sem dados e falha ao atualizar` com "Tentar de novo".
+- [x] `mostra as regras do projeto e os três painéis`.
+- [x] `sem mudança, Salvar e Descartar ficam desativados`.
+- [x] `Descartar volta ao salvo`; `Salvar envia as três regras e volta a desativar, com o foco no botão`.
+- [x] `regex recusada mostra o erro no campo e foca nele, sem enviar quando o schema já recusa`.
+- [x] `falha geral mostra a faixa e mantém o digitado`; `dois envios no mesmo instante mandam um pedido só`.
+- [x] `nova busca não sobrescreve o que está sendo editado`.
+- [x] `carregando, falha sem dados e falha ao atualizar` com "Tentar de novo".
 - [ ] Commit `feat(web): regras do projeto`.
 
 ### Tarefa 9 — Ambientes [front]
@@ -250,14 +250,14 @@ As outras duas pendências da 02 sobre o `Select` (lista longa sem indicação e
 
 **Regras:** nome na tabela com `<EnvName size="inline">`; GitHub environment em mono; tipo em `Tag`. Nomes acessíveis "Editar :nome" e "Arquivar :nome" (os botões "Renomear" e "Arquivar" do painel Projeto precisam continuar únicos). Modais com React Hook Form e `zodResolver(environmentInputSchema)`, montados só enquanto abertos; padrões de `ProjectCreateModal` (modais de formulário) e `ConfirmModal` (arquivar). 404 atualiza a lista.
 
-- [ ] `lista os ambientes com tipo e GitHub environment`; `vazio`.
-- [ ] `criar envia o nome como digitado, fecha e mostra a linha`.
-- [ ] `editar abre preenchido e atualiza a linha`.
-- [ ] `nome repetido aparece no campo, com o modal aberto`; `dois envios mandam um pedido só`.
-- [ ] `arquivar pede confirmação e tira a linha, com o foco no título do painel`.
-- [ ] `recusa ao arquivar mostra a explicação no modal e mantém a linha`.
-- [ ] `já arquivado por outra pessoa: aviso, lista atualizada e botão desativado`.
-- [ ] `carregando e falhas` do painel.
+- [x] `lista os ambientes com tipo e GitHub environment`; `vazio`.
+- [x] `criar envia o nome como digitado, fecha e mostra a linha`.
+- [x] `editar abre preenchido e atualiza a linha`.
+- [x] `nome repetido aparece no campo, com o modal aberto`; `dois envios mandam um pedido só`.
+- [x] `arquivar pede confirmação e tira a linha, com o foco no título do painel`.
+- [x] `recusa ao arquivar mostra a explicação no modal e mantém a linha`.
+- [x] `já arquivado por outra pessoa: aviso, lista atualizada e botão desativado`.
+- [x] `carregando e falhas` do painel.
 - [ ] Commit `feat(web): ambientes nas configurações`.
 
 ### Tarefa 10 — Serviços [front]
@@ -265,22 +265,22 @@ As outras duas pendências da 02 sobre o `Select` (lista longa sem indicação e
 
 **Regras:** subir e descer mandam a lista inteira em `PUT services/order`; um pedido por vez; os botões usam `aria-disabled` nas pontas e durante o envio; o foco acompanha a linha movida e a nova posição é anunciada em `role="status"`. 409 e 404 atualizam a lista. Remover usa o `ConfirmModal`.
 
-- [ ] `lista na ordem, com repositório "—" quando vazio`; `vazio`.
-- [ ] `criar começa com branch base main` e `editar abre preenchido`.
-- [ ] `nome repetido aparece no campo`; `limite de 50 mostra a mensagem da API`.
-- [ ] `descer troca a ordem e mantém o foco`; `subir no primeiro não envia nada`; `dois cliques enviam um pedido só`.
-- [ ] `falha ao ordenar mostra o aviso e a ordem do servidor`.
-- [ ] `remover pede confirmação, avisa das branches e leva o foco ao título do painel`.
-- [ ] `carregando e falhas` do painel.
+- [x] `lista na ordem, com repositório "—" quando vazio`; `vazio`.
+- [x] `criar começa com branch base main` e `editar abre preenchido`.
+- [x] `nome repetido aparece no campo`; `limite de 50 mostra a mensagem da API`.
+- [x] `descer troca a ordem e mantém o foco`; `subir no primeiro não envia nada`; `dois cliques enviam um pedido só`.
+- [x] `falha ao ordenar mostra o aviso e a ordem do servidor`.
+- [x] `remover pede confirmação, avisa das branches e leva o foco ao título do painel`.
+- [x] `carregando e falhas` do painel.
 - [ ] Commit `feat(web): serviços nas configurações`.
 
 ### Tarefa 11 — Ponta a ponta [front]
 **Arquivos:** `e2e/settings.spec.ts`; `docs/design/docs/` se o implementado diferir.
 
-- [ ] `criar 4 serviços e 2 ambientes, salvar uma regra e recarregar mantém tudo`.
-- [ ] `reordenar pelo teclado mantém o foco na linha movida` (o jsdom não reproduz a perda de foco ao mover o elemento).
-- [ ] `em 1280px e 375px, tela e modais sem violações do axe e sem rolagem horizontal da página`.
-- [ ] `e2e/projects.spec.ts` continua verde.
+- [x] `criar 4 serviços e 2 ambientes, salvar uma regra e recarregar mantém tudo`.
+- [x] `reordenar pelo teclado mantém o foco na linha movida` (o jsdom não reproduz a perda de foco ao mover o elemento).
+- [x] `em 1280px e 375px, tela e modais sem violações do axe e sem rolagem horizontal da página`.
+- [x] `e2e/projects.spec.ts` continua verde.
 - [ ] Anotar no PR o tamanho do pacote antes e depois: o `re2js` entra no web pelo `rulesSchema` (a divisão por rota é da história 12).
 - [ ] Commit `test(e2e): configurações do projeto`.
 
