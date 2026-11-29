@@ -187,7 +187,7 @@ Adaptar `docs/design/screens/App-Board*` e `App-Drawer*` à fase 1 e desenhar o 
 - [x] `abrir pelo teclado, fechar com Esc e voltar ao card`; `link direto, fechar, foco no card`.
 - [x] `Atualizar mostra um ambiente inserido por fora`.
 - [x] `em 1280px e 375px, board (com e sem destaque), drawer, vazio e modal sem violações do axe, alvos de 44px e sem rolagem horizontal da página`.
-- [ ] `e2e/projects.spec.ts` e `settings.spec.ts` continuam verdes.
+- [x] `e2e/projects.spec.ts` e `settings.spec.ts` continuam verdes.
 - [x] Commit `test(e2e): board e drawer`.
 
 ### Revisor e homologador
