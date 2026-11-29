@@ -1,0 +1,48 @@
+import { type Environment, type EnvironmentInput, environmentInputSchema } from '@env/shared';
+import { Body, Controller, Get, HttpCode, Param, Patch, Post } from '@nestjs/common';
+import { CurrentMember } from '../auth/decorators';
+import type { Member } from '../auth/request';
+import { ZodValidationPipe } from '../common/zod.pipe';
+import { EnvironmentsService } from './environments.service';
+
+// Admins e membros: o `TeamGuard` global já exige token e equipe. A equipe e quem age vêm só do
+// `@CurrentMember()`, nunca do corpo ou da URL.
+@Controller('projects/:project/environments')
+export class EnvironmentsController {
+  constructor(private readonly environments: EnvironmentsService) {}
+
+  @Get()
+  list(@CurrentMember() member: Member, @Param('project') project: string): Promise<Environment[]> {
+    return this.environments.list(member.teamId, project);
+  }
+
+  @Post()
+  create(
+    @CurrentMember() member: Member,
+    @Param('project') project: string,
+    @Body(new ZodValidationPipe(environmentInputSchema)) body: EnvironmentInput,
+  ): Promise<Environment> {
+    return this.environments.create(member, project, body);
+  }
+
+  @Patch(':env')
+  update(
+    @CurrentMember() member: Member,
+    @Param('project') project: string,
+    @Param('env') env: string,
+    @Body(new ZodValidationPipe(environmentInputSchema)) body: EnvironmentInput,
+  ): Promise<Environment> {
+    return this.environments.update(member.teamId, project, env, body);
+  }
+
+  // Um `POST` responderia 201, mas arquivar não cria nada.
+  @HttpCode(200)
+  @Post(':env/archive')
+  archive(
+    @CurrentMember() member: Member,
+    @Param('project') project: string,
+    @Param('env') env: string,
+  ): Promise<Environment> {
+    return this.environments.archive(member, project, env);
+  }
+}
