@@ -1,10 +1,13 @@
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 
+const PROJECT_URL = 'http://localhost:3333/projects/:project';
+
 // Cada teste declara as respostas da API de que precisa, com `server.use(...)`. As exceções são
-// as listas que as telas de membro consultam sozinhas, que têm uma resposta padrão: os projetos
-// (só o Atlas, trocado por `projectsAnswers`) e os membros (só a própria pessoa, trocado por
-// `membersBackend`). O `resetHandlers` volta sempre para estas.
+// as consultas que as telas de membro fazem sozinhas, que têm uma resposta padrão: os projetos
+// (só o Atlas, trocado por `projectsAnswers`), os membros (só a própria pessoa, trocado por
+// `membersBackend`) e as configurações do projeto (sem cadastros e com as regras de um projeto
+// novo, trocadas por `settingsBackend`). O `resetHandlers` volta sempre para estas.
 export const server = setupServer(
   http.get('http://localhost:3333/projects', () =>
     HttpResponse.json([{ id: 'p1', name: 'Atlas', slug: 'atlas' }]),
@@ -15,6 +18,15 @@ export const server = setupServer(
         { id: 'm1', userId: 'u1', name: 'Alex Souza', email: 'alex@acme.example', role: 'admin' },
       ],
       invites: [],
+    }),
+  ),
+  http.get(`${PROJECT_URL}/services`, () => HttpResponse.json([])),
+  http.get(`${PROJECT_URL}/environments`, () => HttpResponse.json([])),
+  http.get(`${PROJECT_URL}/rules`, () =>
+    HttpResponse.json({
+      ticketRegex: '[A-Z]+-\\d+',
+      defaultDuration: 'D1',
+      validateConsistency: true,
     }),
   ),
 );

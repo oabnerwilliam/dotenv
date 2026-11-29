@@ -5,4 +5,8 @@ export const queryKeys = {
   me: (userId: string | null) => ['me', userId] as const,
   projects: (userId: string | null) => ['projects', userId] as const,
   members: (userId: string | null) => ['members', userId] as const,
+  // As configurações são de um projeto: o slug separa o cache de cada um.
+  services: (userId: string | null, slug: string) => ['services', userId, slug] as const,
+  environments: (userId: string | null, slug: string) => ['environments', userId, slug] as const,
+  rules: (userId: string | null, slug: string) => ['rules', userId, slug] as const,
 };
