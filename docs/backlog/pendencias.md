@@ -9,7 +9,6 @@ Cada linha sai daqui quando é movida para uma história, corrigida ou descartad
 | Origem | Pendência | Onde |
 |---|---|---|
 | PR #10 | Fechar um modal de projeto durante o envio e o pedido falhar não avisa nada. Pede um aviso fora do modal, ainda não desenhado. | `features/projects/*Modal.tsx` |
-| Pedido do usuário (2026-11-28) | Troca rápida de conta no menu suspenso da equipe, no canto superior direito. Pede desenho e definição do comportamento; a spec lista no menu só Membros, Configurações e Sair. | `apps/web/src/app/layout/TeamMenu.tsx` |
 | História 06 (homologação) | Em tela baixa (375×740), a faixa de falha geral de um modal pode ficar fora da área visível. Resolver junto do aviso de falha dos modais. | `apps/web/src/features/settings/FormModal.tsx` |
 | PR #19 (revisão) | Com várias equipes, criar uma equipe sendo já membro responderia 500; deveria ser um erro claro (ex.: 409). A proteção da conta depende de `memberships.user_id` ser único: se uma pessoa puder ter várias equipes, conferir a conta antiga antes do `saveUser`. | `apps/api/src/team/team.service.ts` |
 | História 07 (revisão) | Sem rede, as outras consultas (projetos, Configurações, conta, membros) ficam em pausa sem avisar. O board foi corrigido na 07. | `apps/web/src/lib/` e `features/*/use*.ts` |
