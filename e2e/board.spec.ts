@@ -238,6 +238,35 @@ test('ambiente arquivado por fora com o drawer aberto volta ao board', async ({ 
   await expectKeepsFocus(page, heading(page, 'Board'));
 });
 
+test('falha de rede mantém os dados no board e no drawer, e "Tentar de novo" recupera', async ({
+  page,
+}) => {
+  await openBoard(page);
+  // O app repete a busca três vezes, esperando 1, 2 e 4 s, antes de avisar.
+  const afterRetries = { timeout: 15_000 };
+  await page.route('**/projects/atlas/board', (route) => route.abort());
+
+  await button(page, 'Atualizar o board').click();
+
+  await expect(page.getByRole('alert')).toContainText(
+    'Não foi possível atualizar o board',
+    afterRetries,
+  );
+  await expect(card(page, 'Vega')).toBeVisible();
+  await expect(page.getByRole('status')).toHaveText('');
+
+  await card(page, 'Lyra').click();
+  const panel = drawer(page, 'Lyra');
+  await expect(panel.getByRole('alert')).toContainText('Não foi possível atualizar o board');
+  await expect(panel).toContainText('AC-1234');
+
+  await page.unroute('**/projects/atlas/board');
+  await panel.getByRole('button', { name: 'Tentar de novo' }).click();
+
+  await expect(panel.getByRole('alert')).toBeHidden();
+  await expectKeepsFocus(page, button(page, 'Fechar painel'));
+});
+
 test('o foco vai ao título ao trocar de projeto pelo menu e ao projeto sumir', async ({ page }) => {
   await openBoard(page);
   await button(page, 'Novo projeto').click();
