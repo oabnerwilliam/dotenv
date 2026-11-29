@@ -1,0 +1,189 @@
+// Várias contas no mesmo navegador, com o app inteiro montado.
+import { act, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ACCOUNTS_KEY, readAccounts } from '../../lib/accounts';
+import { restartApp } from '../../lib/navigation';
+import { readReturnPath, saveReturnPath } from '../../lib/returnPath';
+import { supabase } from '../../lib/supabase';
+import { MEMBER, meAnswers, NEEDS_TEAM, NOT_INVITED, renderApp } from '../../test/renderApp';
+import { ALEX, BIA, logoutAnswers, seedAccounts, seedSession } from '../../test/session';
+
+// O jsdom não navega nem recarrega a página.
+vi.mock('../../lib/navigation', () => ({ restartApp: vi.fn() }));
+
+beforeEach(() => vi.mocked(restartApp).mockClear());
+
+const listed = () => readAccounts()?.accounts.map((account) => account.storageKey);
+const pause = () => new Promise((resolve) => setTimeout(resolve, 100));
+
+async function renderHistory() {
+  meAnswers(MEMBER);
+  const app = renderApp('/p/atlas/historico');
+  await screen.findByRole('heading', { level: 1, name: 'Histórico' });
+  return app;
+}
+
+/** O que o `supabase-js` faz quando desiste da sessão, sem passar pelo "Sair". */
+const sessionEnds = () => act(() => supabase.auth.signOut({ scope: 'local' }));
+
+/** O que esta aba encontra depois que outra torna a segunda conta a atual. */
+function switchInAnotherTab() {
+  const list = readAccounts();
+  localStorage.setItem(ACCOUNTS_KEY, JSON.stringify({ ...list, current: BIA.storageKey }));
+}
+
+describe('sessão que acaba sozinha', () => {
+  it('com outra conta salva, retira a atual e recarrega no mesmo endereço', async () => {
+    seedAccounts(ALEX, BIA);
+    const app = await renderHistory();
+    logoutAnswers(204);
+
+    await sessionEnds();
+
+    await waitFor(() => expect(restartApp).toHaveBeenCalledTimes(1));
+    // Sem endereço: o guard da página recarregada guarda o destino e leva ao login.
+    expect(vi.mocked(restartApp).mock.calls[0]).toEqual([]);
+    expect(app.path()).toBe('/p/atlas/historico');
+    expect(listed()).toEqual([BIA.storageKey]);
+    expect(readAccounts()?.current).toMatch(/^env\.auth\.[0-9a-f]{32}$/);
+    expect(readAccounts()?.current).not.toBe(BIA.storageKey);
+    expect(localStorage.getItem(BIA.storageKey)).not.toBeNull();
+  });
+
+  it('recusada pela API, a conta também sai da lista', async () => {
+    seedAccounts(ALEX, BIA);
+    logoutAnswers(204);
+    meAnswers({ code: 'UNAUTHENTICATED', message: 'Sessão inválida.' }, 401);
+
+    renderApp('/p/atlas/historico');
+
+    await waitFor(() => expect(restartApp).toHaveBeenCalled());
+    expect(vi.mocked(restartApp).mock.calls[0]).toEqual([]);
+    expect(listed()).toEqual([BIA.storageKey]);
+  });
+
+  it('na única conta, leva ao login sem recarregar', async () => {
+    seedSession();
+    const app = await renderHistory();
+    expect(listed()).toEqual(['env.auth']);
+    logoutAnswers(204);
+
+    await sessionEnds();
+
+    await waitFor(() => expect(app.path()).toBe('/login'));
+    expect(listed()).toEqual([]);
+    expect(readAccounts()?.current).toBe('env.auth');
+    expect(readReturnPath()).toBe('/p/atlas/historico');
+    expect(restartApp).not.toHaveBeenCalled();
+  });
+});
+
+describe('outras abas', () => {
+  const storageChanged = (key: string) =>
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key }));
+    });
+
+  it('troca em outra aba apaga o destino e recarrega em /', async () => {
+    seedAccounts(ALEX, BIA);
+    await renderHistory();
+    saveReturnPath('/p/atlas/historico');
+
+    switchInAnotherTab();
+    await storageChanged(ACCOUNTS_KEY);
+
+    expect(restartApp).toHaveBeenCalledWith('/');
+    expect(readReturnPath()).toBe('/');
+  });
+
+  it('só a mudança da conta atual recarrega', async () => {
+    seedAccounts(ALEX, BIA);
+    await renderHistory();
+
+    // A lista mudou, mas a atual é a mesma; e outra chave do armazenamento não interessa.
+    await storageChanged(ACCOUNTS_KEY);
+    switchInAnotherTab();
+    await storageChanged('env.tema');
+
+    expect(restartApp).not.toHaveBeenCalled();
+  });
+
+  it('aba desatualizada ignora o SIGNED_OUT', async () => {
+    seedAccounts(ALEX, BIA);
+    const app = await renderHistory();
+    logoutAnswers(204);
+    switchInAnotherTab();
+    const before = localStorage.getItem(ACCOUNTS_KEY);
+
+    await sessionEnds();
+    await pause();
+
+    expect(app.path()).toBe('/p/atlas/historico');
+    expect(screen.getByRole('heading', { level: 1, name: 'Histórico' })).toBeInTheDocument();
+    expect(localStorage.getItem(ACCOUNTS_KEY)).toBe(before);
+    expect(restartApp).not.toHaveBeenCalled();
+  });
+});
+
+describe('sair', () => {
+  type App = ReturnType<typeof renderApp>;
+
+  async function signOutFromMenu(app: App) {
+    await app.user.click(screen.getByRole('button', { name: /Acme/ }));
+    await app.user.click(await screen.findByRole('menuitem', { name: 'Sair' }));
+  }
+
+  const loginTitle = () => screen.queryByRole('heading', { level: 1, name: 'Entrar no .env' });
+
+  it('com outra conta, encerra só a atual e a tela de login não aparece', async () => {
+    seedAccounts(ALEX, BIA);
+    const app = await renderHistory();
+    const logouts = logoutAnswers(204);
+
+    await signOutFromMenu(app);
+
+    await waitFor(() => expect(restartApp).toHaveBeenCalledWith('/'));
+    await pause();
+    expect(logouts).toEqual(['local']);
+    expect(listed()).toEqual([BIA.storageKey]);
+    expect(readAccounts()?.current).toBe(BIA.storageKey);
+    expect(app.path()).toBe('/p/atlas/historico');
+    expect(loginTitle()).not.toBeInTheDocument();
+    expect(restartApp).toHaveBeenCalledTimes(1);
+  });
+
+  it('na única conta, vai ao login sem recarregar', async () => {
+    seedSession();
+    const app = await renderHistory();
+    logoutAnswers(204);
+
+    await signOutFromMenu(app);
+
+    await waitFor(() => expect(app.path()).toBe('/login'));
+    expect(listed()).toEqual([]);
+    expect(readReturnPath()).toBe('/');
+    expect(restartApp).not.toHaveBeenCalled();
+  });
+
+  const UNAVAILABLE = { code: 'INTERNAL', message: 'Erro interno.' };
+
+  it.each([
+    ['sem permissão', NOT_INVITED, 200, 'Você não tem acesso a esta equipe'],
+    ['criar equipe', NEEDS_TEAM, 200, 'Crie a equipe'],
+    ['erro de sessão', UNAVAILABLE, 500, undefined],
+  ])('Sair em %s volta à conta anterior', async (_, me, status, title) => {
+    seedAccounts(ALEX, BIA);
+    const logouts = logoutAnswers(204);
+    meAnswers(me, status);
+    const app = renderApp('/');
+    if (title) await screen.findByRole('heading', { level: 1, name: title });
+
+    await app.user.click(await screen.findByRole('button', { name: 'Sair' }));
+
+    await waitFor(() => expect(restartApp).toHaveBeenCalledWith('/'));
+    expect(logouts).toEqual(['local']);
+    expect(readAccounts()?.current).toBe(BIA.storageKey);
+    expect(listed()).toEqual([BIA.storageKey]);
+    expect(loginTitle()).not.toBeInTheDocument();
+  });
+});

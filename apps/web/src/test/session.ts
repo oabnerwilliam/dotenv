@@ -6,11 +6,12 @@ import { server } from './server';
 export const SUPABASE_URL = 'http://127.0.0.1:54321';
 const STORAGE_KEY = 'env.auth';
 
-type SessionOptions = { userId?: string; accessToken?: string };
+type SessionOptions = { userId?: string; accessToken?: string; email?: string };
 
 export function fakeSession({
   userId = 'user-alex',
   accessToken = 'token-alex',
+  email = 'alex@acme.example',
 }: SessionOptions = {}) {
   return {
     access_token: accessToken,
@@ -21,7 +22,7 @@ export function fakeSession({
     user: {
       id: userId,
       aud: 'authenticated',
-      email: 'alex@acme.example',
+      email,
       app_metadata: { provider: 'google' },
       user_metadata: {},
       created_at: '2026-01-01T00:00:00Z',
@@ -35,6 +36,48 @@ export function seedSession(options?: SessionOptions) {
 
 export function storedSession() {
   return localStorage.getItem(STORAGE_KEY);
+}
+
+type TestAccount = Required<SessionOptions> & {
+  storageKey: string;
+  name: string;
+  lastUsedAt: number;
+};
+
+function testAccount(who: string, name: string, storageKey: string): TestAccount {
+  return {
+    storageKey,
+    name,
+    userId: `user-${who}`,
+    accessToken: `token-${who}`,
+    email: `${who}@acme.example`,
+    lastUsedAt: 1,
+  };
+}
+
+/** Pessoas fictícias com várias contas no mesmo navegador. Alex usa a chave de sempre. */
+export const ALEX = testAccount('alex', 'Alex Souza', STORAGE_KEY);
+export const BIA = testAccount('bia', 'Bia Lima', `env.auth.${'b'.repeat(32)}`);
+export const CAIO = testAccount('caio', 'Caio Reis', `env.auth.${'c'.repeat(32)}`);
+
+/** Várias contas salvas, cada uma com a sua sessão. A primeira é a atual. */
+export function seedAccounts(...accounts: [TestAccount, ...TestAccount[]]) {
+  for (const account of accounts) {
+    localStorage.setItem(account.storageKey, JSON.stringify(fakeSession(account)));
+  }
+  localStorage.setItem(
+    'env.contas',
+    JSON.stringify({
+      current: accounts[0].storageKey,
+      accounts: accounts.map(({ storageKey, userId, name, email, lastUsedAt }) => ({
+        storageKey,
+        id: userId,
+        name,
+        email,
+        lastUsedAt,
+      })),
+    }),
+  );
 }
 
 /** Responde o logout do Supabase e devolve a lista dos escopos pedidos. */

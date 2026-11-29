@@ -2,11 +2,25 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { server } from '../../test/server';
-import { fakeSession, logoutAnswers, seedSession, storedSession } from '../../test/session';
+import {
+  ALEX,
+  BIA,
+  fakeSession,
+  logoutAnswers,
+  seedAccounts,
+  seedSession,
+  storedSession,
+  SUPABASE_URL,
+} from '../../test/session';
+import { readAccounts } from '../accounts';
 import { AuthProvider, signInWithGoogle, useMe, useSession, useSignOut } from '../auth';
+import { restartApp } from '../navigation';
 import { supabase } from '../supabase';
+
+// O jsdom não navega nem recarrega a página.
+vi.mock('../navigation', () => ({ restartApp: vi.fn() }));
 
 const ME_URL = 'http://localhost:3333/me';
 
@@ -44,10 +58,14 @@ async function renderSignedIn() {
   return view;
 }
 
-afterEach(() => vi.restoreAllMocks());
+beforeEach(() => vi.mocked(restartApp).mockClear());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 describe('signInWithGoogle', () => {
-  it('usa o provedor google e o retorno /auth/callback', async () => {
+  it('Continuar com Google pede a escolha de conta e volta em /auth/callback', async () => {
     const signIn = vi
       .spyOn(supabase.auth, 'signInWithOAuth')
       .mockResolvedValue({ data: { provider: 'google', url: 'x' }, error: null });
@@ -56,7 +74,10 @@ describe('signInWithGoogle', () => {
 
     expect(signIn).toHaveBeenCalledWith({
       provider: 'google',
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback`,
+        queryParams: { prompt: 'select_account' },
+      },
     });
   });
 
@@ -152,5 +173,123 @@ describe('sessão', () => {
     expect(client.getQueryData(['segredo'])).toBe('dado do alex');
     data.subscription.unsubscribe();
     channel.close();
+  });
+});
+
+const listed = () => readAccounts()?.accounts.map((account) => account.storageKey);
+
+describe('contas salvas', () => {
+  it('entrar registra a conta', async () => {
+    await renderSignedIn();
+
+    expect(readAccounts()).toMatchObject({
+      current: 'env.auth',
+      accounts: [
+        {
+          storageKey: 'env.auth',
+          id: 'user-alex',
+          name: 'alex@acme.example',
+          email: 'alex@acme.example',
+        },
+      ],
+    });
+  });
+
+  it('a mesma pessoa guardada em outra chave fica uma vez, e a sessão antiga é encerrada', async () => {
+    const old = { ...ALEX, storageKey: BIA.storageKey, accessToken: 'token-antigo' };
+    seedAccounts(old);
+    localStorage.setItem('env.contas', JSON.stringify({ ...readAccounts(), current: 'env.auth' }));
+    const logouts = logoutAnswers(204);
+
+    await renderSignedIn();
+
+    await waitFor(() => expect(localStorage.getItem(old.storageKey)).toBeNull());
+    expect(logouts).toEqual(['local']);
+    expect(listed()).toEqual(['env.auth']);
+    expect(storedSession()).not.toBeNull();
+  });
+
+  it('sem rede, sessão guardada não é retirada', async () => {
+    // Chave de renovação própria: o `supabase-js` lembra da falha por um minuto.
+    const away = { ...ALEX, userId: 'user-sem-rede' };
+    seedAccounts(away, BIA);
+    const expired = { ...fakeSession(away), expires_at: Math.floor(Date.now() / 1000) - 60 };
+    localStorage.setItem('env.auth', JSON.stringify(expired));
+    let attempts = 0;
+    server.use(
+      http.post(`${SUPABASE_URL}/auth/v1/token`, () => {
+        attempts += 1;
+        return HttpResponse.error();
+      }),
+    );
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    // O `supabase-js` insiste por cerca de 30 s antes de desistir.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+
+    const { result } = renderAuth();
+    for (let second = 0; second < 60 && result.current.session.status === 'loading'; second += 1) {
+      await act(() => vi.advanceTimersByTimeAsync(1000));
+    }
+
+    expect(attempts).toBeGreaterThan(0);
+    expect(result.current.session.status).toBe('signed_out');
+    expect(storedSession()).not.toBeNull();
+    expect(readAccounts()?.current).toBe('env.auth');
+    expect(listed()).toEqual(['env.auth', BIA.storageKey]);
+    expect(restartApp).not.toHaveBeenCalled();
+  });
+
+  it('conta que acabou com o app fechado também é retirada', async () => {
+    seedAccounts(ALEX, BIA);
+    localStorage.removeItem('env.auth');
+
+    renderAuth();
+
+    await waitFor(() => expect(restartApp).toHaveBeenCalled());
+    expect(vi.mocked(restartApp).mock.calls[0]).toEqual([]);
+    expect(listed()).toEqual([BIA.storageKey]);
+    expect(readAccounts()?.current).not.toBe('env.auth');
+    expect(localStorage.getItem(BIA.storageKey)).not.toBeNull();
+  });
+
+  it('aba que já abre desatualizada recarrega em /', async () => {
+    // A lista mudou entre a escolha da chave e a montagem do app.
+    seedAccounts(BIA, ALEX);
+
+    renderAuth();
+
+    await waitFor(() => expect(restartApp).toHaveBeenCalledWith('/'));
+    expect(listed()).toEqual([BIA.storageKey, 'env.auth']);
+  });
+});
+
+describe('volta pelo cache do navegador', () => {
+  const pageShow = (persisted: boolean) =>
+    act(() => {
+      window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted }));
+    });
+
+  it('voltar do Google pelo cache descarta o login em andamento', async () => {
+    await renderSignedIn();
+    sessionStorage.setItem('env.conta-nova', BIA.storageKey);
+    localStorage.setItem(`${BIA.storageKey}-code-verifier`, '"verificador"');
+
+    await pageShow(false);
+    expect(sessionStorage.getItem('env.conta-nova')).toBe(BIA.storageKey);
+
+    await pageShow(true);
+    expect(sessionStorage.getItem('env.conta-nova')).toBeNull();
+    expect(localStorage.getItem(`${BIA.storageKey}-code-verifier`)).toBeNull();
+    expect(storedSession()).not.toBeNull();
+    expect(restartApp).not.toHaveBeenCalled();
+  });
+
+  it('se a conta mudou enquanto a página estava guardada, recarrega em /', async () => {
+    await renderSignedIn();
+    seedAccounts(BIA, ALEX);
+
+    await pageShow(true);
+
+    expect(restartApp).toHaveBeenCalledWith('/');
   });
 });
