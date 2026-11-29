@@ -488,6 +488,7 @@ function LongTextModal() {
 function LongTexts() {
   const [checked, setChecked] = useState(false);
   const [choice, setChoice] = useState('longa');
+  const [option, setOption] = useState('longa');
 
   return (
     <Section title="Textos longos">
@@ -498,6 +499,17 @@ function LongTexts() {
       </LongGroup>
       <LongGroup name="Field">
         <Field label={LONG_TEXT} hint={LONG_TEXT} error={LONG_TEXT} />
+      </LongGroup>
+      <LongGroup name="Select">
+        <Select
+          label="Opção longa"
+          value={option}
+          onValueChange={setOption}
+          options={[
+            { value: 'longa', label: LONG_TEXT },
+            { value: 'curta', label: 'Curta' },
+          ]}
+        />
       </LongGroup>
       <LongGroup name="Switch">
         <Switch label={LONG_TEXT} checked={checked} onCheckedChange={setChecked} />
