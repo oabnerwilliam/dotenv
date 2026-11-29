@@ -4,6 +4,20 @@
 
 Como membro, quero cadastrar serviços, ambientes e regras do projeto.
 
+## Situação em 2026-11-29 (pausada pelo usuário, antes dos portões finais)
+Implementada, commitada na branch `feat/06-configuracoes-do-projeto` e sem push. Homologador: APROVADO em `696de22`. Revisor: APROVADO em `696de22` (cinco portões verdes); a conferência das correções em `415b809` leu o diff sem achado grave, rodou `lint` e `typecheck` (verdes) e ficou sem parecer, porque o `pnpm test` foi encerrado por falta de memória. Depois disso só mudou documentação.
+
+**Falta:**
+1. `pnpm test`, `pnpm test:e2e` e `pnpm build` sobre o HEAD, e o parecer final do revisor.
+2. Marcar os critérios (o de arquivar com a ressalva D1), os passos e o estado.
+3. Push, PR com o comentário de pareceres e destinos, screenshots (só com dados fictícios; os do homologador mostram nomes do banco de desenvolvimento e não podem ir) e merge com squash.
+
+**Destinos já decididos**
+- Corrigido no PR: limite bruto do nome antes do NFC; teste intermitente `accessAndSignOut`; "Remover" quebrando linha em 375px; teste da trava em toda escrita; `COMPONENTS.md` com o tamanho `row`.
+- Registrado: edição em duas abas, foco no `body` com projeto arquivado por fora, faixa de falha fora da vista e limite de ambientes (`pendencias.md`); `extractTicket` com ocorrências vazias (07); projeto cruzado em `environment_services` (08); `assertCanArchive` (09 e 10).
+- Descartado: falha ao ordenar não recarrega (raro, corrige ao focar a aba); dois botões "Editar :nome" (segue o design); Enter no jsdom (coberto no e2e); "Regras salvas." com botões ativos (mensagem verdadeira); 500 em `PUT rules` com espera acima de 2,5 s (anormal, nada é gravado); clique duplo com mouse perde o foco (cosmético); última ordem entre abas vale (contrato do plano); botão ativo após o 51º recusado (raro).
+- Anotar no PR: pacote do web de 898 kB para 1.082 kB (divisão por rota na 12); ajustes técnicos relatados (`lock-timeout.ts`, `projectNotFound`, índice em `service_id`, tamanho `row`).
+
 ## Critérios de aceite
 - [ ] Serviços: criar, editar, ordenar e remover (nome, repositório opcional, branch base).
 - [ ] Remover serviço pede confirmação e apaga as branches registradas dele.
