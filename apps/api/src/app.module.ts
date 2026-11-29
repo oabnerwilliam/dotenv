@@ -9,6 +9,7 @@ import { ErrorFilter } from './common/error.filter';
 import { RateLimitGuard } from './common/rate-limit.guard';
 import { ENV, type Env } from './config/env';
 import { EnvModule } from './config/env.module';
+import { EventsModule } from './events/events.module';
 import { HealthModule } from './health/health.module';
 import { MeModule } from './me/me.module';
 import { MembersModule } from './members/members.module';
@@ -31,6 +32,7 @@ import { TeamModule } from './team/team.module';
     TeamModule,
     ProjectsModule,
     MembersModule,
+    EventsModule,
   ],
   providers: [
     // Registrado como provider, o filtro vale para a API inteira, inclusive nos testes.
