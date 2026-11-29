@@ -198,6 +198,63 @@ describe('POST /team', () => {
     await expect(prisma.user.findMany()).resolves.toMatchObject([{ id: old.id, supabaseId }]);
   });
 
+  // Para quando houver várias equipes. Hoje a conferência da equipe principal barra antes; aqui a
+  // equipe existente não é a principal, então a criação chega ao banco, que precisa recusar o
+  // segundo vínculo (`memberships.user_id` é único) e desfazer a troca feita por `saveUser`.
+  it.each([
+    ['pelo e-mail, com outra conta', { email: OWNER, sameAccount: false }],
+    ['pela conta, com outro e-mail', { email: 'antigo@acme.example', sameAccount: true }],
+  ])(
+    'quem já é membro de outra equipe, achado %s, não muda nada',
+    async (_label, { email, sameAccount }) => {
+      const { supabaseId, token } = person(OWNER);
+      // Slugs diferentes dos de `BODY`: a recusa não pode vir deles.
+      await prisma.team.create({
+        data: {
+          name: 'Vega',
+          slug: 'vega',
+          singleton: false,
+          projects: { create: { name: 'Lyra', slug: 'lyra' } },
+          memberships: {
+            create: {
+              role: 'member',
+              user: {
+                create: {
+                  supabaseId: sameAccount ? supabaseId : randomUUID(),
+                  email,
+                  name: 'Antes',
+                },
+              },
+            },
+          },
+        },
+      });
+      const snapshot = () =>
+        Promise.all([
+          prisma.team.findMany(),
+          prisma.user.findMany(),
+          prisma.membership.findMany(),
+          prisma.project.findMany(),
+        ]);
+      const before = await snapshot();
+
+      const response = await postTeam(token);
+
+      expect(response.status).toBe(500);
+      expect(apiErrorSchema.parse(response.body).code).toBe('INTERNAL');
+      await expect(snapshot()).resolves.toEqual(before);
+    },
+  );
+
+  // Controle do teste acima: no mesmo cenário, sem vínculo anterior, a criação passa. A recusa lá
+  // vem do vínculo, não da equipe que já existe.
+  it('com uma equipe que não é a principal, o dono sem vínculo cria a equipe', async () => {
+    await prisma.team.create({ data: { name: 'Vega', slug: 'vega', singleton: false } });
+
+    expect((await postTeam(person(OWNER).token)).status).toBe(201);
+    await expect(counts()).resolves.toEqual({ ...ONE_EACH, teams: 2 });
+  });
+
   it.each([
     ['outra pessoa', 'outra@acme.example'],
     // O token diz ser o dono, mas o Google não confirmou.
