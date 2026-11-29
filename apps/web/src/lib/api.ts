@@ -16,6 +16,9 @@ export class ApiError extends Error {
   }
 }
 
+/** A API respondeu que o recurso pedido não existe. */
+export const isNotFound = (error: unknown) => error instanceof ApiError && error.status === 404;
+
 const UNEXPECTED_RESPONSE = 'A API respondeu de um jeito inesperado.';
 
 export async function apiFetch<T>(

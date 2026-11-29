@@ -1,14 +1,12 @@
 // A consulta e o cache de uma configuração do projeto (serviços, ambientes ou regras).
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ZodType } from 'zod';
-import { ApiError, apiFetch } from '../../lib/api';
+import { apiFetch, isNotFound } from '../../lib/api';
 import { useSession } from '../../lib/auth';
 import { queryKeys } from '../../lib/queryKeys';
 import { useProject } from '../projects/ProjectScope';
 
 type Resource = 'services' | 'environments' | 'rules';
-
-export const isNotFound = (error: unknown) => error instanceof ApiError && error.status === 404;
 
 /** Para as gravações: o endereço na API e o cache, sem abrir outra consulta. */
 export function useSettingsCache<T>(resource: Resource) {

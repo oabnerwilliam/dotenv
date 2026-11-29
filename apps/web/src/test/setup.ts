@@ -34,6 +34,8 @@ afterEach(() => {
   // A sessão do Supabase e o destino do login ficam no armazenamento do navegador.
   localStorage.clear();
   sessionStorage.clear();
+  // O endereço do jsdom, que o `renderApp` mantém igual ao do roteador (estado de URL).
+  window.history.replaceState(null, '', '/');
 });
 
 afterAll(() => server.close());

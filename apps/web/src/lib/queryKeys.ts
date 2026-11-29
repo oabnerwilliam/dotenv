@@ -9,4 +9,5 @@ export const queryKeys = {
   services: (userId: string | null, slug: string) => ['services', userId, slug] as const,
   environments: (userId: string | null, slug: string) => ['environments', userId, slug] as const,
   rules: (userId: string | null, slug: string) => ['rules', userId, slug] as const,
+  board: (userId: string | null, slug: string) => ['board', userId, slug] as const,
 };

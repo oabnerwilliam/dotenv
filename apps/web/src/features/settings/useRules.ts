@@ -1,8 +1,8 @@
 import { rulesSchema, type Rules } from '@env/shared';
 import { useMutation } from '@tanstack/react-query';
-import { apiFetch } from '../../lib/api';
+import { apiFetch, isNotFound } from '../../lib/api';
 import { withBody } from '../../lib/mutations';
-import { isNotFound, useSettingsCache, useSettingsQuery } from './useSettingsResource';
+import { useSettingsCache, useSettingsQuery } from './useSettingsResource';
 
 /** As regras do projeto. */
 export const useRules = () => useSettingsQuery('rules', rulesSchema);

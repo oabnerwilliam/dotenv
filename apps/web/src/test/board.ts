@@ -1,0 +1,156 @@
+// Um board fictício, com um ambiente em cada status, e uma API de mentira para os testes de tela.
+import type { EnvironmentServiceView, EnvironmentView } from '@env/shared';
+import { http, HttpResponse } from 'msw';
+import { server } from './server';
+
+export const BOARD_URL = 'http://localhost:3333/projects/:project/board';
+
+/** A hora em que a API de mentira "responde": as outras datas daqui são anteriores a ela. */
+export const GENERATED_AT = '2026-11-29T12:00:00.000Z';
+
+const SERVICES = [
+  { serviceId: 's1', name: 'ui', baseBranch: 'main', order: 0 },
+  { serviceId: 's2', name: 'server', baseBranch: 'main', order: 1 },
+  { serviceId: 's3', name: 'batch', baseBranch: 'master', order: 2 },
+];
+
+/**
+ * Os três serviços do Atlas num ambiente. `branches` segue a ordem deles; `null` é serviço sem
+ * branch registrada, que também não tem data de deploy.
+ */
+export function boardServices(
+  branches: (string | null)[],
+  deployedAt: string | null = '2026-11-29T09:00:00.000Z',
+): EnvironmentServiceView[] {
+  return SERVICES.map((service, index) => {
+    const branch = branches[index] ?? null;
+    return {
+      ...service,
+      branch,
+      deployedAt: branch === null ? null : deployedAt,
+      origin: 'manual',
+    };
+  });
+}
+
+/** Livre, sem ticket nem pessoas, com todos os serviços nas próprias bases. */
+export const BOARD_VEGA: EnvironmentView = {
+  id: 'e1',
+  slug: 'vega',
+  name: 'Vega',
+  type: 'internal',
+  githubEnvironment: 'vega-hml',
+  version: 1,
+  status: 'livre',
+  statusSince: '2026-11-27T12:00:00.000Z',
+  usage: 'free',
+  ticket: null,
+  dev: null,
+  qa: null,
+  services: boardServices(['main', 'main', 'master'], '2026-11-27T12:00:00.000Z'),
+  mainServiceId: 's1',
+  lastDeployAt: '2026-11-27T12:00:00.000Z',
+  consistency: { total: 3, alinhados: 3, divergentes: [] },
+  reservation: null,
+  block: null,
+};
+
+/** Reservado três horas antes de `GENERATED_AT`, com ticket, Dev e nota. */
+export const BOARD_TEMP: EnvironmentView = {
+  ...BOARD_VEGA,
+  id: 'e2',
+  slug: 'temp',
+  name: 'Temp',
+  githubEnvironment: null,
+  status: 'reservado',
+  statusSince: '2026-11-29T09:00:00.000Z',
+  ticket: { key: 'AC-1301', title: 'Ajuste de filtros', jiraStatus: null, origin: 'manual' },
+  dev: { name: 'Sofia N.', origin: 'manual' },
+  services: boardServices(['main', 'main', 'master'], '2026-11-28T12:00:00.000Z'),
+  lastDeployAt: '2026-11-28T12:00:00.000Z',
+  reservation: {
+    id: 'r1',
+    by: { userId: 'u2', name: 'Sofia N.', avatarUrl: null },
+    expiresAt: '2026-11-30T09:00:00.000Z',
+    note: 'Validar os filtros antes da demonstração.',
+    createdAt: '2026-11-29T09:00:00.000Z',
+  },
+};
+
+/** Em uso, com o serviço `batch` fora da branch dos outros. */
+export const BOARD_HYDRA: EnvironmentView = {
+  ...BOARD_VEGA,
+  id: 'e3',
+  slug: 'hydra',
+  name: 'Hydra',
+  type: 'external',
+  githubEnvironment: null,
+  status: 'uso',
+  statusSince: '2026-11-29T08:00:00.000Z',
+  usage: 'in_use',
+  ticket: {
+    key: 'AC-88',
+    title: 'Pagamento recorrente',
+    jiraStatus: 'Em teste',
+    origin: 'manual',
+  },
+  dev: { name: 'Caio F.', origin: 'manual' },
+  qa: { name: 'Marina T.', origin: 'manual' },
+  services: boardServices(['feat/AC-88-recorrencia', 'feat/AC-88-recorrencia', 'main']),
+  lastDeployAt: '2026-11-29T09:00:00.000Z',
+  consistency: { total: 3, alinhados: 2, divergentes: ['batch'] },
+};
+
+/** Bloqueado, com um serviço sem branch. */
+export const BOARD_HOMOLOG: EnvironmentView = {
+  ...BOARD_VEGA,
+  id: 'e4',
+  slug: 'homolog',
+  name: 'Homolog',
+  type: 'base',
+  githubEnvironment: null,
+  status: 'bloqueado',
+  statusSince: '2026-11-29T10:00:00.000Z',
+  services: boardServices(['release/4.2', 'release/4.2', null], '2026-11-23T12:00:00.000Z'),
+  lastDeployAt: '2026-11-23T12:00:00.000Z',
+  consistency: { total: 2, alinhados: 2, divergentes: [] },
+  block: {
+    id: 'b1',
+    by: { userId: 'u3', name: 'Bruno M.', avatarUrl: null },
+    reason: 'Migração de banco',
+    description: 'Migração de banco em andamento.',
+    forecast: '2026-11-29T18:00:00.000Z',
+    createdAt: '2026-11-29T10:00:00.000Z',
+  },
+};
+
+/** Um ambiente de cada status, por nome, como a API devolve. */
+export const BOARD_ENVIRONMENTS = [BOARD_HOMOLOG, BOARD_HYDRA, BOARD_TEMP, BOARD_VEGA];
+
+/** Uma API de board de mentira, que anota o projeto de cada consulta. */
+export function boardBackend(initial: EnvironmentView[] = BOARD_ENVIRONMENTS) {
+  let environments = initial;
+  let failure: { status: number; body: object } | null = null;
+  const slugs: string[] = [];
+
+  server.use(
+    http.get(BOARD_URL, ({ params }) => {
+      slugs.push(String(params.project));
+      if (failure) return HttpResponse.json(failure.body, { status: failure.status });
+      return HttpResponse.json({ environments, generatedAt: GENERATED_AT });
+    }),
+  );
+
+  return {
+    slugs,
+    /** Muda os ambientes por fora, como se outra pessoa tivesse mexido. Também encerra a falha. */
+    set(next: EnvironmentView[]) {
+      environments = next;
+      failure = null;
+    },
+    /** As próximas consultas recebem este erro. */
+    fail(status: number, body: object) {
+      failure = { status, body };
+    },
+  };
+}
