@@ -191,6 +191,26 @@ test('abrir pelo teclado, fechar com Esc e voltar ao card', async ({ page }) => 
   await expectKeepsFocus(page, card(page, 'Lyra'));
 });
 
+test('clique duplo no card abre uma vez só, e Esc fecha', async ({ page }) => {
+  await openBoard(page);
+  await token(page, '2 Em uso').click();
+  await expect(page).toHaveURL('/p/atlas?destaque=uso');
+
+  /** A posição no histórico, que o react-router grava em cada entrada. */
+  const position = () => page.evaluate(() => (window.history.state as { idx: number }).idx);
+  const onBoard = await position();
+
+  await card(page, 'Lyra').dblclick();
+  await expect(drawer(page, 'Lyra')).toBeVisible();
+  expect(await position()).toBe(onBoard + 1);
+  await page.keyboard.press('Escape');
+
+  await expect(drawer(page, 'Lyra')).toBeHidden();
+  await expect(page).toHaveURL('/p/atlas?destaque=uso');
+  await expectKeepsFocus(page, card(page, 'Lyra'));
+  expect(await position()).toBe(onBoard);
+});
+
 test('link direto, fechar, foco no card', async ({ page }) => {
   await openBoard(page);
 

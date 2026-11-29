@@ -2,7 +2,8 @@
 // quando abrir e para onde o foco volta é o `BoardPage`.
 import { ENV_TYPE_LABEL, STATUS_LABEL, type EnvironmentView } from '@env/shared';
 import { Lock, TriangleAlert, type LucideIcon } from 'lucide-react';
-import { useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { useLocation } from 'react-router';
 import { EnvName } from '../../components/env/EnvName';
 import { Drawer } from '../../components/ui/Drawer';
 import { Tag } from '../../components/ui/Tag';
@@ -17,7 +18,7 @@ type EnvironmentDrawerProps = {
   environment: EnvironmentView;
   /** A faixa de falha ao atualizar: a do board fica atrás do scrim. */
   stale?: ReactNode;
-  /** X, Esc ou clique no scrim. Chamado uma vez só. */
+  /** X, Esc ou clique no scrim. Chamado uma vez até o endereço mudar. */
   onClose: () => void;
   focusOnClose: () => HTMLElement | null;
 };
@@ -34,6 +35,12 @@ export function EnvironmentDrawer({
   const rescueRetry = useRescueFocus(() => closeButton.current);
   // Voltar no histórico não é imediato: um segundo Esc voltaria duas páginas.
   const closing = useRef(false);
+  // O endereço mudou e o drawer continua aqui (o histórico tinha este ambiente repetido): o
+  // fechamento pedido já aconteceu, e o próximo Esc vale.
+  const { key } = useLocation();
+  useEffect(() => {
+    closing.current = false;
+  }, [key]);
 
   return (
     <Drawer

@@ -21,6 +21,7 @@ import { ATLAS, projectsBackend } from '../../../test/projects';
 import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
 import { server } from '../../../test/server';
 import { seedSession } from '../../../test/session';
+import { FROM_CARD } from '../../board/EnvCard';
 
 const FAILURE = { code: 'INTERNAL', message: 'Erro interno.' };
 
@@ -160,6 +161,43 @@ describe('abrir e fechar o drawer', () => {
     await noDrawer();
 
     expect(navigate).toHaveBeenCalledTimes(1);
+    expect(app.address()).toBe('/p/atlas');
+  });
+
+  it('duas ativações antes de o drawer aparecer abrem uma vez só', async () => {
+    const app = await openBoard(BOARD_ENVIRONMENTS, '/p/atlas?destaque=livre');
+    const link = card('Vega');
+    const navigate = vi.spyOn(app.router, 'navigate');
+
+    // Clique duplo, ou Enter duas vezes, com a tela ainda por redesenhar.
+    await act(async () => {
+      link.click();
+      await Promise.resolve();
+      link.click();
+    });
+    await drawer('Vega');
+    expect(navigate).toHaveBeenCalledTimes(1);
+
+    await app.user.keyboard('{Escape}');
+
+    await noDrawer();
+    expect(app.address()).toBe('/p/atlas?destaque=livre');
+    await waitFor(() => expect(card('Vega')).toHaveFocus());
+  });
+
+  it('com o ambiente repetido no histórico, o Esc seguinte continua fechando', async () => {
+    const app = await openBoard();
+    for (let i = 0; i < 2; i += 1) {
+      await act(() => app.router.navigate('/p/atlas/ambientes/vega', { state: FROM_CARD }));
+    }
+    await drawer('Vega');
+
+    // Volta à entrada igual: o drawer segue aberto, e precisa continuar atendendo.
+    await app.user.keyboard('{Escape}');
+    await drawer('Vega');
+    await app.user.keyboard('{Escape}');
+
+    await noDrawer();
     expect(app.address()).toBe('/p/atlas');
   });
 

@@ -46,6 +46,12 @@ export function EnvCard({ env, actions }: EnvCardProps) {
             to={{ pathname: `ambientes/${env.slug}`, search }}
             state={FROM_CARD}
             data-env={env.id}
+            // Segunda ativação antes de o drawer cobrir o card (clique duplo, Enter repetido): o
+            // `Link` ainda compara com o endereço anterior e empilharia outra entrada igual. O
+            // `window.location` já mudou.
+            onClick={(event) => {
+              if (window.location.pathname === event.currentTarget.pathname) event.preventDefault();
+            }}
             className="card-link inline-flex min-h-11 max-w-full min-w-0 items-center rounded-sm"
           >
             <EnvName name={env.name} size="md" />
