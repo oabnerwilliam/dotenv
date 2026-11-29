@@ -41,12 +41,58 @@ async function createProject(page: Page, name: string, slug?: string) {
   await textbox(page, 'Nome do projeto').press('Enter');
 }
 
+/**
+ * O fechamento do modal mexe no foco num passo à parte: um `toBeFocused` imediato passaria mesmo
+ * que o foco fosse tirado do título logo depois.
+ */
+async function expectTitleKeepsFocus(page: Page) {
+  await expect(dialog(page, 'Novo projeto')).toBeHidden();
+  await expect(heading(page, 'Board')).toBeFocused();
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 100)));
+  await expect(heading(page, 'Board')).toBeFocused();
+}
+
+test('criar pelo menu leva o foco ao título, de qualquer tela e largura', async ({ page }) => {
+  await createTeam(page, 'Acme', 'Atlas');
+
+  // Menu recolhido, a partir de outra seção do projeto.
+  await page.goto('/p/atlas/configuracoes');
+  await button(page, 'Recolher menu lateral').click();
+  await createProject(page, 'Vega');
+  await expect(page).toHaveURL('/p/vega');
+  await expectTitleKeepsFocus(page);
+
+  // Fora de um projeto, enviando pelo botão do rodapé.
+  await page.goto('/equipe/membros');
+  await button(page, 'Novo projeto').click();
+  await textbox(page, 'Nome do projeto').fill('Lyra');
+  await button(page, 'Criar projeto').press('Enter');
+  await expect(page).toHaveURL('/p/lyra');
+  await expectTitleKeepsFocus(page);
+
+  // No endereço que ainda não existia: o caminho não muda, só a tela.
+  await page.goto('/p/hydra');
+  await expect(heading(page, 'Projeto não encontrado')).toBeVisible();
+  await createProject(page, 'Hydra');
+  await expect(page).toHaveURL('/p/hydra');
+  await expectTitleKeepsFocus(page);
+
+  // Tela estreita, com o menu aberto por cima.
+  await page.setViewportSize(PHONE);
+  await button(page, 'Expandir menu lateral').waitFor({ state: 'hidden' });
+  await toggle(page).click();
+  await createProject(page, 'Orion');
+  await expect(page).toHaveURL('/p/orion');
+  await expectTitleKeepsFocus(page);
+});
+
 test('criar, renomear e arquivar um projeto', async ({ page }) => {
   await createTeam(page, 'Acme', 'Atlas');
 
   await createProject(page, 'Draco');
   await expect(page).toHaveURL('/p/draco');
-  await expect(heading(page, 'Board')).toBeVisible();
+  // O botão do menu continua na tela: o modal não pode devolver o foco a ele.
+  await expectTitleKeepsFocus(page);
   await page.reload();
   await expect(projectsNav(page).getByTitle('Draco')).toBeVisible();
 
