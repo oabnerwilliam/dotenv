@@ -12,7 +12,7 @@ import type { useModalClose } from './useModalClose';
 type RunOptions = { onSettled: () => void };
 
 type ConfirmModalProps = {
-  title: string;
+  title: ReactNode;
   /** O corpo: a pergunta e o que acontece. */
   children: ReactNode;
   /** O botão principal. */
