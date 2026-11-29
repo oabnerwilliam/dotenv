@@ -14,6 +14,7 @@ import { HealthModule } from './health/health.module';
 import { MeModule } from './me/me.module';
 import { MembersModule } from './members/members.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { ProjectServicesModule } from './project-services/project-services.module';
 import { ProjectsModule } from './projects/projects.module';
 import { TeamModule } from './team/team.module';
 
@@ -33,6 +34,7 @@ import { TeamModule } from './team/team.module';
     ProjectsModule,
     MembersModule,
     EventsModule,
+    ProjectServicesModule,
   ],
   providers: [
     // Registrado como provider, o filtro vale para a API inteira, inclusive nos testes.
