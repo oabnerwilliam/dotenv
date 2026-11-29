@@ -33,15 +33,15 @@ Conferido contra a `main` em `c25c9a0` (Prisma 7.10.1, Zod 4, react-hook-form 7.
 3. Em paralelo: **dev-back** faz 3 a 6; **dev-front** faz 7 a 11. A 7 não depende do contrato nem do desenho. A 8, a 9 e a 10 precisam dos dois.
 4. A 11 (e2e) precisa da API e da tela. Os cinco portões rodam no fim.
 
-### Decisões em aberto
-O plano está escrito com a opção recomendada. Se a escolha for outra, ajustar antes de implementar.
+### Decisões
+D1, D2, D3 e D5 foram decididas pelo usuário em 2026-11-28; D4 e D6, pelo orquestrador (sessão autônoma). Todas seguem a recomendação.
 
-| # | Pergunta | Recomendação |
+| # | Pergunta | Decisão |
 |---|---|---|
 | D1 | O critério "arquivar com reserva ou bloqueio aberto é recusado" não pode ser cumprido por inteiro aqui: reserva nasce na 09 e bloqueio na 10. | Fazer aqui o ponto de extensão, a recusa na tela e o teste com uma recusa simulada; a regra real e o teste com dados ficam nas 09 e 10, que já os preveem. Marcar o critério com essa ressalva. |
 | D2 | Rótulo do prazo de um dia: "24 horas" (spec §7, história 09) ou "1 dia" (spec §6, design)? | "24 horas". |
 | D3 | Nome de serviço repetido muda só nas maiúsculas (`ui` e `UI`)? | Recusar, como nos ambientes. |
-| D4 | Onde ficam "Arquivar", "Remover" e a ordenação, que o design não desenha? | Botões na própria linha; o designer desenha e o usuário confere. |
+| D4 | Onde ficam "Arquivar", "Remover" e a ordenação, que o design não desenha? | Botões na própria linha; o designer desenha e o PR leva screenshots para o usuário conferir. |
 | D5 | Editar nome, tipo ou GitHub environment gera evento no histórico? A spec §7 cita "edição". | Não: os critérios pedem só criar e arquivar; "edição" é a manual da história 08. |
 | D6 | Os modais novos herdam a pendência do PR #10 (fechar durante o envio e o pedido falhar não avisa nada). | Manter em `pendencias.md` e resolver depois para todos os modais de uma vez. |
 
