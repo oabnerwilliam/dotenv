@@ -17,18 +17,26 @@ function textMessages(subject: string, max: number) {
   };
 }
 
+// Teto do nome como chega, com folga para espaços nas pontas e acentos escritos separados.
+const RAW_NAME_MAX = 400;
+
 // Nome de serviço ou de ambiente. O NFC junta a letra e o acento escritos separados, para o
 // mesmo nome não virar dois no banco. A caixa fica como foi digitada.
 function itemNameSchema(subject: string, required: string) {
   const max = 40;
   const { tooLong, invalid } = textMessages(subject, max);
-  return z
-    .string({ error: required })
-    .trim()
-    .normalize('NFC')
-    .min(1, required)
-    .max(max, tooLong)
-    .regex(TEXT_PATTERN, invalid);
+  return (
+    z
+      .string({ error: required })
+      // Vem antes do NFC, que em dezenas de milhares de acentos seguidos leva perto de um segundo.
+      // O `abort` encerra a validação aqui: sem ele, as etapas seguintes rodariam mesmo assim.
+      .max(RAW_NAME_MAX, { abort: true, error: tooLong })
+      .trim()
+      .normalize('NFC')
+      .min(1, required)
+      .max(max, tooLong)
+      .regex(TEXT_PATTERN, invalid)
+  );
 }
 
 function requiredTextSchema(subject: string, max: number, required: string) {

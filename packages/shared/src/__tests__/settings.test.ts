@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ZodType } from 'zod';
 import {
   ENV_TYPE_LABEL,
@@ -131,6 +131,36 @@ describe('textos de entrada', () => {
     expect(environmentInputSchema.parse({ ...environment, name: decomposed }).name).toBe(composed);
     // O limite vale para o nome já composto.
     expect(issuesOf(serviceInputSchema, { ...service, name: 'ã'.repeat(40) })).toEqual([]);
+  });
+
+  describe.each([
+    ['serviço', serviceInputSchema, service],
+    ['ambiente', environmentInputSchema, environment],
+  ])('limite bruto do nome do %s', (subject, schema, base) => {
+    const tooLong = [['name', `O nome do ${subject} pode ter no máximo 40 caracteres.`]];
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    // Normalizar dezenas de milhares de marcas combinantes ocupa a API por quase um segundo.
+    it('recusa um texto enorme antes de normalizar', () => {
+      const huge = `a${'̖́'.repeat(25_000)}`;
+      const normalize = vi.spyOn(String.prototype, 'normalize');
+
+      const issues = issuesOf(schema, { ...base, name: huge });
+
+      expect(normalize).not.toHaveBeenCalled();
+      expect(issues).toEqual(tooLong);
+    });
+
+    it('aceita espaços nas pontas até 400 caracteres no total', () => {
+      const name = 'a'.repeat(40);
+      const padded = `${' '.repeat(180)}${name}${' '.repeat(180)}`;
+
+      expect(schema.parse({ ...base, name: padded })).toMatchObject({ name });
+      expect(issuesOf(schema, { ...base, name: padded.padEnd(401) })).toEqual(tooLong);
+    });
   });
 
   it('recusa tipo de ambiente desconhecido', () => {
