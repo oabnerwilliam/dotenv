@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extractTicket, validateTicketRegex } from '../ticket';
+import { createTicketExtractor, extractTicket, validateTicketRegex } from '../ticket';
 
 // O padrão de fábrica de um projeto (o `@default` do banco).
 const DEFAULT = String.raw`[A-Z]+-\d+`;
@@ -32,6 +32,20 @@ describe('extractTicket', () => {
     expect(extractTicket('a'.repeat(101), 'a'.repeat(101))).toBeNull();
     expect(extractTicket('a'.repeat(2000), 'a{1000}a{1000}')).toBeNull();
   });
+});
+
+describe('createTicketExtractor', () => {
+  it.each([DEFAULT, String.raw`\d*`, 'z*', '(', ''])(
+    'o extrator reutilizado devolve o mesmo que extractTicket: %s',
+    (pattern) => {
+      const extract = createTicketExtractor(pattern);
+
+      // O mesmo extrator em vários textos, com repetição: uma busca não interfere na seguinte.
+      for (const text of ['feat/ac-12-x', 'main', '', 'fix/ATL-7-e-vega-9', 'feat/ac-12-x']) {
+        expect(extract(text)).toBe(extractTicket(text, pattern));
+      }
+    },
+  );
 });
 
 describe('validateTicketRegex', () => {

@@ -37,17 +37,25 @@ export function validateTicketRegex(pattern: string): string | null {
   return 'error' in result ? result.error : null;
 }
 
-// A primeira ocorrência não vazia do padrão no texto (o nome de uma branch), em maiúsculas.
-// `null` se não houver ou se o padrão não puder ser usado: quem lê nunca recebe uma exceção.
-export function extractTicket(texto: string, pattern: string): string | null {
+// Compila o padrão uma vez e devolve a função que procura o ticket, para usar em vários textos.
+// A função devolve a primeira ocorrência não vazia (num nome de branch), em maiúsculas, ou `null`
+// se não houver ou se o padrão não puder ser usado: quem lê nunca recebe uma exceção.
+export function createTicketExtractor(pattern: string): (texto: string) => string | null {
   const result = compile(pattern);
-  if ('error' in result) return null;
+  if ('error' in result) return () => null;
 
-  const matcher = result.regex.matcher(texto);
-  // Um padrão como `\d*` também casa com "nada"; essas ocorrências são puladas.
-  while (matcher.find()) {
-    const found = matcher.group();
-    if (found) return found.toUpperCase();
-  }
-  return null;
+  return (texto) => {
+    const matcher = result.regex.matcher(texto);
+    // Um padrão como `\d*` também casa com "nada"; essas ocorrências são puladas.
+    while (matcher.find()) {
+      const found = matcher.group();
+      if (found) return found.toUpperCase();
+    }
+    return null;
+  };
+}
+
+// O mesmo, para um texto só.
+export function extractTicket(texto: string, pattern: string): string | null {
+  return createTicketExtractor(pattern)(texto);
 }
