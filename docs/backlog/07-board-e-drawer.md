@@ -177,7 +177,7 @@ Adaptar `docs/design/screens/App-Board*` e `App-Drawer*` à fase 1 e desenhar o 
 **Arquivos:** `app/layout/SideNav.tsx`, `features/projects/ProjectNotFound.tsx` ou a casca.
 - [x] Movida de `pendencias.md` (PR #18): clicar no link de um projeto no menu lateral aberto deixa o foco no `body`, porque o link vira o item do projeto atual. Usar `focusTitleOn`. Teste: `escolher outro projeto no menu leva o foco ao título`.
 - [x] Movida de `pendencias.md` (homologação da 06): se outra pessoa arquiva o projeto, a tela vira "Projeto não encontrado" e o foco cai no `body` (no board, com card ou drawer focado; nas Configurações, com modal aberto). Teste: `projeto que some com o foco na página leva o foco ao título`, nos dois casos.
-- [ ] Commit `fix(web): foco ao trocar de projeto pelo menu e ao projeto sumir`.
+- [x] Commit `fix(web): foco ao trocar de projeto pelo menu e ao projeto sumir`.
 
 ### Tarefa 8 — Ponta a ponta [front]
 **Arquivos:** `e2e/support/seed.ts`, `e2e/board.spec.ts`, `e2e/vitrine.spec.ts`.
@@ -188,7 +188,7 @@ Adaptar `docs/design/screens/App-Board*` e `App-Drawer*` à fase 1 e desenhar o 
 - [x] `Atualizar mostra um ambiente inserido por fora`.
 - [x] `em 1280px e 375px, board (com e sem destaque), drawer, vazio e modal sem violações do axe, alvos de 44px e sem rolagem horizontal da página`.
 - [ ] `e2e/projects.spec.ts` e `settings.spec.ts` continuam verdes.
-- [ ] Commit `test(e2e): board e drawer`.
+- [x] Commit `test(e2e): board e drawer`.
 
 ### Revisor e homologador
 - Revisor: isolamento da rota; consultas constantes; nada de dado de outro projeto na resposta; foco nunca no `body`.

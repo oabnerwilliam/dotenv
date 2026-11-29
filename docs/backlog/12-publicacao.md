@@ -37,6 +37,7 @@ Domínio próprio, monitoramento avançado.
 - [ ] Conferir, num banco recém-criado e na nuvem, que uma tabela nova em `public` não recebe `GRANT` automático. O teste da história 14 confere só a linha `auto_expose_new_tables = false` do `supabase/config.toml`, e um volume local antigo só muda com `supabase db reset`, que apaga os dados (revisão da história 14).
 - [ ] Guia de operação, religação de membro (história 15, ADR 0004): se quem teve a conta recriada vê "sem permissão", a conta antiga ainda existe no Supabase. A saída é excluí-la de vez (a exclusão "soft delete" não religa), só depois de confirmar quem controla o e-mail, porque quem o controlar entra com o papel do membro. Quem saiu da equipe deve ser removido dela.
 - [ ] Ao publicar, conferir que `SUPABASE_URL` e a chave são do projeto certo: apontada para outro projeto, a API vê todas as contas antigas como inexistentes e passa a religar membros (revisão da história 15).
+- [ ] O board busca a cada 30 s por aba (e ao focar). Conferir o limite de 300 pedidos por minuto por IP com a equipe atrás do mesmo endereço, junto da configuração do proxy (revisão da história 07).
 
 ## Plano de implementação
 
