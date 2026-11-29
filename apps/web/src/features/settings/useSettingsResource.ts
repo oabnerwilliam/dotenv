@@ -24,13 +24,17 @@ export function useSettingsCache<T>(resource: Resource) {
       await queryClient.cancelQueries({ queryKey });
       queryClient.setQueryData<T>(queryKey, (data) => (data === undefined ? data : change(data)));
     },
-    /** Pede os dados de novo: o servidor é a palavra final. */
+    /**
+     * Pede os dados de novo: o servidor é a palavra final. O board mostra os cadastros, então
+     * é pedido junto.
+     */
     refresh() {
       void queryClient.invalidateQueries({ queryKey });
-    },
-    /** O board mostra os cadastros: pede os dados dele de novo. */
-    refreshBoard() {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.board(userId, slug) });
+      const board = queryKeys.board(userId, slug);
+      // Fora da tela, o cache é apagado: ao voltar, o board não mostra o de antes da mudança.
+      queryClient.removeQueries({ queryKey: board, type: 'inactive' });
+      // Na tela (um ambiente criado por ele), continua visível enquanto busca.
+      void queryClient.invalidateQueries({ queryKey: board });
     },
     /** O projeto sumiu: com a lista nova, a tela passa a "Projeto não encontrado". */
     refreshProjects() {

@@ -38,13 +38,10 @@ export function useSaveEnvironment(slug: string | undefined, done: () => void) {
       );
       done();
       cache.refresh();
-      cache.refreshBoard();
     },
     onError: (error) => {
-      if (!isStale(error)) return;
-      cache.refresh();
       // Aberto pelo board, é a consulta dele que descobre se o projeto sumiu.
-      cache.refreshBoard();
+      if (isStale(error)) cache.refresh();
     },
   });
 }
