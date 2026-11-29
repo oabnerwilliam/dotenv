@@ -32,6 +32,7 @@ unblockSchema = { expectedBlockId: uuid }
 **Modelo:** `Block(id, environmentId, userId, reason, description, forecast?, createdAt, endedAt?, endedById?)` com índice único parcial `(environment_id) WHERE ended_at IS NULL`.
 **Rotas:** `POST …/environments/:env/block` e `…/unblock`; qualquer membro.
 - [ ] int-spec: bloquear a partir de livre, reservado e em uso; segundo bloqueio e corrida → 409 `STATE_CHANGED`; reservar e liberar bloqueado → 409; desbloquear volta a reservado quando a reserva vale e a livre quando venceu durante o bloqueio; `expectedBlockId` antigo → 409; descrição só com espaços → 400; arquivar bloqueado → 409; isolamento → 404.
+- [ ] Registrado na 06 (D1): a recusa de arquivar entra em `EnvironmentsService.assertCanArchive(tx, environmentId)`, e bloquear roda dentro de `lockProject`, para não haver corrida com o arquivamento. A tela de recusa já existe.
 - [ ] Preencher `block` em `toView`.
 - [ ] Commit `feat(api): bloquear e desbloquear`.
 

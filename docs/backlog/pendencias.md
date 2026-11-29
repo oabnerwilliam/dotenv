@@ -17,6 +17,7 @@ Cada linha sai daqui quando é movida para uma história, corrigida ou descartad
 
 | Origem | Pendência | Onde |
 |---|---|---|
+| História 06 (dev-back) | Não há limite de ambientes por projeto (serviços têm 50). A spec não pede. Decidir se deve haver um limite e qual. | `apps/api/src/environments/environments.service.ts` |
 | PR #18 (homologação) | Equipe sem projeto: fechar "Novo projeto" em `/` durante o envio ainda leva ao projeto criado, e o foco se perde. Decidir se a tela deve ir ao projeto (com foco no título) ou ficar onde está. | `pages/HomePage.tsx` |
 
 ## Descartadas das revisões antigas (PRs #3 a #11)
