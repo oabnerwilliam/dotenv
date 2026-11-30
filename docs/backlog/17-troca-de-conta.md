@@ -130,7 +130,8 @@ Adaptar `App-Menu-Equipe-Fase1` e os trechos de menu em `SCREENS.md` (que hoje d
 | `apagar uma chave leva os verificadores e não as outras contas` | `env.auth` não apaga `env.auth.<hex>`; geral preserva `env.contas` |
 | `bootAccount` (`it.each`) | `code` no retorno usa a nota; `error` descarta e marca falha; outro endereço descarta em silêncio e limpa o verificador; sem nota usa a atual |
 
-Commit: `feat: guardar a lista de contas do navegador`
+- [x] Testes e código
+- [x] Commit `feat: guardar a lista de contas do navegador`
 
 ### Tarefa 2 — Um cliente por conta [dev-front]
 | Teste | Afirma |
@@ -139,7 +140,8 @@ Commit: `feat: guardar a lista de contas do navegador`
 | `encerrar uma conta parada revoga no servidor e apaga só a chave dela` | logout `local` com o token dela; a atual intacta |
 | `com o servidor falhando, a cópia local é apagada` | 500 e `signOut` lançando |
 
-Commit: `feat: criar o cliente do Supabase pela conta atual`
+- [x] Testes e código
+- [x] Commit `feat: criar o cliente do Supabase pela conta atual`
 
 ### Tarefa 3 — Sessão, registro e abas [dev-front]
 `lib/__tests__/auth.test.tsx` e `app/__tests__/accounts.test.tsx` (`navigation` simulado).
@@ -156,7 +158,8 @@ Commit: `feat: criar o cliente do Supabase pela conta atual`
 | `voltar do Google pelo cache descarta o login em andamento` | `pageshow` com `persisted` |
 | `Continuar com Google pede a escolha de conta` | ajusta o teste de `signInWithGoogle` (`queryParams`) |
 
-Commit: `feat: acompanhar as contas salvas na sessão e entre abas`
+- [x] Testes e código
+- [x] Commit junto com a Tarefa 4: `feat: acompanhar, trocar e sair das contas salvas`
 
 ### Tarefa 4 — Trocar e sair [dev-front]
 `lib/__tests__/accountActions.test.ts` e `app/__tests__/accounts.test.tsx`
@@ -170,7 +173,8 @@ Commit: `feat: acompanhar as contas salvas na sessão e entre abas`
 | `sair de todas com o servidor falhando limpa tudo` | 500 |
 | `Sair de sem permissão, criar equipe e erro de sessão volta à conta anterior` | `it.each` nas três telas |
 
-Commit: `feat: trocar de conta, sair da atual e sair de todas`
+- [x] Testes e código
+- [x] Commit junto com a Tarefa 3
 
 ### Tarefa 5 — Adicionar conta e retorno [dev-front]
 Os casos de boot ficam em arquivos próprios (o cliente lê o endereço ao ser criado), como `pkceReturn.test.tsx`.
@@ -187,7 +191,7 @@ Os casos de boot ficam em arquivos próprios (o cliente lê o endereço ao ser c
 | `AuthCallbackPage`: `erro no retorno sem sessão anterior leva ao login` | faixa atual; a marca do aviso é apagada |
 | `app/layout/__tests__/AccountNotice.test.tsx`: `o aviso aparece uma vez` | não volta depois de remontar |
 
-Commits: `feat: adicionar uma conta pelo google` e `feat: avisar quando a conta não pôde ser adicionada`
+- [x] Testes e código
 
 ### Tarefa 6 — Menu [dev-front]
 `app/layout/__tests__/TeamMenu.test.tsx`
@@ -202,7 +206,7 @@ Commits: `feat: adicionar uma conta pelo google` e `feat: avisar quando a conta 
 | `Sair de todas só com 2 ou mais` | e aciona a saída de todas |
 | `sem armazenamento, o menu fica como antes` | sem "Adicionar conta" |
 
-Commit: `feat: trocar de conta pelo menu da equipe`
+- [x] Testes e código
 
 ### Tarefa 7 — Ponta a ponta [dev-front]
 `addSavedAccount(page, user)` grava a sessão de `createTestSession` numa chave `env.auth.<hex>` e a entrada em `env.contas`, deixando a atual como está (a página já precisa ter registrado a primeira). Usuários fictícios `@acme.example`: a dona (membro) e uma pessoa de fora. Nos testes com várias contas, "Sair" com `exact: true`.
@@ -214,9 +218,18 @@ Commit: `feat: trocar de conta pelo menu da equipe`
 | `sair de todas limpa o navegador` | `/login`, nenhuma chave `env.auth*`, recarregar não entra |
 | `o menu com contas é acessível e cabe em 375px` | `expectAccessibleScreen` e sem rolagem horizontal |
 
-Commit: `test: cobrir a troca de conta de ponta a ponta`
+- [x] Testes e código
 
 O Google fica fora do e2e. O homologador usa as duas contas de teste semeadas no navegador; "Adicionar conta" ele confere só até a saída para o Google.
+
+### Ajustes na implementação (Tarefas 5 a 7)
+O plano é anterior ao desenho. O que mudou em relação a ele:
+- `SignOutButton.tsx`, `SessionError.tsx`, `NoAccessPage.tsx` e `CreateTeamPage.tsx` mudaram: andamento "Saindo…" e texto de sem permissão.
+- Arquivos novos: `lib/useSigningOut.ts` (saída em andamento) e `app/layout/menuItem.tsx` (estilo comum dos itens).
+- `lib/api.ts` mudou: durante a saída, um pedido sem token não é enviado (voltaria como erro falso na tela que está saindo).
+- Durante a saída, a própria aba não reage à mudança da lista: quem recarrega é a saída, ao terminar.
+- D2 e D3 ficam em `abandonAddedAccount`. Sem conta anterior com sessão, recarrega em `/auth/callback?error=add_account`, que leva ao login com a faixa de lá.
+- `useSignOutAll` não foi criado: sair de todas sempre recarrega, sem cache a limpar.
 
 ### Decisões do planejamento
 Propostas pelo planejador para o orquestrador confirmar.
