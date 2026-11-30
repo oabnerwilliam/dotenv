@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page } from '@playwright/test';
 
 const TARGETS =
-  'button, a[href], input, textarea, [role="combobox"], [role="radio"], [role="switch"], [role="option"], [role="menuitem"]';
+  'button, a[href], input, textarea, [role="combobox"], [role="radio"], [role="switch"], [role="option"], [role="menuitem"], [role="menuitemradio"]';
 
 /** As violações sérias ou críticas que o axe encontra na página. */
 export async function seriousViolations(page: Page) {
