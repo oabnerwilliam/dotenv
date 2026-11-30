@@ -18,7 +18,7 @@ import { abandonAddedAccount, signOutCurrent } from './accountActions';
 import { apiFetch } from './api';
 import { restartApp } from './navigation';
 import { queryKeys } from './queryKeys';
-import { forgetReturnPath, resumeReturnPath } from './returnPath';
+import { forgetReturnPath, restoreReturnPath, resumeReturnPath } from './returnPath';
 import { activeAccount, endStoredSession, startGoogleSignIn, supabase } from './supabase';
 import { isSigningOut } from './useSigningOut';
 
@@ -81,7 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [userId, setUserId] = useState<string | null | undefined>(undefined);
 
   useEffect(() => {
-    resumeReturnPath();
+    restoreReturnPath();
     let previous: string | null | undefined;
     // O "Adicionar conta" não deu certo e a página vai recarregar: nada mais muda na tela.
     let abandoned = false;
@@ -109,8 +109,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // cache era de quem saiu.
       const changedUser = previous !== undefined && previous !== next;
       if (event === 'SIGNED_OUT' || changedUser) queryClient.clear();
-      // Só quando alguém entra: uma renovação de token mantém a mesma pessoa.
-      if (changedUser && next !== null) resumeReturnPath();
+      // Só quando alguém entra, inclusive na carga da página: uma renovação de token mantém a
+      // mesma pessoa.
+      if (next !== null && next !== previous) resumeReturnPath();
       previous = next;
       setUserId(next);
     });

@@ -5,7 +5,7 @@ import { AuthLayout } from '../app/layout/AuthLayout';
 import { Banner } from '../components/ui/Banner';
 import { Button } from '../components/ui/Button';
 import { signInWithGoogle, useSession } from '../lib/auth';
-import { readReturnPath } from '../lib/returnPath';
+import { finishSignOut, readReturnPath } from '../lib/returnPath';
 import { TERMO_EQUIPE } from '../lib/termos';
 
 export function LoginPage() {
@@ -24,6 +24,10 @@ export function LoginPage() {
     },
   });
   const { reset } = login;
+
+  useEffect(() => {
+    if (session.status === 'signed_out') finishSignOut();
+  }, [session.status]);
 
   // O botão Voltar pode trazer a página do cache do navegador, ainda "indo ao Google".
   useEffect(() => {

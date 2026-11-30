@@ -1,11 +1,11 @@
 // Várias contas no mesmo navegador, com o app inteiro montado.
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { signOutCurrent } from '../../lib/accountActions';
 import { ACCOUNTS_KEY, readAccounts } from '../../lib/accounts';
 import { restartApp } from '../../lib/navigation';
-import { readReturnPath, saveReturnPath } from '../../lib/returnPath';
+import { forgetReturnPath, readReturnPath, saveReturnPath } from '../../lib/returnPath';
 import { supabase } from '../../lib/supabase';
 import { MEMBERS_URL } from '../../test/members';
 import { MEMBER, meAnswers, NEEDS_TEAM, NOT_INVITED, renderApp } from '../../test/renderApp';
@@ -86,6 +86,36 @@ describe('sessão que acaba sozinha', () => {
     expect(readAccounts()?.current).toBe('env.auth');
     expect(readReturnPath()).toBe('/p/atlas/historico');
     expect(restartApp).not.toHaveBeenCalled();
+  });
+});
+
+describe('destino depois de sair', () => {
+  it('quem entra volta a ter o destino guardado quando a sessão acaba', async () => {
+    seedSession();
+    // O que fica na aba quando a página recarrega por causa de uma troca ou de um "Sair".
+    forgetReturnPath();
+    const app = await renderHistory();
+    logoutAnswers(204);
+
+    await sessionEnds();
+
+    await waitFor(() => expect(app.path()).toBe('/login'));
+    expect(readReturnPath()).toBe('/p/atlas/historico');
+  });
+
+  it('terminada a saída, uma nova carga volta a guardar o endereço', async () => {
+    seedSession();
+    const app = await renderHistory();
+    logoutAnswers(204);
+    await app.user.click(screen.getByRole('button', { name: /Acme/ }));
+    await app.user.click(await screen.findByRole('menuitem', { name: 'Sair' }));
+    await waitFor(() => expect(app.path()).toBe('/login'));
+    await pause();
+    cleanup();
+
+    renderApp('/p/vega');
+
+    await waitFor(() => expect(readReturnPath()).toBe('/p/vega'));
   });
 });
 
