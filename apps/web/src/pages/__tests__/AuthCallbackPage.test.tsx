@@ -40,6 +40,16 @@ describe('AuthCallbackPage', () => {
     expect(document.body).not.toHaveTextContent(/invasor|access_denied|server_error/);
   });
 
+  it('erro ao adicionar sem sessão anterior leva ao login e apaga a marca', async () => {
+    sessionStorage.setItem('env.conta-falhou', '1');
+
+    const app = renderApp('/auth/callback?error=access_denied');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível entrar');
+    expect(app.path()).toBe('/login');
+    expect(sessionStorage.getItem('env.conta-falhou')).toBeNull();
+  });
+
   it('sem sessão depois do retorno, volta ao login com a faixa', async () => {
     const app = renderApp('/auth/callback');
 

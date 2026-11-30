@@ -22,6 +22,22 @@ export function createAuthClient(
 export const supabase = createAuthClient(activeAccount.storageKey);
 
 /**
+ * Leva o navegador ao Google, sempre com a escolha de conta. O cliente recebido define a chave em
+ * que a sessão será guardada na volta.
+ */
+export async function startGoogleSignIn({ auth }: ReturnType<typeof createAuthClient>) {
+  const { error } = await auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo: `${window.location.origin}/auth/callback`,
+      // Sem isto, depois de sair o Google pode voltar direto à mesma conta.
+      queryParams: { prompt: 'select_account' },
+    },
+  });
+  if (error) throw error;
+}
+
+/**
  * Encerra a sessão da página só neste navegador. A cópia local é apagada antes da chamada ao
  * servidor, então a pessoa sai mesmo que o Supabase falhe; por isso a falha é ignorada. Sem rede
  * e com o token vencido, o `supabase-js` pode levar cerca de 30 s para desistir.

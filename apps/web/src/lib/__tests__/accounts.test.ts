@@ -3,10 +3,14 @@ import { fakeSession } from '../../test/session';
 import {
   ACCOUNTS_KEY,
   bootAccount,
+  clearAddFailure,
   clearAllStoredSessions,
   clearStoredSession,
   discardPendingAccount,
+  hasAddFailure,
+  hasAuthError,
   isStaleAccount,
+  markAddFailure,
   MAX_ACCOUNTS,
   newAccountKey,
   nextAccount,
@@ -14,6 +18,7 @@ import {
   rememberAccount,
   removeAccount,
   savedAccounts,
+  savePendingAccount,
   setCurrentAccount,
 } from '../accounts';
 
@@ -409,5 +414,54 @@ describe('bootAccount', () => {
 
     expect(sessionStorage.getItem(PENDING)).toBeNull();
     expect(localStorage.getItem(THIRD)).not.toBeNull();
+  });
+});
+
+describe('login em andamento e falha ao adicionar', () => {
+  it('a nota do login em andamento é lida pela próxima carga', () => {
+    savePendingAccount(SECOND);
+
+    expect(bootAccount(url('/auth/callback?code=x'))).toEqual({ storageKey: SECOND, adding: true });
+  });
+
+  it('sem poder gravar a nota, o pedido falha', () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('bloqueado');
+    });
+
+    expect(() => savePendingAccount(SECOND)).toThrow('bloqueado');
+  });
+
+  it('a marca de falha é lida até ser apagada', () => {
+    expect(hasAddFailure()).toBe(false);
+
+    markAddFailure();
+
+    expect(hasAddFailure()).toBe(true);
+    expect(hasAddFailure()).toBe(true);
+    clearAddFailure();
+    expect(hasAddFailure()).toBe(false);
+  });
+
+  it('armazenamento bloqueado: a marca não lança', () => {
+    for (const method of ['getItem', 'setItem', 'removeItem'] as const) {
+      vi.spyOn(Storage.prototype, method).mockImplementation(() => {
+        throw new DOMException('bloqueado');
+      });
+    }
+
+    expect(() => {
+      markAddFailure();
+      clearAddFailure();
+    }).not.toThrow();
+    expect(hasAddFailure()).toBe(false);
+  });
+
+  it.each([
+    ['/auth/callback?error=access_denied', true],
+    ['/auth/callback#error=server_error', true],
+    ['/auth/callback?code=x', false],
+  ])('reconhece o erro do provedor em %s', (path, expected) => {
+    expect(hasAuthError(url(path))).toBe(expected);
   });
 });

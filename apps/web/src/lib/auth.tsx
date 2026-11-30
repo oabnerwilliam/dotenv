@@ -14,12 +14,13 @@ import {
   removeAccount,
   setCurrentAccount,
 } from './accounts';
-import { signOutCurrent } from './accountActions';
+import { abandonAddedAccount, signOutCurrent } from './accountActions';
 import { apiFetch } from './api';
 import { restartApp } from './navigation';
 import { queryKeys } from './queryKeys';
 import { forgetReturnPath, resumeReturnPath } from './returnPath';
-import { activeAccount, endStoredSession, supabase } from './supabase';
+import { activeAccount, endStoredSession, startGoogleSignIn, supabase } from './supabase';
+import { isSigningOut } from './useSigningOut';
 
 export type Session =
   | { status: 'loading'; userId: null }
@@ -28,17 +29,20 @@ export type Session =
 
 const SessionContext = createContext<Session | null>(null);
 
-/** Põe na lista de contas quem está com a sessão desta página. */
-function registerAccount(user: User): void {
+/** Põe na lista quem está com a sessão desta página. `false`: não há lugar para mais uma conta. */
+function registerAccount(user: User): boolean {
   const { storageKey, adding } = activeAccount;
   const { accepted, retired } = rememberAccount(storageKey, user, { adding });
-  if (!accepted) return;
+  if (!accepted) return false;
   activeAccount.adding = false;
-  if (retired.length === 0) return;
-  // Num momento à parte: quem chamou é o `onAuthStateChange`, que não pode esperar pelo Supabase.
-  setTimeout(() => {
-    for (const key of retired) void endStoredSession(key);
-  });
+  if (retired.length > 0) {
+    // Num momento à parte: quem chamou é o `onAuthStateChange`, que não pode esperar pelo
+    // Supabase.
+    setTimeout(() => {
+      for (const key of retired) void endStoredSession(key);
+    });
+  }
+  return true;
 }
 
 /**
@@ -64,7 +68,8 @@ function retireEndedAccount(): boolean {
 
 /** Outra aba mudou a conta atual: o destino guardado era desta, e a página recomeça na outra. */
 function followCurrentAccount(): void {
-  if (!isStaleAccount(activeAccount)) return;
+  // Durante a saída, quem recarrega é ela, ao terminar: antes, a sessão poderia ficar guardada.
+  if (isSigningOut() || !isStaleAccount(activeAccount)) return;
   forgetReturnPath();
   restartApp('/');
 }
@@ -78,12 +83,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     resumeReturnPath();
     let previous: string | null | undefined;
+    // O "Adicionar conta" não deu certo e a página vai recarregar: nada mais muda na tela.
+    let abandoned = false;
+    const abandon = () => {
+      abandoned = true;
+      // Fora do retorno do `onAuthStateChange`, pelo mesmo motivo de baixo.
+      setTimeout(() => void abandonAddedAccount());
+    };
     // Nada de chamar o Supabase aqui dentro: ele espera este retorno e os dois travariam.
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       // A conta atual já é outra e a página vai recarregar: reagir só piscaria o login.
-      if (isStaleAccount(activeAccount)) return;
+      if (abandoned || isStaleAccount(activeAccount)) return;
       if (session) {
-        registerAccount(session.user);
+        // Duas abas adicionando ao mesmo tempo podem passar do limite.
+        if (!registerAccount(session.user)) return abandon();
+      } else if (activeAccount.adding) {
+        // A volta do Google terminou sem sessão: a troca do código falhou.
+        return abandon();
       } else if (retireEndedAccount()) {
         restartApp();
         return;
@@ -145,16 +161,8 @@ export function useMe() {
 }
 
 /** Leva o navegador ao Google. Na volta, o `supabase-js` troca o código pela sessão. */
-export async function signInWithGoogle(): Promise<void> {
-  const { error } = await supabase.auth.signInWithOAuth({
-    provider: 'google',
-    options: {
-      redirectTo: `${window.location.origin}/auth/callback`,
-      // Sem isto, depois de sair o Google pode voltar direto à mesma conta.
-      queryParams: { prompt: 'select_account' },
-    },
-  });
-  if (error) throw error;
+export function signInWithGoogle(): Promise<void> {
+  return startGoogleSignIn(supabase);
 }
 
 /** É um hook porque sair também precisa esvaziar o cache do React Query. */

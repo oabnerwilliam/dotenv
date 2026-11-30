@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { server } from '../../test/server';
 import { logoutAnswers, seedSession, storedSession } from '../../test/session';
 import { ApiError, apiFetch } from '../api';
+import { useSigningOut } from '../useSigningOut';
 
 const HEALTH_URL = 'http://localhost:3333/health';
 
@@ -134,5 +135,61 @@ describe('apiFetch com a sessão', () => {
     await failureOf(fetchHealth());
 
     expect(storedSession()).not.toBeNull();
+  });
+});
+
+describe('apiFetch durante a saída', () => {
+  const leave = () => useSigningOut.setState({ leaving: { kind: 'current', accounts: [] } });
+
+  function watchHealth() {
+    const asked: Array<string | null> = [];
+    server.use(
+      http.get(HEALTH_URL, ({ request }) => {
+        asked.push(request.headers.get('Authorization'));
+        return HttpResponse.json({ status: 'ok', database: 'up' });
+      }),
+    );
+    return asked;
+  }
+
+  const stateOf = (promise: Promise<unknown>) =>
+    Promise.race([
+      promise.then(
+        () => 'respondeu',
+        () => 'falhou',
+      ),
+      new Promise((resolve) => setTimeout(() => resolve('esperando'), 100)),
+    ]);
+
+  it('sem token, o pedido não sai nem responde', async () => {
+    const asked = watchHealth();
+    leave();
+
+    await expect(stateOf(fetchHealth())).resolves.toBe('esperando');
+    expect(asked).toEqual([]);
+  });
+
+  it('cancelado por quem pediu, termina com o motivo do cancelamento', async () => {
+    watchHealth();
+    leave();
+    const controller = new AbortController();
+    const request = fetchHealth({ signal: controller.signal });
+    const outcome = expect(request).rejects.toMatchObject({ name: 'AbortError' });
+
+    controller.abort();
+
+    await outcome;
+    await expect(fetchHealth({ signal: controller.signal })).rejects.toMatchObject({
+      name: 'AbortError',
+    });
+  });
+
+  it('com token, o pedido segue normalmente', async () => {
+    seedSession();
+    const asked = watchHealth();
+    leave();
+
+    await expect(fetchHealth()).resolves.toMatchObject({ status: 'ok' });
+    expect(asked).toEqual(['Bearer token-alex']);
   });
 });

@@ -1,22 +1,30 @@
 import { http, HttpResponse } from 'msw';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { server } from '../../test/server';
 import {
   ALEX,
   BIA,
   CAIO,
+  DAVI,
+  ELISA,
   logoutAnswers,
+  logoutHeld,
   seedAccounts,
   seedSession,
   SUPABASE_URL,
 } from '../../test/session';
-import { signOutAll, signOutCurrent, switchAccount } from '../accountActions';
-import { readAccounts } from '../accounts';
+import { addAccount, signOutAll, signOutCurrent, switchAccount } from '../accountActions';
+import { hasAddFailure, markAddFailure, readAccounts } from '../accounts';
 import { restartApp } from '../navigation';
 import { readReturnPath, resumeReturnPath, saveReturnPath } from '../returnPath';
+import { supabase } from '../supabase';
+import { useAccountNotice } from '../useAccountNotice';
+import { useSigningOut } from '../useSigningOut';
 
 // O jsdom não navega nem recarrega a página.
 vi.mock('../navigation', () => ({ restartApp: vi.fn() }));
+
+afterEach(() => vi.restoreAllMocks());
 
 beforeEach(() => {
   vi.mocked(restartApp).mockClear();
@@ -182,5 +190,201 @@ describe('sair de todas', () => {
 
     expect(logouts).toHaveLength(3);
     expectEmptied();
+  });
+});
+
+describe('adicionar conta', () => {
+  /** No protótipo: o cliente da conta nova é criado dentro da ação. */
+  const prototype = () => Object.getPrototypeOf(supabase.auth) as typeof supabase.auth;
+
+  /** Deixa o `supabase-js` montar o endereço de verdade, sem navegar, e o devolve. */
+  function watchGoogle() {
+    const urls: URL[] = [];
+    const original = prototype().signInWithOAuth;
+    vi.spyOn(prototype(), 'signInWithOAuth').mockImplementation(async function (
+      this: typeof supabase.auth,
+      credentials,
+    ) {
+      const { options } = credentials as { options?: object };
+      const result = await original.call(this, {
+        ...credentials,
+        options: { ...options, skipBrowserRedirect: true },
+      } as typeof credentials);
+      if (result.data.url) urls.push(new URL(result.data.url));
+      return result;
+    });
+    return urls;
+  }
+
+  const note = () => sessionStorage.getItem('env.conta-nova');
+  const verifiers = () => Object.keys(localStorage).filter((key) => key.endsWith('-code-verifier'));
+
+  it('adicionar vai ao Google com chave nova e escolha de conta', async () => {
+    seedAccounts(ALEX);
+    const before = stored('env.auth');
+    markAddFailure();
+    useAccountNotice.setState({ visible: true });
+    const google = watchGoogle();
+
+    await addAccount();
+
+    expect(google).toHaveLength(1);
+    expect(google[0]?.pathname).toBe('/auth/v1/authorize');
+    expect(google[0]?.searchParams.get('provider')).toBe('google');
+    expect(google[0]?.searchParams.get('prompt')).toBe('select_account');
+    expect(google[0]?.searchParams.get('redirect_to')).toBe(
+      `${window.location.origin}/auth/callback`,
+    );
+    expect(note()).toMatch(/^env\.auth\.[0-9a-f]{32}$/);
+    expect(verifiers().filter((key) => key === `${note()}-code-verifier`)).toHaveLength(1);
+    expect(stored('env.auth-code-verifier')).toBeNull();
+    expect(stored('env.auth')).toBe(before);
+    expect(readAccounts()?.current).toBe('env.auth');
+    // O destino desta conta não passa para a nova, nem se a pessoa desistir.
+    expect(readReturnPath()).toBe('/');
+    saveReturnPath('/p/vega');
+    expect(readReturnPath()).toBe('/p/vega');
+    // Um aviso anterior some ao pedir de novo.
+    expect(useAccountNotice.getState().visible).toBe(false);
+    expect(hasAddFailure()).toBe(false);
+  });
+
+  it('no limite, adicionar não faz nada', async () => {
+    seedAccounts(ALEX, BIA, CAIO, DAVI, ELISA);
+    const google = watchGoogle();
+
+    await addAccount();
+
+    expect(google).toEqual([]);
+    expect(note()).toBeNull();
+    expect(readReturnPath()).toBe('/p/atlas/historico');
+  });
+
+  it('falha ao iniciar descarta a nota e mostra o aviso', async () => {
+    seedAccounts(ALEX);
+    vi.spyOn(prototype(), 'signInWithOAuth').mockImplementation(async function () {
+      localStorage.setItem(`${note()}-code-verifier`, '"v"');
+      return { data: { provider: 'google', url: null }, error: new Error('falhou') } as never;
+    });
+
+    await addAccount();
+
+    expect(note()).toBeNull();
+    expect(verifiers()).toEqual([]);
+    expect(useAccountNotice.getState().visible).toBe(true);
+    expect(stored('env.auth')).not.toBeNull();
+  });
+
+  it('sem poder anotar o login, não vai ao Google e mostra o aviso', async () => {
+    seedAccounts(ALEX);
+    const google = watchGoogle();
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('bloqueado');
+    });
+
+    await addAccount();
+
+    expect(google).toEqual([]);
+    expect(useAccountNotice.getState().visible).toBe(true);
+  });
+});
+
+describe('aviso de falha', () => {
+  it.each([
+    ['trocar', async () => switchAccount(BIA.storageKey)],
+    ['sair', async () => void (await signOutCurrent())],
+    ['sair de todas', () => signOutAll()],
+  ])('%s descarta a marca e o aviso', async (_, action) => {
+    seedAccounts(ALEX, BIA);
+    logoutAnswers(204);
+    markAddFailure();
+    useAccountNotice.setState({ visible: true });
+
+    await action();
+
+    expect(hasAddFailure()).toBe(false);
+    expect(useAccountNotice.getState().visible).toBe(false);
+  });
+});
+
+describe('saída em andamento', () => {
+  const leaving = () => useSigningOut.getState().leaving;
+
+  it('expõe o andamento, com as contas que havia ao começar', async () => {
+    seedAccounts(ALEX, BIA);
+    const logout = logoutHeld();
+
+    const exit = signOutCurrent();
+
+    expect(leaving()?.kind).toBe('current');
+    expect(leaving()?.accounts.map((account) => account.storageKey)).toEqual([
+      'env.auth',
+      BIA.storageKey,
+    ]);
+    logout.release();
+    await exit;
+    // Com outra conta o app vai recarregar: nada volta a ficar ativo antes disso.
+    expect(leaving()).not.toBeNull();
+  });
+
+  it('na única conta, o andamento termina junto com a saída', async () => {
+    seedAccounts(ALEX);
+    logoutAnswers(204);
+
+    await signOutCurrent();
+
+    expect(leaving()).toBeNull();
+  });
+
+  it('ignora outra saída, troca e conta nova até terminar', async () => {
+    seedAccounts(ALEX, BIA, CAIO);
+    const logout = logoutHeld();
+
+    const exit = signOutCurrent();
+    const current = readAccounts()?.current;
+    const repeated = signOutCurrent();
+    await signOutAll();
+    switchAccount(BIA.storageKey);
+    await addAccount();
+
+    expect(readAccounts()?.current).toBe(current);
+    expect(restartApp).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem('env.conta-nova')).toBeNull();
+    // Quem repetiu não tem o que fazer: a limpeza é da primeira chamada.
+    await expect(repeated).resolves.toBe(true);
+    logout.release();
+    await exit;
+    expect(logout.scopes).toEqual(['local']);
+    expect(restartApp).toHaveBeenCalledTimes(1);
+  });
+
+  it('sair de todas em andamento ignora o pedido de sair', async () => {
+    seedAccounts(ALEX, BIA);
+    const logout = logoutHeld();
+
+    const exit = signOutAll();
+    await signOutCurrent();
+
+    expect(leaving()?.kind).toBe('all');
+    logout.release();
+    await exit;
+    expect(logout.scopes).toHaveLength(2);
+    expect(restartApp).toHaveBeenCalledTimes(1);
+  });
+
+  it('outra aba mudou a conta durante a saída da única: recomeça ao terminar', async () => {
+    seedAccounts(ALEX);
+    const logout = logoutHeld();
+
+    const exit = signOutCurrent();
+    localStorage.setItem(
+      'env.contas',
+      JSON.stringify({ ...readAccounts(), current: BIA.storageKey }),
+    );
+    logout.release();
+
+    await expect(exit).resolves.toBe(true);
+    expect(restartApp).toHaveBeenCalledWith('/');
+    expect(leaving()).not.toBeNull();
   });
 });

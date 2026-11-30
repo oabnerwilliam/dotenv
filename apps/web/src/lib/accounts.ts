@@ -223,6 +223,14 @@ function removePendingNote(): void {
   }
 }
 
+/**
+ * Anota a chave do "Adicionar conta" antes de ir ao Google. Lança se o armazenamento recusar: sem
+ * a anotação, a volta não saberia em que chave concluir o login.
+ */
+export function savePendingAccount(storageKey: string): void {
+  sessionStorage.setItem(PENDING_KEY, storageKey);
+}
+
 /** Desiste do login em andamento: some a nota e o que ele tenha gravado na chave dele. */
 export function discardPendingAccount(): void {
   const pending = readPendingKey();
@@ -233,11 +241,28 @@ export function discardPendingAccount(): void {
   clearStoredSession(pending);
 }
 
-function markAddFailure(): void {
+/** Deixa anotado, para depois da recarga, que a conta não pôde ser adicionada. */
+export function markAddFailure(): void {
   try {
     sessionStorage.setItem(FAILED_KEY, '1');
   } catch {
     // Sem a marca, só o aviso deixa de aparecer.
+  }
+}
+
+export function hasAddFailure(): boolean {
+  try {
+    return sessionStorage.getItem(FAILED_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+export function clearAddFailure(): void {
+  try {
+    sessionStorage.removeItem(FAILED_KEY);
+  } catch {
+    // Nada guardado para apagar.
   }
 }
 
@@ -252,9 +277,9 @@ function discardUnreadableList(): void {
   removeStoredKeys((name) => name === ACCOUNTS_KEY || name.startsWith(`${DEFAULT_KEY}.`));
 }
 
-// O provedor devolve a falha na query ou no fragmento (`#error=...`).
-function hasAuthError(url: URL): boolean {
-  return [url.search, url.hash.slice(1)].some((params) => new URLSearchParams(params).has('error'));
+/** O provedor devolve a falha na query ou no fragmento (`#error=...`). */
+export function hasAuthError({ search, hash }: { search: string; hash: string }): boolean {
+  return [search, hash.slice(1)].some((params) => new URLSearchParams(params).has('error'));
 }
 
 /** Decide, antes de o cliente do Supabase existir, com qual chave esta página trabalha. */
