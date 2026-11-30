@@ -49,6 +49,35 @@ describe('TokenVerifier', () => {
     });
   });
 
+  // No Docker, a API chama o Supabase por um endereço e o token é emitido com outro.
+  describe('com SUPABASE_JWT_ISSUER', () => {
+    const PUBLIC_URL = 'http://127.0.0.1:54321';
+    let publicAuth: Awaited<ReturnType<typeof createTestAuth>>;
+    let dockerVerifier: TokenVerifier;
+
+    beforeAll(async () => {
+      publicAuth = await createTestAuth(PUBLIC_URL);
+      const env = {
+        SUPABASE_URL,
+        SUPABASE_JWT_ISSUER: `${PUBLIC_URL}/auth/v1`,
+        AUTH_TEST_MODE: false,
+      } as Env;
+      dockerVerifier = new TokenVerifier(env, publicAuth.jwks);
+    });
+
+    it('aceita o token desse emissor', async () => {
+      const token = await publicAuth.signToken({ claims: { sub: SUB } });
+
+      await expect(dockerVerifier.verify(token)).resolves.toMatchObject({ supabaseId: SUB });
+    });
+
+    it('recusa o token do emissor montado com SUPABASE_URL', async () => {
+      const token = await publicAuth.signToken({ claims: { iss: `${SUPABASE_URL}/auth/v1` } });
+
+      await expect(dockerVerifier.verify(token)).rejects.toMatchObject(UNAUTHENTICATED);
+    });
+  });
+
   it('devolve o e-mail do token só para exibição', async () => {
     const token = await auth.signToken({ claims: { email: 'ana@acme.example' } });
 
