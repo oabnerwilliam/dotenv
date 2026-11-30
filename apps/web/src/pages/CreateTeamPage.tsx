@@ -14,7 +14,7 @@ import { applyApiErrors } from '../lib/forms';
 import { queryKeys } from '../lib/queryKeys';
 import { TERMO_EQUIPE } from '../lib/termos';
 import { focusTitleOn } from '../lib/titleFocus';
-import { useSigningOut } from '../lib/useSigningOut';
+import { isSigningOut, useSigningOut } from '../lib/useSigningOut';
 
 const NO_RESPONSE = new ApiError(0, 'INTERNAL', 'Confira sua conexão e tente de novo.');
 
@@ -97,12 +97,14 @@ export function CreateTeamPage() {
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    // O botão não usa `disabled` (perderia o foco): quem barra o envio repetido é o formulário.
-    if (locked.current) return;
+    // O botão não usa `disabled` (perderia o foco): quem barra o envio repetido, ou durante a
+    // saída, é o formulário.
+    if (locked.current || isSigningOut()) return;
     void handleSubmit(
       (input) => {
-        // De novo: a validação é assíncrona, e outro envio pode ter passado na frente.
-        if (locked.current) return;
+        // De novo: a validação é assíncrona, e outro envio ou um "Sair" pode ter passado na
+        // frente.
+        if (locked.current || isSigningOut()) return;
         locked.current = true;
         // Passado aqui, e não ao `useMutation`: o React Query não o chama se a tela já saiu
         // ("Sair" durante o envio), e a resposta não volta para o cache de quem saiu.
@@ -174,7 +176,7 @@ export function CreateTeamPage() {
               type="submit"
               variant="accent"
               prompt
-              aria-disabled={sending}
+              aria-disabled={sending || leaving}
               className="flex-auto"
             >
               Criar {TERMO_EQUIPE}
