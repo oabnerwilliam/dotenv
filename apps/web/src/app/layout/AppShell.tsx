@@ -7,7 +7,9 @@ import {
 } from '../../features/projects/ProjectsStates';
 import { useCurrentProject, useProjects } from '../../features/projects/useProjects';
 import { useMember } from '../../lib/auth';
+import { useAccountNotice } from '../../lib/useAccountNotice';
 import { useRescueFocus } from '../../lib/useRescueFocus';
+import { AccountNotice } from './AccountNotice';
 import { SideNav } from './SideNav';
 import { TopNav } from './TopNav';
 
@@ -24,9 +26,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   const standalone = useMatch('/equipe/membros') !== null;
   // A nav e o menu lateral são irmãos: a referência do botão passa por aqui.
   const menuButton = useRef<HTMLButtonElement>(null);
-  // A nova tentativa deu certo e a faixa sumiu com o foco nela: ele vai para o título da página.
+  // Uma faixa sumiu com o foco nela (a nova tentativa deu certo, o aviso foi fechado): ele vai
+  // para o título da página. Só um `h1` que aceite foco: o do carregamento não aceita, e a
+  // conferência se repete até o da página aparecer.
   const content = useRef<HTMLDivElement>(null);
-  const rescueRetry = useRescueFocus(() => content.current?.querySelector('h1') ?? null);
+  const rescueBanner = useRescueFocus(
+    () => content.current?.querySelector<HTMLElement>('h1[tabindex]') ?? null,
+  );
+  // Fechar o aviso precisa redesenhar a casca, para o foco ser conferido.
+  useAccountNotice((state) => state.visible);
   if (!member) return null;
 
   const retry = { retrying: projects.isFetching, onRetry: () => void projects.refetch() };
@@ -53,7 +61,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main className="min-w-0 flex-1 px-4 pt-5 pb-12 md:px-6">
           <div ref={content} className="mx-auto flex w-full max-w-content flex-col gap-5">
             {/* `contents`: a caixa só observa o foco, sem entrar no layout. */}
-            <div {...rescueRetry} className="contents">
+            <div {...rescueBanner} className="contents">
+              <AccountNotice />
               {projects.data && projects.isError && <ProjectsStale {...retry} />}
               {!projects.data && projects.failedToLoad && (
                 <ProjectsError {...retry} pageHasTitle={standalone} />

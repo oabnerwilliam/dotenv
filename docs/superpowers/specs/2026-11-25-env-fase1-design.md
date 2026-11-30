@@ -1,6 +1,6 @@
 # .env — Design da Fase 1 (CRUD)
 
-Data: 2026-11-25 · Status: aprovado em 2026-11-25 · Revisado em 2026-11-26 (estado no front e segurança)
+Data: 2026-11-25 · Status: aprovado em 2026-11-25 · Revisado em 2026-11-26 (estado no front e segurança) e em 2026-11-29 (troca de conta)
 
 Itens marcados com **(proposta)** partiram de quem escreveu o documento e foram aprovados junto com ele.
 
@@ -118,6 +118,7 @@ A API não guarda senha nem sessão. O token diz apenas quem é a pessoa; equipe
 | CI com permissão demais | `contents: read` e actions fixadas por SHA | 01 |
 | Segunda porta para o banco | Acessos de `anon` e `authenticated` revogados, além do RLS; Data API desligada na nuvem | 03, 12 |
 | Cache de outra pessoa no mesmo navegador | Sair limpa o cache do React Query | 03 |
+| Várias sessões no mesmo navegador (um XSS leria todas) | Risco aceito ao escolher contas salvas: CSP, `dangerouslySetInnerHTML` proibido, "Sair de todas as contas" em computador compartilhado e recarga da página na troca | 17 |
 
 ### Papéis **(proposta)**
 | Ação | Admin | Membro |
@@ -199,7 +200,7 @@ Referência visual: `docs/design/screens/*.html`. Comportamento: `docs/design/do
 | Configurações | Ambientes, Serviços e Regras (sem regras do Jira e liberação automática) |
 | Estados | Vazio sem "Importar do GitHub"; erro genérico de carregamento no lugar do erro de sync |
 | Sem permissão | Sem "Pedir acesso" e sem listar administradores |
-| Menu da equipe | Membros, Configurações, Sair (sem Conexões e troca de equipe) |
+| Menu da equipe | Membros, Configurações, contas (trocar e adicionar), Sair e Sair de todas ([troca de conta](2026-11-29-troca-de-conta-design.md)); sem Conexões e troca de equipe |
 | **Novas (a desenhar)** | Membros e convites; criar, renomear e arquivar projeto |
 
 Valem as regras de acessibilidade do design (alvos ≥ 44px, contraste ≥ 4.5:1, foco visível, teclado) e as rotas sugeridas, mais `/equipe/membros`. A palavra "equipe" fica numa constante única.

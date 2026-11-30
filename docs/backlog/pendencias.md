@@ -9,11 +9,13 @@ Cada linha sai daqui quando é movida para uma história, corrigida ou descartad
 | Origem | Pendência | Onde |
 |---|---|---|
 | PR #10 | Fechar um modal de projeto durante o envio e o pedido falhar não avisa nada. Pede um aviso fora do modal, ainda não desenhado. | `features/projects/*Modal.tsx` |
-| Pedido do usuário (2026-11-28) | Troca rápida de conta no menu suspenso da equipe, no canto superior direito. Pede desenho e definição do comportamento; a spec lista no menu só Membros, Configurações e Sair. | `apps/web/src/app/layout/TeamMenu.tsx` |
 | História 06 (homologação) | Em tela baixa (375×740), a faixa de falha geral de um modal pode ficar fora da área visível. Resolver junto do aviso de falha dos modais. | `apps/web/src/features/settings/FormModal.tsx` |
 | PR #19 (revisão) | Com várias equipes, criar uma equipe sendo já membro responderia 500; deveria ser um erro claro (ex.: 409). A proteção da conta depende de `memberships.user_id` ser único: se uma pessoa puder ter várias equipes, conferir a conta antiga antes do `saveUser`. | `apps/api/src/team/team.service.ts` |
 | História 07 (revisão) | Sem rede, as outras consultas (projetos, Configurações, conta, membros) ficam em pausa sem avisar. O board foi corrigido na 07. | `apps/web/src/lib/` e `features/*/use*.ts` |
 | História 07 (designer) | Criar ambiente pelo "Novo" de outra coluna faz o card aparecer em "Livres", às vezes fora da tela, sem anúncio. Sugestão: anunciar ":nome criado em Livres.". | `apps/web/src/features/board/BoardPage.tsx` |
+| PR da história 17 (revisão) | Sem rede e com o token vencido, a saída leva cerca de 30 s. Nesse tempo as outras abas ainda listam a conta que está saindo, e fechar ou recarregar a aba a deixa salva no navegador. Ruim em computador compartilhado. | `apps/web/src/lib/accountActions.ts`, `lib/supabase.ts` |
+| PR da história 17 (revisão) | Uma sessão pode ficar guardada fora da lista (ninguém a vê nem encerra) se a aba fechar entre a volta do Google e o registro da conta, ou durante a revogação da chave antiga de uma conta repetida. Uma varredura no boot resolveria, mas precisa de desenho próprio. | `apps/web/src/lib/accounts.ts`, `lib/auth.tsx` |
+| PR da história 17 (revisão) | Com uma conta só e duas abas, "Sair" numa delas não impede a outra de guardar o endereço em que estava: quem entrar por ela, mesmo com outra conta, cai nessa página. Contraria em parte o critério de não levar o destino de uma conta para outra; os dados continuam protegidos pela API. Pede que a outra aba distinga saída voluntária de sessão expirada. Registrado por decisão do usuário. | `apps/web/src/lib/auth.tsx`, `app/RequireMember.tsx` |
 
 ## Precisam de decisão
 

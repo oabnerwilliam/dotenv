@@ -138,6 +138,17 @@ h1.title{font-size:28px;font-weight:600;letter-spacing:-.02em;overflow-wrap:anyw
 .panel{padding:20px}
 .dl>div{grid-template-columns:minmax(0,1fr);gap:4px}
 }
+.menu{max-height:calc(100vh - 80px);overflow-y:auto;overscroll-behavior:contain}
+.mi.conta{min-height:52px;padding:6px 10px}
+.mi .slot{width:18px;height:18px;flex:none;display:flex}
+.mi .slot svg{color:#BEF264}
+.who{display:flex;flex-direction:column;line-height:1.4;min-width:0;overflow-wrap:anywhere}
+.who .m{font-size:12.5px;font-weight:400;color:#8B98A8}
+.mi[aria-checked=true] .n{font-weight:600;color:#E6EDF3}
+.mi[aria-disabled=true] .n{color:#8B98A8}
+.mi:focus-visible{outline-offset:-2px}
+.mi.hl{background:#1A2028;outline:2px solid #BEF264;outline-offset:-2px}
+@media (max-width:767.98px){.menu{max-height:calc(100vh - 136px)}}
 </style>
 </head>
 <body>
@@ -154,7 +165,8 @@ h1.title{font-size:28px;font-weight:600;letter-spacing:-.02em;overflow-wrap:anyw
 <a role="menuitem" class="mi" href="App-Equipe-Membros.html"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.5c2 .7 3 2.4 3 5.5"/></svg>Membros</a>
 <a role="menuitem" class="mi" href="App-Projeto-Config.html"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>Configurações</a>
 <div role="separator" class="sep"></div>
-<div class="any" style="padding:6px 10px;display:flex;flex-direction:column;line-height:1.4"><span style="font-weight:500;font-size:14px">Alex</span><span style="font-size:12.5px;color:#8B98A8">alex@acme.example</span></div>
+<div class="any" style="padding:6px 10px;display:flex;flex-direction:column;line-height:1.4"><span style="font-weight:500;font-size:14px">Ana Souza</span><span style="font-size:12.5px;color:#8B98A8">ana@acme.example</span></div>
+<a role="menuitem" class="mi" href="App-Conta-Falha.html"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar conta</a>
 <a role="menuitem" class="mi" href="App-Login.html"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Sair</a>
 </div></div>
 </header>

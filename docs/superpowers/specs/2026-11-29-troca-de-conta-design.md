@@ -61,6 +61,7 @@ Sair de todas as contas   ← só com 2 ou mais contas
 - Trocar, adicionar e sair não levam o destino guardado de uma conta para outra.
 - **Sessão que acaba sozinha** (expirada ou recusada pela API): a conta sai da lista e a pessoa vai ao login, como a spec pede. As outras continuam salvas e voltam ao menu depois que ela entrar.
 - **Outras abas:** quando a conta atual muda, as demais abas recarregam em `/` e passam a usar a mesma conta. Um formulário aberto nelas se perde.
+- Enquanto a saída acontece, a tela mostra "saindo…" e as outras ações de conta ficam desativadas (desenho aprovado em 2026-11-29; detalhes em `docs/design/docs/SCREENS.md`).
 - "Continuar com Google", na tela de login, também passa a pedir a escolha de conta. Sem isso, depois de sair o Google pode voltar direto à mesma conta.
 
 ## Como funciona
@@ -80,6 +81,7 @@ Arquivos prováveis: um novo `apps/web/src/lib/accounts.ts`, `lib/supabase.ts`, 
 - O navegador passa a guardar a sessão de várias contas. Um XSS conseguiria ler todas, não só a atual. A CSP e a proibição de `dangerouslySetInnerHTML` continuam sendo a defesa. Risco aceito ao escolher "contas salvas".
 - Em computador compartilhado, "Sair de todas as contas" limpa tudo.
 - Nada de uma conta aparece na outra: a troca recarrega a página.
+- Quando uma sessão expira, as outras contas continuam salvas: quem entrar em seguida naquele navegador, mesmo que seja outra pessoa, pode usá-las. Risco aceito pelo usuário em 2026-11-29.
 
 ## Mudanças na spec da Fase 1
 

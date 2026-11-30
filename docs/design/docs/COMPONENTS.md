@@ -3,7 +3,7 @@
 Convenção: cada componente em `src/components/ui/` (primitivos) ou `src/components/env/` (de domínio). Tamanhos em px; classes Tailwind sugeridas entre crases. Estados obrigatórios: padrão, hover, foco (`:focus-visible`), desativado, e erro quando for campo.
 
 ## Ícones (lucide-react)
-branch → `GitBranch` · check → `Check` · aviso → `TriangleAlert` · busca → `Search` · chevron → `ChevronDown` · fechar → `X` · recolher/expandir → `ChevronLeft`/`ChevronRight` · lock → `Lock` · sincronizar → `RefreshCw` · board → `LayoutDashboard` · histórico → `History` · configurações → `Settings` · menu lateral → `PanelLeft` · arquivar → `Archive` · incluir → `Plus` · subir/descer → `ArrowUp`/`ArrowDown` · apagar → `Trash2` · remover pessoa → `UserMinus` · aviso informativo → `Info` · cancelar convite → `X`. Tamanho 14–18, `stroke-width` 1.8, `aria-hidden`.
+branch → `GitBranch` · check → `Check` · aviso → `TriangleAlert` · busca → `Search` · chevron → `ChevronDown` · fechar → `X` · recolher/expandir → `ChevronLeft`/`ChevronRight` · lock → `Lock` · sincronizar → `RefreshCw` · board → `LayoutDashboard` · histórico → `History` · configurações → `Settings` · menu lateral → `PanelLeft` · arquivar → `Archive` · incluir → `Plus` · subir/descer → `ArrowUp`/`ArrowDown` · apagar → `Trash2` · remover pessoa → `UserMinus` · aviso informativo → `Info` · cancelar convite → `X` · conta em uso → `Check` · adicionar conta → `Plus` · sair → `LogOut` · sair de todas as contas → `Power`. Tamanho 14–18, `stroke-width` 1.8, `aria-hidden`.
 
 ## Button
 Tamanhos: `md` (48px) e `sm` (44px), ambos com `px-[18px]`; `row` (44px, `px-3.5`), para as ações de linha de cadastro caberem lado a lado em 375px. Variantes (`rounded-sm`, `font-sans font-semibold text-sm`, borda 1px):
@@ -156,7 +156,17 @@ Item: altura 44, `rounded-sm`, texto 14/500 `fg-soft`, hover `bg-surface-hover`;
 Recolhido: alvos 44×44 (siglas, "Novo projeto", ícones das seções com `aria-label` e `title`, `ChevronsRight` "Expandir menu lateral"), equipe como `role="img"` com `aria-label`, separadores de 28px. Sigla do projeto atual: `border-line-strong bg-surface-hover text-fg` + `aria-current="true"`. Botão de alternar sempre na nav.
 
 ## Menu da equipe (TeamMenu)
-Gatilho: botão 44×44 `rounded-md` com iniciais da equipe sobre `accent` (texto `bg`). Painel: `absolute right-0 top-[52px] z-40 w-80 bg-surface border border-line-strong rounded-md shadow-[0_16px_40px_rgb(0_0_0/.55)] p-1.5`. Itens `role="menuitem"` de 44px (ícone `fg-muted` 18 + rótulo 14/500 `fg-soft` + dica à direita 12.5px `fg-muted`), destacado `bg-surface-hover-2` com contorno de foco para dentro; desativado `text-fg-muted cursor-not-allowed` com a dica em texto (sem opacidade); separadores de 1px `line`; largura máxima `calc(100vw - 32px)`; nome e e-mail longos quebram linha. Usar Radix `DropdownMenu`. Fase 1: sem Conexões nem troca de equipe (ver SCREENS.md); a troca, quando vier, usa `role="menuitemradio"` com `Check` em acento na atual.
+Gatilho: botão 44×44 `rounded-md` com iniciais da equipe sobre `accent` (texto `bg`). Painel: `absolute right-0 top-[52px] z-40 w-80 bg-surface border border-line-strong rounded-md shadow-[0_16px_40px_rgb(0_0_0/.55)] p-1.5`. Itens `role="menuitem"` de 44px (ícone `fg-muted` 18 + rótulo 14/500 `fg-soft` + dica à direita 12.5px `fg-muted`), destacado `bg-surface-hover-2` com contorno de foco para dentro; desativado `text-fg-muted cursor-not-allowed` com a dica em texto (sem opacidade); separadores de 1px `line`; largura máxima `calc(100vw - 32px)`; nome e e-mail longos quebram linha. Usar Radix `DropdownMenu`. Fase 1: sem Conexões nem troca de equipe (ver SCREENS.md); a troca de equipe, quando vier, usa o mesmo `menuitemradio` das contas. O painel limita a altura ao espaço disponível e rola inteiro (`max-h-(--radix-dropdown-menu-content-available-height) overflow-y-auto overscroll-contain`).
+
+### Itens de conta (`app/layout/AccountMenuItems`)
+Textos e comportamento em SCREENS.md > "Troca de conta". Só tokens existentes.
+
+- Com 2 ou mais contas: `DropdownMenu.RadioGroup` com `aria-label="Contas"`; cada conta é um `RadioItem` com `flex min-h-[52px] w-full items-center gap-2.5 rounded-sm px-2.5 py-1.5`, mais as classes de cursor, foco e destaque dos itens.
+- Marca: caixa `size-[18px] shrink-0` à esquerda em todas as contas (os textos se alinham); na atual, `ItemIndicator` com `Check` 18 `text-accent`, `aria-hidden`. A atual também tem o nome em `font-semibold text-fg`: forma e peso, não só cor.
+- Texto: `flex min-w-0 flex-col leading-snug wrap-anywhere`; nome `text-sm font-medium text-fg-soft`, e-mail `text-[12.5px] font-normal text-fg-muted`. Inter, caixa original, sem reticências. Nome igual ao e-mail (conta sem nome): uma linha só.
+- Com 1 conta: o bloco estático de nome e e-mail, sem rádio.
+- "Adicionar conta" (`Plus`) no limite: `disabled`, com a dica à direita "limite de 5 contas" (padrão de "Configurações" sem projeto). O painel ganha `aria-describedby` apontando para a dica, porque as setas pulam o item.
+- Item em andamento ("Sair", "Sair de todas as contas"): `aria-disabled="true"` (não `disabled`, que tira o foco), `text-fg-muted cursor-not-allowed`, rótulo mantido e dica à direita "saindo…". Os demais itens de conta ficam `disabled`, com o nome em `text-fg-muted`.
 
 ## Esqueleto (Skeleton)
 `bg-avatar rounded` com `animate-pulse` (opacidade até .45); desligar com `motion-reduce`. Reproduzir as larguras do conteúdo real (nome 96×28, tag 56×22, campos 40–70%).
@@ -164,7 +174,7 @@ Gatilho: botão 44×44 `rounded-md` com iniciais da equipe sobre `accent` (texto
 ## Faixa de alerta (Banner)
 `role="alert"`, `bg-[status]/10 border border-[status]/40 rounded-md p-4`, ícone + título 14.5/600 na cor + detalhe 13.5 `fg-soft` + ações à direita (altura 44).
 
-Falhas de rede ou de envio usam `status="bloqueado"` (laranja). Em caixa estreita, o ícone fica acima do texto e as ações abaixo.
+Falhas de rede ou de envio usam `status="bloqueado"` (laranja). Aviso sem nova tentativa, que a pessoa dispensa (`AccountNotice`): a ação é `Button variant="ghost" size="sm"` "Fechar", com `aria-label="Fechar aviso"`. Em caixa estreita, o ícone fica acima do texto e as ações abaixo.
 
 ## Estado vazio (EmptyState)
 Painel `border border-dashed border-line-strong rounded-lg bg-surface-2 min-h-[560px]`, conteúdo alinhado à esquerda em coluna de até 520px: ícone ou linha de comando, título 28/600, texto 15 `fg-soft`, ações, dica opcional.

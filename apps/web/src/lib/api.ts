@@ -2,6 +2,7 @@ import { apiErrorSchema, type ErrorCode } from '@env/shared';
 import type { ZodType } from 'zod';
 import { env } from './env';
 import { endLocalSession, supabase } from './supabase';
+import { isSigningOut } from './useSigningOut';
 
 export class ApiError extends Error {
   constructor(
@@ -21,6 +22,14 @@ export const isNotFound = (error: unknown) => error instanceof ApiError && error
 
 const UNEXPECTED_RESPONSE = 'A API respondeu de um jeito inesperado.';
 
+/** Não responde: só termina se quem pediu cancelar. */
+function untilAborted(signal?: AbortSignal | null): Promise<never> {
+  return new Promise((_, reject) => {
+    if (signal?.aborted) reject(signal.reason);
+    signal?.addEventListener('abort', () => reject(signal.reason), { once: true });
+  });
+}
+
 export async function apiFetch<T>(
   path: string,
   schema: ZodType<T>,
@@ -29,6 +38,9 @@ export async function apiFetch<T>(
   // O `getSession` renova o token quando ele está para vencer.
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
+  // Na saída, a sessão some antes de a tela mudar (sem rede, a renovação ainda segura a resposta
+  // por cerca de 30 s). Um pedido sem token só voltaria como erro numa tela que está indo embora.
+  if (!token && isSigningOut()) return untilAborted(init?.signal);
   const headers = new Headers(init?.headers);
   if (token) headers.set('Authorization', `Bearer ${token}`);
 

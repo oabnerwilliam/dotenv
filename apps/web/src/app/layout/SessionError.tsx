@@ -3,7 +3,7 @@ import { Banner } from '../../components/ui/Banner';
 import { RetryButton, type RetryProps } from '../../components/ui/RetryButton';
 import { ApiError } from '../../lib/api';
 import { AuthLayout } from './AuthLayout';
-import { SignOutButton } from './SignOutButton';
+import { SigningOutStatus, SignOutButton } from './SignOutButton';
 
 type SessionErrorProps = RetryProps & {
   /** A falha do `/me`; `null` enquanto a nova tentativa corre. */
@@ -20,7 +20,7 @@ export function SessionError({ error, retrying, onRetry }: SessionErrorProps) {
   return (
     <AuthLayout>
       <h1 className="sr-only">Falha ao carregar a conta</h1>
-      <div className="w-full max-w-[560px]">
+      <div className="flex w-full max-w-[560px] flex-col gap-2">
         <Banner
           status="bloqueado"
           title="Não foi possível carregar sua conta"
@@ -36,6 +36,7 @@ export function SessionError({ error, retrying, onRetry }: SessionErrorProps) {
             ? 'Muitas requisições. Aguarde um instante e tente de novo.'
             : 'Confira sua conexão e tente de novo.'}
         </Banner>
+        <SigningOutStatus />
       </div>
     </AuthLayout>
   );

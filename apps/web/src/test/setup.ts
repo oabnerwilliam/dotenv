@@ -1,7 +1,9 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, configure } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll } from 'vitest';
+import { useAccountNotice } from '../lib/useAccountNotice';
 import { useSidebarStore } from '../lib/useSidebar';
+import { useSigningOut } from '../lib/useSigningOut';
 import { installMatchMedia, setNarrow } from './matchMedia';
 import { server } from './server';
 
@@ -31,6 +33,9 @@ afterEach(() => {
   // O menu lateral guarda a escolha num store do módulo, que vive entre os testes do arquivo.
   setNarrow(false);
   useSidebarStore.setState(useSidebarStore.getInitialState(), true);
+  // O mesmo para o aviso de conta e a saída em andamento.
+  useAccountNotice.setState(useAccountNotice.getInitialState(), true);
+  useSigningOut.setState(useSigningOut.getInitialState(), true);
   // A sessão do Supabase e o destino do login ficam no armazenamento do navegador.
   localStorage.clear();
   sessionStorage.clear();

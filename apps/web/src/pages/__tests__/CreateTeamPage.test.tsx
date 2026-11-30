@@ -1,7 +1,8 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { delay, http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { queryKeys } from '../../lib/queryKeys';
+import { supabase } from '../../lib/supabase';
 import { projectsAnswers } from '../../test/projects';
 import {
   ME_URL,
@@ -15,6 +16,8 @@ import { server } from '../../test/server';
 import { logoutAnswers, seedSession, storedSession } from '../../test/session';
 
 const TEAM_URL = 'http://localhost:3333/team';
+/** Folga para um pedido, se houvesse, chegar à API. */
+const pause = () => new Promise((resolve) => setTimeout(resolve, 50));
 
 /** Faz o `POST /team` responder e devolve os corpos recebidos. */
 function teamAnswers(body: object, status = 201) {
@@ -57,7 +60,17 @@ async function openFilledPage() {
   return page;
 }
 
+/**
+ * A saída não termina e o token continua guardado (sem rede e com ele vencido): só a tela pode
+ * barrar um envio.
+ */
+function signOutHangs() {
+  vi.spyOn(supabase.auth, 'signOut').mockReturnValue(new Promise(() => {}));
+}
+
 describe('CreateTeamPage', () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it('começa vazia, com as dicas e as ações "Criar equipe" e "Sair"', async () => {
     const { teamName, address, project } = await openPage();
 
@@ -309,6 +322,35 @@ describe('CreateTeamPage', () => {
 
     expect(client.getQueryData(queryKeys.me('user-alex'))).toBeUndefined();
     expect(path()).toBe('/login');
+  });
+
+  it('durante a saída, "Criar equipe" fica desativado e não envia', async () => {
+    const { user, submit, project } = await openFilledPage();
+    const received = teamAnswers(MEMBER);
+    signOutHangs();
+    expect(submit).toHaveAttribute('aria-disabled', 'false');
+
+    await user.click(screen.getByRole('button', { name: 'Sair' }));
+
+    await waitFor(() => expect(submit).toHaveAttribute('aria-disabled', 'true'));
+    expect(submit).not.toHaveAttribute('disabled');
+    await user.click(submit);
+    await user.type(project, '{Enter}');
+    await pause();
+    expect(received).toEqual([]);
+  });
+
+  it('sair logo depois de enviar, antes de a validação terminar, não cria a equipe', async () => {
+    const { submit } = await openFilledPage();
+    const received = teamAnswers(MEMBER);
+    signOutHangs();
+
+    // Sem esperar entre os dois: a validação do formulário é assíncrona.
+    fireEvent.click(submit);
+    fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
+    await pause();
+
+    expect(received).toEqual([]);
   });
 
   it('"Sair" encerra a sessão sem enviar o formulário', async () => {
