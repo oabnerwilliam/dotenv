@@ -103,7 +103,8 @@ describe('MembersPage', () => {
     server.use(http.get(MEMBERS_URL, () => new Promise<Response>(() => {})));
     await openPage();
 
-    const loading = screen.getByRole('status');
+    // A casca tem outra região de status, a do andamento da saída.
+    const loading = screen.getByRole('status', { busy: true });
     expect(loading).toHaveTextContent('Carregando membros');
     expect(loading).toHaveAttribute('aria-busy', 'true');
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();

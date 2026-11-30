@@ -240,7 +240,7 @@ test('Atualizar mostra um ambiente inserido por fora', async ({ page }) => {
 
   await expect(card(page, 'Atria')).toBeVisible();
   await expect(token(page, '2 Livre')).toBeVisible();
-  await expect(page.getByRole('status')).toHaveText('Board atualizado.');
+  await expect(page.getByRole('main').getByRole('status')).toHaveText('Board atualizado.');
   await expect(button(page, 'Atualizar o board')).toBeFocused();
 });
 
@@ -273,7 +273,7 @@ test('falha de rede mantém os dados no board e no drawer, e "Tentar de novo" re
     afterRetries,
   );
   await expect(card(page, 'Vega')).toBeVisible();
-  await expect(page.getByRole('status')).toHaveText('');
+  await expect(page.getByRole('main').getByRole('status')).toHaveText('');
 
   await card(page, 'Lyra').click();
   const panel = drawer(page, 'Lyra');

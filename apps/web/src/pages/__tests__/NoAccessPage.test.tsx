@@ -16,7 +16,9 @@ describe('NoAccessPage', () => {
     expect(await screen.findByRole('heading', TITLE)).toBeInTheDocument();
     expect(screen.getByRole('term')).toHaveTextContent('E-mail em uso');
     expect(screen.getByRole('definition')).toHaveTextContent('alex@acme.example');
-    expect(screen.getByText(/Só entra quem faz parte da equipe/)).toBeInTheDocument();
+    expect(screen.getByText(/Só entra quem faz parte da equipe/)).toHaveTextContent(
+      'Só entra quem faz parte da equipe ou recebeu um convite. Se esperava ter acesso, peça um convite para o e-mail abaixo ou saia para usar outra conta.',
+    );
     expect(screen.getAllByRole('button')).toHaveLength(1);
   });
 

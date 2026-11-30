@@ -1,12 +1,23 @@
 // Várias contas no mesmo navegador, com o app inteiro montado.
 import { act, screen, waitFor } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { signOutCurrent } from '../../lib/accountActions';
 import { ACCOUNTS_KEY, readAccounts } from '../../lib/accounts';
 import { restartApp } from '../../lib/navigation';
 import { readReturnPath, saveReturnPath } from '../../lib/returnPath';
 import { supabase } from '../../lib/supabase';
+import { MEMBERS_URL } from '../../test/members';
 import { MEMBER, meAnswers, NEEDS_TEAM, NOT_INVITED, renderApp } from '../../test/renderApp';
-import { ALEX, BIA, logoutAnswers, seedAccounts, seedSession } from '../../test/session';
+import { server } from '../../test/server';
+import {
+  ALEX,
+  BIA,
+  logoutAnswers,
+  logoutHeld,
+  seedAccounts,
+  seedSession,
+} from '../../test/session';
 
 // O jsdom não navega nem recarrega a página.
 vi.mock('../../lib/navigation', () => ({ restartApp: vi.fn() }));
@@ -185,5 +196,87 @@ describe('sair', () => {
     expect(readAccounts()?.current).toBe(BIA.storageKey);
     expect(listed()).toEqual([BIA.storageKey]);
     expect(loginTitle()).not.toBeInTheDocument();
+  });
+});
+
+describe('enquanto sai', () => {
+  const UNAVAILABLE = { code: 'INTERNAL', message: 'Erro interno.' };
+
+  it.each([
+    ['sem permissão', NOT_INVITED, 200, 'Você não tem acesso a esta equipe'],
+    ['criar equipe', NEEDS_TEAM, 200, 'Crie a equipe'],
+    ['erro de sessão', UNAVAILABLE, 500, undefined],
+  ])('em %s, mostra o andamento e ignora o clique repetido', async (_, me, status, title) => {
+    seedAccounts(ALEX, BIA);
+    const logout = logoutHeld();
+    meAnswers(me, status);
+    const app = renderApp('/');
+    if (title) await screen.findByRole('heading', { level: 1, name: title });
+    const button = await screen.findByRole('button', { name: 'Sair' });
+    expect(screen.queryByText('Saindo…')).not.toBeInTheDocument();
+    // A região existe antes de ter texto, para o leitor de tela anunciar.
+    const regions = screen.getAllByRole('status');
+
+    await app.user.click(button);
+
+    const progress = screen.getByText('Saindo…');
+    expect(progress).toHaveAttribute('role', 'status');
+    expect(regions).toContain(progress);
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).not.toBeDisabled();
+    expect(button).toHaveFocus();
+    await app.user.click(button);
+    await app.user.keyboard('{Enter}');
+
+    logout.release();
+    await waitFor(() => expect(restartApp).toHaveBeenCalledTimes(1));
+    expect(logout.scopes).toEqual(['local']);
+    expect(screen.getByText('Saindo…')).toBeInTheDocument();
+  });
+
+  it('uma página aberta no meio da saída não mostra erro falso nem pede sem token', async () => {
+    seedAccounts(ALEX, BIA);
+    const app = await renderHistory();
+    const logout = logoutHeld();
+    const tokens: Array<string | null> = [];
+    server.use(
+      http.get(MEMBERS_URL, ({ request }) => {
+        tokens.push(request.headers.get('Authorization'));
+        return HttpResponse.json(
+          { code: 'UNAUTHENTICATED', message: 'Sessão inválida.' },
+          { status: 401 },
+        );
+      }),
+    );
+    await app.user.click(screen.getByRole('button', { name: /Acme/ }));
+    await app.user.click(await screen.findByRole('menuitem', { name: 'Sair' }));
+    // A cópia local já foi apagada; falta o servidor responder.
+    await waitFor(() => expect(localStorage.getItem('env.auth')).toBeNull());
+
+    await app.user.click(screen.getByRole('menuitem', { name: 'Membros' }));
+    await screen.findByRole('heading', { level: 1, name: 'Membros' });
+    await pause();
+
+    expect(tokens).toEqual([]);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    logout.release();
+    await waitFor(() => expect(restartApp).toHaveBeenCalledWith('/'));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('a mudança da própria saída em outra aba não interrompe esta', async () => {
+    seedAccounts(ALEX, BIA);
+    await renderHistory();
+    const logout = logoutHeld();
+    const exit = signOutCurrent();
+
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: ACCOUNTS_KEY }));
+    });
+
+    expect(restartApp).not.toHaveBeenCalled();
+    logout.release();
+    await act(() => exit);
+    expect(restartApp).toHaveBeenCalledTimes(1);
   });
 });

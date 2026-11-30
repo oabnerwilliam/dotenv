@@ -88,7 +88,8 @@ describe('rotas de projeto', () => {
 
     const title = await heading('Projeto');
     expect(title).toHaveClass('sr-only');
-    const status = screen.getByRole('status');
+    // A casca tem outra região de status, a do andamento da saída.
+    const status = screen.getByRole('status', { busy: true });
     expect(status).toHaveAttribute('aria-busy', 'true');
     expect(status).toHaveTextContent('Carregando projetos');
     expect(screen.getByRole('combobox', { name: 'Projeto' })).toBeDisabled();

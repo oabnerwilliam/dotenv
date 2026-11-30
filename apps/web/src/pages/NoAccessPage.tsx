@@ -1,6 +1,6 @@
 import { Lock } from 'lucide-react';
 import { AuthLayout } from '../app/layout/AuthLayout';
-import { SignOutButton } from '../app/layout/SignOutButton';
+import { SigningOutStatus, SignOutButton } from '../app/layout/SignOutButton';
 import { EmptyState } from '../components/ui/EmptyState';
 import { useMe } from '../lib/auth';
 import { TERMO_EQUIPE } from '../lib/termos';
@@ -20,12 +20,17 @@ export function NoAccessPage() {
         headingRef={heading}
         icon={Lock}
         title={`Você não tem acesso a esta ${TERMO_EQUIPE}`}
-        actions={<SignOutButton />}
+        actions={
+          <>
+            <SignOutButton />
+            <SigningOutStatus />
+          </>
+        }
       >
         <div className="flex flex-col gap-4">
           <p>
             Só entra quem faz parte da {TERMO_EQUIPE} ou recebeu um convite. Se esperava ter acesso,
-            peça um convite para o e-mail abaixo ou saia e entre com outra conta.
+            peça um convite para o e-mail abaixo ou saia para usar outra conta.
           </p>
           <dl className="flex max-w-full flex-col gap-1">
             <dt className="text-[13px] font-semibold text-fg-muted">E-mail em uso</dt>
