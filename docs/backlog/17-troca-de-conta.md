@@ -1,25 +1,25 @@
 # 17 — Troca rápida de conta
 
-**Estado:** a fazer · **Depende de:** 03, 05 · **Spec:** [troca de conta](../superpowers/specs/2026-11-29-troca-de-conta-design.md) (fonte do comportamento), §8 e segurança da fase 1 · **Telas:** `App-Menu-Equipe-Fase1` (adaptar) · **Origem:** pedido do usuário de 2026-11-28 (saiu de `pendencias.md`)
+**Estado:** concluída · **Depende de:** 03, 05 · **Spec:** [troca de conta](../superpowers/specs/2026-11-29-troca-de-conta-design.md) (fonte do comportamento), §8 e segurança da fase 1 · **Telas:** `App-Menu-Equipe-Fase1` (adaptar) · **Origem:** pedido do usuário de 2026-11-28 (saiu de `pendencias.md`)
 
 Como pessoa que usa mais de uma conta no mesmo navegador, quero trocar entre elas pelo menu da equipe, com um clique e sem passar pelo Google.
 
 ## Critérios de aceite
-- [ ] O menu da equipe lista as contas salvas (nome e e-mail). A conta em uso aparece marcada, não só por cor; as demais são itens do menu com alvo de 44px ou mais, teclado e leitor de tela.
-- [ ] Com uma conta só, o menu ganha apenas "Adicionar conta".
-- [ ] Escolher outra conta torna-a a atual e recarrega a página em `/`.
-- [ ] "Adicionar conta" vai ao Google com a tela de escolha de conta. Na volta, a conta nova é a atual, em `/`.
-- [ ] Desistir no Google, ou o login falhar, mantém a conta anterior sem perder nada. Com `error` no retorno, um aviso diz que não foi possível adicionar.
-- [ ] Adicionar uma conta já salva não duplica: vale a sessão nova, e ela vira a atual.
-- [ ] No máximo 5 contas. No limite, "Adicionar conta" fica desabilitado, com o motivo escrito.
-- [ ] "Sair" remove só a conta atual e passa à usada mais recentemente; sem outra, vai ao login. Vale no menu, em sem permissão, em criar equipe e no erro de sessão.
-- [ ] "Sair de todas as contas" aparece só com 2 ou mais contas, encerra todas as sessões deste navegador e vai ao login.
-- [ ] Trocar, adicionar e sair não levam o destino guardado de uma conta para outra.
-- [ ] Sessão que acaba sozinha (expirada ou recusada pela API): a conta sai da lista e a pessoa vai ao login; as outras continuam salvas e voltam ao menu depois que ela entrar.
-- [ ] Quando a conta atual muda, as demais abas recarregam em `/` e passam a usar a mesma conta.
-- [ ] "Continuar com Google", no login, também pede a escolha de conta.
-- [ ] Quem já está logado continua logado (a primeira conta usa `env.auth`). A lista (`env.contas`) não guarda token.
-- [ ] Lista ilegível ou armazenamento bloqueado: o app funciona com uma conta só, como hoje.
+- [x] O menu da equipe lista as contas salvas (nome e e-mail). A conta em uso aparece marcada, não só por cor; as demais são itens do menu com alvo de 44px ou mais, teclado e leitor de tela.
+- [x] Com uma conta só, o menu ganha apenas "Adicionar conta".
+- [x] Escolher outra conta torna-a a atual e recarrega a página em `/`.
+- [x] "Adicionar conta" vai ao Google com a tela de escolha de conta. Na volta, a conta nova é a atual, em `/`.
+- [x] Desistir no Google, ou o login falhar, mantém a conta anterior sem perder nada. Com `error` no retorno, um aviso diz que não foi possível adicionar.
+- [x] Adicionar uma conta já salva não duplica: vale a sessão nova, e ela vira a atual.
+- [x] No máximo 5 contas. No limite, "Adicionar conta" fica desabilitado, com o motivo escrito.
+- [x] "Sair" remove só a conta atual e passa à usada mais recentemente; sem outra, vai ao login. Vale no menu, em sem permissão, em criar equipe e no erro de sessão.
+- [x] "Sair de todas as contas" aparece só com 2 ou mais contas, encerra todas as sessões deste navegador e vai ao login.
+- [x] Trocar, adicionar e sair não levam o destino guardado de uma conta para outra.
+- [x] Sessão que acaba sozinha (expirada ou recusada pela API): a conta sai da lista e a pessoa vai ao login; as outras continuam salvas e voltam ao menu depois que ela entrar.
+- [x] Quando a conta atual muda, as demais abas recarregam em `/` e passam a usar a mesma conta.
+- [x] "Continuar com Google", no login, também pede a escolha de conta.
+- [x] Quem já está logado continua logado (a primeira conta usa `env.auth`). A lista (`env.contas`) não guarda token.
+- [x] Lista ilegível ou armazenamento bloqueado: o app funciona com uma conta só, como hoje.
 
 ## Fora de escopo
 Várias equipes por pessoa; equipe, avisos ou contadores por conta na lista; contas na tela de login; contas diferentes em abas diferentes; qualquer mudança na API, no banco ou em `packages/shared`.
@@ -102,14 +102,14 @@ Regras:
 
 ### Tarefa 0 — Telas [designer]
 Adaptar `App-Menu-Equipe-Fase1` e os trechos de menu em `SCREENS.md` (que hoje dizem "Sem Conexões, troca ou criação de equipe") e `COMPONENTS.md`, em desktop e 375px, com dados fictícios. Só componentes e tokens existentes.
-- [ ] Menu com uma conta: bloco de nome e e-mail como hoje, mais "Adicionar conta" e "Sair".
-- [ ] Menu com várias contas: conta em uso marcada com `Check` (não só cor; `menuitemradio`, como o `COMPONENTS.md` prevê), demais itens com nome e e-mail em duas linhas, 44px ou mais; ordem das contas; separadores; foco e destaque.
-- [ ] Limite de 5: "Adicionar conta" desativado com o motivo em texto (padrão de "Configurações sem projeto"; item desativado do Radix é pulado pelas setas, então o texto precisa ficar visível).
-- [ ] Altura: 5 contas em tela baixa (rolagem do painel) e nomes e e-mails longos em 375px.
-- [ ] "Sair de todas as contas": posição e ícone, distinta de "Sair".
-- [ ] Aviso de falha ao adicionar: onde aparece na casca, título e texto (`Banner`), como some e o foco. Nunca mostra o texto do erro vindo da URL.
-- [ ] Dizer se "Sair" e "Sair de todas" precisam de indicação de andamento (sem rede podem levar cerca de 30 s).
-- [ ] Conferir se o texto de "sem permissão" ("saia e entre com outra conta") continua bom.
+- [x] Menu com uma conta: bloco de nome e e-mail como hoje, mais "Adicionar conta" e "Sair".
+- [x] Menu com várias contas: conta em uso marcada com `Check` (não só cor; `menuitemradio`, como o `COMPONENTS.md` prevê), demais itens com nome e e-mail em duas linhas, 44px ou mais; ordem das contas; separadores; foco e destaque.
+- [x] Limite de 5: "Adicionar conta" desativado com o motivo em texto (padrão de "Configurações sem projeto"; item desativado do Radix é pulado pelas setas, então o texto precisa ficar visível).
+- [x] Altura: 5 contas em tela baixa (rolagem do painel) e nomes e e-mails longos em 375px.
+- [x] "Sair de todas as contas": posição e ícone, distinta de "Sair".
+- [x] Aviso de falha ao adicionar: onde aparece na casca, título e texto (`Banner`), como some e o foco. Nunca mostra o texto do erro vindo da URL.
+- [x] Dizer se "Sair" e "Sair de todas" precisam de indicação de andamento (sem rede podem levar cerca de 30 s).
+- [x] Conferir se o texto de "sem permissão" ("saia e entre com outra conta") continua bom.
 
 ### Tarefa 1 — Lista de contas [dev-front]
 `lib/__tests__/accounts.test.ts`
@@ -230,6 +230,10 @@ O plano é anterior ao desenho. O que mudou em relação a ele:
 - Durante a saída, a própria aba não reage à mudança da lista: quem recarrega é a saída, ao terminar.
 - D2 e D3 ficam em `abandonAddedAccount`. Sem conta anterior com sessão, recarrega em `/auth/callback?error=add_account`, que leva ao login com a faixa de lá.
 - `useSignOutAll` não foi criado: sair de todas sempre recarrega, sem cache a limpar.
+
+Correções da revisão:
+- `CreateTeamPage.tsx`: durante a saída, "Criar equipe" fica com `aria-disabled` e o formulário não envia.
+- `lib/returnPath.ts`: recarregar no meio de uma saída fazia o próximo login herdar o destino, porque o "não guardar" vivia só em memória. A nota `env.saindo` (`sessionStorage`) atravessa a recarga e some quando a tela de login aparece ou alguém entra.
 
 ### Decisões do planejamento
 Propostas pelo planejador para o orquestrador confirmar.

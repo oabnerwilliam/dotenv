@@ -13,6 +13,8 @@ Cada linha sai daqui quando é movida para uma história, corrigida ou descartad
 | PR #19 (revisão) | Com várias equipes, criar uma equipe sendo já membro responderia 500; deveria ser um erro claro (ex.: 409). A proteção da conta depende de `memberships.user_id` ser único: se uma pessoa puder ter várias equipes, conferir a conta antiga antes do `saveUser`. | `apps/api/src/team/team.service.ts` |
 | História 07 (revisão) | Sem rede, as outras consultas (projetos, Configurações, conta, membros) ficam em pausa sem avisar. O board foi corrigido na 07. | `apps/web/src/lib/` e `features/*/use*.ts` |
 | História 07 (designer) | Criar ambiente pelo "Novo" de outra coluna faz o card aparecer em "Livres", às vezes fora da tela, sem anúncio. Sugestão: anunciar ":nome criado em Livres.". | `apps/web/src/features/board/BoardPage.tsx` |
+| PR da história 17 (revisão) | Sem rede e com o token vencido, a saída leva cerca de 30 s. Nesse tempo as outras abas ainda listam a conta que está saindo, e fechar a aba a deixa salva no navegador. Ruim em computador compartilhado. | `apps/web/src/lib/accountActions.ts`, `lib/supabase.ts` |
+| PR da história 17 (revisão) | Uma sessão pode ficar guardada fora da lista (ninguém a vê nem encerra) se a aba fechar entre a volta do Google e o registro da conta, ou durante a revogação da chave antiga de uma conta repetida. Uma varredura no boot resolveria, mas precisa de desenho próprio. | `apps/web/src/lib/accounts.ts`, `lib/auth.tsx` |
 
 ## Precisam de decisão
 
