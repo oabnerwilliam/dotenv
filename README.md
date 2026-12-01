@@ -14,7 +14,7 @@ Em desenvolvimento. A fase 1 é o controle manual; as integrações com GitHub e
 - **Equipe:** convidar pessoas, cancelar convites, mudar papéis (admin ou membro) e remover membros.
 - **Projetos:** criar, renomear, arquivar e navegar entre eles.
 - **Configurações do projeto:** serviços, ambientes e regras (padrão do ticket, prazo das reservas e validação de branches).
-- **Board:** os ambientes por status, com destaque por coluna e atualização automática.
+- **Board:** os ambientes por status, com atualização automática; um clique numa contagem destaca a coluna.
 - **Detalhes do ambiente:** ticket, branch e data de deploy de cada serviço, pessoas e a origem de cada dado.
 - **Branches divergentes:** o board avisa quando um serviço não combina com os outros do mesmo ambiente.
 
@@ -24,7 +24,7 @@ Em desenvolvimento. A fase 1 é o controle manual; as integrações com GitHub e
 - Reservar e liberar ambientes.
 - Bloquear e desbloquear.
 - Histórico do que mudou, quando e por quem.
-- Ajuste para quem troca o e-mail no Google continuar fora da equipe depois de removido.
+- Manter fora da equipe quem foi removido, mesmo que troque o e-mail no Google.
 - Publicação na internet. Por enquanto o app roda só localmente.
 - Depois da fase 1: integrações com GitHub e Jira.
 
