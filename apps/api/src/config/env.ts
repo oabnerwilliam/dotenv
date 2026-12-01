@@ -9,6 +9,9 @@ const envSchema = z
     WEB_ORIGIN: z.url({ protocol: /^https?$/ }).transform((url) => new URL(url).origin),
     // Sem barra no fim: o emissor do token é montado a partir dela e comparado texto a texto.
     SUPABASE_URL: z.url({ protocol: /^https?$/ }).transform((url) => url.replace(/\/+$/, '')),
+    // Emissor aceito nos tokens, para quando a API alcança o Supabase por um endereço diferente do
+    // que o emite (ex.: dentro do Docker). Sem transformação: é comparado texto a texto.
+    SUPABASE_JWT_ISSUER: z.url({ protocol: /^https?$/ }).optional(),
     // Chave com poder administrativo sobre o Auth.
     SUPABASE_SECRET_KEY: z.string().min(1),
     OWNER_EMAIL: z.string().transform(normalizeEmail).pipe(z.email()),
