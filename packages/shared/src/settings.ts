@@ -6,6 +6,9 @@ import { TEXT_PATTERN } from './team';
 import { TICKET_REGEX_INVALID, TICKET_REGEX_REQUIRED, validateTicketRegex } from './ticket';
 
 export const SERVICE_LIMIT = 50;
+// Conta só os ambientes ativos; os arquivados ficam de fora. A API recusa a criação além disso, e
+// as listas de resposta não têm `.max`: um projeto que já passe do limite continua listando.
+export const ENVIRONMENT_LIMIT = 50;
 
 const SERVICE_LIMIT_MESSAGE = `Um projeto pode ter no máximo ${SERVICE_LIMIT} serviços.`;
 
