@@ -1,20 +1,20 @@
 # 08 — Editar ambiente
 
-**Estado:** a fazer · **Depende de:** 07 · **Spec:** §6, §7, §8 · **Tela:** `App-Drawer-Editar` (designer adapta)
+**Estado:** concluída · **Depende de:** 07 · **Spec:** §6, §7, §8 · **Tela:** `App-Drawer-Editar` (designer adapta)
 
 Como membro, quero registrar à mão o que está em cada ambiente.
 
 ## Critérios de aceite
-- [ ] Editar disponível em todos os status.
-- [ ] Campos: uso (livre/em uso), ticket (chave, título, status no Jira), Dev, QA e, por serviço, branch e data de deploy.
-- [ ] Ao mudar uma branch sem informar data, o deploy assume agora.
-- [ ] Dev e QA aceitam texto livre, com sugestão dos membros.
-- [ ] Salvar atualiza card e drawer; Cancelar descarta.
-- [ ] Cada dado alterado fica com origem "manual".
-- [ ] `usoDesde` muda só quando o uso muda.
-- [ ] O histórico registra o que mudou, de quê para quê e por quem; salvar sem mudança não gera evento.
-- [ ] Se outra pessoa salvou depois da abertura do formulário, o envio é recusado com aviso, sem sobrescrever.
-- [ ] Texto digitado nunca muda de caixa.
+- [x] Editar disponível em todos os status.
+- [x] Campos: uso (livre/em uso), ticket (chave, título, status no Jira), Dev, QA e, por serviço, branch e data de deploy.
+- [x] Ao mudar uma branch sem informar data, o deploy assume agora.
+- [x] Dev e QA aceitam texto livre, com sugestão dos membros.
+- [x] Salvar atualiza card e drawer; Cancelar descarta.
+- [x] Cada dado alterado fica com origem "manual".
+- [x] `usoDesde` muda só quando o uso muda.
+- [x] O histórico registra o que mudou, de quê para quê e por quem; salvar sem mudança não gera evento.
+- [x] Se outra pessoa salvou depois da abertura do formulário, o envio é recusado com aviso, sem sobrescrever.
+- [x] Texto digitado nunca muda de caixa.
 
 ## Fora de escopo
 Valor detectado e "restaurar", busca no Jira. Limpar ticket, Dev e QA ao passar para livre (isso é do "Liberar", história 09).
@@ -143,73 +143,75 @@ Regras da API (dentro da transação com o projeto travado, nesta ordem): achar 
 4. Testes e portões rodam um de cada vez (pouca memória; um banco de testes só).
 
 ### Tarefa 1 — Contrato e diferenças [back]
-- [ ] `events.test` `aceita o evento edited com as mudanças`; `recusa campo e tipo desconhecidos`.
-- [ ] `environment-edit.test` (schema): `aceita o corpo completo`; `apara chave, título, Dev e QA e transforma vazio em null`; `mantém a caixa digitada` (`  ac-12 ` → `ac-12`; ` Maria da Silva ` → `Maria da Silva`); `recusa mais de 50 serviços, serviceId repetido e não guid, data sem fuso, texto acima do limite e caractere de controle`; `version é obrigatória`.
-- [ ] `environment-edit.test` (`diffEnvironment`): `sem mudança devolve []`; `vazio e null são iguais`; `mudar o uso gera uma mudança com free/in_use`; `mudança de branch traz o nome do serviço`; `mesma data em texto diferente (…Z e …000Z) não é mudança`; `a ordem é uso, ticket, Dev, QA e serviços na ordem do projeto`; `o texto mantém a caixa`; `serviço de fora é ignorado`.
-- [ ] `environment-edit.test` (`resolveDeploys`): `branch trocada com a mesma data assume agora`; `branch nova sem data assume agora`; `branch trocada com data nova mantém a data`; `só a data mudou: vale a enviada`; `branch apagada zera a data, mesmo enviada`; `branch igual com data igual não muda`.
-- [ ] Commit `feat(shared): contrato e diferenças da edição de ambiente`.
+- [x] `events.test` `aceita o evento edited com as mudanças`; `recusa campo e tipo desconhecidos`.
+- [x] `environment-edit.test` (schema): `aceita o corpo completo`; `apara chave, título, Dev e QA e transforma vazio em null`; `mantém a caixa digitada` (`  ac-12 ` → `ac-12`; ` Maria da Silva ` → `Maria da Silva`); `recusa mais de 50 serviços, serviceId repetido e não guid, data sem fuso, texto acima do limite e caractere de controle`; `version é obrigatória`.
+- [x] `environment-edit.test` (`diffEnvironment`): `sem mudança devolve []`; `vazio e null são iguais`; `mudar o uso gera uma mudança com free/in_use`; `mudança de branch traz o nome do serviço`; `mesma data em texto diferente (…Z e …000Z) não é mudança`; `a ordem é uso, ticket, Dev, QA e serviços na ordem do projeto`; `o texto mantém a caixa`; `serviço de fora é ignorado`.
+- [x] `environment-edit.test` (`resolveDeploys`): `branch trocada com a mesma data assume agora`; `branch nova sem data assume agora`; `branch trocada com data nova mantém a data`; `só a data mudou: vale a enviada`; `branch apagada zera a data, mesmo enviada`; `branch igual com data igual não muda`.
+- [x] Commit `feat(shared): contrato e diferenças da edição de ambiente`.
 
 ### Tarefa 2 — API [back]
 `apps/api/test/environment-edit.int-spec.ts`:
-- [ ] `edita uso, ticket, Dev, QA e branches e devolve o ambiente completo` (200, `version` 1, ticket/dev/qa e serviços com origem `manual`).
-- [ ] `usoDesde só muda quando o uso muda`: editar só o ticket mantém `statusSince`; mudar o uso o põe na hora do `Clock`.
-- [ ] `branch trocada sem data assume agora`; `branch trocada com data nova mantém a data`; `branch apagada zera a data`; `só a data mudou`.
-- [ ] `ticket com os três campos vazios sai como null`.
-- [ ] `um evento edited com as mudanças, o autor e o horário`; `salvar sem mudança não incrementa a versão nem gera evento` (200).
-- [ ] `o texto mantém a caixa e as pontas são aparadas` (registrado na 07: o ticket é aparado na entrada; ` ac-1234 ` grava `ac-1234`, e uma branch `feat/AC-1234-x` fica alinhada com ele no board).
-- [ ] `version velha responde 409 VERSION_CONFLICT e não grava`; `version velha sem mudança também responde 409` (D6).
-- [ ] `dois envios simultâneos com a mesma versão: um 200 e um 409`, com `Promise.all`; uma linha de evento e `version` 1.
-- [ ] `serviceId de outro projeto responde 400, sem gravar linha nem evento` (registrado na revisão da 06: o banco não impede ligar ambiente e serviço de projetos diferentes; a rota confere os dois lados, e o evento usa o `projectId` e o `environmentId` já conferidos).
-- [ ] `corpo inválido responde 400 com fields` (texto longo, 51 serviços, serviceId repetido).
-- [ ] `isolamento`: outra equipe, projeto arquivado, ambiente arquivado, ambiente de outro projeto e slug inválido → 404, sem gravar nada.
-- [ ] `admin e membro podem editar`.
-- [ ] `o board e a edição concordam`: depois da edição, `GET board` devolve o mesmo ambiente que a resposta do `PATCH`.
-- [ ] Registrado na revisão da 07, custo do board: com a rota gravando branches, medir `GET board` no pior caso (50 ambientes com 50 serviços e branches de 255 caracteres; padrão do projeto patológico `(?:a*b|)` e o padrão normal). Registrar os tempos no PR. Só se passar de 1 s: memorizar o ticket por texto durante a leitura do board (o mesmo texto de branch se repete entre ambientes), com um teste de teto. Sem estouro, nada a mudar.
-- [ ] Commit `feat(api): edição manual de ambiente`.
+- [x] `edita uso, ticket, Dev, QA e branches e devolve o ambiente completo` (200, `version` 1, ticket/dev/qa e serviços com origem `manual`).
+- [x] `usoDesde só muda quando o uso muda`: editar só o ticket mantém `statusSince`; mudar o uso o põe na hora do `Clock`.
+- [x] `branch trocada sem data assume agora`; `branch trocada com data nova mantém a data`; `branch apagada zera a data`; `só a data mudou`.
+- [x] `ticket com os três campos vazios sai como null`.
+- [x] `um evento edited com as mudanças, o autor e o horário`; `salvar sem mudança não incrementa a versão nem gera evento` (200).
+- [x] `o texto mantém a caixa e as pontas são aparadas` (registrado na 07: o ticket é aparado na entrada; ` ac-1234 ` grava `ac-1234`, e uma branch `feat/AC-1234-x` fica alinhada com ele no board).
+- [x] `version velha responde 409 VERSION_CONFLICT e não grava`; `version velha sem mudança também responde 409` (D6).
+- [x] `dois envios simultâneos com a mesma versão: um 200 e um 409`, com `Promise.all`; uma linha de evento e `version` 1.
+- [x] `serviceId de outro projeto responde 400, sem gravar linha nem evento` (registrado na revisão da 06: o banco não impede ligar ambiente e serviço de projetos diferentes; a rota confere os dois lados, e o evento usa o `projectId` e o `environmentId` já conferidos).
+- [x] `corpo inválido responde 400 com fields` (texto longo, 51 serviços, serviceId repetido).
+- [x] `isolamento`: outra equipe, projeto arquivado, ambiente arquivado, ambiente de outro projeto e slug inválido → 404, sem gravar nada.
+- [x] `admin e membro podem editar`.
+- [x] `o board e a edição concordam`: depois da edição, `GET board` devolve o mesmo ambiente que a resposta do `PATCH`.
+- [x] Registrado na revisão da 07, custo do board: com a rota gravando branches, medir `GET board` no pior caso (50 ambientes com 50 serviços e branches de 255 caracteres; padrão do projeto patológico `(?:a*b|)` e o padrão normal). Registrar os tempos no PR. Só se passar de 1 s: memorizar o ticket por texto durante a leitura do board (o mesmo texto de branch se repete entre ambientes), com um teste de teto. Sem estouro, nada a mudar.
+- [x] Commit `feat(api): edição manual de ambiente`.
 
 ### Tarefa 3 — Telas [designer]
 Adaptar `App-Drawer-Editar` à fase 1 (spec §8: "ganha branch e data de deploy por serviço; sem valor detectado nem restaurar"; a spec vence o desenho). Desktop e 375px, dados fictícios.
-- [ ] Fundo: o board e o drawer da fase 1 (hoje mostra o board antigo, registrado na 07). Cabeçalho com "Status: … · editando informações".
-- [ ] Remover do desenho: select de Status com quatro opções, "Detectado…", tags GitHub e Jira, "restaurar", "Editado manualmente" e a menção ao sync. Manter a nota de que o editado fica marcado como manual.
-- [ ] Campos: Uso (livre ou em uso, e o aviso de D3 quando o ambiente está reservado ou bloqueado); Ticket (chave em mono, título, status no Jira); Dev e QA com sugestão dos membros (e texto livre); Serviços, um bloco por serviço (nome em mono) com branch (mono) e data de deploy em horário local, com a dica de que mudar a branch sem data usa "agora".
-- [ ] Estados: normal; com erro de campo (texto longo); enviando ("Salvando o ambiente…", só "Salvar alterações" desativado por `aria-disabled`); falha geral (faixa "Não foi possível salvar o ambiente"); **conflito** ("Outra pessoa alterou este ambiente" com "Recarregar", mantendo o digitado, em frase reaproveitável pela história 19); projeto sem serviços; 50 serviços (rolagem); nomes e valores longos; 375px.
-- [ ] Rodapé do drawer com "Editar" (accent, 44px) nos quatro status e o rodapé do modo edição (Salvar alterações, Cancelar); texto "Ambiente salvo." para o leitor de tela.
-- [ ] `SCREENS.md`: textos, nomes acessíveis, ordem do Tab e destino do foco (ao abrir, no primeiro campo; ao salvar ou cancelar, no botão "Editar"), D8 (aviso "Descartar alterações?"). `COMPONENTS.md` e `docs/design/index.html`.
-- [ ] Se faltar um primitivo (campo com `datalist`, `datetime-local`), descrevê-lo em `COMPONENTS.md` sem hex solto.
-- [ ] Commit `docs(design): formulário de editar ambiente`.
+- [x] Fundo: o board e o drawer da fase 1 (hoje mostra o board antigo, registrado na 07). Cabeçalho com "Status: … · editando informações".
+- [x] Remover do desenho: select de Status com quatro opções, "Detectado…", tags GitHub e Jira, "restaurar", "Editado manualmente" e a menção ao sync. Manter a nota de que o editado fica marcado como manual.
+- [x] Campos: Uso (livre ou em uso, e o aviso de D3 quando o ambiente está reservado ou bloqueado); Ticket (chave em mono, título, status no Jira); Dev e QA com sugestão dos membros (e texto livre); Serviços, um bloco por serviço (nome em mono) com branch (mono) e data de deploy em horário local, com a dica de que mudar a branch sem data usa "agora".
+- [x] Estados: normal; com erro de campo (texto longo); enviando ("Salvando o ambiente…", só "Salvar alterações" desativado por `aria-disabled`); falha geral (faixa "Não foi possível salvar o ambiente"); **conflito** ("Outra pessoa alterou este ambiente" com "Recarregar", mantendo o digitado, em frase reaproveitável pela história 19); projeto sem serviços; 50 serviços (rolagem); nomes e valores longos; 375px.
+- [x] Rodapé do drawer com "Editar" (accent, 44px) nos quatro status e o rodapé do modo edição (Salvar alterações, Cancelar); texto "Ambiente salvo." para o leitor de tela.
+- [x] `SCREENS.md`: textos, nomes acessíveis, ordem do Tab e destino do foco (ao abrir, no primeiro campo; ao salvar ou cancelar, no botão "Editar"), D8 (aviso "Descartar alterações?"). `COMPONENTS.md` e `docs/design/index.html`.
+- [x] Se faltar um primitivo (campo com `datalist`, `datetime-local`), descrevê-lo em `COMPONENTS.md` sem hex solto.
+- [x] Commit `docs(design): formulário de editar ambiente`.
 
 ### Tarefa 4 — Formulário [front]
 **Arquivos:** os do quadro "Front" acima, exceto o e2e.
 **Regras:** `defaultValues` vem do ambiente na montagem e a `version` junto; uma busca nova do board (a cada 30 s ou ao focar a aba) **não** mexe no que foi digitado. Os dados do ambiente chegam do `useBoard`. `deployedAt` guardado no formulário em ISO UTC (assim o `zodResolver` com o schema compartilhado vale sem conversão), com um campo `datetime-local` que converte com `lib/tempo`. Sugestões de Dev e QA: `<datalist>` com os nomes de `useMembers()`; sem membros carregados, o campo continua livre. Texto nunca passa por `toLowerCase()` nem `toUpperCase()`. Nome do ambiente por `<EnvName>`, branches em mono. Dois cliques em "Salvar" mandam um pedido só.
 
-- [ ] `tempo.test` `toLocalInput e fromLocalInput`: ida e volta em `America/Sao_Paulo` (`2026-11-29T12:00:00.000Z` ↔ `2026-11-29T09:00`); texto vazio → `null`; texto inválido → `null`.
-- [ ] `EditForm.test` `abre preenchido com os dados atuais`: uso, ticket, Dev, QA, branch e data de cada serviço; `ticket e pessoas vazios ficam em branco`.
-- [ ] `EditForm.test` `Dev e QA sugerem os membros e aceitam texto livre`: o `datalist` lista os nomes; digitar um nome que não está nele é enviado como digitado.
-- [ ] `EditForm.test` `a data digitada em horário local vai em UTC no corpo`.
-- [ ] `EditForm.test` `salvar manda a version da abertura e o corpo completo` e, no sucesso, o drawer mostra o novo valor, o card muda e "Ambiente salvo." é anunciado, com o foco em "Editar".
-- [ ] `EditForm.test` `a atualização automática não sobrescreve o formulário aberto`: digitar, a busca do board devolve outro valor (e outra `version`), o digitado continua; salvar manda a `version` da abertura.
-- [ ] `EditForm.test` `Cancelar descarta e volta ao detalhe, com o foco em "Editar"`; `reabrir mostra os dados salvos, não o digitado`.
-- [ ] `EditForm.test` `409 mostra "Outra pessoa alterou este ambiente" com "Recarregar" e mantém o digitado`; `Recarregar busca o board e recoloca os valores do servidor, com a nova version`; `Cancelar com o aviso aberto descarta`.
-- [ ] `EditForm.test` `erro de campo do servidor aparece no campo`; `falha geral aparece na faixa e mantém o digitado`; `enviar duas vezes manda uma só`.
-- [ ] `EditForm.test` `o texto mantém a caixa`: digitar `maria da Silva` e `ac-12` e conferir o corpo.
-- [ ] `EnvironmentDrawer.test` `Editar aparece nos quatro status`; `Editar abre o formulário e grava ?acao=editar sem empilhar o histórico`; `link direto com ?acao=editar abre o formulário`; `?acao com valor desconhecido é ignorado`.
-- [ ] `EnvironmentDrawer.test` `fechar o drawer tira o acao do endereço, e o card seguinte abre sem formulário`; `ambiente inexistente com ?acao volta ao board sem acao`.
-- [ ] `EnvironmentDrawer.test` D8: com alteração, Esc/X/scrim abrem "Descartar alterações?" (foco em "Continuar editando"; Esc ou scrim do aviso = continuar); "Descartar" fecha e perde o digitado; sem alteração fecha direto; Cancelar não pergunta; fechar durante o envio segue a regra e, se salvar com o aviso aberto, o foco vai a "Editar".
-- [ ] `BoardPage.test` `depois de salvar, o card muda de coluna sem perder o foco` (uso trocado na edição: livre → em uso; o foco vai ao link do card, `useRescueFocus`).
-- [ ] Registrado na história 07: `App-Drawer-Editar` ainda mostra o board antigo; coberto pela Tarefa 3.
-- [ ] Commit `feat(web): editar informações do ambiente`.
+- [x] `tempo.test` `toLocalInput e fromLocalInput`: ida e volta em `America/Sao_Paulo` (`2026-11-29T12:00:00.000Z` ↔ `2026-11-29T09:00`); texto vazio → `null`; texto inválido → `null`.
+- [x] `EditForm.test` `abre preenchido com os dados atuais`: uso, ticket, Dev, QA, branch e data de cada serviço; `ticket e pessoas vazios ficam em branco`.
+- [x] `EditForm.test` `Dev e QA sugerem os membros e aceitam texto livre`: o `datalist` lista os nomes; digitar um nome que não está nele é enviado como digitado.
+- [x] `EditForm.test` `a data digitada em horário local vai em UTC no corpo`.
+- [x] `EditForm.test` `salvar manda a version da abertura e o corpo completo` e, no sucesso, o drawer mostra o novo valor, o card muda e "Ambiente salvo." é anunciado, com o foco em "Editar".
+- [x] `EditForm.test` `a atualização automática não sobrescreve o formulário aberto`: digitar, a busca do board devolve outro valor (e outra `version`), o digitado continua; salvar manda a `version` da abertura.
+- [x] `EditForm.test` `Cancelar descarta e volta ao detalhe, com o foco em "Editar"`; `reabrir mostra os dados salvos, não o digitado`.
+- [x] `EditForm.test` `409 mostra "Outra pessoa alterou este ambiente" com "Recarregar" e mantém o digitado`; `Recarregar busca o board e recoloca os valores do servidor, com a nova version`; `Cancelar com o aviso aberto descarta`.
+- [x] `EditForm.test` `erro de campo do servidor aparece no campo`; `falha geral aparece na faixa e mantém o digitado`; `enviar duas vezes manda uma só`.
+- [x] `EditForm.test` `o texto mantém a caixa`: digitar `maria da Silva` e `ac-12` e conferir o corpo.
+- [x] `EnvironmentDrawer.test` `Editar aparece nos quatro status`; `Editar abre o formulário e grava ?acao=editar sem empilhar o histórico`; `link direto com ?acao=editar abre o formulário`; `?acao com valor desconhecido é ignorado`.
+- [x] `EnvironmentDrawer.test` `fechar o drawer tira o acao do endereço, e o card seguinte abre sem formulário`; `ambiente inexistente com ?acao volta ao board sem acao`.
+- [x] `EnvironmentDrawer.test` D8: com alteração, Esc/X/scrim abrem "Descartar alterações?" (foco em "Continuar editando"; Esc ou scrim do aviso = continuar); "Descartar" fecha e perde o digitado; sem alteração fecha direto; Cancelar não pergunta; fechar durante o envio segue a regra e, se salvar com o aviso aberto, o foco vai a "Editar".
+- [x] `BoardPage.test` `depois de salvar, o card muda de coluna sem perder o foco` (uso trocado na edição: livre → em uso; o foco vai ao link do card, `useRescueFocus`).
+- [x] Registrado na história 07: `App-Drawer-Editar` ainda mostra o board antigo; coberto pela Tarefa 3.
+- [x] Commit `feat(web): editar informações do ambiente`.
 
 ### Tarefa 5 — Ponta a ponta [front]
 `e2e/environment-edit.spec.ts`, com `seedProject` (quatro serviços, ambiente em uso com a mesma branch nos quatro):
-- [ ] `editar a branch de um serviço mostra ⚠ 3/4 no card e no drawer`, e o histórico do banco tem um `edited` com o nome do serviço (consulta direta ao banco de testes).
-- [ ] `salvar o uso muda o card de coluna e cancelar não grava nada`.
-- [ ] `outra pessoa salvou antes: o aviso aparece, o digitado fica e Recarregar traz o dado novo` (usa `editEnvironmentBehindTheScenes`).
-- [ ] `em 1280px e 375px, o formulário (normal, com erro e com o aviso de conflito) sem violações do axe, alvos de 44px e sem rolagem horizontal da página`.
-- [ ] `e2e/board.spec.ts` continua verde.
-- [ ] Commit `test(e2e): editar ambiente`.
+- [x] `editar a branch de um serviço mostra ⚠ 3/4 no card e no drawer`, e o histórico do banco tem um `edited` com o nome do serviço (consulta direta ao banco de testes).
+- [x] `salvar o uso muda o card de coluna e cancelar não grava nada`.
+- [x] `outra pessoa salvou antes: o aviso aparece, o digitado fica e Recarregar traz o dado novo` (usa `editEnvironmentBehindTheScenes`).
+- [x] `em 1280px e 375px, o formulário (normal, com erro e com o aviso de conflito) sem violações do axe, alvos de 44px e sem rolagem horizontal da página`.
+- [x] `e2e/board.spec.ts` continua verde.
+- [x] Commit `test(e2e): editar ambiente`.
 
 ### Limites conhecidos
 - O botão voltar do navegador não passa pelo aviso de descarte (`?acao` usa `replace`).
+- No pior caso do board (50 ambientes × 50 serviços, 2500 branches todas diferentes e padrão de ticket patológico), a leitura ainda leva cerca de 5 s; a memorização só ajuda quando o texto se repete. Um teto de tempo por padrão mudaria o comportamento e pede decisão do usuário.
+- O aviso "Descartar alterações?" não tem as linhas divisórias do desenho (cosmético; descartado na homologação).
 - As sugestões de Dev e QA usam o `datalist` nativo (sem estilo próprio); se a homologação reclamar, a alternativa é um combobox próprio, que exigiria aprovação.
 - O conflito só é percebido ao salvar; o formulário aberto não avisa que alguém salvou depois dele.
 - A edição não limpa ticket, Dev e QA ao passar para livre.
