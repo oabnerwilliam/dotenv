@@ -54,8 +54,10 @@ export function analisarBranches(input: {
   servicos: ServicoDoAmbiente[];
   regexTicket: string;
   ticketDoAmbiente: string | null;
+  // Para várias análises do mesmo projeto dividirem o resultado já calculado de cada texto.
+  extrair?: (texto: string) => string | null;
 }): AnaliseDeBranches {
-  const extrair = createTicketExtractor(input.regexTicket);
+  const extrair = input.extrair ?? createTicketExtractor(input.regexTicket);
 
   // O `sort` altera o próprio array, por isso trabalha numa cópia. O nome desempata duas
   // posições iguais, para a ordem de entrada nunca mudar o resultado.
