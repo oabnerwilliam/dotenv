@@ -1,4 +1,4 @@
-import type { Board } from '@env/shared';
+import { type Board, createTicketExtractor } from '@env/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { CLOCK, type Clock } from '../common/clock';
 import { ENVIRONMENT_VIEW_INCLUDE, toView } from '../environments/environment-view';
@@ -36,7 +36,12 @@ export class BoardService {
     // Uma hora só para a resposta inteira.
     const now = this.clock.now();
     const { ticketRegex, validateConsistency } = project;
-    const viewProject = { ticketRegex, validateConsistency, services };
+    const viewProject = {
+      ticketRegex,
+      validateConsistency,
+      services,
+      extractTicket: createTicketExtractor(ticketRegex),
+    };
 
     return {
       environments: environments

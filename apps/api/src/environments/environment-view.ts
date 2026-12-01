@@ -16,6 +16,9 @@ export type ViewProject = {
   validateConsistency: boolean;
   // Todos os serviços do projeto do ambiente, já na ordem.
   services: { id: string; name: string; baseBranch: string; order: number }[];
+  // O extrator do padrão do projeto, criado uma vez para todos os ambientes da resposta: o mesmo
+  // texto de branch se repete entre eles e não precisa ser lido de novo.
+  extractTicket?: (texto: string) => string | null;
 };
 
 // Campo a campo: o que a tabela guardar a mais não vai junto na resposta.
@@ -50,6 +53,7 @@ export function toView(
     })),
     regexTicket: project.ticketRegex,
     ticketDoAmbiente: environment.ticketKey,
+    extrair: project.extractTicket,
   });
 
   // Datas no formato ISO, em UTC, ordenam como texto.

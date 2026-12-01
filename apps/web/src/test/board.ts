@@ -1,17 +1,30 @@
 // Um board fictício, com um ambiente em cada status, e uma API de mentira para os testes de tela.
-import type { EnvironmentServiceView, EnvironmentView } from '@env/shared';
+import {
+  editEnvironmentSchema,
+  resolveDeploys,
+  diffEnvironment,
+  type EditEnvironment,
+  type EnvironmentServiceView,
+  type EnvironmentView,
+} from '@env/shared';
 import { http, HttpResponse } from 'msw';
 import { server } from './server';
 
 export const BOARD_URL = 'http://localhost:3333/projects/:project/board';
+export const DETAILS_URL = 'http://localhost:3333/projects/:project/environments/:env/details';
 
 /** A hora em que a API de mentira "responde": as outras datas daqui são anteriores a ela. */
 export const GENERATED_AT = '2026-11-29T12:00:00.000Z';
 
+// Identificadores no formato que o schema de edição exige (guid).
+export const SERVICE_UI = '00000000-0000-4000-8000-00000000a001';
+export const SERVICE_SERVER = '00000000-0000-4000-8000-00000000a002';
+export const SERVICE_BATCH = '00000000-0000-4000-8000-00000000a003';
+
 const SERVICES = [
-  { serviceId: 's1', name: 'ui', baseBranch: 'main', order: 0 },
-  { serviceId: 's2', name: 'server', baseBranch: 'main', order: 1 },
-  { serviceId: 's3', name: 'batch', baseBranch: 'master', order: 2 },
+  { serviceId: SERVICE_UI, name: 'ui', baseBranch: 'main', order: 0 },
+  { serviceId: SERVICE_SERVER, name: 'server', baseBranch: 'main', order: 1 },
+  { serviceId: SERVICE_BATCH, name: 'batch', baseBranch: 'master', order: 2 },
 ];
 
 /**
@@ -48,7 +61,7 @@ export const BOARD_VEGA: EnvironmentView = {
   dev: null,
   qa: null,
   services: boardServices(['main', 'main', 'master'], '2026-11-27T12:00:00.000Z'),
-  mainServiceId: 's1',
+  mainServiceId: SERVICE_UI,
   lastDeployAt: '2026-11-27T12:00:00.000Z',
   consistency: { total: 3, alinhados: 3, divergentes: [] },
   reservation: null,
@@ -127,12 +140,46 @@ export const BOARD_HOMOLOG: EnvironmentView = {
 /** Um ambiente de cada status, por nome, como a API devolve. */
 export const BOARD_ENVIRONMENTS = [BOARD_HOMOLOG, BOARD_HYDRA, BOARD_TEMP, BOARD_VEGA];
 
-/** Uma API de board de mentira, que anota o projeto de cada consulta. */
+/** O ambiente depois da edição, como a API o devolveria (só o que a tela mostra). */
+function applyEdit(before: EnvironmentView, input: EditEnvironment): EnvironmentView {
+  const resolved = resolveDeploys(before, input, new Date(GENERATED_AT));
+  const sent = new Map(resolved.services.map((service) => [service.serviceId, service]));
+  const { key, title, jiraStatus } = resolved.ticket;
+  const services = before.services.map((service) => {
+    const next = sent.get(service.serviceId);
+    return next
+      ? { ...service, branch: next.branch, deployedAt: next.deployedAt, origin: 'manual' as const }
+      : service;
+  });
+  const exposed = before.status === 'livre' || before.status === 'uso';
+  const changedUsage = resolved.usage !== before.usage;
+  return {
+    ...before,
+    version: before.version + 1,
+    usage: resolved.usage,
+    status: exposed ? (resolved.usage === 'in_use' ? 'uso' : 'livre') : before.status,
+    statusSince: changedUsage && exposed ? GENERATED_AT : before.statusSince,
+    ticket:
+      key || title || jiraStatus ? { key, title, jiraStatus, origin: 'manual' as const } : null,
+    dev: resolved.devName ? { name: resolved.devName, origin: 'manual' as const } : null,
+    qa: resolved.qaName ? { name: resolved.qaName, origin: 'manual' as const } : null,
+    services,
+  };
+}
+
+/**
+ * Uma API de board de mentira, que anota o projeto de cada consulta. A rota de edição valida o
+ * corpo com o schema de verdade, confere a `version` e devolve o ambiente editado.
+ */
 export function boardBackend(initial: EnvironmentView[] = BOARD_ENVIRONMENTS) {
   let environments = initial;
   let failure: { status: number; body: object } | null = null;
   let gate: Promise<void> | null = null;
+  let editFailure: { status: number; body: object } | null = null;
+  let editGate: Promise<void> | null = null;
   const slugs: string[] = [];
+  /** Os corpos que a rota de edição recebeu, já validados. */
+  const edits: EditEnvironment[] = [];
 
   server.use(
     http.get(BOARD_URL, async ({ params }) => {
@@ -141,10 +188,60 @@ export function boardBackend(initial: EnvironmentView[] = BOARD_ENVIRONMENTS) {
       if (failure) return HttpResponse.json(failure.body, { status: failure.status });
       return HttpResponse.json({ environments, generatedAt: GENERATED_AT });
     }),
+    http.patch(DETAILS_URL, async ({ params, request }) => {
+      const parsed = editEnvironmentSchema.safeParse(await request.json());
+      if (!parsed.success) {
+        return HttpResponse.json(
+          { code: 'VALIDATION', message: 'Dados inválidos.', fields: {} },
+          { status: 400 },
+        );
+      }
+      edits.push(parsed.data);
+      await editGate;
+      if (editFailure) return HttpResponse.json(editFailure.body, { status: editFailure.status });
+      const current = environments.find((environment) => environment.slug === params.env);
+      if (!current) {
+        return HttpResponse.json(
+          { code: 'NOT_FOUND', message: 'Ambiente não encontrado.' },
+          { status: 404 },
+        );
+      }
+      if (parsed.data.version !== current.version) {
+        return HttpResponse.json(
+          { code: 'VERSION_CONFLICT', message: 'Outra pessoa alterou este ambiente.' },
+          { status: 409 },
+        );
+      }
+      if (
+        diffEnvironment(current, resolveDeploys(current, parsed.data, new Date(GENERATED_AT)))
+          .length === 0
+      ) {
+        return HttpResponse.json(current);
+      }
+      const saved = applyEdit(current, parsed.data);
+      environments = environments.map((environment) =>
+        environment === current ? saved : environment,
+      );
+      return HttpResponse.json(saved);
+    }),
   );
 
   return {
     slugs,
+    edits,
+    /** Segura as respostas da edição até o teste liberar. */
+    holdEdit() {
+      let release = () => {};
+      editGate = new Promise<void>((resolve) => (release = resolve));
+      return () => {
+        editGate = null;
+        release();
+      };
+    },
+    /** As próximas edições recebem este erro; `null` desfaz. */
+    failEdit(failure: { status: number; body: object } | null) {
+      editFailure = failure;
+    },
     /** Muda os ambientes por fora, como se outra pessoa tivesse mexido. Também encerra a falha. */
     set(next: EnvironmentView[]) {
       environments = next;

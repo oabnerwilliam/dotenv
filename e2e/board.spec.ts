@@ -179,9 +179,11 @@ test('abrir pelo teclado, fechar com Esc e voltar ao card', async ({ page }) => 
   await page.keyboard.press('Enter');
   await expect(drawer(page, 'Lyra')).toBeVisible();
   await expect(button(page, 'Fechar painel')).toBeFocused();
-  // O corpo é uma parada do Tab, e o foco não sai do painel.
+  // O corpo é uma parada do Tab, depois vem o "Editar" do rodapé, e o foco não sai do painel.
   await page.keyboard.press('Tab');
   await expect(page.getByRole('group', { name: 'Detalhes do ambiente' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(button(page, 'Editar')).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(button(page, 'Fechar painel')).toBeFocused();
 

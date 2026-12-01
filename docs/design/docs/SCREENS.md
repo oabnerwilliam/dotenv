@@ -431,7 +431,7 @@ O foco nunca termina no `body`. Os `h2` de Ambientes, Serviços e Regras têm `t
 
 ## Board e drawer (fase 1)
 
-Rotas `/p/:projeto` (board) e `/p/:projeto/ambientes/:ambiente` (board montado, com o drawer por cima), dentro da casca. Componentes: ver COMPONENTS.md > "EnvCard", "EnvColumn", "StatusLine" e "Drawer". Vale sobre o que as outras seções dizem do board e do drawer. Nesta fase não há busca, indicador de sync, "Ver conexões", importação do GitHub, Pull request, "build ok" nem subtítulos do Jira. As ações de status (Reservar, Liberar, Editar, Bloquear, Desbloquear) chegam nas histórias seguintes: o card não tem botão de ação, o drawer não tem rodapé e não existe a frase "Reserve para começar".
+Rotas `/p/:projeto` (board) e `/p/:projeto/ambientes/:ambiente` (board montado, com o drawer por cima), dentro da casca. Componentes: ver COMPONENTS.md > "EnvCard", "EnvColumn", "StatusLine" e "Drawer". Vale sobre o que as outras seções dizem do board e do drawer. Nesta fase não há busca, indicador de sync, "Ver conexões", importação do GitHub, Pull request, "build ok" nem subtítulos do Jira. As ações de status (Reservar, Liberar, Bloquear, Desbloquear) chegam nas histórias seguintes: o card não tem botão de ação e não existe a frase "Reserve para começar". O drawer ganha, na história 08, o rodapé com "Editar" (ver "Editar informações do ambiente").
 
 ### Artboards
 | Situação | Tela |
@@ -450,8 +450,16 @@ Rotas `/p/:projeto` (board) e `/p/:projeto/ambientes/:ambiente` (board montado, 
 | drawer com divergência e serviço sem branch | `App-Drawer-Divergencia` |
 | drawer com validação desligada; projeto sem serviços | `App-Drawer-Validacao-Desligada`, `-Sem-Servicos` |
 | drawer com falha ao atualizar; textos longos | `App-Drawer-Atualizacao-Falha`, `-Longos` |
+| formulário de editar (em uso, como abre) | `App-Drawer-Editar` |
+| formulário com ambiente reservado ou bloqueado (aviso do uso por baixo) | `App-Drawer-Editar-Reservado`, `-Bloqueado` |
+| erro de campo; enviando; falha geral | `App-Drawer-Editar-Erro`, `-Enviando`, `-Falha` |
+| conflito ("Outra pessoa alterou este ambiente") | `App-Drawer-Editar-Conflito` |
+| "Descartar alterações?" | `App-Drawer-Editar-Descartar` |
+| projeto sem serviços; 50 serviços; nomes e valores longos | `App-Drawer-Editar-Sem-Servicos`, `-50-Servicos`, `-Longos` |
 
-`App-Projeto-Board` (marcador) saiu das rotas. `App-Drawer-Editar`, `App-Reservar`, `App-Liberar` e `App-Bloquear` são referência das histórias seguintes. Datas, nomes e tickets das telas são fictícios.
+Todos os artboards de drawer (menos os de editar) têm o rodapé com "Editar". Os artboards de editar abrem em 375px sem mudança: as colunas dos campos empilham e os botões do rodapé ocupam a linha toda.
+
+`App-Projeto-Board` (marcador) saiu das rotas. `App-Reservar`, `App-Liberar` e `App-Bloquear` são referência das histórias seguintes. Datas, nomes e tickets das telas são fictícios.
 
 ### Cabeçalho e linha de status
 - `PageHeader`: `~/projetos/:projeto` e `h1` "Board". O `h1` aparece em todos os estados.
@@ -542,10 +550,60 @@ Nomes de serviço e branches em mono, como gravados. A referência é a branch d
 - **Serviços:** resumo à direita do título e tabela (nome "Serviços do ambiente") com "Serviço", "Branch" (origem embaixo), "Deploy" (`tempoRelativo`) e "Consistência" (cabeçalho só para leitor de tela). A coluna diz "alinhado" (`Check` verde) ou "diverge" (`TriangleAlert` laranja, linha com fundo `bloqueado/7`), em texto para leitor de tela e no `title`; sem branch, "—" com "sem branch". Com `consistency` `null`, a coluna e o resumo somem. Projeto sem serviços: "Nenhum serviço cadastrado. Cadastre os serviços nas Configurações.", sem tabela nem resumo.
 - **Pessoas:** sempre "Dev" e "QA". Preenchido: avatar, nome e origem. Vazio: caixa tracejada decorativa e "—".
 
+### Editar informações do ambiente (história 08)
+Dentro do drawer, no lugar do corpo de detalhes. Endereço `?acao=editar` (ver plano da história). A spec §8 vale sobre o desenho antigo: sem valor detectado, sem "restaurar", sem GitHub nem Jira como origem, sem sync. Componentes: COMPONENTS.md > "Formulário de edição do ambiente".
+
+**Rodapé do drawer (detalhe).** Só "Editar" (`Button accent`, `> Editar`, 48px, largura toda), nos quatro status, inclusive bloqueado. Reservar, Liberar, Bloquear e Desbloquear entram nas histórias 09 e 10, no mesmo rodapé (ordem de COMPONENTS.md > Drawer).
+
+**Cabeçalho no modo edição.** O nome do painel vira "Ambiente :nome"; a linha de status diz "Status: **:status** · editando informações" (sem "desde"). O status é o exibido, que não muda ao editar.
+
+**Corpo = `<form>`** (`aria-label` "Editar informações de :nome", `novalidate`, `id` ligado ao botão do rodapé por `form=`). Rola dentro do drawer. Nesta ordem:
+1. Nota: "O que você alterar fica marcado como `Manual`." (sem menção a sync).
+2. Faixas (quando houver): conflito, falha geral. Ficam **acima da nota** e são `role="alert"`.
+3. **Uso** (`role="radiogroup"` "Uso"): chips "Livre" e "Em uso", marcados com `Check` e cor (forma e cor). Dica: "Passar para Livre não apaga ticket, Dev e QA. Apague os campos abaixo se quiser." Em **reservado** ou **bloqueado**, antes dos chips, caixa informativa (`Info`, não laranja, não `role="alert"`): "**Este ambiente está reservado.** Aqui você edita só o uso que fica por baixo da reserva; o status exibido continua Reservado." / "**Este ambiente está bloqueado.** Aqui você edita só o uso que fica por baixo do bloqueio; o status exibido continua Bloqueado." Os chips refletem o `usage` gravado por baixo, não o status exibido.
+4. **Ticket:** "Chave" (mono, até 40), "Título" (Inter, até 200), "Status no Jira" (mono, até 40; dica "Digitado à mão; não consultamos o Jira nesta fase."). Vazio é permitido.
+5. **Pessoas:** "Dev" e "QA" (Inter, até 80, texto livre com sugestão dos membros; dica "Escolha um membro ou digite outro nome.").
+6. **Serviços:** título com "N serviços" à direita; dica única "Ao mudar a branch sem informar a data, o deploy vale agora. Apagar a branch limpa a data." (ligada a cada data por `aria-describedby`); um `<fieldset>` por serviço, com o nome em mono na `<legend>`, "Branch" (mono, até 200, placeholder "sem branch") e "Deploy (horário local)" (`datetime-local`). Ordem dos serviços = a do projeto. Projeto sem serviços: só o texto "Nenhum serviço cadastrado. Cadastre os serviços nas Configurações.", sem dica.
+- Os campos abrem preenchidos com o que está gravado; a data aparece no fuso do navegador. Texto digitado nunca muda de caixa. Cada campo tem rótulo visível.
+- Com 50 serviços o formulário rola dentro do drawer (corpo e rodapé não se sobrepõem; o rodapé fica fixo).
+
+**Rodapé do formulário:** "Salvar alterações" (accent, `> `, `type="submit"`, `form=`), "Cancelar" (ghost) e a linha `role="status"` (vazia, sem ocupar espaço). Em 375px os dois botões ocupam uma linha cada.
+
+**Estados** (um artboard cada):
+| Estado | Aparência e texto | Foco |
+|---|---|---|
+| Normal | valores gravados | primeiro campo: o chip de uso marcado |
+| Erro de campo (no envio, do cliente ou da API) | borda e texto em `uso` com `TriangleAlert`, abaixo do campo: "A chave do ticket pode ter no máximo 40 caracteres." (mensagens de `shared`, uma por campo; `aria-invalid` e `aria-describedby`); erro de `services.N.serviceId` aparece no bloco do serviço: "Serviço não encontrado neste projeto." | primeiro campo com erro |
+| Enviando | só "Salvar alterações" com `aria-disabled="true"` (não `disabled`); linha de situação "Salvando o ambiente…"; campos continuam editáveis; dois cliques mandam um pedido só | continua em "Salvar alterações" |
+| Falha geral (rede ou 5xx) | `Banner` laranja, "Não foi possível salvar o ambiente" / "Confira sua conexão e tente de novo. O que você digitou foi mantido."; sem botão na faixa: tentar de novo é "Salvar alterações" | "Salvar alterações" |
+| Conflito (409 `VERSION_CONFLICT`) | `Banner` laranja, **"Outra pessoa alterou este ambiente"** / "Nada foi salvo. Seus campos ficam como estão até você recarregar; ao recarregar, eles passam a mostrar os dados atuais." e o botão "Recarregar" (`orange`, `RefreshCw`, 44px). "Salvar alterações" segue ativo (um novo envio, com a versão velha, volta ao mesmo aviso) | "Recarregar" |
+| Recarregando | "Recarregar" com `aria-disabled="true"`, linha de situação "Recarregando…"; ao terminar a faixa some, os campos mostram o servidor (e a nova versão) | primeiro campo |
+| Sem serviços / 50 serviços / textos longos | ver acima; nomes, branches e títulos quebram (`legend` e erros com `wrap-anywhere`); o campo de uma linha rola o texto dentro dele | |
+
+**Frase de conflito reaproveitável (história 19).** Título "Outra pessoa alterou este ambiente" e o botão "Recarregar" valem para qualquer edição concorrente. Só o detalhe muda por tela; na 19, que é o cadastro (nome, tipo, GitHub environment), usar "Nada foi salvo. Recarregue para ver os dados atuais." quando o formulário for descartado ao recarregar.
+
+**Fechar com o formulário aberto (decisão do usuário, 2026-12-01).**
+- Esc, X ("Fechar painel") e clique no scrim, **com alteração não salva** (qualquer campo diferente do valor com que o formulário abriu ou foi recarregado), abrem o aviso "Descartar alterações?". **Sem alteração**, fecham direto, sem aviso.
+- "Cancelar" descarta sem perguntar e volta ao detalhe (mesmo com alteração).
+- Aviso: modal pequeno (`role="alertdialog"`, sem X, `max-w-[540px]`) sobre o drawer, com seu próprio scrim. Texto: "O que você alterou em :nome ainda não foi salvo e será perdido." (`EnvName inline`). Botões: "Continuar editando" (accent, `> `, **recebe o foco ao abrir**) e "Descartar" (`orange`). Esc e clique no scrim do aviso = "Continuar editando": o aviso fecha e o foco volta ao elemento que o tinha antes do Esc, X ou scrim (o que ficou focado no formulário, ou o X).
+- "Descartar" fecha o aviso e o drawer, joga fora o digitado e leva o foco ao link do card (como fechar o drawer). O botão voltar do navegador não é tratado pelo aviso (o `?acao` usa `replace`); fica como limite conhecido.
+- Se o salvamento terminar com o aviso aberto, o aviso fecha, vale o sucesso e o foco vai a "Editar". Fechar durante o envio segue a mesma regra (pergunta se houver alteração; o pedido continua).
+
+**Sucesso.** O formulário fecha, o drawer volta ao detalhe com os dados novos, o card muda (inclusive de coluna) e uma linha `role="status"` só para leitor de tela diz "Ambiente salvo." O foco vai a "Editar". Se o card mudou de coluna, ver o foco do board.
+
+**Ordem do Tab no formulário**, depois da casca (a casca fica `inert` atrás do drawer): "Fechar painel", faixa (se houver "Recarregar"), chip "Livre" e "Em uso" (um só ponto de parada, setas trocam), Chave, Título, Status no Jira, Dev, QA, e por serviço Branch e Deploy, "Salvar alterações", "Cancelar". O corpo do formulário não é `tabIndex={0}`: os campos já são focáveis.
+
 ### Destino do foco
 | Momento | Foco |
 |---|---|
 | abrir o drawer | "Fechar painel" |
+| "Editar" (abrir o formulário) | primeiro campo: o chip de uso marcado |
+| salvar com sucesso, "Cancelar", ou "Descartar" no aviso | "Editar", se o drawer segue aberto (Salvar e Cancelar); "Descartar" fecha o drawer e o foco vai ao link do card |
+| salvar com erro de campo | primeiro campo com erro |
+| conflito (409) | "Recarregar" |
+| "Recarregar" concluído | primeiro campo |
+| Esc, X ou scrim com alteração | "Continuar editando" (no aviso); ao continuar, volta a quem tinha o foco |
+| Esc, X ou scrim sem alteração | fecha o drawer: link do card |
 | fechar o drawer (inclusive aberto por link direto) | link do card do ambiente, onde ele estiver; sem card, `h1` "Board" |
 | ambiente não encontrado ou que sumiu com o drawer aberto | `h1` "Board" |
 | "Fechar aviso" | `h1` "Board" |

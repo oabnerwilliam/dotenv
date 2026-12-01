@@ -127,7 +127,7 @@ Seções (sempre as 3): **Ligado a**, **Serviços** e **Pessoas** (conteúdo em 
 - **Pessoas** (`PeopleSection`): `Avatar` 44 com o status, papel 13px `fg-muted`, nome 17px, `OriginTag` à direita; vazio, caixa 44 tracejada `line-strong`.
 - Avisos no topo: `rounded-md border border-bloqueado/32 bg-bloqueado/10 px-3.5 py-3 text-[13.5px]`, ícone laranja 18 (`Lock` no bloqueio, `TriangleAlert` na divergência) e título 14px 600 laranja.
 
-Sem ações, o drawer não tem rodapé. Ações do rodapé por status (histórias de ação; a spec §7 vale):
+Sem ações, o drawer não tem rodapé. Desde a história 08 o rodapé existe com "Editar" (`d-foot`: igual ao rodapé acima, botão `accent` `> Editar` de largura toda). Ações do rodapé por status (histórias de ação; a spec §7 vale):
 | status | ações |
 |---|---|
 | livre | Reservar (green), Editar (accent), Bloquear (orange) |
@@ -135,6 +135,22 @@ Sem ações, o drawer não tem rodapé. Ações do rodapé por status (história
 | em uso | Liberar (green), Editar (accent), Bloquear |
 | bloqueado | Desbloquear (green), Editar (accent) |
 Avisos no topo do corpo quando houver: bloqueio (descrição) e divergência de serviços.
+
+## Formulário de edição do ambiente (`features/environment/EditForm`)
+Só primitivos e tokens existentes (`Field`, `Button`, `Banner`, `Tag`, `EnvName`, `Modal`). Textos, estados e foco em SCREENS.md > "Editar informações do ambiente".
+
+- O corpo do drawer vira `<form class="d-body flex flex-col gap-7">` (`gap-6` abaixo de `md`), sem `tabIndex`. Seções como as do detalhe (`d-sec`, título `text-[status]` + linha), `gap-4` dentro delas. Rodapé do drawer com "Salvar alterações" (`accent`, `type="submit"`, `form="..."`), "Cancelar" (`ghost`) e a linha `role="status"`; abaixo de `md`, um botão por linha.
+- Nota "Manual": `rounded-lg border border-line-strong bg-accent/6 px-3.5 py-3 text-[13.5px] text-fg-soft` com `Tag` "Manual" inline.
+- Caixa informativa (aviso do uso por baixo): `flex gap-2.5 rounded-lg border border-line-strong bg-surface px-3.5 py-3 text-[13.5px] text-fg-soft`, `Info` 16 `fg-muted`, título em `strong text-fg`. É informação, não alerta: sem laranja e sem `role="alert"`.
+- **Chips de uso** (radio em chips, o mesmo padrão do prazo da reserva): `min-h-11 px-4 rounded-sm border border-line-strong`, `role="radiogroup"` com `aria-labelledby` do título e `aria-describedby` da dica. Marcado: `Check` 14 e a cor do status (`livre` em "Livre", `uso` em "Em uso") com fundo `status/12` e texto `font-semibold`. O `<input type="radio">` fica por cima do chip (`absolute -inset-px opacity-0`), para o alvo ter a altura do chip; o foco aparece no chip (`has-[:focus-visible]`).
+- **Campo** é o `Field` de sempre (rótulo 13/600, 48px, dica 12.5). Mono em chave, status no Jira, branch e data; Inter em título, Dev e QA. Erro: borda `uso`, `TriangleAlert` 14 e a mensagem (`role="alert"`, `wrap-anywhere`). Dica de uma frase única da seção (`f-help` = `text-[12.5px] text-fg-muted`).
+- **Dev e QA:** `<input list>` com `<datalist>` dos nomes de `useMembers()`. A lista é a do navegador (não dá para estilizar); texto livre sempre vale e a caixa digitada é mantida. `autocomplete="off"`, `spellcheck="false"`.
+- **Data de deploy:** `<input type="datetime-local">` com `color-scheme: dark`, mono 14 e a mesma altura 48. O rótulo diz "Deploy (horário local)". O valor mostrado é no fuso do navegador; o enviado é ISO UTC (`lib/tempo`).
+- **Bloco por serviço:** `<fieldset class="rounded-lg border border-line p-3.5 flex flex-col gap-3 min-w-0">` com `<legend>` mono 13/600 `wrap-anywhere`; dentro, linha `flex flex-wrap gap-4` com "Branch" (`flex-[1_1_220px]`) e "Deploy" (`flex-[0_1_180px]`, `basis-full` abaixo de `md`). A ligação do nome ao campo é a `legend`, por isso os rótulos "Branch" e "Deploy (horário local)" se repetem.
+- Linha "Chave"/"Título" do ticket: chave `flex-[0_1_180px]`, título `flex-[1_1_220px]`.
+- **Faixa do formulário** (`Banner` laranja, `role="alert"`): falha geral sem botão; conflito com "Recarregar" (`Button orange size="sm"`, `RefreshCw` 16, 44px). O título do conflito, "Outra pessoa alterou este ambiente", é a frase reaproveitável pela história 19.
+- **Aviso "Descartar alterações?"** (`ConfirmModal` sem X): `role="alertdialog"`, `max-w-[540px]`, título 20/600, uma frase (`EnvName inline`) e botões "Continuar editando" (`accent`, `> `, foco inicial) e "Descartar" (`orange`), `flex-auto`. Esc e scrim = "Continuar editando". Escurece o drawer com o mesmo scrim dos modais.
+- Estado "enviando": botão com `aria-disabled="true"` e linha `role="status"` "Salvando o ambiente…" (regra geral de "Button" > Em envio).
 
 ## Modal
 Centralizado, `max-w-[540px]`, fundo `surface`, borda `line-strong`, `rounded-lg`, sombra `0 24px 64px rgb(0 0 0/.6)`. Cabeçalho (título 20px/600 + X 44), corpo padding 20 com gap 18, rodapé com borda superior. Título de ação com `EnvName md` ("Reservar `> vega`"). Primeira linha do corpo: `EnvName sm` + Tag + status + ticket.
