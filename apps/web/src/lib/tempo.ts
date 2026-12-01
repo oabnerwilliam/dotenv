@@ -27,3 +27,18 @@ export function dataHora(data: Date, agora: Date): string {
   const year = data.getFullYear() === agora.getFullYear() ? '' : `/${data.getFullYear()}`;
   return `${day}${year}, ${time}`;
 }
+
+/** O instante (ISO em UTC) como o campo `datetime-local` o mostra: no fuso do navegador. */
+export function toLocalInput(iso: string | null): string {
+  const date = iso ? new Date(iso) : null;
+  if (!date || Number.isNaN(date.getTime())) return '';
+  const day = `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}`;
+  return `${day}T${twoDigits(date.getHours())}:${twoDigits(date.getMinutes())}`;
+}
+
+/** O texto do campo `datetime-local` (horário local) em ISO UTC; vazio ou inválido vira `null`. */
+export function fromLocalInput(text: string): string | null {
+  if (!text) return null;
+  const date = new Date(text);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}

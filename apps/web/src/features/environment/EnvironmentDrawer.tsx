@@ -2,17 +2,22 @@
 // quando abrir e para onde o foco volta é o `BoardPage`.
 import { ENV_TYPE_LABEL, STATUS_LABEL, type EnvironmentView } from '@env/shared';
 import { Lock, TriangleAlert, type LucideIcon } from 'lucide-react';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import { EnvName } from '../../components/env/EnvName';
+import { Button } from '../../components/ui/Button';
 import { Drawer } from '../../components/ui/Drawer';
 import { Tag } from '../../components/ui/Tag';
+import { cn } from '../../lib/cn';
 import { dataHora } from '../../lib/tempo';
 import { useRescueFocus } from '../../lib/useRescueFocus';
 import { DivergenceNote } from '../board/ConsistencyLabel';
+import { DiscardDialog } from './DiscardDialog';
+import { EditForm } from './EditForm';
 import { LinkedSection } from './LinkedSection';
 import { PeopleSection } from './PeopleSection';
 import { ServicesTable } from './ServicesTable';
+import { firstField, useEditSession } from './useEditSession';
 
 type EnvironmentDrawerProps = {
   environment: EnvironmentView;
@@ -21,6 +26,11 @@ type EnvironmentDrawerProps = {
   /** X, Esc ou clique no scrim. Chamado uma vez até o endereço mudar. */
   onClose: () => void;
   focusOnClose: () => HTMLElement | null;
+  /** O formulário de editar está aberto (`?acao=editar`). */
+  editing: boolean;
+  onEditingChange: (editing: boolean) => void;
+  /** Busca o board de novo e devolve este ambiente como o servidor o tem agora. */
+  onReload: () => Promise<EnvironmentView | undefined>;
 };
 
 export function EnvironmentDrawer({
@@ -28,6 +38,9 @@ export function EnvironmentDrawer({
   stale,
   onClose,
   focusOnClose,
+  editing,
+  onEditingChange,
+  onReload,
 }: EnvironmentDrawerProps) {
   const { name, type, status, statusSince, block, consistency } = environment;
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -42,13 +55,53 @@ export function EnvironmentDrawer({
     closing.current = false;
   }, [key]);
 
+  const edit = useEditSession({ environment, onEditingChange, onReload });
+  const editButton = useRef<HTMLButtonElement>(null);
+  const saveButton = useRef<HTMLButtonElement>(null);
+  // O aviso "Descartar alterações?" está aberto.
+  const [asking, setAsking] = useState(false);
+  // "Descartar" fecha o drawer: o foco vai ao card, e o aviso não o disputa.
+  const discarding = useRef(false);
+  if (!editing && asking) setAsking(false);
+
+  // O formulário abriu ou fechou: o foco vai ao primeiro campo, ou ao "Editar". Na montagem não
+  // mexe (um link direto abre com o foco em "Fechar painel").
+  const wasEditing = useRef(editing);
+  useEffect(() => {
+    if (wasEditing.current === editing) return;
+    wasEditing.current = editing;
+    (editing ? firstField(edit.formId) : editButton.current)?.focus();
+  }, [editing, edit.formId]);
+
+  // O foco estava no botão que ficou desativado ou na faixa que sumiu.
+  const conflict = edit.conflict;
+  useEffect(() => {
+    if (conflict) document.querySelector<HTMLElement>('[data-reload]')?.focus();
+  }, [conflict]);
+
+  const announcement = edit.sending
+    ? 'Salvando o ambiente…'
+    : edit.reloading
+      ? 'Recarregando…'
+      : edit.saved && !editing
+        ? 'Ambiente salvo.'
+        : null;
+
+  function close() {
+    if (closing.current) return;
+    closing.current = true;
+    onClose();
+  }
+
   return (
     <Drawer
       open
+      form={editing}
       onOpenChange={(open) => {
-        if (open || closing.current) return;
-        closing.current = true;
-        onClose();
+        if (open) return;
+        // Com alteração não salva, pergunta antes de perder o digitado.
+        if (editing && edit.dirty) setAsking(true);
+        else close();
       }}
       label={`Ambiente ${name}`}
       status={status}
@@ -61,8 +114,51 @@ export function EnvironmentDrawer({
             <Tag>{ENV_TYPE_LABEL[type]}</Tag>
           </div>
           <p className="text-sm text-fg-muted">
-            Status: <span className="font-semibold text-(--status)">{STATUS_LABEL[status]}</span> ·
-            desde {dataHora(new Date(statusSince), new Date())}
+            Status: <span className="font-semibold text-(--status)">{STATUS_LABEL[status]}</span> ·{' '}
+            {editing
+              ? 'editando informações'
+              : `desde ${dataHora(new Date(statusSince), new Date())}`}
+          </p>
+        </>
+      }
+      footer={
+        <>
+          {editing ? (
+            <>
+              <Button
+                ref={saveButton}
+                type="submit"
+                form={edit.formId}
+                variant="accent"
+                prompt
+                // `aria-disabled`, e não `disabled`: o botão não perde o foco durante o envio.
+                aria-disabled={edit.sending}
+                onClick={(event) => edit.sending && event.preventDefault()}
+                className="flex-auto max-md:basis-full"
+              >
+                Salvar alterações
+              </Button>
+              <Button variant="ghost" onClick={edit.cancel} className="max-md:basis-full">
+                Cancelar
+              </Button>
+            </>
+          ) : (
+            <Button
+              ref={editButton}
+              variant="accent"
+              prompt
+              onClick={edit.begin}
+              className="w-full"
+            >
+              Editar
+            </Button>
+          )}
+          {/* Existe antes de ter texto, para o leitor de tela anunciar; vazia, não ocupa espaço. */}
+          <p
+            role="status"
+            className={cn('w-full text-[13.5px] text-fg-muted empty:-mt-2', !editing && 'sr-only')}
+          >
+            {announcement}
           </p>
         </>
       }
@@ -71,22 +167,51 @@ export function EnvironmentDrawer({
       <div {...rescueRetry} className="contents">
         {stale}
       </div>
-      {status === 'bloqueado' && block && (
-        <Note icon={Lock} title="Ambiente bloqueado">
-          <p>
-            <span className="block text-fg">{block.description}</span> Não faça deploy neste
-            ambiente até o desbloqueio.
-          </p>
-        </Note>
+      {editing && (
+        <EditForm
+          environment={environment}
+          form={edit.form}
+          formId={edit.formId}
+          onSubmit={edit.submit}
+          conflict={edit.conflict}
+          reloading={edit.reloading}
+          onReload={() => void edit.reload()}
+          failed={edit.failed}
+        />
       )}
-      {consistency && consistency.divergentes.length > 0 && (
-        <Note icon={TriangleAlert} title="Serviços divergentes">
-          <DivergenceNote environment={environment} full />
-        </Note>
+      {asking && (
+        <DiscardDialog
+          name={name}
+          discarding={discarding}
+          fallbackFocus={() => editButton.current ?? closeButton.current}
+          onContinue={() => setAsking(false)}
+          onDiscard={() => {
+            discarding.current = true;
+            setAsking(false);
+            close();
+          }}
+        />
       )}
-      <LinkedSection environment={environment} />
-      <ServicesTable environment={environment} />
-      <PeopleSection environment={environment} />
+      {!editing && (
+        <>
+          {status === 'bloqueado' && block && (
+            <Note icon={Lock} title="Ambiente bloqueado">
+              <p>
+                <span className="block text-fg">{block.description}</span> Não faça deploy neste
+                ambiente até o desbloqueio.
+              </p>
+            </Note>
+          )}
+          {consistency && consistency.divergentes.length > 0 && (
+            <Note icon={TriangleAlert} title="Serviços divergentes">
+              <DivergenceNote environment={environment} full />
+            </Note>
+          )}
+          <LinkedSection environment={environment} />
+          <ServicesTable environment={environment} />
+          <PeopleSection environment={environment} />
+        </>
+      )}
     </Drawer>
   );
 }

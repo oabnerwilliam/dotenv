@@ -1,5 +1,8 @@
 import { defineConfig } from 'vitest/config';
 
+// Os testes de data local valem em qualquer máquina: o fuso é o de Brasília (UTC-3).
+process.env.TZ = 'America/Sao_Paulo';
+
 export default defineConfig({
   // Resolve os pacotes como o build do navegador. Sem isto os testes carregam duas cópias do
   // react-router (uma pelo `react-router/dom`) e os componentes não enxergam o roteador.

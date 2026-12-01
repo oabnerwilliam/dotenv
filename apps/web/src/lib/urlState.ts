@@ -9,3 +9,12 @@ import { parseAsStringLiteral } from 'nuqs';
 export const destaqueParser = parseAsStringLiteral(envStatusSchema.options).withOptions({
   shallow: false,
 });
+
+/**
+ * `?acao=<ação>`: o que está aberto no drawer do ambiente. Hoje só `editar` (o formulário de
+ * editar); as histórias de reservar, liberar e bloquear acrescentam valores. Valor desconhecido
+ * vira `null`. Quem grava usa `history: 'replace'`, para não encher o histórico.
+ */
+export const acaoParser = parseAsStringLiteral(['editar'] as const).withOptions({
+  shallow: false,
+});

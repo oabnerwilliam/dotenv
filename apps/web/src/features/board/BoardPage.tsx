@@ -11,7 +11,7 @@ import { useLocation, useNavigate, useParams } from 'react-router';
 import { PageHeader } from '../../app/layout/PageHeader';
 import { EnvName } from '../../components/env/EnvName';
 import { useRescueFocus } from '../../lib/useRescueFocus';
-import { destaqueParser } from '../../lib/urlState';
+import { acaoParser, destaqueParser } from '../../lib/urlState';
 import { EnvironmentDrawer } from '../environment/EnvironmentDrawer';
 import { useProject } from '../projects/ProjectScope';
 import { EnvironmentModal } from '../settings/EnvironmentModal';
@@ -28,6 +28,14 @@ import { BoardColumns, EnvColumn, revealColumn } from './EnvColumn';
 import { StatusLine } from './StatusLine';
 import { useBoard } from './useBoard';
 
+/** O endereço sem `?acao`: o formulário de um ambiente não vai para outro nem sobrevive ao drawer. */
+function withoutAcao(search: string): string {
+  const params = new URLSearchParams(search);
+  params.delete('acao');
+  const text = params.toString();
+  return text ? `?${text}` : '';
+}
+
 /** Os ambientes de uma coluna, na ordem da API (por nome). */
 const inStatus = (environments: EnvironmentView[], status: EnvStatus) =>
   environments.filter((environment) => environment.status === status);
@@ -40,6 +48,7 @@ export function BoardPage() {
   const { name, slug } = useProject();
   const board = useBoard();
   const [highlighted, setHighlighted] = useQueryState('destaque', destaqueParser);
+  const [acao, setAcao] = useQueryState('acao', acaoParser);
   const [creating, setCreating] = useState(false);
   // O nome do último ambiente criado pelo "Novo", para o leitor de tela.
   const [createdName, setCreatedName] = useState<string>();
@@ -65,6 +74,8 @@ export function BoardPage() {
   const { search, state } = useLocation();
   const navigate = useNavigate();
   const opened = data?.environments.find((environment) => environment.slug === ambiente);
+  // O formulário só abre com o drawer aberto.
+  const editing = Boolean(opened) && acao === 'editar';
   // Só depois de uma busca que deu certo: com o board em cache, o ambiente ainda pode chegar. Em
   // andamento, em pausa (`fetchStatus`) ou com falha, não dá para afirmar que ele não existe.
   const missing = Boolean(
@@ -80,14 +91,16 @@ export function BoardPage() {
     if (!missing) return;
     heading.current?.focus();
     // `replace`: voltar no histórico não cai de novo no endereço errado.
-    void navigate({ pathname: `/p/${slug}`, search }, { replace: true });
+    void navigate({ pathname: `/p/${slug}`, search: withoutAcao(search) }, { replace: true });
   }, [missing, navigate, slug, search]);
 
   function closeDrawer() {
     // Aberto por um card, a entrada anterior é o board. Por link direto, não há para onde voltar
     // dentro do app.
     if ((state as typeof FROM_CARD | null)?.fromCard) void navigate(-1);
-    else void navigate({ pathname: `/p/${slug}`, search }, { replace: true });
+    else {
+      void navigate({ pathname: `/p/${slug}`, search: withoutAcao(search) }, { replace: true });
+    }
   }
 
   // Ao clicar num token ou abrir com `?destaque`. Uma atualização não rola de novo.
@@ -183,6 +196,13 @@ export function BoardPage() {
           environment={opened}
           stale={board.isError && <BoardStale {...retry} />}
           onClose={closeDrawer}
+          editing={editing}
+          // `replace`: abrir e fechar o formulário não enche o histórico.
+          onEditingChange={(open) => void setAcao(open ? 'editar' : null, { history: 'replace' })}
+          onReload={async () => {
+            const { data: fresh } = await board.refetch();
+            return fresh?.environments.find((environment) => environment.id === opened.id);
+          }}
           focusOnClose={() => cardLink(opened.id) ?? heading.current}
         />
       )}

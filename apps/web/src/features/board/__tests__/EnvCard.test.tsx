@@ -12,6 +12,7 @@ import {
   BOARD_VEGA,
   boardServices,
   GENERATED_AT,
+  SERVICE_SERVER,
 } from '../../../test/board';
 import { EnvCard } from '../EnvCard';
 
@@ -181,7 +182,7 @@ describe('EnvCard', () => {
     const { field } = open({
       ...BOARD_HYDRA,
       services: boardServices(['main', 'feat/AC-88-recorrencia', null]),
-      mainServiceId: 's2',
+      mainServiceId: SERVICE_SERVER,
     });
 
     expect(field('Branch')).toHaveTextContent('feat/AC-88-recorrencia');

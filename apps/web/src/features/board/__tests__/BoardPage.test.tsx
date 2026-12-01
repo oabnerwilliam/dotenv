@@ -11,6 +11,7 @@ import {
   BOARD_VEGA,
   boardBackend,
 } from '../../../test/board';
+import { membersBackend } from '../../../test/members';
 import { ATLAS, HYDRA, projectsBackend } from '../../../test/projects';
 import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
 import { server } from '../../../test/server';
@@ -340,6 +341,29 @@ describe('BoardPage', () => {
     release();
     await screen.findByRole('link', { name: 'Hydra' });
     await waitFor(() => expect(liveLine()).toHaveTextContent(/^$/));
+  });
+
+  it('depois de salvar o uso na edição, o card muda de coluna sem perder o foco', async () => {
+    const app = await openBoard();
+    membersBackend();
+    await app.user.click(card('Vega'));
+    await app.user.click(await screen.findByRole('button', { name: 'Editar' }));
+    await app.user.click(await screen.findByRole('radio', { name: 'Em uso' }));
+    await app.user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Editar' })).toHaveFocus());
+    // O card já está na coluna nova, atrás do drawer.
+    expect(
+      within(screen.getByRole('region', { name: 'Em uso', hidden: true })).getByRole('link', {
+        name: 'Vega',
+        hidden: true,
+      }),
+    ).toBeInTheDocument();
+
+    await app.user.keyboard('{Escape}');
+
+    await waitFor(() =>
+      expect(within(column('Em uso')).getByRole('link', { name: 'Vega' })).toHaveFocus(),
+    );
   });
 
   it('card focado que muda de coluna numa atualização mantém o foco', async () => {

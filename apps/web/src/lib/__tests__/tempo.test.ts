@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dataHora, tempoRelativo } from '../tempo';
+import { dataHora, fromLocalInput, tempoRelativo, toLocalInput } from '../tempo';
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -47,5 +47,26 @@ describe('dataHora', () => {
     ['mesmo dia de outro ano', new Date(2027, 10, 29, 9, 3), '29/11/2027, 09:03'],
   ])('%s', (_case, data, texto) => {
     expect(dataHora(data, AGORA)).toBe(texto);
+  });
+});
+
+// O `vitest.config.ts` fixa `TZ=America/Sao_Paulo` (UTC-3, sem horário de verão em 2026).
+describe('toLocalInput e fromLocalInput', () => {
+  it('vão e voltam entre o ISO em UTC e o campo datetime-local, no fuso do navegador', () => {
+    expect(toLocalInput('2026-11-29T12:00:00.000Z')).toBe('2026-11-29T09:00');
+    expect(fromLocalInput('2026-11-29T09:00')).toBe('2026-11-29T12:00:00.000Z');
+    expect(fromLocalInput(toLocalInput('2026-11-29T12:00:00.000Z'))).toBe(
+      '2026-11-29T12:00:00.000Z',
+    );
+  });
+
+  it('sem valor, o campo fica vazio e o texto vazio vira null', () => {
+    expect(toLocalInput(null)).toBe('');
+    expect(fromLocalInput('')).toBeNull();
+  });
+
+  it('texto inválido vira null', () => {
+    expect(fromLocalInput('ontem')).toBeNull();
+    expect(toLocalInput('ontem')).toBe('');
   });
 });

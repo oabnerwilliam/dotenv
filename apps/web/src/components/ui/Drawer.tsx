@@ -16,11 +16,18 @@ type DrawerProps = {
   header: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
+  /**
+   * O corpo é um formulário: sem o grupo focável dos detalhes, porque os campos já são
+   * focáveis (e rolam o corpo quando recebem o foco).
+   */
+  form?: boolean;
   /** Troca o destino do foco no fechamento. Sem isto, ele volta para quem abriu. */
   focusOnClose?: (opener: HTMLElement | null) => HTMLElement | null;
   /** O botão "Fechar painel", para levar o foco a ele quando o focado deixa de existir. */
   closeRef?: Ref<HTMLButtonElement>;
 };
+
+const BODY_CLASS = 'flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto px-5 py-6 *:shrink-0';
 
 export function Drawer({
   open,
@@ -30,6 +37,7 @@ export function Drawer({
   header,
   children,
   footer,
+  form = false,
   focusOnClose,
   closeRef,
 }: DrawerProps) {
@@ -60,17 +68,21 @@ export function Drawer({
               </IconButton>
             </Dialog.Close>
           </div>
-          {/* Focável para rolar pelo teclado, mesmo sem nenhum controle dentro. O anel de foco
-              fica para dentro, senão a borda da tela o corta. */}
-          <div
-            role="group"
-            aria-label="Detalhes do ambiente"
-            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-            tabIndex={0}
-            className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto px-5 py-6 *:shrink-0 focus-visible:-outline-offset-2"
-          >
-            {children}
-          </div>
+          {form ? (
+            <div className={BODY_CLASS}>{children}</div>
+          ) : (
+            // Focável para rolar pelo teclado, mesmo sem nenhum controle dentro. O anel de foco
+            // fica para dentro, senão a borda da tela o corta.
+            <div
+              role="group"
+              aria-label="Detalhes do ambiente"
+              // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+              tabIndex={0}
+              className={cn(BODY_CLASS, 'focus-visible:-outline-offset-2')}
+            >
+              {children}
+            </div>
+          )}
           {footer && (
             <div className="flex flex-wrap gap-2 border-t border-line bg-bg px-5 py-4">
               {footer}
