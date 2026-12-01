@@ -1,4 +1,11 @@
-import { type Environment, type EnvironmentInput, environmentInputSchema } from '@env/shared';
+import {
+  type EditEnvironment,
+  type Environment,
+  type EnvironmentInput,
+  type EnvironmentView,
+  editEnvironmentSchema,
+  environmentInputSchema,
+} from '@env/shared';
 import { Body, Controller, Get, HttpCode, Param, Patch, Post } from '@nestjs/common';
 import { CurrentMember } from '../auth/decorators';
 import type { Member } from '../auth/request';
@@ -33,6 +40,17 @@ export class EnvironmentsController {
     @Body(new ZodValidationPipe(environmentInputSchema)) body: EnvironmentInput,
   ): Promise<Environment> {
     return this.environments.update(member.teamId, project, env, body);
+  }
+
+  // Rota própria: o cadastro (acima) não usa a `version` nem gera evento.
+  @Patch(':env/details')
+  editDetails(
+    @CurrentMember() member: Member,
+    @Param('project') project: string,
+    @Param('env') env: string,
+    @Body(new ZodValidationPipe(editEnvironmentSchema)) body: EditEnvironment,
+  ): Promise<EnvironmentView> {
+    return this.environments.editDetails(member, project, env, body);
   }
 
   // Um `POST` responderia 201, mas arquivar não cria nada.
