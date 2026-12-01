@@ -15,13 +15,34 @@ export const eventTypeSchema = z.enum([
   'unblocked',
 ]);
 
+// Uma mudança feita na edição de um ambiente. `service` (o nome) só vem em `branch` e
+// `deployedAt`. `usage` vai como `free`/`in_use` e as datas em ISO UTC. Mora aqui, e não em
+// `environment-edit.ts`, porque `board.ts` já importa este arquivo.
+export const changeSchema = z.object({
+  field: z.enum([
+    'usage',
+    'ticketKey',
+    'ticketTitle',
+    'ticketJiraStatus',
+    'dev',
+    'qa',
+    'branch',
+    'deployedAt',
+  ]),
+  service: z.string().optional(),
+  from: z.string().nullable(),
+  to: z.string().nullable(),
+});
+
 // O tipo de um evento junto com os dados dele: cada tipo tem o seu formato. Aqui só entram os
 // que já são gravados; as próximas histórias acrescentam os delas.
 export const eventDataSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('environment_created') }),
   z.object({ type: z.literal('environment_archived') }),
+  z.object({ type: z.literal('edited'), changes: z.array(changeSchema) }),
 ]);
 
+export type Change = z.infer<typeof changeSchema>;
 export type Origin = z.infer<typeof originSchema>;
 export type EventType = z.infer<typeof eventTypeSchema>;
 export type EventData = z.infer<typeof eventDataSchema>;
