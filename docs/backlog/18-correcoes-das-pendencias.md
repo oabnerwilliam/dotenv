@@ -95,7 +95,7 @@ Front:
 - [x] Spec §6: no máximo 50 ambientes ativos; os arquivados não contam.
 
 ### Tarefa 1 — Contrato do limite [back]
-- [ ] `settings.test` `um projeto aceita até 50 ambientes`: `ENVIRONMENT_LIMIT` é 50.
+- [x] `settings.test` `um projeto aceita até 50 ambientes`: `ENVIRONMENT_LIMIT` é 50.
 - [ ] Commit `feat(shared): limite de ambientes por projeto`.
 
 ### Tarefa 1A — Limite no board [front]
@@ -119,21 +119,23 @@ Nos testes, um auxiliar gera N ambientes a partir de `BOARD_VEGA` (ids, slugs e 
 Mesmo padrão de `ProjectServicesService.create`: dentro de `write` (projeto travado), conferir o limite **antes** do nome e lançar `AppError('VALIDATION', ...)` sem `fields`. Contar só `archivedAt: null`: a consulta `active`, que já busca os slugs, sobe para antes de `assertNameFree` e serve às duas coisas. Editar e arquivar não conferem o limite.
 
 `environments.int-spec`, `describe('limite')`, com um `fill(count)` por `createMany` (nomes e slugs distintos):
-- [ ] `o 51º ambiente responde 400 e não grava`: com 49, criar → 201; o seguinte → 400 com o corpo da tabela; 50 linhas e 1 evento.
-- [ ] `ambientes arquivados não contam`: 50 ativos, arquivar um → criar responde 201.
-- [ ] `o limite é por projeto`: outro projeto com 50 não impede.
-- [ ] `no limite, editar e arquivar continuam funcionando`: 200 nos dois.
-- [ ] `com duas criações simultâneas no 50º lugar, só uma entra`: `raceUnderProjectLock`; `[201, 400]`; 50 ativos e 1 evento.
+- [x] `o 51º ambiente responde 400 e não grava`: com 49, criar → 201; o seguinte → 400 com o corpo da tabela; 50 linhas e 1 evento.
+- [x] `ambientes arquivados não contam`: 50 ativos, arquivar um → criar responde 201.
+- [x] `no limite, um nome repetido recebe a recusa do limite`: 400, não 409.
+- [x] `o limite é por projeto`: outro projeto com 50 não impede.
+- [x] `no limite, editar e arquivar continuam funcionando`: 200 nos dois.
+- [x] `com duas criações simultâneas no 50º lugar, só uma entra`: `raceUnderProjectLock`; `[201, 400]`; 50 ativos e 1 evento.
 - [ ] Commit `fix(api): limitar a 50 ambientes por projeto`.
 
 ### Tarefa 3 — Segunda equipe [back]
-Na transação de `TeamService.create`, depois de `mainTeamExists` e **antes** de `saveUser`: se houver vínculo com `user: { OR: [{ email }, { supabaseId }] }` (o mesmo critério do `acceptInvite`), lançar o 409. Sem filtro por equipe de propósito (comentar). O tratamento do `P2002` não muda: na disputa entre duas criações, o índice da equipe principal já leva a "A equipe já foi criada.". A conferência de dono continua primeiro.
+Na transação de `TeamService.create`, **antes** de `saveUser`: ler o vínculo com `user: { OR: [{ email }, { supabaseId }] }` (o mesmo critério do `acceptInvite`), depois conferir `mainTeamExists` (que continua com a prioridade) e só então, havendo vínculo, lançar o 409. A leitura do vínculo vem primeiro porque, em `READ COMMITTED`, cada consulta enxerga o que acabou de ser gravado: na ordem inversa, quem perde a disputa entre duas criações podia ouvir "já faz parte de uma equipe" (corrigido na implementação). Sem filtro por equipe de propósito (comentar). O tratamento do `P2002` não muda: na disputa entre duas criações, o índice da equipe principal já leva a "A equipe já foi criada.". A conferência de dono continua primeiro.
 
-- [ ] `team.int-spec` `quem já é membro de outra equipe, achado %s, não muda nada`: os dois casos passam a esperar 409, corpo exato sem `fields`, linhas iguais.
-- [ ] `team.int-spec` `com e-mail e conta separados e o vínculo na linha %s, não muda nada`: idem.
-- [ ] `team.int-spec` `depois do 409, a conta continua na própria equipe` (caso "pela conta"): `GET /me` → `member`, com a mesma equipe e o mesmo papel.
-- [ ] Ajustar o comentário desses testes (a recusa agora é do código; o índice único de `memberships` fica como garantia).
-- [ ] Sem mudar: `unicidade sem equipe principal não vira "já foi criada"` continua 500.
+- [x] `team.int-spec` `quem já é membro de outra equipe, achado %s, não muda nada`: os dois casos passam a esperar 409, corpo exato sem `fields`, linhas iguais.
+- [x] `team.int-spec` `com e-mail e conta separados e o vínculo na linha %s, não muda nada`: idem.
+- [x] `team.int-spec` `quem perde a disputa no meio das conferências ouve que a equipe já foi criada`: a vencedora grava logo depois de `mainTeamExists`; 409 "A equipe já foi criada.".
+- [x] `team.int-spec` `depois do 409, a conta continua na própria equipe` (caso "pela conta"): `GET /me` → `member`, com a mesma equipe e o mesmo papel.
+- [x] Ajustar o comentário desses testes (a recusa agora é do código; o índice único de `memberships` fica como garantia).
+- [x] Sem mudar: `unicidade sem equipe principal não vira "já foi criada"` continua 500.
 - [ ] Commit `fix(api): responder 409 a quem já é membro e tenta criar equipe`.
 
 Sem mudança no web: `CreateTeamPage` já mostra a mensagem do 409 e consulta o `/me` de novo, que leva o membro à própria equipe (coberto em `CreateTeamPage.test.tsx`).
