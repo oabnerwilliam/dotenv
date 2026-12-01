@@ -1,13 +1,21 @@
-import { envStatusSchema, type EnvironmentView, type EnvStatus } from '@env/shared';
+import {
+  ENVIRONMENT_LIMIT,
+  envStatusSchema,
+  type EnvironmentView,
+  type EnvStatus,
+} from '@env/shared';
+import { Info } from 'lucide-react';
 import { useQueryState } from 'nuqs';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { PageHeader } from '../../app/layout/PageHeader';
+import { EnvName } from '../../components/env/EnvName';
 import { useRescueFocus } from '../../lib/useRescueFocus';
 import { destaqueParser } from '../../lib/urlState';
 import { EnvironmentDrawer } from '../environment/EnvironmentDrawer';
 import { useProject } from '../projects/ProjectScope';
 import { EnvironmentModal } from '../settings/EnvironmentModal';
+import { ENVIRONMENT_LIMIT_MESSAGE } from '../settings/environmentLimit';
 import {
   BoardEmpty,
   BoardLoadError,
@@ -33,6 +41,8 @@ export function BoardPage() {
   const board = useBoard();
   const [highlighted, setHighlighted] = useQueryState('destaque', destaqueParser);
   const [creating, setCreating] = useState(false);
+  // O nome do último ambiente criado pelo "Novo", para o leitor de tela.
+  const [createdName, setCreatedName] = useState<string>();
   const heading = useRef<HTMLHeadingElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const columns = useRef<HTMLDivElement>(null);
@@ -47,6 +57,9 @@ export function BoardPage() {
   );
   const { data } = board;
   const hasColumns = Boolean(data?.environments.length);
+  // Vale o último dado carregado, mesmo que a atualização seguinte tenha falhado.
+  const atLimit = Boolean(data && data.environments.length >= ENVIRONMENT_LIMIT);
+  const limitId = useId();
 
   const { ambiente } = useParams();
   const { search, state } = useLocation();
@@ -84,6 +97,12 @@ export function BoardPage() {
 
   const retry = { retrying: board.isFetching, onRetry: () => void board.refetch() };
 
+  function openCreate() {
+    // Esvaziada, a linha volta a anunciar mesmo que o próximo nome repita o anterior.
+    setCreatedName(undefined);
+    setCreating(true);
+  }
+
   return (
     <>
       {/* Fica em todos os estados: é o destino do foco quando o resto some. */}
@@ -107,6 +126,25 @@ export function BoardPage() {
               onHighlight={(status) => void setHighlighted(status)}
               query={board}
             />
+            {/* Existe antes de ter texto, para o leitor de tela anunciar quando o limite chega.
+                Vazia, o `-mt-5` anula o espaço que a página daria a ela. */}
+            <p
+              id={limitId}
+              role="status"
+              className="flex items-start gap-2 text-[13.5px] text-fg-muted empty:-mt-5"
+            >
+              {atLimit && (
+                <>
+                  <Info
+                    aria-hidden="true"
+                    size={14}
+                    strokeWidth={1.8}
+                    className="mt-[3px] shrink-0"
+                  />
+                  <span className="min-w-0">{ENVIRONMENT_LIMIT_MESSAGE}</span>
+                </>
+              )}
+            </p>
             <BoardColumns ref={columns}>
               {envStatusSchema.options.map((status) => {
                 const environments = inStatus(data.environments, status);
@@ -116,7 +154,8 @@ export function BoardPage() {
                     status={status}
                     count={environments.length}
                     highlight={highlighted ? (highlighted === status ? 'on' : 'off') : undefined}
-                    onNew={() => setCreating(true)}
+                    onNew={openCreate}
+                    newBlockedBy={atLimit ? limitId : undefined}
                   >
                     {environments.map((env) => (
                       <EnvCard key={env.id} env={env} />
@@ -128,6 +167,15 @@ export function BoardPage() {
           </>
         )}
       </div>
+      {/* Existe em todos os estados do board, vazia: o anúncio chega mesmo que a tela tenha mudado
+          durante a criação. Na tela, quem mostra o resultado é o card novo. */}
+      <p role="status" className="sr-only">
+        {createdName !== undefined && (
+          <>
+            <EnvName name={createdName} size="inline" /> criado em Livres.
+          </>
+        )}
+      </p>
       {/* Fora da caixa que observa o foco: o que acontece no drawer é com ele. */}
       {opened && (
         <EnvironmentDrawer
@@ -139,7 +187,13 @@ export function BoardPage() {
         />
       )}
       {/* Fora dos estados do board: o modal continua aberto se uma atualização mudar a tela. */}
-      {creating && <EnvironmentModal sectionHeading={heading} onClose={() => setCreating(false)} />}
+      {creating && (
+        <EnvironmentModal
+          sectionHeading={heading}
+          onClose={() => setCreating(false)}
+          onSaved={(saved) => setCreatedName(saved.name)}
+        />
+      )}
     </>
   );
 }

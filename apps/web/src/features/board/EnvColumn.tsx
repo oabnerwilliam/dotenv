@@ -1,5 +1,5 @@
 // As quatro colunas do board e a caixa que as faz rolar na horizontal.
-import type { EnvStatus } from '@env/shared';
+import { ENVIRONMENT_LIMIT, type EnvStatus } from '@env/shared';
 import { Plus } from 'lucide-react';
 import { useId, type ComponentProps, type ReactNode } from 'react';
 import { cn } from '../../lib/cn';
@@ -37,10 +37,19 @@ type EnvColumnProps = {
   highlight?: 'on' | 'off';
   /** Sem isto, a coluna não tem o botão "Novo". */
   onNew?: () => void;
+  /** Com o projeto no limite de ambientes: o id do texto que explica por que "Novo" não abre. */
+  newBlockedBy?: string;
   children: ReactNode;
 };
 
-export function EnvColumn({ status, count, highlight, onNew, children }: EnvColumnProps) {
+export function EnvColumn({
+  status,
+  count,
+  highlight,
+  onNew,
+  newBlockedBy,
+  children,
+}: EnvColumnProps) {
   const headingId = useId();
   const title = TITLES[status];
 
@@ -79,15 +88,36 @@ export function EnvColumn({ status, count, highlight, onNew, children }: EnvColu
         </span>
       </div>
       {children}
+      {/* No limite, desativado só por `aria-disabled`: o mesmo botão, que continua focável. */}
       {onNew && (
         <button
           type="button"
-          aria-label={`Novo ambiente (coluna ${title})`}
-          onClick={onNew}
-          className="inline-flex h-12 w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-sm border border-dashed border-(--status)/32 text-sm font-semibold text-fg-muted hover:border-(--status) hover:text-(--status)"
+          // No limite o texto visível muda, e o nome começa por ele: quem comanda por voz fala o
+          // que lê (WCAG 2.5.3, conferida pelo axe).
+          aria-label={
+            newBlockedBy
+              ? `Novo · limite de ${ENVIRONMENT_LIMIT} ambientes (coluna ${title})`
+              : `Novo ambiente (coluna ${title})`
+          }
+          aria-disabled={newBlockedBy ? true : undefined}
+          aria-describedby={newBlockedBy}
+          onClick={() => {
+            if (!newBlockedBy) onNew();
+          }}
+          className={cn(
+            'inline-flex h-12 w-full shrink-0 items-center justify-center gap-1.5 rounded-sm border border-dashed text-sm font-semibold text-fg-muted',
+            newBlockedBy
+              ? 'cursor-not-allowed border-line'
+              : 'cursor-pointer border-(--status)/32 hover:border-(--status) hover:text-(--status)',
+          )}
         >
           <Plus aria-hidden="true" size={16} strokeWidth={1.8} />
-          Novo
+          <span>
+            Novo
+            {newBlockedBy && (
+              <span className="text-[12.5px] font-normal"> · limite de {ENVIRONMENT_LIMIT}</span>
+            )}
+          </span>
         </button>
       )}
     </section>

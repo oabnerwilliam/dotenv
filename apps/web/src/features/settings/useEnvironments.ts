@@ -23,8 +23,8 @@ const isStale = (error: unknown) =>
 
 // `networkMode: 'always'`: sem rede o envio deve falhar na hora, não ficar em pausa.
 
-/** Sem `slug`, cria; com ele, edita. `done` roda com o cache já gravado. */
-export function useSaveEnvironment(slug: string | undefined, done: () => void) {
+/** Sem `slug`, cria; com ele, edita. `done` recebe o ambiente salvo, com o cache já gravado. */
+export function useSaveEnvironment(slug: string | undefined, done: (saved: Environment) => void) {
   const cache = useSettingsCache<Environment[]>('environments');
   return useMutation({
     mutationFn: (input: EnvironmentInput) =>
@@ -36,7 +36,7 @@ export function useSaveEnvironment(slug: string | undefined, done: () => void) {
       await cache.write((list) =>
         [...list.filter(({ id }) => id !== saved.id), saved].sort(byName),
       );
-      done();
+      done(saved);
       cache.refresh();
     },
     onError: (error) => {

@@ -65,6 +65,13 @@ const drawer = (page: Page, name: string) => page.getByRole('dialog', { name: `A
 const token = (page: Page, text: string) =>
   page.getByRole('button', { name: new RegExp(`^${text}$`, 'i') });
 
+/**
+ * A linha de situação da atualização, ao lado do botão. O `main` tem outras linhas
+ * `role="status"`: a do limite e a do ambiente criado.
+ */
+const refreshStatus = (page: Page) =>
+  button(page, 'Atualizar o board').locator('..').getByRole('status');
+
 /** O que o navegador dispara ao voltar para a aba: o app busca os dados de novo. */
 const focusTab = (page: Page) =>
   page.evaluate(() => void window.dispatchEvent(new Event('visibilitychange')));
@@ -240,7 +247,7 @@ test('Atualizar mostra um ambiente inserido por fora', async ({ page }) => {
 
   await expect(card(page, 'Atria')).toBeVisible();
   await expect(token(page, '2 Livre')).toBeVisible();
-  await expect(page.getByRole('main').getByRole('status')).toHaveText('Board atualizado.');
+  await expect(refreshStatus(page)).toHaveText('Board atualizado.');
   await expect(button(page, 'Atualizar o board')).toBeFocused();
 });
 
@@ -273,7 +280,7 @@ test('falha de rede mantém os dados no board e no drawer, e "Tentar de novo" re
     afterRetries,
   );
   await expect(card(page, 'Vega')).toBeVisible();
-  await expect(page.getByRole('main').getByRole('status')).toHaveText('');
+  await expect(refreshStatus(page)).toHaveText('');
 
   await card(page, 'Lyra').click();
   const panel = drawer(page, 'Lyra');
@@ -380,4 +387,55 @@ test('em 1280px e 375px, board (com e sem destaque), drawer, vazio e modal sem v
   await page.goto('/p/atlas/ambientes/draco');
   await expect(page.getByRole('alert')).toBeVisible();
   await expectScreen(page, 'ambiente não encontrado');
+});
+
+const LIMIT_MESSAGE = 'Um projeto pode ter no máximo 50 ambientes.';
+
+/** `count` ambientes livres no Atlas, inseridos direto no banco. */
+const seedEnvironments = (count: number) =>
+  seedProject({
+    project: 'atlas',
+    environments: Array.from({ length: count }, (_, index) => ({ name: `env-${index + 1}` })),
+  });
+
+test('no limite de 50, os "Novo" ficam desativados, sem violações do axe e com a frase visível em 375px', async ({
+  page,
+}) => {
+  test.slow();
+  await createTeam(page);
+  await seedEnvironments(50);
+  await page.goto('/p/atlas');
+  await expect(card(page, 'env-1')).toBeVisible();
+
+  const add = button(page, 'Novo · limite de 50 ambientes (coluna Livres)');
+  await expect(add).toHaveAttribute('aria-disabled', 'true');
+  await expect(add).toHaveText('Novo · limite de 50');
+  await expect(add).toHaveAccessibleDescription(LIMIT_MESSAGE);
+  await expectAccessibleScreen(page, 'board no limite');
+
+  await page.setViewportSize(PHONE);
+  // Inteira na janela, sem precisar rolar: ela fica fora da caixa das colunas.
+  await expect(page.getByText(LIMIT_MESSAGE)).toBeInViewport({ ratio: 1 });
+});
+
+test('criar o 50º pelo "Novo" anuncia o ambiente em Livres e trava os botões', async ({ page }) => {
+  await createTeam(page);
+  await seedEnvironments(49);
+  await page.goto('/p/atlas');
+  await expect(card(page, 'env-1')).toBeVisible();
+  const announcement = page.locator('main p.sr-only[role="status"]');
+  await expect(announcement).toHaveText('');
+  await expect(page.getByText(LIMIT_MESSAGE)).toBeHidden();
+
+  // No limite o nome do botão muda: este localizador vale antes e depois.
+  const add = page.getByRole('button', { name: /\(coluna Em uso\)$/ });
+  await add.click();
+  await textbox(page, 'Nome do ambiente').fill('Lyra');
+  await textbox(page, 'Nome do ambiente').press('Enter');
+
+  await expect(announcement).toHaveText('Lyra criado em Livres.');
+  await expect(column(page, 'Livres').getByRole('link', { name: 'Lyra' })).toBeVisible();
+  await expect(page.getByText(LIMIT_MESSAGE)).toBeVisible();
+  await expect(add).toHaveAttribute('aria-disabled', 'true');
+  await expectKeepsFocus(page, add);
 });
