@@ -29,7 +29,18 @@ export class TeamService {
     try {
       // Tudo ou nada: pessoa, equipe, vínculo de admin e primeiro projeto.
       await this.prisma.$transaction(async (tx) => {
+        // Sem filtro por equipe de propósito, como no convite: a pergunta é se a pessoa tem
+        // vínculo em qualquer uma. É lido antes da equipe principal porque cada consulta enxerga
+        // o que acabou de ser gravado: quem perde uma disputa e acha o vínculo da vencedora acha
+        // também a equipe, e ouve "já foi criada".
+        const linked = await tx.membership.findFirst({
+          where: { user: { OR: [{ email }, { supabaseId: auth.supabaseId }] } },
+          select: { id: true },
+        });
         if (await this.mainTeamExists(tx)) throw alreadyCreated();
+        // Uma pessoa participa de uma equipe só. A recusa vem antes de `saveUser`, que já
+        // gravaria na linha dela.
+        if (linked) throw alreadyInTeam();
 
         const user = await saveUser(tx, auth, email);
         await tx.team.create({
@@ -65,4 +76,8 @@ export class TeamService {
 
 function alreadyCreated(): AppError {
   return new AppError('CONFLICT', 'A equipe já foi criada.');
+}
+
+function alreadyInTeam(): AppError {
+  return new AppError('CONFLICT', 'Esta conta já faz parte de uma equipe.');
 }

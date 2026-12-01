@@ -29,10 +29,17 @@ type EnvironmentModalProps = {
   environment?: Environment;
   sectionHeading: RefObject<HTMLHeadingElement | null>;
   onClose: () => void;
+  /** O ambiente como a API o gravou. Chamado mesmo que o modal tenha sido fechado no envio. */
+  onSaved?: (environment: Environment) => void;
 };
 
 /** Quem usa monta o modal só enquanto ele está aberto: assim cada abertura começa limpa. */
-export function EnvironmentModal({ environment, sectionHeading, onClose }: EnvironmentModalProps) {
+export function EnvironmentModal({
+  environment,
+  sectionHeading,
+  onClose,
+  onSaved,
+}: EnvironmentModalProps) {
   const close = useModalClose(onClose);
   const form = useForm<EnvironmentValues, unknown, EnvironmentInput>({
     resolver: zodResolver(environmentInputSchema),
@@ -44,7 +51,11 @@ export function EnvironmentModal({ environment, sectionHeading, onClose }: Envir
   });
   const { register, control, setFocus } = form;
   const { errors } = form.formState;
-  const save = useSaveEnvironment(environment?.slug, () => close.succeed(false));
+  const save = useSaveEnvironment(environment?.slug, (saved) => {
+    // Antes de fechar, e fora dele: `succeed` não faz nada num modal que já foi fechado.
+    onSaved?.(saved);
+    close.succeed(false);
+  });
   const submit = useModalSubmit(form, save, ['name', 'type', 'githubEnvironment']);
 
   return (

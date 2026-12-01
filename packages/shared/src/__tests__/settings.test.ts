@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ZodType } from 'zod';
 import {
   ENV_TYPE_LABEL,
+  ENVIRONMENT_LIMIT,
   environmentInputSchema,
   environmentListSchema,
   envTypeSchema,
@@ -169,6 +170,12 @@ describe('textos de entrada', () => {
         ['type', 'Escolha o tipo.'],
       ]);
     }
+  });
+});
+
+describe('limite de ambientes', () => {
+  it('um projeto aceita até 50 ambientes', () => {
+    expect(ENVIRONMENT_LIMIT).toBe(50);
   });
 });
 

@@ -149,7 +149,7 @@ O último admin não pode ser removido. Convite é só o cadastro do e-mail; o a
 - Cada dado editável (uso, ticket, Dev, QA, branch) guarda a **origem** (`manual`, `github`, `jira`). Na Fase 1 é sempre `manual`. Quando houver integração, o valor detectado é guardado à parte e não sobrescreve o manual até "restaurar". Os campos de valor detectado e o botão "restaurar" ficam para a fase de integrações.
 - Dev e QA são texto livre, com sugestão dos membros, porque a pessoa pode ainda não ter conta. **(proposta)**
 - Ambientes e projetos são arquivados, não apagados, para preservar o histórico. **(proposta)**
-- Um projeto tem no máximo 50 ambientes, como os serviços (decidido em 2026-12-01, história 18).
+- Um projeto tem no máximo 50 ambientes ativos; os arquivados não contam (decidido em 2026-12-01, história 18).
 
 ## 7. Regras de negócio
 

@@ -1,4 +1,9 @@
-import { type Environment, type EnvironmentInput, slugSchema } from '@env/shared';
+import {
+  ENVIRONMENT_LIMIT,
+  type Environment,
+  type EnvironmentInput,
+  slugSchema,
+} from '@env/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Member as Actor } from '../auth/request';
 import { AppError } from '../common/app-error';
@@ -46,12 +51,21 @@ export class EnvironmentsService {
 
   async create(actor: Actor, projectSlug: string, input: EnvironmentInput): Promise<Environment> {
     return this.write(actor.teamId, projectSlug, async (tx, projectId) => {
-      await assertNameFree(tx, projectId, input.name);
-      // Com o projeto travado, ninguém ocupa um endereço entre esta leitura e a gravação.
+      // Com o projeto travado, ninguém cria um ambiente nem ocupa um endereço entre esta leitura e
+      // a gravação. Os arquivados ficam de fora: não contam no limite e liberam o endereço.
       const active = await tx.environment.findMany({
         where: { projectId, archivedAt: null },
         select: { slug: true },
       });
+      if (active.length >= ENVIRONMENT_LIMIT) {
+        // Sem `fields`: não há campo do formulário que resolva.
+        throw new AppError(
+          'VALIDATION',
+          `Um projeto pode ter no máximo ${ENVIRONMENT_LIMIT} ambientes.`,
+        );
+      }
+      await assertNameFree(tx, projectId, input.name);
+
       const slug = environmentSlug(input.name, new Set(active.map((other) => other.slug)));
 
       const created = await tx.environment.create({

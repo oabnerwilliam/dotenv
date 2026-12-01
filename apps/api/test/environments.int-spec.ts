@@ -1,5 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { apiErrorSchema, environmentListSchema, environmentSchema } from '@env/shared';
+import {
+  apiErrorSchema,
+  ENVIRONMENT_LIMIT,
+  environmentListSchema,
+  environmentSchema,
+} from '@env/shared';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { JWKS } from '../src/auth/token-verifier';
@@ -20,6 +25,11 @@ const PROJECT_NOT_FOUND = { code: 'NOT_FOUND', message: 'Projeto não encontrado
 const ENVIRONMENT_NOT_FOUND = { code: 'NOT_FOUND', message: 'Ambiente não encontrado.' };
 const TAKEN = 'Já existe um ambiente com este nome.';
 const NAME_TAKEN = { code: 'CONFLICT', message: TAKEN, fields: { name: TAKEN } };
+// Sem `fields`: não há campo do formulário que resolva.
+const LIMIT_REACHED = {
+  code: 'VALIDATION',
+  message: 'Um projeto pode ter no máximo 50 ambientes.',
+};
 
 type Teams = Awaited<ReturnType<typeof createTwoTeams>>;
 type Person = Teams['a']['member'];
@@ -263,6 +273,82 @@ describe('ambientes do projeto', () => {
 
       expect(responses.map((response) => response.status)).toEqual([201, 201]);
       expect((await rows()).map((row) => row.slug)).toEqual(['acao', 'acao-2']);
+    });
+  });
+
+  describe('limite', () => {
+    const fill = (count: number, projectId = teams.a.project.id) =>
+      prisma.environment.createMany({
+        data: Array.from({ length: count }, (_, index) => ({
+          projectId,
+          name: `Ambiente ${index}`,
+          slug: `ambiente-${index}`,
+          type: 'internal' as const,
+        })),
+      });
+    const active = () =>
+      prisma.environment.count({ where: { projectId: teams.a.project.id, archivedAt: null } });
+
+    it('o 51º ambiente responde 400 e não grava', async () => {
+      await fill(ENVIRONMENT_LIMIT - 1);
+
+      expect((await create('Atlas')).status).toBe(201);
+      const before = await rows();
+      const response = await create('Vega');
+
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual(LIMIT_REACHED);
+      await expect(rows()).resolves.toEqual(before);
+      await expect(active()).resolves.toBe(ENVIRONMENT_LIMIT);
+      await expect(prisma.event.count()).resolves.toBe(1);
+    });
+
+    // O limite vem antes do nome: trocar o nome não resolveria.
+    it('no limite, um nome repetido recebe a recusa do limite', async () => {
+      await fill(ENVIRONMENT_LIMIT);
+
+      const response = await create('Ambiente 0');
+
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual(LIMIT_REACHED);
+    });
+
+    it('ambientes arquivados não contam', async () => {
+      await fill(ENVIRONMENT_LIMIT);
+      expect((await archive('ambiente-0')).status).toBe(200);
+
+      expect((await create('Atlas')).status).toBe(201);
+
+      await expect(active()).resolves.toBe(ENVIRONMENT_LIMIT);
+      await expect(prisma.environment.count()).resolves.toBe(ENVIRONMENT_LIMIT + 1);
+    });
+
+    it('o limite é por projeto', async () => {
+      const lyra = await addProject('lyra');
+      await fill(ENVIRONMENT_LIMIT, lyra.id);
+      await fill(ENVIRONMENT_LIMIT, teams.b.project.id);
+
+      expect((await create('Atlas')).status).toBe(201);
+    });
+
+    it('no limite, editar e arquivar continuam funcionando', async () => {
+      await fill(ENVIRONMENT_LIMIT);
+
+      expect((await update('ambiente-0', body('Vega'))).status).toBe(200);
+      expect((await archive('ambiente-1')).status).toBe(200);
+    });
+
+    it('com duas criações simultâneas no 50º lugar, só uma entra', async () => {
+      await fill(ENVIRONMENT_LIMIT - 1);
+
+      const responses = await raceUnderProjectLock(teams.a.project.id, [
+        () => create('Atlas'),
+        () => create('Vega'),
+      ]);
+
+      expect(responses.map((response) => response.status).sort()).toEqual([201, 400]);
+      await expect(active()).resolves.toBe(ENVIRONMENT_LIMIT);
+      await expect(prisma.event.count()).resolves.toBe(1);
     });
   });
 
