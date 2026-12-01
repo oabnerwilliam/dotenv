@@ -101,11 +101,11 @@ Front:
 ### Tarefa 1A — Limite no board [front]
 Em `BoardPage`: `atLimit = data.environments.length >= ENVIRONMENT_LIMIT` (vale para a resposta em cache, mesmo com falha ao atualizar). No bloco com colunas, entre a `StatusLine` e o `BoardColumns` (fora da caixa que rola), um `<p id={useId()} role="status" className="flex items-start gap-2 text-[13.5px] text-fg-muted empty:-mt-5">` que existe sempre; só no limite tem filhos (`Info` 14 `aria-hidden`, `mt-[3px] shrink-0`, e a frase). Cada `EnvColumn` recebe `newBlockedBy={atLimit ? id : undefined}`.
 
-Em `EnvColumn`, com `newBlockedBy`: o mesmo `<button>` (não trocar de elemento, para não perder o foco) leva `aria-disabled="true"`, nunca `disabled`, e `aria-describedby`; o clique é ignorado (cobre Enter e Espaço); texto "Novo · limite de 50", com o sufixo em `text-[12.5px] font-normal` e o número de `ENVIRONMENT_LIMIT`; borda tracejada `line`, `cursor-not-allowed`, sem hover e sem opacidade. O `aria-label` não muda.
+Em `EnvColumn`, com `newBlockedBy`: o mesmo `<button>` (não trocar de elemento, para não perder o foco) leva `aria-disabled="true"`, nunca `disabled`, e `aria-describedby`; o clique é ignorado (cobre Enter e Espaço); texto "Novo · limite de 50", com o sufixo em `text-[12.5px] font-normal` e o número de `ENVIRONMENT_LIMIT`; borda tracejada `line`, `cursor-not-allowed`, sem hover e sem opacidade. Só no limite o `aria-label` passa a "Novo · limite de 50 ambientes (coluna :título)".
 
 Nos testes, um auxiliar gera N ambientes a partir de `BOARD_VEGA` (ids, slugs e nomes distintos). A linha da frase é o irmão anterior da caixa das colunas. Com 50 cards, preferir consultas restritas.
 
-- [ ] `BoardPage.test` `com %s ambientes, os quatro "Novo" ficam desativados e descritos pela frase` (50 e 51): `aria-disabled`, sem `disabled`, nome acessível igual, texto "Novo · limite de 50", descrição acessível com a frase.
+- [ ] `BoardPage.test` `com %s ambientes, os quatro "Novo" ficam desativados e descritos pela frase` (50 e 51): `aria-disabled`, sem `disabled`, nome acessível "Novo · limite de 50 ambientes (coluna :título)" (ajuste da implementação: o axe exige o texto visível no nome), texto "Novo · limite de 50", descrição acessível com a frase.
 - [ ] `BoardPage.test` `no limite, a frase aparece uma vez, numa linha role="status" fora das colunas`.
 - [ ] `BoardPage.test` `"Novo" desativado ignora clique, Enter e Espaço`: nenhum diálogo e o foco fica no botão.
 - [ ] `BoardPage.test` `com 49, os "Novo" ficam ativos e a linha do limite existe vazia`: sem `aria-disabled` nem `aria-describedby`; clicar abre o modal.
