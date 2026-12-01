@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Navigate } from 'react-router';
 import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -14,20 +14,24 @@ export function HomePage() {
   const { data: projects } = useProjects();
   const [creating, setCreating] = useState(false);
   const heading = useTitleFocus();
-  if (!member || !projects) return null;
-
   // A lista manda: o padrão do `/me` pode ser um projeto que acabou de ser arquivado.
-  const target = defaultProject(projects, member.defaultProjectSlug);
+  const target = projects && defaultProject(projects, member?.defaultProjectSlug);
   const destination = target && `/p/${target.slug}`;
   // Com o modal aberto, um projeto que chega em segundo plano não tira a pessoa do que digitou.
-  if (destination && !creating) return <Navigate to={destination} replace />;
+  const leaving = creating ? undefined : destination;
 
-  function closeModal() {
-    // Já há projeto: a tela vai mudar e o botão que abriu o modal some junto. Quando o projeto
-    // foi criado aqui, o modal troca este destino pelo do projeto novo.
-    if (destination) focusTitleOn(destination);
-    setCreating(false);
-  }
+  // Se a tela vazia esteve aqui, o que estava focado nela some na troca: o foco vai ao título da
+  // página que chega. Abrindo `/` já com projetos, o foco fica como está. No efeito de layout, o
+  // pedido fica registrado antes de o `<Navigate>` navegar (num efeito comum).
+  const showedEmpty = useRef(false);
+  useLayoutEffect(() => {
+    if (!member || !projects) return;
+    if (!leaving) showedEmpty.current = true;
+    else if (showedEmpty.current) focusTitleOn(leaving);
+  });
+
+  if (!member || !projects) return null;
+  if (leaving) return <Navigate to={leaving} replace />;
 
   return (
     <>
@@ -44,7 +48,7 @@ export function HomePage() {
       >
         Crie um projeto para organizar os ambientes de homologação da {TERMO_EQUIPE}.
       </EmptyState>
-      {creating && <ProjectCreateModal onClose={closeModal} />}
+      {creating && <ProjectCreateModal onClose={() => setCreating(false)} />}
     </>
   );
 }
