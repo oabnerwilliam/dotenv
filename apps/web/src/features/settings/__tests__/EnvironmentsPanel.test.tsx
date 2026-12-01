@@ -15,6 +15,17 @@ const list = () => within(panel()).getByRole('list', { name: 'Ambientes' });
 const rows = () => within(list()).getAllByRole('listitem');
 const rowNames = () => rows().map((row) => row.firstElementChild?.textContent);
 
+const LIMIT_MESSAGE = 'Um projeto pode ter no máximo 50 ambientes.';
+
+/** `count` ambientes, com ids, endereços e nomes diferentes. */
+const manyEnvironments = (count: number): Environment[] =>
+  Array.from({ length: count }, (_, index) => ({
+    ...VEGA_ENV,
+    id: `m${index}`,
+    slug: `env-${index}`,
+    name: `Env ${index}`,
+  }));
+
 async function openPanel(environments: Environment[] = [HYDRA_ENV, VEGA_ENV]) {
   const backend = settingsBackend({ environments });
   seedSession();
@@ -109,6 +120,32 @@ describe('EnvironmentsPanel', () => {
     expect(within(panel()).getByText('Nenhum ambiente cadastrado.')).toBeInTheDocument();
     expect(within(panel()).queryByRole('list')).not.toBeInTheDocument();
     expect(button('Novo ambiente')).toBeInTheDocument();
+  });
+
+  it('com 50 ambientes, "Novo ambiente" fica desativado e explica por quê', async () => {
+    const app = await openPanel(manyEnvironments(50));
+
+    const add = screen.getByText('Novo ambiente').closest('button')!;
+    expect(add).toHaveAttribute('aria-disabled', 'true');
+    expect(add).toBeEnabled();
+    expect(add).toHaveAccessibleDescription(LIMIT_MESSAGE);
+    await app.user.click(add);
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('arquivar um ambiente libera "Novo ambiente"', async () => {
+    const app = await openPanel(manyEnvironments(50));
+    const add = screen.getByText('Novo ambiente').closest('button')!;
+    expect(add).toHaveAttribute('aria-disabled', 'true');
+
+    await app.user.click(screen.getByLabelText('Arquivar Env 7'));
+    const dialog = await screen.findByRole('dialog', { name: 'Arquivar Env 7' });
+    await app.user.click(within(dialog).getByRole('button', { name: 'Arquivar ambiente' }));
+
+    await waitFor(() => expect(add).not.toHaveAttribute('aria-disabled'));
+    expect(add).not.toHaveAttribute('aria-describedby');
+    expect(screen.queryByText(LIMIT_MESSAGE)).not.toBeInTheDocument();
   });
 
   it('linha que some por fora com o foco nela leva o foco ao título', async () => {
@@ -279,6 +316,19 @@ describe('EnvironmentModal', () => {
 
     await app.user.click(modal.submit);
     await closed();
+  });
+
+  it('recusa do limite aparece na faixa do modal', async () => {
+    const app = await openPanel();
+    server.use(http.post(ENVIRONMENTS_URL, failure('VALIDATION', LIMIT_MESSAGE, 400)));
+    const modal = await openNew(app);
+    await app.user.type(modal.name, 'Lyra');
+
+    await app.user.click(modal.submit);
+
+    await waitFor(() => expect(modal.banner()).toHaveTextContent(LIMIT_MESSAGE));
+    expect(modal.banner()).toHaveTextContent('Não foi possível criar o ambiente');
+    expect(modal.name).toHaveValue('Lyra');
   });
 
   it('ambiente arquivado por outra pessoa: faixa, lista nova, botão desativado', async () => {
