@@ -148,6 +148,21 @@ describe('EnvironmentsPanel', () => {
     expect(screen.queryByText(LIMIT_MESSAGE)).not.toBeInTheDocument();
   });
 
+  it('criar o 50º trava "Novo ambiente" sem tirar o foco dele', async () => {
+    const app = await openPanel(manyEnvironments(49));
+    const add = screen.getByText('Novo ambiente').closest('button')!;
+    await app.user.click(add);
+    const dialog = within(await screen.findByRole('dialog', { name: 'Novo ambiente' }));
+    await app.user.type(dialog.getByRole('textbox', { name: 'Nome do ambiente' }), 'Lyra');
+
+    await app.user.click(dialog.getByRole('button', { name: 'Criar ambiente' }));
+
+    await closed();
+    await waitFor(() => expect(add).toHaveAttribute('aria-disabled', 'true'));
+    expect(add).toHaveAccessibleDescription(LIMIT_MESSAGE);
+    await waitFor(() => expect(add).toHaveFocus());
+  });
+
   it('linha que some por fora com o foco nela leva o foco ao título', async () => {
     const app = await openPanel();
     button('Editar Vega').focus();

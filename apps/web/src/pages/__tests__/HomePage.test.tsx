@@ -180,6 +180,14 @@ describe('HomePage', () => {
     expect(title).toHaveFocus();
   });
 
+  it('criar o próprio depois de outro chegar leva ao criado, e não ao que chegou', async () => {
+    const app = await typingWhenAProjectArrives(fromThePage);
+
+    await app.user.click(within(app.dialog).getByRole('button', { name: 'Criar projeto' }));
+
+    await expectArrivalAtTheNewProject(app.path);
+  });
+
   it('sem projeto mostra a casca com "nenhum projeto", mesmo que o /me ainda cite um', async () => {
     projectsAnswers([]);
 
