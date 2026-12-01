@@ -217,7 +217,8 @@ Cabeçalho de página (`PageHeader`): caminho em mono e `h1`.
 - Erro geral: `Banner` laranja no fim do corpo, detalhe com a mensagem da API (sem resposta: "Confira sua conexão e tente de novo."). O modal fica aberto com o digitado. Em 404 (outra pessoa arquivou), a lista é atualizada e a tela passa a "Projeto não encontrado".
 - Dois envios no mesmo instante em "Criar projeto" ou "Salvar" mandam um pedido só; depois de uma falha dá para enviar de novo.
 - 409 ao criar: a lista de projetos é atualizada atrás do modal, que continua aberto.
-- Um projeto que chega em segundo plano não fecha "Novo projeto" aberto em `/`. Se o modal aberto por "Criar projeto" for fechado sem criar, já havendo projeto, a tela passa ao board dele, com o foco no `h1`.
+- Um projeto que chega em segundo plano não fecha "Novo projeto" aberto em `/`. Se o modal aberto por "Criar projeto" for fechado sem criar, já havendo projeto, a tela passa ao board dele.
+- **Saída de "Nenhum projeto ainda":** sempre que ela sair porque chegou um projeto (o próprio, inclusive com o modal fechado durante o envio, ou o criado por outra pessoa), o foco vai ao `h1` da página de destino. Fechado durante o envio, o foco volta antes a "Criar projeto" e só passa ao `h1` quando o projeto chega. Um modal aberto pelo menu lateral continua aberto, com o foco e o digitado. Abrir `/` já havendo projetos não move o foco.
 - Sucesso: criar leva ao board do novo e põe o foco no `h1`, de onde quer que o modal tenha sido aberto; renomear fecha, devolve o foco ao botão "Renomear" e atualiza menu e painel; arquivar leva ao primeiro projeto restante ou a `/` e põe o foco no `h1`.
 - Fechar sem concluir (X, Esc, Cancelar, clique fora) devolve o foco ao botão que abriu; reabrir começa limpo.
 
@@ -341,6 +342,7 @@ Rota `/p/:projeto/configuracoes`, dentro da casca. `PageHeader` com `~/projetos/
 - Ações da linha: "Editar" (ghost, 44) e "Arquivar" (laranja, 44, ícone `Archive`). Nomes acessíveis "Editar :nome" e "Arquivar :nome", com o nome na caixa original.
 - No fim, botão de largura total "Novo ambiente" (ícone `Plus`, borda tracejada). O `+` do desenho é o ícone: o nome acessível é "Novo ambiente".
 - Vazio: "Nenhum ambiente cadastrado." e o botão.
+- **Limite de 50 ativos** (arquivados não contam): com 50 ambientes na lista, "Novo ambiente" fica como "Novo serviço" no limite (ver o painel "Serviços" abaixo; artboard de referência `App-Config-Servicos-Limite`), com "Um projeto pode ter no máximo 50 ambientes." abaixo. Arquivar um libera o botão e tira a frase. Se a lista estiver desatualizada e a API recusar, a mesma mensagem aparece na faixa do modal.
 
 ### Painel "Serviços"
 - Colunas "Ordem" (posição, em mono), "Serviço", "Repositório" ("—" quando vazio, como acima), "Branch base" e as ações. Lista ordenada (`<ol>`), na ordem da API.
@@ -442,6 +444,8 @@ Rotas `/p/:projeto` (board) e `/p/:projeto/ambientes/:ambiente` (board montado, 
 | vazio | `App-Board-Vazio` |
 | novo ambiente pelo board | `App-Board-Novo-Ambiente` (erro, enviando e falha: os artboards `App-Config-Ambiente-*`) |
 | ambiente não encontrado | `App-Board-Ambiente-Nao-Encontrado` |
+| limite de 50 ambientes, logo após criar o 50º (foco no "Novo") | `App-Board-Limite` |
+| limite recusado pela API no modal | `App-Board-Limite-Recusa` |
 | drawer em uso; livre com campos vazios; reservado; bloqueado com reserva por baixo | `App-Drawer`, `-Livre`, `-Reservado`, `-Bloqueado` |
 | drawer com divergência e serviço sem branch | `App-Drawer-Divergencia` |
 | drawer com validação desligada; projeto sem serviços | `App-Drawer-Validacao-Desligada`, `-Sem-Servicos` |
@@ -457,11 +461,11 @@ Rotas `/p/:projeto` (board) e `/p/:projeto/ambientes/:ambiente` (board montado, 
 - Destaque: a coluna escolhida ganha borda contínua na cor do status (2px no total) e linha de 2px sob o cabeçalho; as outras ficam com **88% de opacidade** e borda `line-subtle`. Não usar menos: a 85% o texto `fg-muted` do card cai para 4.32:1 (a 88%, 4.54:1).
 - Se a coluna destacada estiver fora da área visível (ao clicar no token ou abrir com `?destaque`), a caixa das colunas rola na horizontal até ela, sem mover o foco nem a página.
 - Botão atualizar: `IconButton` com `RefreshCw`, nome e `title` "Atualizar o board". Durante qualquer busca: `aria-disabled="true"`, ícone girando (parado com `prefers-reduced-motion`) e novos acionamentos ignorados.
-- Linha `role="status"` ao lado do botão, sempre presente. Só na atualização pedida pela pessoa: "Atualizando o board…" e, no sucesso, "Board atualizado." (só para leitor de tela); na falha fica vazia (a faixa avisa). A atualização automática (30 s e ao focar a aba) não anuncia nada.
+- Linha `role="status"` ao lado do botão, sempre presente. Só na atualização pedida pela pessoa: "Atualizando o board…" e, no sucesso, "Board atualizado." (só para leitor de tela); na falha fica vazia (a faixa avisa). A atualização automática (30 s e ao focar a aba) não anuncia nada (única exceção: o board chegar ao limite, ver "Limite de ambientes no board").
 
 ### Colunas e cards
 - Colunas, nesta ordem: "Livres", "Reservados", "Em uso", "Bloqueados" (nomes dos `h2`; colchetes decorativos). Cards na ordem da API (nome). Coluna sem ambientes mostra só o cabeçalho (contagem 0) e "Novo".
-- "+ Novo" no fim de cada coluna: ícone `Plus` e o texto "Novo". Nomes acessíveis "Novo ambiente (coluna Livres)", "Novo ambiente (coluna Reservados)", "Novo ambiente (coluna Em uso)" e "Novo ambiente (coluna Bloqueados)". Todos abrem o mesmo modal "Novo ambiente" das Configurações; o ambiente criado nasce livre, em qualquer botão.
+- "+ Novo" no fim de cada coluna: ícone `Plus` e o texto "Novo". Nomes acessíveis "Novo ambiente (coluna Livres)", "Novo ambiente (coluna Reservados)", "Novo ambiente (coluna Em uso)" e "Novo ambiente (coluna Bloqueados)". Todos abrem o mesmo modal "Novo ambiente" das Configurações; o ambiente criado nasce livre, em qualquer botão. No limite, ficam desativados (ver "Limite de ambientes no board").
 - Campos do card, nesta ordem:
 
 | Campo | Mostra | Vazio |
@@ -475,6 +479,24 @@ Rotas `/p/:projeto` (board) e `/p/:projeto/ambientes/:ambiente` (board montado, 
 - "—" é sempre `aria-hidden`, com "Não informado" para leitor de tela.
 - Depois dos campos, nesta ordem: frase de divergência, caixa do bloqueio (só status bloqueado: **descrição**, com "!" decorativo e "Bloqueio:" para leitor de tela; sem o motivo) e pessoas (Dev e QA preenchidos, em qualquer status; sem nenhum, o bloco some).
 - Textos longos quebram (nome, título, descrição, pessoas); só a branch corta. O drawer mostra tudo inteiro.
+
+### Limite de ambientes no board
+Um projeto tem no máximo 50 ambientes ativos; os arquivados não contam (o board só traz os ativos). Vale com 50 ou mais na resposta do board, mesmo desatualizada.
+
+- **Frase:** "Um projeto pode ter no máximo 50 ambientes.", uma vez só, com `Info`, entre a linha de status e as colunas, fora da caixa que rola (visível em 375px sem rolar na horizontal). Não se repete nas colunas.
+- **Os quatro "Novo":** continuam no lugar e na ordem do Tab, com `aria-disabled="true"` (nunca `disabled`). Texto visível "Novo · limite de 50", borda tracejada `line`, sem hover, cursor de bloqueado. O nome acessível não muda ("Novo ambiente (coluna :título)") e a descrição é a frase (`aria-describedby`). Clique, Enter e Espaço são ignorados: nada abre e o anúncio de criação não é apagado.
+- **Anúncio do limite:** a própria frase fica numa linha `role="status"` que existe sempre que há colunas, vazia abaixo do limite (sem ocupar espaço). Quando o board chega a 50, o leitor de tela a ouve uma vez, depois do anúncio de criação, seja qual for a causa. Abrir a página já no limite não depende de anúncio: a frase está na tela e descreve os botões.
+- **Criar o 50º:** o modal fecha e o foco volta ao "Novo" que abriu. Quando o board atualizado chega, o mesmo botão passa a desativado sem perder o foco.
+- **Limite atingido com o modal aberto** (outra pessoa criou): o modal continua aberto, com o digitado e o botão principal ativo. Ao enviar, a API recusa e a faixa do modal mostra "Não foi possível criar o ambiente" com a frase; nada é anunciado como criado. Fechar devolve o foco ao "Novo" que abriu, já desativado.
+- **Board ainda desatualizado** (a API recusa e os botões seguem ativos): vale a faixa do modal; os botões mudam na próxima atualização.
+- **Liberar:** quando um ambiente é arquivado, a atualização seguinte reativa os botões e esvazia a linha, sem anúncio. O foco fica onde estava.
+- **Outros estados:** carregando, falha sem dados e vazio não têm "Novo" (e o vazio não pode estar no limite); o drawer não tem "Novo". Com falha ao atualizar, vale o último dado carregado.
+
+### Anúncio do ambiente criado
+- Linha `role="status"` só para leitor de tela (`sr-only`), presente em todos os estados do board, vazia no começo. Não há mensagem visível: o card novo aparece em "Livres".
+- No sucesso pelo "Novo" do board: ":nome criado em Livres." (nome devolvido pela API, em `EnvName inline`), qualquer que seja a coluna do botão, inclusive se o modal foi fechado durante o envio.
+- Abrir um "Novo" esvazia a linha; ela também não sobrevive à saída do board nem à troca de projeto. Falha ou recusa não anuncia nada aqui (a faixa do modal avisa).
+- O foco segue a tabela abaixo; o anúncio não o move. Criar pelas Configurações não usa esta linha.
 
 ### Textos de consistência
 Nomes de serviço e branches em mono, como gravados. A referência é a branch do `mainServiceId`; nunca dizer "branch da feature".
@@ -534,7 +556,7 @@ Nomes de serviço e branches em mono, como gravados. A referência é a branch d
 | "Tentar de novo": durante a tentativa e se ela falhar | o próprio botão |
 | "Tentar de novo" com sucesso, no board | `h1` "Board" |
 | "Tentar de novo" com sucesso, no drawer | "Fechar painel" |
-| criar ambiente pelo board, ou fechar o modal | o "Novo" que abriu; se ele sumiu, `h1` "Board" |
+| criar ambiente pelo board, ou fechar o modal | o "Novo" que abriu (mesmo que o limite o desative); se ele sumiu, `h1` "Board" |
 | "Criar ambiente" (vazio) | `h1` "Configurações" |
 
 O foco nunca termina no `body`.

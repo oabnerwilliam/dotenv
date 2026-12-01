@@ -63,7 +63,7 @@ Só primitivos e tokens existentes (`Button`, `IconButton`, `Field`, `Select`, `
 - Linhas de cadastro: lista (`<ul>` em ambientes, `<ol>` em serviços) com `aria-labelledby` do `h2`, e não `<table>`, para empilhar sem rolagem horizontal. Linha `flex flex-wrap items-center gap-x-3 gap-y-2 min-h-14 border-t border-line-subtle py-3`; valores em `<dl>` (rótulo 12px `fg-muted` em 120px + valor mono 13px `fg-soft`, `wrap-anywhere`); ações `flex flex-wrap gap-2 w-full`, botões `size="row"` (44px, `px-3.5`) com `flex-auto`.
 - Em colunas (consulta de contêiner no painel, `@container`): ambientes em `@2xl`, `grid-cols-[minmax(0,1.1fr)_120px_minmax(0,1.4fr)_224px]`; serviços em `@3xl`, `grid-cols-[48px_minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,1fr)_320px]`. O `dl` entra na grade (`contents`), os `dt` ficam `sr-only` e uma linha de cabeçalho `aria-hidden`, 12px `fg-muted` e altura mín. 32, dá os títulos. Ações à direita.
 - Nome do ambiente: `<EnvName size="inline">`. Nome do serviço: mono 600 13px, como digitado. Posição: mono 13px `fg-muted`, `aria-hidden` (a `<ol>` já informa).
-- Botão de incluir: `Button variant="ghost"` com `w-full border-dashed` e `Plus` 16.
+- Botão de incluir: `Button variant="ghost"` com `w-full border-dashed` e `Plus` 16 (`AddButton`). No limite (prop `blocked`, em serviços e em ambientes): `aria-disabled="true"`, acionamentos ignorados e, abaixo, o motivo em `text-[13.5px] text-fg-muted`, ligado por `aria-describedby`.
 - Vazio: `border-t border-line-subtle pt-4 text-sm text-fg-muted` (o `EmptyState` de página não é usado dentro de painel).
 - Regras: formulário `flex flex-col gap-4`; `Select` numa caixa `max-w-[260px]`; botões em `flex flex-wrap gap-2` (Salvar `flex-auto md:flex-none`); linha de situação como a do convite (`Check` em `livre` no sucesso).
 - Esqueletos: ambientes e serviços com três linhas (barra 96×14, tag 56×22, barra 40%, bloco 88×44); regras com duas barras de 48px de altura na largura toda e uma de 260px.
@@ -106,6 +106,11 @@ Padding 16, gap 14. Cabeçalho com `flex-wrap`: nome longo ocupa a linha e a `Ta
 
 ## EnvColumn
 `<section>` com `env-column relative`, `min-w-[260px]`, `flex-1 basis-[260px]`, `min-h-[600px]`, padding 12, gap 12. Cabeçalho (`h2` e contagem; para leitor de tela, "2 ambientes"), cards e no fim o botão "Novo" (`Plus` 16, altura 48, borda tracejada `status/32`, texto `fg-muted`; no hover, borda e texto na cor). Linha de colunas: `flex min-w-0 gap-4 overflow-x-auto pb-2`. O `relative` na coluna é necessário: sem ele, os textos `sr-only` saem da caixa de rolagem e a página rola na horizontal.
+
+"Novo" no limite de ambientes (textos e foco em SCREENS.md > "Limite de ambientes no board"):
+- A coluna recebe o id da frase (por exemplo `newBlockedBy`); com ele, o botão leva `aria-disabled="true"` e `aria-describedby`, e ignora acionamentos.
+- Aparência: mesma altura (48) e texto `fg-muted`; borda tracejada `line`; `cursor-not-allowed`; sem hover; foco padrão. Depois de "Novo", "· limite de 50" em `text-[12.5px] font-normal` (número vindo da constante do limite). **Sem opacidade**, como nos itens desativados do menu da equipe: a dica precisa manter o contraste, e a mudança é dita em texto, não só em cor.
+- Frase (no board, não na coluna): `<p role="status" class="flex items-start gap-2 text-[13.5px] text-fg-muted empty:-mt-5">`, com `Info` 14 `aria-hidden` (`mt-[3px] shrink-0`) e o texto; abaixo do limite fica sem filhos. O `-mt-5` anula o `gap-5` da página.
 
 Destaque (token pressionado), transição de 200ms:
 - escolhida: `border-solid border-(--status) shadow-[inset_0_0_0_1px_var(--status)]`, cabeçalho com borda inferior de 2px na cor;
