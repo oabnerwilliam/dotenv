@@ -1,6 +1,6 @@
 # 12 — Publicação
 
-**Estado:** a fazer · **Depende de:** 04, 11, 15 e 16 · **Spec:** §11
+**Estado:** a fazer · **Depende de:** 04, 11, 15, 16 e 21 · **Spec:** §11
 
 Como dono do app, quero a fase 1 no ar para convidar colegas.
 
