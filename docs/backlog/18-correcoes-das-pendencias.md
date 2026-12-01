@@ -1,15 +1,15 @@
 # 18 — Correções das pendências
 
-**Estado:** a fazer · **Depende de:** 07 · **Spec:** §5, §6 · **Origem:** revisão das pendências de 2026-12-01
+**Estado:** concluída · **Depende de:** 07 · **Spec:** §5, §6 · **Origem:** revisão das pendências de 2026-12-01
 
 Como membro, quero que pequenas falhas conhecidas sejam corrigidas antes das próximas telas.
 
 ## Critérios de aceite
-- [ ] Um projeto aceita no máximo 50 ambientes; a tentativa seguinte é recusada pela API com erro claro, mostrado na tela.
-- [ ] Equipe sem projeto: fechar "Novo projeto" em `/` durante o envio ainda leva ao projeto criado, com o foco no título.
-- [ ] Quem já é membro e tenta criar outra equipe recebe um erro claro (409), não 500, e continua na própria conta.
-- [ ] Criar um ambiente pelo "Novo" do board anuncia ":nome criado em Livres.".
-- [ ] Com 50 ambientes ativos, "Novo ambiente" das Configurações e os "Novo" do board ficam desativados, com a explicação.
+- [x] Um projeto aceita no máximo 50 ambientes; a tentativa seguinte é recusada pela API com erro claro, mostrado na tela.
+- [x] Equipe sem projeto: fechar "Novo projeto" em `/` durante o envio ainda leva ao projeto criado, com o foco no título.
+- [x] Quem já é membro e tenta criar outra equipe recebe um erro claro (409), não 500, e continua na própria conta.
+- [x] Criar um ambiente pelo "Novo" do board anuncia ":nome criado em Livres.".
+- [x] Com 50 ambientes ativos, "Novo ambiente" das Configurações e os "Novo" do board ficam desativados, com a explicação.
 
 ## Onde
 | Correção | Arquivo | Origem |
@@ -80,6 +80,8 @@ Front:
 - `EnvironmentModal`: `onSaved?: (environment: Environment) => void`, chamado em todo sucesso, inclusive se o modal foi fechado durante o envio.
 - `useSaveEnvironment(slug, done: (saved: Environment) => void)`.
 
+> Na execução, os commits das tarefas 1A e 6 saíram juntos (`feat(web): travar o "Novo" no limite de 50 e anunciar o ambiente criado`), porque as duas mexem nos mesmos arquivos.
+
 ### Ordem
 - Tarefa 0 feita. Tarefa 1 antes de todas as outras.
 - Depois, back e front em paralelo:
@@ -96,7 +98,7 @@ Front:
 
 ### Tarefa 1 — Contrato do limite [back]
 - [x] `settings.test` `um projeto aceita até 50 ambientes`: `ENVIRONMENT_LIMIT` é 50.
-- [ ] Commit `feat(shared): limite de ambientes por projeto`.
+- [x] Commit `feat(shared): limite de ambientes por projeto`.
 
 ### Tarefa 1A — Limite no board [front]
 Em `BoardPage`: `atLimit = data.environments.length >= ENVIRONMENT_LIMIT` (vale para a resposta em cache, mesmo com falha ao atualizar). No bloco com colunas, entre a `StatusLine` e o `BoardColumns` (fora da caixa que rola), um `<p id={useId()} role="status" className="flex items-start gap-2 text-[13.5px] text-fg-muted empty:-mt-5">` que existe sempre; só no limite tem filhos (`Info` 14 `aria-hidden`, `mt-[3px] shrink-0`, e a frase). Cada `EnvColumn` recebe `newBlockedBy={atLimit ? id : undefined}`.
@@ -105,15 +107,15 @@ Em `EnvColumn`, com `newBlockedBy`: o mesmo `<button>` (não trocar de elemento,
 
 Nos testes, um auxiliar gera N ambientes a partir de `BOARD_VEGA` (ids, slugs e nomes distintos). A linha da frase é o irmão anterior da caixa das colunas. Com 50 cards, preferir consultas restritas.
 
-- [ ] `BoardPage.test` `com %s ambientes, os quatro "Novo" ficam desativados e descritos pela frase` (50 e 51): `aria-disabled`, sem `disabled`, nome acessível "Novo · limite de 50 ambientes (coluna :título)" (ajuste da implementação: o axe exige o texto visível no nome), texto "Novo · limite de 50", descrição acessível com a frase.
-- [ ] `BoardPage.test` `no limite, a frase aparece uma vez, numa linha role="status" fora das colunas`.
-- [ ] `BoardPage.test` `"Novo" desativado ignora clique, Enter e Espaço`: nenhum diálogo e o foco fica no botão.
-- [ ] `BoardPage.test` `com 49, os "Novo" ficam ativos e a linha do limite existe vazia`: sem `aria-disabled` nem `aria-describedby`; clicar abre o modal.
-- [ ] `BoardPage.test` `limite que chega com o modal aberto mantém o digitado; a recusa vai à faixa`: 49, abrir, digitar, o board passa a 50 (aba focada); o modal continua com o digitado e "Criar ambiente" ativo; `POST` responde o 400 da tabela; faixa "Não foi possível criar o ambiente" com a frase; Esc devolve o foco ao "Novo" que abriu, já desativado.
-- [ ] `BoardPage.test` `voltar a 49 libera os "Novo" sem mover o foco`: foco num "Novo" desativado; após a atualização, mesmo elemento focado e ativo, linha vazia.
-- [ ] `e2e/board.spec.ts`: a linha do limite faz o `getByRole('main').getByRole('status')` achar duas linhas. Nas duas asserções ("Board atualizado." e vazio), restringir à linha ao lado de "Atualizar o board" (`locator('..')` do botão).
-- [ ] `e2e/board.spec.ts` `no limite de 50, os "Novo" ficam desativados, sem violações do axe e com a frase visível em 375px`: 50 ambientes por um `seedProject`; um botão `aria-disabled`; `expectAccessibleScreen`; em 375px a frase está inteira na janela.
-- [ ] Commit `feat(web): travar o "Novo" do board no limite de 50 ambientes`.
+- [x] `BoardPage.test` `com %s ambientes, os quatro "Novo" ficam desativados e descritos pela frase` (50 e 51): `aria-disabled`, sem `disabled`, nome acessível "Novo · limite de 50 ambientes (coluna :título)" (ajuste da implementação: o axe exige o texto visível no nome), texto "Novo · limite de 50", descrição acessível com a frase.
+- [x] `BoardPage.test` `no limite, a frase aparece uma vez, numa linha role="status" fora das colunas`.
+- [x] `BoardPage.test` `"Novo" desativado ignora clique, Enter e Espaço`: nenhum diálogo e o foco fica no botão.
+- [x] `BoardPage.test` `com 49, os "Novo" ficam ativos e a linha do limite existe vazia`: sem `aria-disabled` nem `aria-describedby`; clicar abre o modal.
+- [x] `BoardPage.test` `limite que chega com o modal aberto mantém o digitado; a recusa vai à faixa`: 49, abrir, digitar, o board passa a 50 (aba focada); o modal continua com o digitado e "Criar ambiente" ativo; `POST` responde o 400 da tabela; faixa "Não foi possível criar o ambiente" com a frase; Esc devolve o foco ao "Novo" que abriu, já desativado.
+- [x] `BoardPage.test` `voltar a 49 libera os "Novo" sem mover o foco`: foco num "Novo" desativado; após a atualização, mesmo elemento focado e ativo, linha vazia.
+- [x] `e2e/board.spec.ts`: a linha do limite faz o `getByRole('main').getByRole('status')` achar duas linhas. Nas duas asserções ("Board atualizado." e vazio), restringir à linha ao lado de "Atualizar o board" (`locator('..')` do botão).
+- [x] `e2e/board.spec.ts` `no limite de 50, os "Novo" ficam desativados, sem violações do axe e com a frase visível em 375px`: 50 ambientes por um `seedProject`; um botão `aria-disabled`; `expectAccessibleScreen`; em 375px a frase está inteira na janela.
+- [x] Commit `feat(web): travar o "Novo" do board no limite de 50 ambientes`.
 
 ### Tarefa 2 — Limite na API [back]
 Mesmo padrão de `ProjectServicesService.create`: dentro de `write` (projeto travado), conferir o limite **antes** do nome e lançar `AppError('VALIDATION', ...)` sem `fields`. Contar só `archivedAt: null`: a consulta `active`, que já busca os slugs, sobe para antes de `assertNameFree` e serve às duas coisas. Editar e arquivar não conferem o limite.
@@ -125,7 +127,7 @@ Mesmo padrão de `ProjectServicesService.create`: dentro de `write` (projeto tra
 - [x] `o limite é por projeto`: outro projeto com 50 não impede.
 - [x] `no limite, editar e arquivar continuam funcionando`: 200 nos dois.
 - [x] `com duas criações simultâneas no 50º lugar, só uma entra`: `raceUnderProjectLock`; `[201, 400]`; 50 ativos e 1 evento.
-- [ ] Commit `fix(api): limitar a 50 ambientes por projeto`.
+- [x] Commit `fix(api): limitar a 50 ambientes por projeto`.
 
 ### Tarefa 3 — Segunda equipe [back]
 Na transação de `TeamService.create`, **antes** de `saveUser`: ler o vínculo com `user: { OR: [{ email }, { supabaseId }] }` (o mesmo critério do `acceptInvite`), depois conferir `mainTeamExists` (que continua com a prioridade) e só então, havendo vínculo, lançar o 409. A leitura do vínculo vem primeiro porque, em `READ COMMITTED`, cada consulta enxerga o que acabou de ser gravado: na ordem inversa, quem perde a disputa entre duas criações podia ouvir "já faz parte de uma equipe" (corrigido na implementação). Sem filtro por equipe de propósito (comentar). O tratamento do `P2002` não muda: na disputa entre duas criações, o índice da equipe principal já leva a "A equipe já foi criada.". A conferência de dono continua primeiro.
@@ -136,28 +138,28 @@ Na transação de `TeamService.create`, **antes** de `saveUser`: ler o vínculo 
 - [x] `team.int-spec` `depois do 409, a conta continua na própria equipe` (caso "pela conta"): `GET /me` → `member`, com a mesma equipe e o mesmo papel.
 - [x] Ajustar o comentário desses testes (a recusa agora é do código; o índice único de `memberships` fica como garantia).
 - [x] Sem mudar: `unicidade sem equipe principal não vira "já foi criada"` continua 500.
-- [ ] Commit `fix(api): responder 409 a quem já é membro e tenta criar equipe`.
+- [x] Commit `fix(api): responder 409 a quem já é membro e tenta criar equipe`.
 
 Sem mudança no web: `CreateTeamPage` já mostra a mensagem do 409 e consulta o `/me` de novo, que leva o membro à própria equipe (coberto em `CreateTeamPage.test.tsx`).
 
 ### Tarefa 4 — Limite nas Configurações [front]
 Em `EnvironmentsPanel`, o mesmo `AddButton blocked` do `ServicesPanel`, com `data.length >= ENVIRONMENT_LIMIT` (a lista já traz só os ativos) e `ENVIRONMENT_LIMIT_MESSAGE`. `EnvironmentModal` não precisa de código para a recusa: erro sem `fields` já vira faixa.
 
-- [ ] `EnvironmentsPanel.test` `com 50 ambientes, "Novo ambiente" fica desativado e explica por quê`: `aria-disabled`, descrição acessível com a mensagem, clique não abre modal.
-- [ ] `EnvironmentsPanel.test` `arquivar um ambiente libera "Novo ambiente"`: de 50 para 49, o botão perde `aria-disabled` e a explicação some.
-- [ ] `EnvironmentsPanel.test` `recusa do limite aparece na faixa do modal`: API responde o 400 da tabela; faixa "Não foi possível criar o ambiente" com a mensagem, digitado mantido (deve nascer verde; fica como proteção).
-- [ ] Commit `feat(web): bloquear "Novo ambiente" no limite de 50`.
+- [x] `EnvironmentsPanel.test` `com 50 ambientes, "Novo ambiente" fica desativado e explica por quê`: `aria-disabled`, descrição acessível com a mensagem, clique não abre modal.
+- [x] `EnvironmentsPanel.test` `arquivar um ambiente libera "Novo ambiente"`: de 50 para 49, o botão perde `aria-disabled` e a explicação some.
+- [x] `EnvironmentsPanel.test` `recusa do limite aparece na faixa do modal`: API responde o 400 da tabela; faixa "Não foi possível criar o ambiente" com a mensagem, digitado mantido (deve nascer verde; fica como proteção).
+- [x] Commit `feat(web): bloquear "Novo ambiente" no limite de 50`.
 
 ### Tarefa 5 — Foco no primeiro projeto [front]
 `HomePage` passa a lembrar (ref) que mostrou a tela vazia. Ao trocá-la pelo `<Navigate>`, registra `focusTitleOn(destination)` num `useLayoutEffect` (nunca no corpo do desenho; ele roda antes do efeito em que o `<Navigate>` navega). Os hooks ficam antes do `return null` inicial. A regra substitui a chamada em `closeModal`. Abrir `/` já com projetos não mexe no foco. `ProjectCreateModal`, `SideNav` e `titleFocus` não mudam: com o modal do menu aberto, o próprio diálogo segura o foco quando a página de trás pede o título.
 
-- [ ] `HomePage.test` `equipe sem projeto: %s durante o envio leva ao projeto criado, com o foco no título` (`Escape`, `Cancelar`, `Fechar`): `POST /projects` segurado; fechar; o foco volta a "Criar projeto"; liberar; caminho `/p/lyra`, sem diálogo, `h1` "Board" focado depois da folga do modal.
-- [ ] `HomePage.test` `aberto pelo menu lateral e fechado durante o envio, o foco também vai ao título`: antes de liberar, o foco está no "Novo projeto" do menu.
-- [ ] `HomePage.test` `projeto que chega com a tela vazia aberta leva o foco ao título` (sem modal; criado por outra pessoa).
-- [ ] `HomePage.test` `vai ao projeto padrão`: acrescentar que o `h1` não recebe o foco.
-- [ ] `HomePage.test` `o modal aberto pelo menu lateral também fica, com o digitado`: acrescentar que, com o board já montado atrás e passada a folga, o diálogo e o foco no campo continuam. O fim do teste (Esc devolve o foco ao botão do menu, sem pular para o título) não muda.
-- [ ] Continua verde sem alteração: `%s fecha então e leva ao projeto, com o foco no título`.
-- [ ] Commit `fix(web): levar o foco ao título do primeiro projeto`.
+- [x] `HomePage.test` `equipe sem projeto: %s durante o envio leva ao projeto criado, com o foco no título` (`Escape`, `Cancelar`, `Fechar`): `POST /projects` segurado; fechar; o foco volta a "Criar projeto"; liberar; caminho `/p/lyra`, sem diálogo, `h1` "Board" focado depois da folga do modal.
+- [x] `HomePage.test` `aberto pelo menu lateral e fechado durante o envio, o foco também vai ao título`: antes de liberar, o foco está no "Novo projeto" do menu.
+- [x] `HomePage.test` `projeto que chega com a tela vazia aberta leva o foco ao título` (sem modal; criado por outra pessoa).
+- [x] `HomePage.test` `vai ao projeto padrão`: acrescentar que o `h1` não recebe o foco.
+- [x] `HomePage.test` `o modal aberto pelo menu lateral também fica, com o digitado`: acrescentar que, com o board já montado atrás e passada a folga, o diálogo e o foco no campo continuam. O fim do teste (Esc devolve o foco ao botão do menu, sem pular para o título) não muda.
+- [x] Continua verde sem alteração: `%s fecha então e leva ao projeto, com o foco no título`.
+- [x] Commit `fix(web): levar o foco ao título do primeiro projeto`.
 
 ### Tarefa 6 — Anúncio no board [front]
 Em `BoardPage`, um `<p role="status" className="sr-only">` que existe sempre, vazio, **fora** dos estados do board (o board pode virar vazio com o modal aberto) e fora da caixa que observa o foco. `onSaved` grava o nome devolvido pela API; o `onNew` das colunas limpa e abre o modal (o botão desativado não chega a chamá-lo). Texto: `<EnvName name={nome} size="inline" />` seguido de " criado em Livres.". No `EnvironmentModal`, chamar `onSaved` antes de `close.succeed`, que não faz nada se o modal foi fechado. O foco continua voltando ao "Novo". As Configurações não passam `onSaved`.
@@ -166,16 +168,16 @@ Troca de projeto: nada a limpar no código. `ProjectScope` recria a página (`ke
 
 O `main` passa a ter até três `role="status"` (atualização, limite e anúncio). Nos testes, a linha do anúncio é a de classe `sr-only`; com o diálogo aberto, a consulta precisa de `hidden: true`. `liveLine()` já é restrito ao botão de atualizar.
 
-- [ ] `BoardPage.test` `a linha do anúncio existe vazia %s` (carregando, falha sem dados, vazio, com colunas).
-- [ ] `BoardPage.test` `o ambiente criado aparece no board...`: acrescentar que a linha diz "Vega criado em Livres.", criando pelo "Novo" de "Em uso".
-- [ ] `BoardPage.test` `o anúncio usa o nome como a API o devolveu`: digitar `  Lyra QA ` → "Lyra QA criado em Livres.".
-- [ ] `BoardPage.test` `abrir "Novo" de novo limpa o anúncio`.
-- [ ] `BoardPage.test` `fechar durante o envio ainda anuncia o ambiente criado`.
-- [ ] `BoardPage.test` `a recusa do limite aparece no modal e nada é anunciado`: board simulado com **menos de 50** (tela desatualizada); 400 da tabela; faixa no diálogo; linha do anúncio vazia; os "Novo" continuam ativos.
-- [ ] `BoardPage.test` `criar o 50º anuncia, trava os "Novo" e mantém o foco`: 49; abrir um "Novo"; o board passa a responder 50, segurado; enviar; a linha anuncia com a frase do limite ainda vazia; liberar; a frase aparece, o mesmo botão fica `aria-disabled` e focado; clicar nele não abre modal nem apaga o anúncio.
-- [ ] `BoardPage.test` `trocar de projeto não leva o anúncio, nem o de uma resposta atrasada` (nasce verde; fica como proteção): com Atlas e Hydra, anúncio visível some ao trocar; `POST` segurado, modal fechado, trocar e liberar → linha vazia no outro projeto.
-- [ ] `e2e/board.spec.ts` `criar o 50º pelo "Novo" anuncia o ambiente em Livres e trava os botões`: 49 por `seedProject`; criar pelo "Novo" de outra coluna; a linha `sr-only` tem o texto, o card aparece em "Livres", a frase aparece e o foco fica no "Novo", agora `aria-disabled`.
-- [ ] Commit `fix(web): anunciar o ambiente criado pelo board`.
+- [x] `BoardPage.test` `a linha do anúncio existe vazia %s` (carregando, falha sem dados, vazio, com colunas).
+- [x] `BoardPage.test` `o ambiente criado aparece no board...`: acrescentar que a linha diz "Vega criado em Livres.", criando pelo "Novo" de "Em uso".
+- [x] `BoardPage.test` `o anúncio usa o nome como a API o devolveu`: digitar `  Lyra QA ` → "Lyra QA criado em Livres.".
+- [x] `BoardPage.test` `abrir "Novo" de novo limpa o anúncio`.
+- [x] `BoardPage.test` `fechar durante o envio ainda anuncia o ambiente criado`.
+- [x] `BoardPage.test` `a recusa do limite aparece no modal e nada é anunciado`: board simulado com **menos de 50** (tela desatualizada); 400 da tabela; faixa no diálogo; linha do anúncio vazia; os "Novo" continuam ativos.
+- [x] `BoardPage.test` `criar o 50º anuncia, trava os "Novo" e mantém o foco`: 49; abrir um "Novo"; o board passa a responder 50, segurado; enviar; a linha anuncia com a frase do limite ainda vazia; liberar; a frase aparece, o mesmo botão fica `aria-disabled` e focado; clicar nele não abre modal nem apaga o anúncio.
+- [x] `BoardPage.test` `trocar de projeto não leva o anúncio, nem o de uma resposta atrasada` (nasce verde; fica como proteção): com Atlas e Hydra, anúncio visível some ao trocar; `POST` segurado, modal fechado, trocar e liberar → linha vazia no outro projeto.
+- [x] `e2e/board.spec.ts` `criar o 50º pelo "Novo" anuncia o ambiente em Livres e trava os botões`: 49 por `seedProject`; criar pelo "Novo" de outra coluna; a linha `sr-only` tem o texto, o card aparece em "Livres", a frase aparece e o foco fica no "Novo", agora `aria-disabled`.
+- [x] Commit `fix(web): anunciar o ambiente criado pelo board`.
 
 ### Limites conhecidos
 - Projeto que hoje tenha mais de 50 ambientes ativos continua como está; só a criação é recusada.
