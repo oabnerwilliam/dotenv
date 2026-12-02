@@ -28,7 +28,7 @@ const RESPONSE_FIELDS = {
   slug: true,
   name: true,
   type: true,
-  githubEnvironment: true,
+  pipelineEnvironment: true,
 } satisfies Prisma.EnvironmentSelect;
 
 const NAME_TAKEN = 'Já existe um ambiente com este nome.';
@@ -315,10 +315,10 @@ function environmentColumns(
     data.usageSince = now;
     data.usageOrigin = 'manual';
   }
-  if (changed('ticketKey', 'ticketTitle', 'ticketJiraStatus')) {
+  if (changed('ticketKey', 'ticketTitle', 'ticketStatus')) {
     data.ticketKey = input.ticket.key;
     data.ticketTitle = input.ticket.title;
-    data.ticketJiraStatus = input.ticket.jiraStatus;
+    data.ticketStatus = input.ticket.status;
     data.ticketOrigin = 'manual';
   }
   if (changed('dev')) {

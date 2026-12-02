@@ -52,7 +52,7 @@ export const BOARD_VEGA: EnvironmentView = {
   slug: 'vega',
   name: 'Vega',
   type: 'internal',
-  githubEnvironment: 'vega-hml',
+  pipelineEnvironment: 'vega-hml',
   version: 1,
   status: 'livre',
   statusSince: '2026-11-27T12:00:00.000Z',
@@ -74,10 +74,10 @@ export const BOARD_TEMP: EnvironmentView = {
   id: 'e2',
   slug: 'temp',
   name: 'Temp',
-  githubEnvironment: null,
+  pipelineEnvironment: null,
   status: 'reservado',
   statusSince: '2026-11-29T09:00:00.000Z',
-  ticket: { key: 'AC-1301', title: 'Ajuste de filtros', jiraStatus: null, origin: 'manual' },
+  ticket: { key: 'AC-1301', title: 'Ajuste de filtros', status: null, origin: 'manual' },
   dev: { name: 'Sofia N.', origin: 'manual' },
   services: boardServices(['main', 'main', 'master'], '2026-11-28T12:00:00.000Z'),
   lastDeployAt: '2026-11-28T12:00:00.000Z',
@@ -97,14 +97,14 @@ export const BOARD_HYDRA: EnvironmentView = {
   slug: 'hydra',
   name: 'Hydra',
   type: 'external',
-  githubEnvironment: null,
+  pipelineEnvironment: null,
   status: 'uso',
   statusSince: '2026-11-29T08:00:00.000Z',
   usage: 'in_use',
   ticket: {
     key: 'AC-88',
     title: 'Pagamento recorrente',
-    jiraStatus: 'Em teste',
+    status: 'Em teste',
     origin: 'manual',
   },
   dev: { name: 'Caio F.', origin: 'manual' },
@@ -121,7 +121,7 @@ export const BOARD_HOMOLOG: EnvironmentView = {
   slug: 'homolog',
   name: 'Homolog',
   type: 'base',
-  githubEnvironment: null,
+  pipelineEnvironment: null,
   status: 'bloqueado',
   statusSince: '2026-11-29T10:00:00.000Z',
   services: boardServices(['release/4.2', 'release/4.2', null], '2026-11-23T12:00:00.000Z'),
@@ -144,7 +144,7 @@ export const BOARD_ENVIRONMENTS = [BOARD_HOMOLOG, BOARD_HYDRA, BOARD_TEMP, BOARD
 function applyEdit(before: EnvironmentView, input: EditEnvironment): EnvironmentView {
   const resolved = resolveDeploys(before, input, new Date(GENERATED_AT));
   const sent = new Map(resolved.services.map((service) => [service.serviceId, service]));
-  const { key, title, jiraStatus } = resolved.ticket;
+  const { key, title, status } = resolved.ticket;
   const services = before.services.map((service) => {
     const next = sent.get(service.serviceId);
     return next
@@ -159,8 +159,7 @@ function applyEdit(before: EnvironmentView, input: EditEnvironment): Environment
     usage: resolved.usage,
     status: exposed ? (resolved.usage === 'in_use' ? 'uso' : 'livre') : before.status,
     statusSince: changedUsage && exposed ? GENERATED_AT : before.statusSince,
-    ticket:
-      key || title || jiraStatus ? { key, title, jiraStatus, origin: 'manual' as const } : null,
+    ticket: key || title || status ? { key, title, status, origin: 'manual' as const } : null,
     dev: resolved.devName ? { name: resolved.devName, origin: 'manual' as const } : null,
     qa: resolved.qaName ? { name: resolved.qaName, origin: 'manual' as const } : null,
     services,

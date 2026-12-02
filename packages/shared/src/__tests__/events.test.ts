@@ -3,7 +3,7 @@ import { eventDataSchema, eventTypeSchema, originSchema } from '../index';
 
 describe('eventos', () => {
   it('tem as origens e os tipos do histórico', () => {
-    expect(originSchema.options).toEqual(['manual', 'github', 'jira']);
+    expect(originSchema.options).toEqual(['manual', 'code', 'tracker', 'pipeline']);
     expect(eventTypeSchema.options).toEqual([
       'environment_created',
       'environment_archived',

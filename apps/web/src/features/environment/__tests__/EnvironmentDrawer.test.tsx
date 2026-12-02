@@ -458,16 +458,16 @@ describe('o conteúdo do drawer', () => {
     const [ui, server, batch] = BOARD_HYDRA.services;
     const app = await openDirect({
       ...BOARD_HYDRA,
-      ticket: { ...BOARD_HYDRA.ticket!, origin: 'jira' },
-      dev: { name: 'Caio F.', origin: 'github' },
-      services: [{ ...ui!, origin: 'github' }, server!, batch!],
+      ticket: { ...BOARD_HYDRA.ticket!, origin: 'tracker' },
+      dev: { name: 'Caio F.', origin: 'code' },
+      services: [{ ...ui!, origin: 'code' }, server!, batch!],
     });
 
-    expect(app.labels()).toEqual(['Ticket:', 'Status no Jira:', 'Branch:']);
-    expect(app.linked('Ticket')).toHaveTextContent('AC-88 · Pagamento recorrente Jira');
-    expect(app.linked('Status no Jira')).toHaveTextContent('Em teste Jira');
+    expect(app.labels()).toEqual(['Ticket:', 'Status do ticket:', 'Branch:']);
+    expect(app.linked('Ticket')).toHaveTextContent('AC-88 · Pagamento recorrente Tarefas');
+    expect(app.linked('Status do ticket')).toHaveTextContent('Em teste Tarefas');
     // A origem da branch é a do serviço de referência.
-    expect(app.linked('Branch')).toHaveTextContent('feat/AC-88-recorrencia GitHub');
+    expect(app.linked('Branch')).toHaveTextContent('feat/AC-88-recorrencia Código');
 
     const table = app.section('Serviços').getByRole('table', { name: 'Serviços do ambiente' });
     expect(
@@ -478,14 +478,14 @@ describe('o conteúdo do drawer', () => {
     const row = (name: string) =>
       within(table).getByRole('rowheader', { name }).closest('tr') as HTMLElement;
     expect(row('ui')).toHaveTextContent('feat/AC-88-recorrencia');
-    expect(row('ui')).toHaveTextContent('GitHub');
+    expect(row('ui')).toHaveTextContent('Código');
     expect(row('server')).toHaveTextContent('Manual');
     const time = row('ui').querySelector('time');
     expect(time).toHaveTextContent('há 3 horas');
     expect(time).toHaveAttribute('title', when(ui!.deployedAt!));
 
     const [dev, qa] = app.section('Pessoas').getAllByRole('listitem');
-    expect(dev).toHaveTextContent('DevCaio F.GitHub');
+    expect(dev).toHaveTextContent('DevCaio F.Código');
     expect(qa).toHaveTextContent('QAMarina T.Manual');
   });
 
@@ -514,7 +514,7 @@ describe('o conteúdo do drawer', () => {
 
     expect(app.labels()).toEqual([
       'Ticket:',
-      'Status no Jira:',
+      'Status do ticket:',
       'Branch:',
       'Reserva:',
       'Nota da reserva:',
@@ -526,7 +526,7 @@ describe('o conteúdo do drawer', () => {
       'Validar os filtros antes da demonstração. Manual',
     );
     // Vazio não tem origem.
-    expect(app.linked('Status no Jira').textContent).toBe('—Não informado');
+    expect(app.linked('Status do ticket').textContent).toBe('—Não informado');
     expect(app.panel.queryByText('Ambiente bloqueado')).not.toBeInTheDocument();
     expect(app.panel.queryByText('Serviços divergentes')).not.toBeInTheDocument();
   });
@@ -551,7 +551,7 @@ describe('o conteúdo do drawer', () => {
     expect(app.panel.queryByRole('alert')).not.toBeInTheDocument();
     expect(app.labels()).toEqual([
       'Ticket:',
-      'Status no Jira:',
+      'Status do ticket:',
       'Branch:',
       'Reserva:',
       'Nota da reserva:',
@@ -582,7 +582,7 @@ describe('o conteúdo do drawer', () => {
       consistency: null,
     });
 
-    for (const label of ['Ticket', 'Status no Jira', 'Branch']) {
+    for (const label of ['Ticket', 'Status do ticket', 'Branch']) {
       expect(app.linked(label).textContent).toBe('—Não informado');
     }
     const row = app.section('Serviços').getByRole('rowheader', { name: 'ui' }).closest('tr')!;

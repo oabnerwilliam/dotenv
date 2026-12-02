@@ -101,7 +101,7 @@ describe('board do projeto', () => {
     environment: { id: string },
     service: { id: string },
     branch: string | null,
-    extra: { deployedAt?: Date; branchOrigin?: 'manual' | 'github' | 'jira' } = {},
+    extra: { deployedAt?: Date; branchOrigin?: 'manual' | 'code' | 'tracker' } = {},
   ) {
     return prisma.environmentService.create({
       data: { environmentId: environment.id, serviceId: service.id, branch, ...extra },
@@ -119,7 +119,7 @@ describe('board do projeto', () => {
     await addEnvironment('vega', 'vega');
     await addEnvironment('Átrio', 'atrio', {
       type: 'external',
-      githubEnvironment: 'homolog-atrio',
+      pipelineEnvironment: 'homolog-atrio',
       version: 3,
     });
     await addEnvironment('Hydra', 'hydra', { type: 'base' });
@@ -134,7 +134,7 @@ describe('board do projeto', () => {
     expect(environments[0]).toMatchObject({
       slug: 'atrio',
       type: 'external',
-      githubEnvironment: 'homolog-atrio',
+      pipelineEnvironment: 'homolog-atrio',
       version: 3,
     });
   });
@@ -153,7 +153,7 @@ describe('board do projeto', () => {
       slug: 'atlas',
       name: 'Atlas',
       type: 'internal',
-      githubEnvironment: null,
+      pipelineEnvironment: null,
       version: 0,
       status: 'livre',
       statusSince: SINCE.toISOString(),
@@ -178,7 +178,7 @@ describe('board do projeto', () => {
     const foreign = await addService('alheio', 0, { projectId: teams.b.project.id });
     const neighbour = await addService('vizinho', 0, { projectId: lyra.id });
     const atlas = await addEnvironment('Atlas', 'atlas');
-    await addBranch(atlas, api, 'feat/atl-12', { deployedAt: SINCE, branchOrigin: 'github' });
+    await addBranch(atlas, api, 'feat/atl-12', { deployedAt: SINCE, branchOrigin: 'code' });
     // Branch vazia é o mesmo que nenhuma.
     await addBranch(atlas, batch, '');
     // Linhas que ligam o meu ambiente a serviços de outros projetos: ficam de fora de tudo.
@@ -197,7 +197,7 @@ describe('board do projeto', () => {
         order: 1,
         branch: 'feat/atl-12',
         deployedAt: SINCE.toISOString(),
-        origin: 'github',
+        origin: 'code',
       },
       { serviceId: batch.id, name: 'batch', baseBranch: 'main', order: 2, ...empty },
     ]);
@@ -210,10 +210,10 @@ describe('board do projeto', () => {
     await addEnvironment('Atlas', 'atlas', {
       ticketKey: 'ATL-12',
       ticketTitle: 'Filtros do relatório',
-      ticketJiraStatus: 'Em teste',
-      ticketOrigin: 'jira',
+      ticketStatus: 'Em teste',
+      ticketOrigin: 'tracker',
       devName: 'Dev Acme',
-      devOrigin: 'github',
+      devOrigin: 'code',
       qaName: 'QA Acme',
     });
     // Um campo preenchido basta para existir ticket.
@@ -221,10 +221,10 @@ describe('board do projeto', () => {
     // Sem os três campos não há ticket, e sem nome não há pessoa, qualquer que seja a origem.
     await addEnvironment('Vega', 'vega', {
       ticketKey: '',
-      ticketOrigin: 'jira',
+      ticketOrigin: 'tracker',
       devName: '',
-      devOrigin: 'github',
-      qaOrigin: 'jira',
+      devOrigin: 'code',
+      qaOrigin: 'tracker',
     });
 
     const [atlas, lyra, vega] = (await board()).environments;
@@ -233,16 +233,16 @@ describe('board do projeto', () => {
       ticket: {
         key: 'ATL-12',
         title: 'Filtros do relatório',
-        jiraStatus: 'Em teste',
-        origin: 'jira',
+        status: 'Em teste',
+        origin: 'tracker',
       },
-      dev: { name: 'Dev Acme', origin: 'github' },
+      dev: { name: 'Dev Acme', origin: 'code' },
       qa: { name: 'QA Acme', origin: 'manual' },
     });
     expect(lyra!.ticket).toEqual({
       key: null,
       title: 'Só o título',
-      jiraStatus: null,
+      status: null,
       origin: 'manual',
     });
     expect(vega).toMatchObject({ ticket: null, dev: null, qa: null });

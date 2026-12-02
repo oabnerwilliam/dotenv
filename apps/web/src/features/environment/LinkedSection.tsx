@@ -34,8 +34,8 @@ function rows(environment: EnvironmentView, now: Date): Row[] {
       origin: ticketOrigin,
     },
     {
-      label: 'Status no Jira',
-      value: ticket?.jiraStatus && <span className="font-mono">{ticket.jiraStatus}</span>,
+      label: 'Status do ticket',
+      value: ticket?.status && <span className="font-mono">{ticket.status}</span>,
       origin: ticketOrigin,
     },
     {

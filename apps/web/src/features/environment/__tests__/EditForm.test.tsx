@@ -63,7 +63,7 @@ describe('abrir o formulário', () => {
     expect(screen.getByRole('radio', { name: 'Em uso' })).toBeChecked();
     expect(field('Chave')).toHaveValue('AC-88');
     expect(field('Título')).toHaveValue('Pagamento recorrente');
-    expect(field('Status no Jira')).toHaveValue('Em teste');
+    expect(field('Status do ticket')).toHaveValue('Em teste');
     expect(field('Dev')).toHaveValue('Caio F.');
     expect(field('QA')).toHaveValue('Marina T.');
     expect(branch('ui')).toHaveValue('feat/AC-88-recorrencia');
@@ -76,7 +76,7 @@ describe('abrir o formulário', () => {
     await openEdit(BOARD_VEGA);
 
     expect(screen.getByRole('radio', { name: 'Livre' })).toBeChecked();
-    for (const name of ['Chave', 'Título', 'Status no Jira', 'Dev', 'QA']) {
+    for (const name of ['Chave', 'Título', 'Status do ticket', 'Dev', 'QA']) {
       expect(field(name)).toHaveValue('');
     }
     expect(branch('ui')).toHaveValue('main');
@@ -134,7 +134,7 @@ describe('salvar', () => {
     expect(app.board.edits[0]).toEqual({
       version: 1,
       usage: 'in_use',
-      ticket: { key: 'AC-12', title: 'Filtros novos', jiraStatus: null },
+      ticket: { key: 'AC-12', title: 'Filtros novos', status: null },
       devName: null,
       qaName: null,
       services: [
@@ -217,7 +217,7 @@ describe('a atualização automática', () => {
       {
         ...BOARD_VEGA,
         version: 2,
-        ticket: { key: 'AC-1', title: 'Do servidor', jiraStatus: null, origin: 'manual' },
+        ticket: { key: 'AC-1', title: 'Do servidor', status: null, origin: 'manual' },
       },
     ]);
     focusTab();

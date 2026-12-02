@@ -34,7 +34,10 @@ describe('IdentityVerifier', () => {
     ['sem dados', { provider: 'google' }],
     [
       'de outro provider',
-      { provider: 'github', identity_data: { email: 'ana@acme.example', email_verified: true } },
+      {
+        provider: 'outro-provedor',
+        identity_data: { email: 'ana@acme.example', email_verified: true },
+      },
     ],
   ])('devolve null para identidade %s', async (_label, identity) => {
     const { verifier } = setup({ user: { identities: [identity] } });

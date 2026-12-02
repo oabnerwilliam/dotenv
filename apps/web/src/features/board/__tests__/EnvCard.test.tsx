@@ -163,16 +163,16 @@ describe('EnvCard', () => {
   ])('ticket com %s não deixa o separador sobrando', (_case, ticket, expected) => {
     const { field } = open({
       ...BOARD_HYDRA,
-      ticket: { ...ticket, jiraStatus: null, origin: 'manual' },
+      ticket: { ...ticket, status: null, origin: 'manual' },
     });
 
     expect(field('Ticket')?.textContent).toBe(expected);
   });
 
-  it('ticket só com o status no Jira conta como vazio', () => {
+  it('ticket só com o status do ticket conta como vazio', () => {
     const { field } = open({
       ...BOARD_HYDRA,
-      ticket: { key: null, title: null, jiraStatus: 'Em teste', origin: 'manual' },
+      ticket: { key: null, title: null, status: 'Em teste', origin: 'manual' },
     });
 
     expect(field('Ticket')).toHaveTextContent('Não informado');

@@ -29,14 +29,14 @@ export const HYDRA_ENV: Environment = {
   slug: 'hydra',
   name: 'Hydra',
   type: 'external',
-  githubEnvironment: null,
+  pipelineEnvironment: null,
 };
 export const VEGA_ENV: Environment = {
   id: 'e2',
   slug: 'vega',
   name: 'Vega',
   type: 'internal',
-  githubEnvironment: 'vega-hml',
+  pipelineEnvironment: 'vega-hml',
 };
 
 export const UI: Service = {

@@ -93,7 +93,7 @@ describe('edição manual de ambiente', () => {
     return {
       version: 0,
       usage: 'free',
-      ticket: { key: null, title: null, jiraStatus: null },
+      ticket: { key: null, title: null, status: null },
       devName: null,
       qaName: null,
       services: services.map((service) => ({
@@ -135,7 +135,7 @@ describe('edição manual de ambiente', () => {
     const response = await edit(
       body({
         usage: 'in_use',
-        ticket: { key: 'ATL-12', title: 'Filtros', jiraStatus: 'Em andamento' },
+        ticket: { key: 'ATL-12', title: 'Filtros', status: 'Em andamento' },
         devName: 'Dev Acme',
         qaName: 'QA Acme',
         services: [withBranch(web, 'feat/ATL-12-filtros'), withBranch(api, 'main')],
@@ -149,7 +149,7 @@ describe('edição manual de ambiente', () => {
       version: 1,
       status: 'uso',
       usage: 'in_use',
-      ticket: { key: 'ATL-12', title: 'Filtros', jiraStatus: 'Em andamento', origin: 'manual' },
+      ticket: { key: 'ATL-12', title: 'Filtros', status: 'Em andamento', origin: 'manual' },
       dev: { name: 'Dev Acme', origin: 'manual' },
       qa: { name: 'QA Acme', origin: 'manual' },
     });
@@ -175,7 +175,7 @@ describe('edição manual de ambiente', () => {
 
   it('usoDesde só muda quando o uso muda', async () => {
     const ticketOnly = await ok(
-      await edit(body({ ticket: { key: 'ATL-1', title: null, jiraStatus: null } })),
+      await edit(body({ ticket: { key: 'ATL-1', title: null, status: null } })),
     );
 
     expect(ticketOnly.statusSince).toBe(SINCE.toISOString());
@@ -185,7 +185,7 @@ describe('edição manual de ambiente', () => {
         body({
           version: 1,
           usage: 'in_use',
-          ticket: { key: 'ATL-1', title: null, jiraStatus: null },
+          ticket: { key: 'ATL-1', title: null, status: null },
         }),
       ),
     );
@@ -222,7 +222,7 @@ describe('edição manual de ambiente', () => {
           serviceId: web.id,
           branch: 'feat/antiga',
           deployedAt: DEPLOY,
-          branchOrigin: 'github',
+          branchOrigin: 'code',
         },
       });
     });
@@ -298,17 +298,17 @@ describe('edição manual de ambiente', () => {
         ),
       );
 
-      await expect(serviceRows()).resolves.toMatchObject([{ branchOrigin: 'github' }]);
+      await expect(serviceRows()).resolves.toMatchObject([{ branchOrigin: 'code' }]);
     });
   });
 
   it('ticket com os três campos vazios sai como null', async () => {
     await prisma.environment.update({
       where: { id: environment.id },
-      data: { ticketKey: 'ATL-1', ticketTitle: 'Algo', ticketJiraStatus: 'Aberto' },
+      data: { ticketKey: 'ATL-1', ticketTitle: 'Algo', ticketStatus: 'Aberto' },
     });
 
-    const view = await ok(await edit(body({ ticket: { key: ' ', title: '', jiraStatus: null } })));
+    const view = await ok(await edit(body({ ticket: { key: ' ', title: '', status: null } })));
 
     expect(view.ticket).toBeNull();
   });
@@ -356,7 +356,7 @@ describe('edição manual de ambiente', () => {
     const view = await ok(
       await edit(
         body({
-          ticket: { key: ' ac-1234 ', title: '  Título Livre ', jiraStatus: null },
+          ticket: { key: ' ac-1234 ', title: '  Título Livre ', status: null },
           devName: ' maria da Silva ',
           services: [withBranch(web, ' feat/AC-1234-x '), withBranch(api, null)],
         }),
@@ -480,7 +480,7 @@ describe('edição manual de ambiente', () => {
       await edit(
         body({
           usage: 'in_use',
-          ticket: { key: 'ATL-12', title: 'Filtros', jiraStatus: null },
+          ticket: { key: 'ATL-12', title: 'Filtros', status: null },
           devName: 'Dev Acme',
           services: [withBranch(web, 'feat/ATL-12-x'), withBranch(api, 'main')],
         }),

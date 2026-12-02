@@ -71,7 +71,7 @@ describe('ambientes do projeto', () => {
   const body = (name: string, extra: object = {}) => ({
     name,
     type: 'internal',
-    githubEnvironment: null,
+    pipelineEnvironment: null,
     ...extra,
   });
 
@@ -104,7 +104,7 @@ describe('ambientes do projeto', () => {
   it('guarda o nome como digitado e lista por nome', async () => {
     const created = await create('  Homologação UI ', {
       type: 'external',
-      githubEnvironment: ' homolog-ui ',
+      pipelineEnvironment: ' homolog-ui ',
       slug: 'escolhido',
       projectId: teams.b.project.id,
       usage: 'in_use',
@@ -119,7 +119,7 @@ describe('ambientes do projeto', () => {
       name: 'Homologação UI',
       slug: 'homologacao-ui',
       type: 'external',
-      githubEnvironment: 'homolog-ui',
+      pipelineEnvironment: 'homolog-ui',
     });
     // Só o cadastro vem do corpo; o resto são os padrões do banco.
     await expect(rows()).resolves.toMatchObject([
@@ -234,7 +234,7 @@ describe('ambientes do projeto', () => {
     const response = await update('atlas', {
       name: ' Vega ',
       type: 'base',
-      githubEnvironment: 'vega',
+      pipelineEnvironment: 'vega',
       slug: 'vega',
       version: 5,
     });
@@ -245,10 +245,10 @@ describe('ambientes do projeto', () => {
       slug: 'atlas',
       name: 'Vega',
       type: 'base',
-      githubEnvironment: 'vega',
+      pipelineEnvironment: 'vega',
     });
     await expect(rows()).resolves.toEqual([
-      { ...atlas, name: 'Vega', type: 'base', githubEnvironment: 'vega' },
+      { ...atlas, name: 'Vega', type: 'base', pipelineEnvironment: 'vega' },
     ]);
     await expect(events()).resolves.toEqual([]);
   });

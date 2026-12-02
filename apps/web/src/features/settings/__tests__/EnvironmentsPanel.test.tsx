@@ -46,7 +46,7 @@ async function openModal(app: App, trigger: string, title: string) {
     dialog,
     name: modal.getByRole('textbox', { name: 'Nome do ambiente' }),
     type: modal.getByRole('combobox', { name: 'Tipo' }),
-    github: modal.getByRole('textbox', { name: 'GitHub environment (opcional)' }),
+    pipeline: modal.getByRole('textbox', { name: 'Ambiente no pipeline (opcional)' }),
     submit: modal.getByRole('button', { name: /^(Criar ambiente|Salvar)$/ }),
     cancel: modal.getByRole('button', { name: 'Cancelar' }),
     status: modal.getByRole('status'),
@@ -92,7 +92,7 @@ function held(method: 'post' | 'patch', url: string, respond: () => Response) {
 }
 
 describe('EnvironmentsPanel', () => {
-  it('lista os ambientes com tipo e GitHub environment', async () => {
+  it('lista os ambientes com tipo e ambiente no pipeline', async () => {
     await openPanel();
 
     expect(rowNames()).toEqual(['Hydra', 'Vega']);
@@ -108,7 +108,7 @@ describe('EnvironmentsPanel', () => {
       within(vega!)
         .getAllByRole('term')
         .map((term) => term.textContent),
-    ).toEqual(['Tipo', 'GitHub environment']);
+    ).toEqual(['Tipo', 'Ambiente no pipeline']);
     expect(button('Editar Vega')).toHaveTextContent('Editar');
     expect(button('Arquivar Vega')).toHaveTextContent('Arquivar');
     expect(heading()).toHaveAttribute('tabindex', '-1');
@@ -187,8 +187,8 @@ describe('EnvironmentModal', () => {
       'Não pode repetir no projeto. Nas telas, aparece em minúsculas.',
     );
     expect(modal.type).toHaveTextContent('Interno');
-    expect(modal.github).toHaveValue('');
-    expect(modal.github).toHaveAccessibleDescription('Nome do environment no GitHub.');
+    expect(modal.pipeline).toHaveValue('');
+    expect(modal.pipeline).toHaveAccessibleDescription('Nome do ambiente como o pipeline o chama.');
     expect(modal.status).toBeEmptyDOMElement();
     await app.user.click(modal.type);
     expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual([
@@ -212,7 +212,7 @@ describe('EnvironmentModal', () => {
       {
         method: 'POST',
         path: '/projects/atlas/environments',
-        body: { name: 'Lyra QA', type: 'base', githubEnvironment: null },
+        body: { name: 'Lyra QA', type: 'base', pipelineEnvironment: null },
       },
     ]);
     await waitFor(() => expect(rowNames()).toEqual(['Lyra QA']));
@@ -227,13 +227,13 @@ describe('EnvironmentModal', () => {
     expect(modal.name).toHaveValue('Vega');
     expect(modal.name).toHaveFocus();
     expect(modal.type).toHaveTextContent('Interno');
-    expect(modal.github).toHaveValue('vega-hml');
+    expect(modal.pipeline).toHaveValue('vega-hml');
 
     // O nome novo vem antes de Hydra: a linha muda de lugar.
     await app.user.clear(modal.name);
     await app.user.type(modal.name, 'Draco');
     expect(modal.dialog).toHaveAccessibleName('Editar Vega');
-    await app.user.clear(modal.github);
+    await app.user.clear(modal.pipeline);
     await app.user.click(modal.submit);
 
     await closed();
@@ -241,7 +241,7 @@ describe('EnvironmentModal', () => {
       {
         method: 'PATCH',
         path: '/projects/atlas/environments/vega',
-        body: { name: 'Draco', type: 'internal', githubEnvironment: null },
+        body: { name: 'Draco', type: 'internal', pipelineEnvironment: null },
       },
     ]);
     await waitFor(() => expect(rowNames()).toEqual(['Draco', 'Hydra']));

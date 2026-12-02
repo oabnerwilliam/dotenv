@@ -181,10 +181,10 @@ export function EditForm({
         </div>
         <Field
           {...DATA_FIELD}
-          label="Status no Jira"
-          hint="Digitado à mão; não consultamos o Jira nesta fase."
-          error={errors.ticket?.jiraStatus?.message}
-          {...register('ticket.jiraStatus')}
+          label="Status do ticket"
+          hint="Digitado à mão; ainda não consultamos o gerenciador de tarefas."
+          error={errors.ticket?.status?.message}
+          {...register('ticket.status')}
         />
       </DrawerSection>
 

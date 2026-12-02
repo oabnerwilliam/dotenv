@@ -61,14 +61,14 @@ export function toView(
 
   const key = environment.ticketKey || null;
   const title = environment.ticketTitle || null;
-  const jiraStatus = environment.ticketJiraStatus || null;
+  const status = environment.ticketStatus || null;
 
   return {
     id: environment.id,
     slug: environment.slug,
     name: environment.name,
     type: environment.type,
-    githubEnvironment: environment.githubEnvironment,
+    pipelineEnvironment: environment.pipelineEnvironment,
     version: environment.version,
     // Ainda não há reserva nem bloqueio: o status e a data dele vêm só do uso.
     status: calcularStatus(
@@ -78,8 +78,8 @@ export function toView(
     statusSince: environment.usageSince.toISOString(),
     usage: environment.usage,
     ticket:
-      key || title || jiraStatus
-        ? { key, title, jiraStatus, origin: environment.ticketOrigin }
+      key || title || status
+        ? { key, title, status, origin: environment.ticketOrigin }
         : null,
     dev: person(environment.devName, environment.devOrigin),
     qa: person(environment.qaName, environment.qaOrigin),
