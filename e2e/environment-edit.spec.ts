@@ -17,7 +17,7 @@ const ATLAS = {
     {
       name: 'Lyra',
       usage: 'in_use' as const,
-      ticket: { key: 'AC-1234', title: 'Nova tela de checkout', jiraStatus: 'in homolog' },
+      ticket: { key: 'AC-1234', title: 'Nova tela de checkout', status: 'in homolog' },
       dev: 'Pedro L.',
       qa: 'Marina T.',
       branches: { ui: BRANCH, server: BRANCH, batch: BRANCH, worker: BRANCH },

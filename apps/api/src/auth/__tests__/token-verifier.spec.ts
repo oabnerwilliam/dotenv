@@ -156,7 +156,7 @@ describe('TokenVerifier', () => {
     ['com sub que não é uuid', () => ({ sub: 'qualquer-um' })],
     ['de outro emissor', () => ({ iss: 'https://outro.example/auth/v1' })],
     ['de outra audiência', () => ({ aud: 'anon' })],
-    ['de provider diferente de google', () => ({ app_metadata: { provider: 'github' } })],
+    ['de provider diferente de google', () => ({ app_metadata: { provider: 'outro-provedor' } })],
     ['de provider email fora do modo de teste', () => ({ app_metadata: { provider: 'email' } })],
     ['sem app_metadata', () => ({ app_metadata: undefined })],
     // O usuário edita o `user_metadata`: o provider escrito ali não vale.
@@ -220,7 +220,9 @@ describe('TokenVerifier', () => {
   });
 
   it('no modo de teste continua recusando outros providers', async () => {
-    const token = await auth.signToken({ claims: { app_metadata: { provider: 'github' } } });
+    const token = await auth.signToken({
+      claims: { app_metadata: { provider: 'outro-provedor' } },
+    });
 
     await expect(verifierWith(auth.jwks, true).verify(token)).rejects.toMatchObject(
       UNAUTHENTICATED,

@@ -29,7 +29,7 @@ const antes: EnvironmentView = {
   slug: 'atlas',
   name: 'Atlas',
   type: 'internal',
-  githubEnvironment: null,
+  pipelineEnvironment: null,
   version: 2,
   status: 'livre',
   statusSince: DATA,
@@ -49,7 +49,7 @@ const antes: EnvironmentView = {
 const igual: EditEnvironment = {
   version: 2,
   usage: 'free',
-  ticket: { key: null, title: null, jiraStatus: null },
+  ticket: { key: null, title: null, status: null },
   devName: null,
   qaName: null,
   services: [
@@ -78,7 +78,7 @@ describe('editEnvironmentSchema', () => {
   const completo = {
     version: 3,
     usage: 'in_use',
-    ticket: { key: 'ATL-12', title: 'Filtros', jiraStatus: 'Em andamento' },
+    ticket: { key: 'ATL-12', title: 'Filtros', status: 'Em andamento' },
     devName: 'Dev Acme',
     qaName: 'QA Acme',
     services: [{ serviceId: ID_WEB, branch: 'feat/atl-12', deployedAt: DATA }],
@@ -91,12 +91,12 @@ describe('editEnvironmentSchema', () => {
   it('apara chave, título, Dev e QA e transforma vazio em null', () => {
     const corpo = editEnvironmentSchema.parse({
       ...completo,
-      ticket: { key: '  ', title: ' ', jiraStatus: '' },
+      ticket: { key: '  ', title: ' ', status: '' },
       devName: '   ',
       qaName: '',
       services: [{ serviceId: ID_WEB, branch: '  ', deployedAt: null }],
     });
-    expect(corpo.ticket).toEqual({ key: null, title: null, jiraStatus: null });
+    expect(corpo.ticket).toEqual({ key: null, title: null, status: null });
     expect(corpo.devName).toBeNull();
     expect(corpo.qaName).toBeNull();
     expect(corpo.services[0]!.branch).toBeNull();
@@ -105,7 +105,7 @@ describe('editEnvironmentSchema', () => {
   it('mantém a caixa digitada', () => {
     const corpo = editEnvironmentSchema.parse({
       ...completo,
-      ticket: { key: '  ac-12 ', title: null, jiraStatus: null },
+      ticket: { key: '  ac-12 ', title: null, status: null },
       devName: ' Maria da Silva ',
       services: [{ serviceId: ID_WEB, branch: ' feat/AC-12-x ', deployedAt: null }],
     });
@@ -133,8 +133,8 @@ describe('editEnvironmentSchema', () => {
       'data sem fuso',
       { services: [{ serviceId: ID_WEB, branch: 'a', deployedAt: '2026-11-29T12:00:00' }] },
     ],
-    ['chave acima do limite', { ticket: { key: 'a'.repeat(41), title: null, jiraStatus: null } }],
-    ['título acima do limite', { ticket: { key: null, title: 'a'.repeat(201), jiraStatus: null } }],
+    ['chave acima do limite', { ticket: { key: 'a'.repeat(41), title: null, status: null } }],
+    ['título acima do limite', { ticket: { key: null, title: 'a'.repeat(201), status: null } }],
     ['Dev acima do limite', { devName: 'a'.repeat(81) }],
     [
       'branch acima do limite',
@@ -164,7 +164,7 @@ describe('diffEnvironment', () => {
   it('vazio e null são iguais', () => {
     const comVazios: EnvironmentView = {
       ...antes,
-      ticket: { key: null, title: '', jiraStatus: null, origin: 'manual' },
+      ticket: { key: null, title: '', status: null, origin: 'manual' },
       dev: { name: '', origin: 'manual' },
     };
     expect(diffEnvironment(comVazios, igual)).toEqual([]);
@@ -225,7 +225,7 @@ describe('diffEnvironment', () => {
     const campos = diffEnvironment(antes, {
       version: 2,
       usage: 'in_use',
-      ticket: { key: 'ATL-1', title: 'T', jiraStatus: 'S' },
+      ticket: { key: 'ATL-1', title: 'T', status: 'S' },
       devName: 'D',
       qaName: 'Q',
       // Enviados fora da ordem do projeto.
@@ -238,7 +238,7 @@ describe('diffEnvironment', () => {
       ['usage', undefined],
       ['ticketKey', undefined],
       ['ticketTitle', undefined],
-      ['ticketJiraStatus', undefined],
+      ['ticketStatus', undefined],
       ['dev', undefined],
       ['qa', undefined],
       ['branch', 'web'],

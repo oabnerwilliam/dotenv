@@ -27,7 +27,7 @@ const ATLAS: SeedOptions = {
     {
       name: 'Lyra',
       usage: 'in_use',
-      ticket: { key: 'AC-1234', title: 'Nova tela de checkout', jiraStatus: 'in homolog' },
+      ticket: { key: 'AC-1234', title: 'Nova tela de checkout', status: 'in homolog' },
       dev: 'Pedro L.',
       qa: 'Marina T.',
       branches: {
@@ -348,7 +348,7 @@ test('em 1280px e 375px, board (com e sem destaque), drawer, vazio e modal sem v
         name: LONG_NAME,
         type: 'base',
         usage: 'in_use',
-        ticket: { key: 'AC-9999999', title: 'T'.repeat(80), jiraStatus: 'j'.repeat(60) },
+        ticket: { key: 'AC-9999999', title: 'T'.repeat(80), status: 'j'.repeat(60) },
         dev: 'D'.repeat(60),
         qa: 'Q'.repeat(60),
         branches: { ui: `feat/${'b'.repeat(120)}`, server: 'main' },

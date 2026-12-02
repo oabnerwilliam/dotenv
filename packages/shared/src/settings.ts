@@ -88,7 +88,7 @@ export const environmentSchema = z.object({
   slug: z.string(),
   name: z.string(),
   type: envTypeSchema,
-  githubEnvironment: z.string().nullable(),
+  pipelineEnvironment: z.string().nullable(),
 });
 
 // Resposta de `GET environments`.
@@ -98,7 +98,7 @@ export const environmentListSchema = z.array(environmentSchema);
 export const environmentInputSchema = z.object({
   name: itemNameSchema('O nome do ambiente', 'Informe o nome do ambiente.'),
   type: envTypeSchema,
-  githubEnvironment: optionalTextSchema('O GitHub environment', 80),
+  pipelineEnvironment: optionalTextSchema('O ambiente no pipeline', 80),
 });
 
 const ticketRegexSchema = z

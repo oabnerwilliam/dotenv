@@ -47,7 +47,7 @@ export function EnvironmentsPanel() {
                       >
                         <span>Nome</span>
                         <span>Tipo</span>
-                        <span>GitHub environment</span>
+                        <span>Ambiente no pipeline</span>
                       </div>
                       <ul aria-labelledby={headingId}>
                         {data.map((environment) => (
@@ -95,7 +95,7 @@ export function EnvironmentsPanel() {
 type RowProps = { environment: Environment; onEdit: () => void; onArchive: () => void };
 
 function Row({ environment, onEdit, onArchive }: RowProps) {
-  const { name, type, githubEnvironment } = environment;
+  const { name, type, pipelineEnvironment } = environment;
 
   return (
     <li className={`${ROW_CLASS} ${COLUMNS}`}>
@@ -107,7 +107,7 @@ function Row({ environment, onEdit, onArchive }: RowProps) {
         labelClass="@2xl:sr-only"
         items={[
           { label: 'Tipo', content: <Tag>{ENV_TYPE_LABEL[type]}</Tag> },
-          { label: 'GitHub environment', content: <OptionalData value={githubEnvironment} /> },
+          { label: 'Ambiente no pipeline', content: <OptionalData value={pipelineEnvironment} /> },
         ]}
       />
       <div className="flex w-full flex-wrap gap-2 @2xl:justify-end">

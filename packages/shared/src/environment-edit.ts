@@ -16,7 +16,7 @@ export const editEnvironmentSchema = z.object({
   ticket: z.object({
     key: optionalTextSchema('A chave do ticket', 40),
     title: optionalTextSchema('O título do ticket', 200),
-    jiraStatus: optionalTextSchema('O status no Jira', 40),
+    status: optionalTextSchema('O status do ticket', 40),
   }),
   devName: optionalTextSchema('O nome do Dev', 80),
   qaName: optionalTextSchema('O nome do QA', 80),
@@ -87,9 +87,9 @@ export function diffEnvironment(before: EnvironmentView, input: EditEnvironment)
   push({ field: 'ticketKey', from: blank(before.ticket?.key), to: blank(input.ticket.key) });
   push({ field: 'ticketTitle', from: blank(before.ticket?.title), to: blank(input.ticket.title) });
   push({
-    field: 'ticketJiraStatus',
-    from: blank(before.ticket?.jiraStatus),
-    to: blank(input.ticket.jiraStatus),
+    field: 'ticketStatus',
+    from: blank(before.ticket?.status),
+    to: blank(input.ticket.status),
   });
   push({ field: 'dev', from: blank(before.dev?.name), to: blank(input.devName) });
   push({ field: 'qa', from: blank(before.qa?.name), to: blank(input.qaName) });

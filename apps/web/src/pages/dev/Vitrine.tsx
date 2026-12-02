@@ -142,7 +142,7 @@ function Fields() {
           label="Ticket"
           mono
           defaultValue="AC1234"
-          hint="Chave do ticket no Jira"
+          hint="Chave do ticket no gerenciador de tarefas"
           error="Use o formato AC-1234"
         />
         <Field label="Expressão do ticket" mono defaultValue="[A-Z]+-\d+" />
@@ -226,7 +226,7 @@ function Identity() {
     <>
       <Section title="Tag">
         <Row>
-          {['Interno', 'Externo', 'Base', 'Jira', 'GitHub', 'Manual'].map((tag) => (
+          {['Interno', 'Externo', 'Base', 'Código', 'Tarefas', 'Pipeline', 'Manual'].map((tag) => (
             <Tag key={tag}>{tag}</Tag>
           ))}
         </Row>
@@ -289,7 +289,7 @@ const FREE_CARD: EnvironmentView = {
   slug: 'vega',
   name: 'Vega',
   type: 'internal',
-  githubEnvironment: null,
+  pipelineEnvironment: null,
   version: 1,
   status: 'livre',
   statusSince: hoursAgo(48),
@@ -315,7 +315,7 @@ const CARDS: EnvironmentView[] = [
     name: 'Lyra',
     status: 'reservado',
     statusSince: hoursAgo(3),
-    ticket: { key: 'AC-1301', title: 'Ajuste de filtros', jiraStatus: null, origin: 'manual' },
+    ticket: { key: 'AC-1301', title: 'Ajuste de filtros', status: null, origin: 'manual' },
     dev: { name: 'Marina Teste Lima', origin: 'manual' },
   },
   {
@@ -326,7 +326,7 @@ const CARDS: EnvironmentView[] = [
     type: 'external',
     status: 'uso',
     usage: 'in_use',
-    ticket: { key: 'AC-88', title: 'Pagamento recorrente', jiraStatus: null, origin: 'manual' },
+    ticket: { key: 'AC-88', title: 'Pagamento recorrente', status: null, origin: 'manual' },
     dev: { name: 'Bruno Exemplo', origin: 'manual' },
     qa: { name: 'Marina Teste Lima', origin: 'manual' },
     services: cardServices(['feat/AC-88-recorrencia', 'feat/AC-88-recorrencia', 'main']),

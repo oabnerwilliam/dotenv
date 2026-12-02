@@ -53,13 +53,13 @@ async function createService(page: Page, name: string, repository = '') {
   await expect(button(page, 'Novo serviço')).toBeFocused();
 }
 
-async function createEnvironment(page: Page, name: string, type: string, github = '') {
+async function createEnvironment(page: Page, name: string, type: string, pipeline = '') {
   await button(page, 'Novo ambiente').click();
   const modal = dialog(page, 'Novo ambiente');
   await textbox(modal, 'Nome do ambiente').fill(name);
   await modal.getByRole('combobox', { name: 'Tipo' }).click();
   await page.getByRole('option', { name: type }).click();
-  await textbox(modal, 'GitHub environment (opcional)').fill(github);
+  await textbox(modal, 'Ambiente no pipeline (opcional)').fill(pipeline);
   await textbox(modal, 'Nome do ambiente').press('Enter');
   await expect(modal).toBeHidden();
   await expect(button(page, `Editar ${name}`)).toBeVisible();

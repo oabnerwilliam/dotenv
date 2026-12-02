@@ -77,7 +77,7 @@ Sempre minúsculo e mono, dentro de caixa escura (`bg-bg border rounded`), com p
 Não usar no menu lateral, em textos longos nem para nomes de pessoas. Receber `name` na caixa original e aplicar `lowercase` por classe.
 
 ## Tag
-`font-sans text-xs font-medium text-fg-muted border border-line-strong rounded-sm px-2 py-0.5`. Valores: Interno, Externo, Base (ambiente); Jira, GitHub, Manual (origem da informação).
+`font-sans text-xs font-medium text-fg-muted border border-line-strong rounded-sm px-2 py-0.5`. Valores: Interno, Externo, Base (ambiente); Código, Tarefas, Pipeline, Manual (o tipo da fonte da informação; o nome da plataforma virá do registro de provedores).
 
 ## StatusText e tokens de status
 - No card: linha "Status: **Livre**" com o valor em `text-[status] font-semibold`; reservado mostra também `· há 3 h` em `fg-muted`.
@@ -122,7 +122,7 @@ Destaque (token pressionado), transição de 200ms:
 - Corpo: focável (`tabIndex={0}`, `role="group"`, "Detalhes do ambiente", anel de foco para dentro), padding `24 20`, seções com gap 32. Cada seção: título `text-sm font-semibold text-[status]` + linha de 1px `status/35` + conteúdo; à direita do título pode haver um resumo (ex.: `✓ 4/4 alinhados`).
 - Rodapé: fundo `bg`, borda superior `line`, padding `16 20`, botões em linha.
 Seções (sempre as 3): **Ligado a**, **Serviços** e **Pessoas** (conteúdo em SCREENS.md > "Board e drawer (fase 1)"; PR fica para as integrações).
-- **Ligado a** (`LinkedSection`): `dl` em `grid-cols-[140px_minmax(0,1fr)] gap-x-2 gap-y-4` (abaixo de `md`, uma coluna, rótulo acima); valor 15px com a origem (`OriginTag`: `Tag` "Manual", "GitHub" ou "Jira") ao lado.
+- **Ligado a** (`LinkedSection`): `dl` em `grid-cols-[140px_minmax(0,1fr)] gap-x-2 gap-y-4` (abaixo de `md`, uma coluna, rótulo acima); valor 15px com a origem (`OriginTag`: `Tag` "Manual", "Código", "Tarefas" ou "Pipeline") ao lado.
 - **Serviços** (`ServicesTable`): `<table class="w-full table-fixed">` numa caixa `overflow-hidden rounded-md border border-line`; colunas 96 / resto / 104 / 40px (abaixo de `md`: 72 / resto / 76 / 34); cabeçalho 36px `bg-surface`, 12px `fg-muted`; linhas de no mínimo 52px; serviço mono 600 13px (`th scope="row"`); branch mono 13px `fg-soft`, inteira (`wrap-anywhere`), com a `OriginTag` embaixo; deploy 13px `fg-muted`; linha divergente com fundo `bloqueado/7`.
 - **Pessoas** (`PeopleSection`): `Avatar` 44 com o status, papel 13px `fg-muted`, nome 17px, `OriginTag` à direita; vazio, caixa 44 tracejada `line-strong`.
 - Avisos no topo: `rounded-md border border-bloqueado/32 bg-bloqueado/10 px-3.5 py-3 text-[13.5px]`, ícone laranja 18 (`Lock` no bloqueio, `TriangleAlert` na divergência) e título 14px 600 laranja.
@@ -143,7 +143,7 @@ Só primitivos e tokens existentes (`Field`, `Button`, `Banner`, `Tag`, `EnvName
 - Nota "Manual": `rounded-lg border border-line-strong bg-accent/6 px-3.5 py-3 text-[13.5px] text-fg-soft` com `Tag` "Manual" inline.
 - Caixa informativa (aviso do uso por baixo): `flex gap-2.5 rounded-lg border border-line-strong bg-surface px-3.5 py-3 text-[13.5px] text-fg-soft`, `Info` 16 `fg-muted`, título em `strong text-fg`. É informação, não alerta: sem laranja e sem `role="alert"`.
 - **Chips de uso** (radio em chips, o mesmo padrão do prazo da reserva): `min-h-11 px-4 rounded-sm border border-line-strong`, `role="radiogroup"` com `aria-labelledby` do título e `aria-describedby` da dica. Marcado: `Check` 14 e a cor do status (`livre` em "Livre", `uso` em "Em uso") com fundo `status/12` e texto `font-semibold`. O `<input type="radio">` fica por cima do chip (`absolute -inset-px opacity-0`), para o alvo ter a altura do chip; o foco aparece no chip (`has-[:focus-visible]`).
-- **Campo** é o `Field` de sempre (rótulo 13/600, 48px, dica 12.5). Mono em chave, status no Jira, branch e data; Inter em título, Dev e QA. Erro: borda `uso`, `TriangleAlert` 14 e a mensagem (`role="alert"`, `wrap-anywhere`). Dica de uma frase única da seção (`f-help` = `text-[12.5px] text-fg-muted`).
+- **Campo** é o `Field` de sempre (rótulo 13/600, 48px, dica 12.5). Mono em chave, status do ticket, branch e data; Inter em título, Dev e QA. Erro: borda `uso`, `TriangleAlert` 14 e a mensagem (`role="alert"`, `wrap-anywhere`). Dica de uma frase única da seção (`f-help` = `text-[12.5px] text-fg-muted`).
 - **Dev e QA:** `<input list>` com `<datalist>` dos nomes de `useMembers()`. A lista é a do navegador (não dá para estilizar); texto livre sempre vale e a caixa digitada é mantida. `autocomplete="off"`, `spellcheck="false"`.
 - **Data de deploy:** `<input type="datetime-local">` com `color-scheme: dark`, mono 14 e a mesma altura 48. O rótulo diz "Deploy (horário local)". O valor mostrado é no fuso do navegador; o enviado é ISO UTC (`lib/tempo`).
 - **Bloco por serviço:** `<fieldset class="rounded-lg border border-line p-3.5 flex flex-col gap-3 min-w-0">` com `<legend>` mono 13/600 `wrap-anywhere`; dentro, linha `flex flex-wrap gap-4` com "Branch" (`flex-[1_1_220px]`) e "Deploy" (`flex-[0_1_180px]`, `basis-full` abaixo de `md`). A ligação do nome ao campo é a `legend`, por isso os rótulos "Branch" e "Deploy (horário local)" se repetem.
@@ -160,7 +160,7 @@ Centralizado, `max-w-[540px]`, fundo `surface`, borda `line-strong`, `rounded-lg
 - **Select (componente próprio, não o nativo).** Opção longa quebra linha e o check não encolhe. Gatilho igual ao campo, com chevron; aberto: borda e anel em `accent` (`ring-[3px] ring-accent/15`), chevron girado. Lista: `bg-surface border border-line-strong rounded-md shadow-[0_16px_40px_rgb(0_0_0/.55)] p-1.5`, itens de 44px `rounded-sm px-3`; hover `surface-hover-2`; selecionado `bg-accent/10 text-accent font-semibold` com `Check` à direita. Usar `Radix Select` (`role="listbox"`/`option`, teclado e typeahead). Mesma lógica para o seletor de projeto da nav (mono) e os filtros do histórico.
 - Switch: trilho 44×26 `rounded-full`, ligado `livre/25` com bolinha `livre`; desligado `avatar` com bolinha `fg-muted`; rótulo à esquerda, linha 48.
 - Radio em chips (prazo da reserva): `min-h-11 px-4 py-1.5 rounded-sm` (altura mínima 44; texto longo, mesmo sem espaços, quebra), marcado `livre` com `livre/12`. O hover só muda o chip desmarcado.
-- Chips de múltipla escolha (status do Jira, repositórios): `role="checkbox"`, `h-11`, marcado com `Check` e cor `livre`; status do Jira em mono.
+- Chips de múltipla escolha (status do ticket, repositórios): `role="checkbox"`, `h-11`, marcado com `Check` e cor `livre`; status do ticket em mono.
 
 ## Tabela / lista
 Nas Configurações as linhas empilham em vez de rolar (ver "Configurações do projeto"). Cabeçalho 12px `fg-muted`; linhas 52–56px com borda superior `line-subtle`; hover `bg-surface`. Em largura estreita: caixa `overflow-x-auto` com `min-w-[620px]`. Histórico: `grid-cols-[56px_128px_1fr_84px]` (hora mono, ambiente, evento, origem em Tag), agrupado por dia ("Hoje · quarta, 25 nov").

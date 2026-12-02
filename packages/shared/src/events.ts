@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-// De onde veio um dado ou um evento. Na fase 1 é sempre `manual`.
-export const originSchema = z.enum(['manual', 'github', 'jira']);
+// De onde veio um dado ou um evento. Na fase 1 é sempre `manual`; as outras dizem o tipo da fonte (código, tarefas, pipeline).
+export const originSchema = z.enum(['manual', 'code', 'tracker', 'pipeline']);
 
 // Todos os tipos do histórico.
 export const eventTypeSchema = z.enum([
@@ -23,7 +23,7 @@ export const changeSchema = z.object({
     'usage',
     'ticketKey',
     'ticketTitle',
-    'ticketJiraStatus',
+    'ticketStatus',
     'dev',
     'qa',
     'branch',

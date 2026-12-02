@@ -46,7 +46,7 @@ export function EnvironmentModal({
     defaultValues: {
       name: environment?.name ?? '',
       type: environment?.type ?? 'internal',
-      githubEnvironment: environment?.githubEnvironment ?? '',
+      pipelineEnvironment: environment?.pipelineEnvironment ?? '',
     },
   });
   const { register, control, setFocus } = form;
@@ -56,7 +56,7 @@ export function EnvironmentModal({
     onSaved?.(saved);
     close.succeed(false);
   });
-  const submit = useModalSubmit(form, save, ['name', 'type', 'githubEnvironment']);
+  const submit = useModalSubmit(form, save, ['name', 'type', 'pipelineEnvironment']);
 
   return (
     <FormModal
@@ -108,15 +108,15 @@ export function EnvironmentModal({
         )}
       />
       <Field
-        label="GitHub environment (opcional)"
+        label="Ambiente no pipeline (opcional)"
         mono
         autoComplete="off"
         autoCapitalize="none"
         autoCorrect="off"
         spellCheck={false}
-        hint="Nome do environment no GitHub."
-        error={errors.githubEnvironment?.message}
-        {...register('githubEnvironment')}
+        hint="Nome do ambiente como o pipeline o chama."
+        error={errors.pipelineEnvironment?.message}
+        {...register('pipelineEnvironment')}
       />
     </FormModal>
   );

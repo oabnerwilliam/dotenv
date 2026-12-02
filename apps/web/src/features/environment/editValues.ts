@@ -17,7 +17,7 @@ export function toEditValues(environment: EnvironmentView): EditValues {
     ticket: {
       key: environment.ticket?.key ?? '',
       title: environment.ticket?.title ?? '',
-      jiraStatus: environment.ticket?.jiraStatus ?? '',
+      status: environment.ticket?.status ?? '',
     },
     devName: environment.dev?.name ?? '',
     qaName: environment.qa?.name ?? '',
