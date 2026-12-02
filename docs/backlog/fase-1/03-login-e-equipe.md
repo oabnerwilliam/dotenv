@@ -37,7 +37,7 @@ Conferido contra a `main` (`cdcf35b`) em 2026-11-27. Convenções: `docs/superpo
 **Ordem:** T0 (designer) e T1 (`shared`) primeiro. Depois T2 a T4 (back, em sequência) em paralelo com T5 a T7 (front, em sequência). T8 fecha. Back e front mexem no mesmo `pnpm-lock.yaml`: rodar `pnpm add` um de cada vez.
 
 ### Decisão de segurança
-Registrada em [`docs/adr/0002-identidade-pelo-supabase.md`](../adr/0002-identidade-pelo-supabase.md). O `user_metadata` do token pode ser editado pelo próprio usuário e **não** serve para provar e-mail. A API usa o token só para saber *quem é* (`sub`) e exige `app_metadata.provider = google`. O e-mail, usado ao criar a equipe ou aceitar convite, é lido no Supabase com a chave secreta, a partir da identidade Google verificada. Nome e avatar vêm do `user_metadata` apenas para exibição.
+Registrada em [`docs/adr/0002-identidade-pelo-supabase.md`](../../adr/0002-identidade-pelo-supabase.md). O `user_metadata` do token pode ser editado pelo próprio usuário e **não** serve para provar e-mail. A API usa o token só para saber *quem é* (`sub`) e exige `app_metadata.provider = google`. O e-mail, usado ao criar a equipe ou aceitar convite, é lido no Supabase com a chave secreta, a partir da identidade Google verificada. Nome e avatar vêm do `user_metadata` apenas para exibição.
 
 ### Ponto de partida na `main`
 - API: existem `AppError`, `ErrorFilter` (já mapeia `UNAUTHENTICATED`, `NOT_INVITED`, `RATE_LIMITED`), `ZodValidationPipe`, `CLOCK`, `PrismaService` (sem `statement_timeout`), `configureApp` (CORS com origem fixa) e `loadEnv`. O schema do Prisma não tem modelos; há só a migração `0_init`. `test/rls.int-spec.ts` já confere RLS ligado e ausência de políticas: **estender**, não recriar.

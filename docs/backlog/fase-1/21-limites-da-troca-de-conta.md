@@ -1,6 +1,6 @@
 # 21 — Limites da troca de conta
 
-**Estado:** a fazer · **Depende de:** 17 · **Spec:** [troca de conta](../superpowers/specs/2026-11-29-troca-de-conta-design.md) · **Origem:** revisão do PR da história 17, decidido na revisão das pendências de 2026-12-01
+**Estado:** a fazer · **Depende de:** 17 · **Spec:** [troca de conta](../../superpowers/specs/2026-11-29-troca-de-conta-design.md) · **Origem:** revisão do PR da história 17, decidido na revisão das pendências de 2026-12-01
 
 Como quem usa um computador compartilhado, quero que sair encerre mesmo a minha conta no navegador.
 
