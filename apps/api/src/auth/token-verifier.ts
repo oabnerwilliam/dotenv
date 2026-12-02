@@ -67,7 +67,7 @@ export class TokenVerifier {
   private async verifiedPayload(token: string): Promise<JWTPayload> {
     try {
       const { payload } = await jwtVerify(token, this.jwks, {
-        issuer: `${this.env.SUPABASE_URL}/auth/v1`,
+        issuer: this.env.SUPABASE_JWT_ISSUER ?? `${this.env.SUPABASE_URL}/auth/v1`,
         audience: 'authenticated',
         // Só assinaturas de chave pública: recusa `none` e HMAC (HS256).
         algorithms: ['ES256', 'RS256'],

@@ -68,6 +68,26 @@ describe('loadEnv', () => {
     );
   });
 
+  it('aceita a falta de SUPABASE_JWT_ISSUER', () => {
+    expect(loadEnv(VALID).SUPABASE_JWT_ISSUER).toBeUndefined();
+  });
+
+  // O emissor é comparado texto a texto: o valor não pode ser reescrito.
+  it('mantém SUPABASE_JWT_ISSUER como foi escrito', () => {
+    const issuer = 'http://127.0.0.1:54321/auth/v1';
+
+    expect(loadEnv({ ...VALID, SUPABASE_JWT_ISSUER: issuer }).SUPABASE_JWT_ISSUER).toBe(issuer);
+  });
+
+  it.each(['', '127.0.0.1:54321/auth/v1', 'ftp://supabase.acme.example/auth/v1'])(
+    'recusa SUPABASE_JWT_ISSUER "%s"',
+    (value) => {
+      expect(() => loadEnv({ ...VALID, SUPABASE_JWT_ISSUER: value })).toThrow(
+        'SUPABASE_JWT_ISSUER',
+      );
+    },
+  );
+
   it('normaliza OWNER_EMAIL', () => {
     expect(loadEnv({ ...VALID, OWNER_EMAIL: '  Dono@Acme.Example ' }).OWNER_EMAIL).toBe(
       'dono@acme.example',
