@@ -185,7 +185,7 @@ Desligada por padrão, por projeto. Gatilhos que o admin pode ligar, cada um sep
 Liberar automaticamente faz o mesmo que "Liberar" da Fase 1 (limpa ticket, Dev e QA, preserva branches), com evento de origem `pipeline` ou `tracker`. **Só atinge ambiente "em uso"**; reservado exige liberar à mão. Divergências ou dúvida (ticket sem correspondência clara) **não liberam**: viram aviso na tela.
 
 ### Consistência de branches
-Vale a regra da Fase 1 (§7 da spec da Fase 1, atualizada em 2026-12-01): duas branches combinam se têm o mesmo nome ou o mesmo código de ticket, e **um serviço na própria branch base é neutro**: nunca diverge e conta como alinhado. Três serviços no mesmo ticket e um na `main` dão `✓ 4/4`; só diverge quem está numa branch que não é a base e não combina com o grupo.
+Vale a regra da Fase 1 (§7 da spec da Fase 1, atualizada em 2026-12-01): duas branches combinam se têm o mesmo nome ou o mesmo código de ticket, e **um serviço na própria branch base é neutro**: nunca diverge e conta como alinhado. Três serviços no mesmo ticket e um na `main` dão `✓ 4/4`; só diverge quem está numa branch que não é a base e não combina com o grupo. Duas branches de feature com nomes diferentes e sem ticket em comum continuam divergentes: a base só é neutra diante de uma branch com nome próprio (com ou sem ticket).
 
 Na Fase 2 isso pesa mais, porque as branches passam a chegar sozinhas: a branch base de cada serviço vem do **padrão do repositório** na plataforma (`main`, `master`, `develop`...), e o código do ticket vem da regex do projeto, cujo padrão depende da plataforma de tarefas (§6). O ajuste de `analisarBranches` ainda está pendente em `docs/backlog/pendencias.md` e **entra antes** da primeira integração que alimente branches.
 

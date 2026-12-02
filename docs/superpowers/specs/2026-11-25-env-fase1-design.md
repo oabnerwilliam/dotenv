@@ -178,7 +178,7 @@ O design não tem Editar em "livre" nem Liberar em "em uso". Sem GitHub/Jira ele
 ### Consistência de branches
 Cada serviço tem uma branch registrada no ambiente.
 - Duas branches combinam se têm o **mesmo nome** ou o **mesmo código de ticket** (regex do projeto).
-- Um serviço na própria **branch base** (`main`, `master`...) é neutro: nunca diverge, e conta como alinhado. Assim, três serviços no mesmo ticket e um na base é consistente (`✓ 4/4`), e todos nas bases também (mesmo que uma seja `main` e outra `master`). Só diverge quem está numa branch que não é a base e não combina com o grupo, como dois tickets diferentes no mesmo ambiente.
+- Um serviço na própria **branch base** (`main`, `master`...) é neutro: nunca diverge, e conta como alinhado. Assim, três serviços no mesmo ticket e um na base é consistente (`✓ 4/4`), e todos nas bases também (mesmo que uma seja `main` e outra `master`). Só diverge quem está numa branch que não é a base e não combina com o grupo, como dois tickets diferentes no mesmo ambiente. Decidido em 2026-12-01: duas branches de feature com nomes diferentes e sem ticket em comum (`feat/frete` e `feat/cep`) **continuam divergentes**; só deixa de haver divergência entre uma branch com nome próprio (com ou sem ticket) e a base.
 - A referência é o maior grupo que combina; no empate, o grupo do ticket do ambiente; persistindo, o do primeiro serviço na ordem. Os demais são divergentes.
 - Serviço sem branch registrada aparece como "—" e não conta no total. **(proposta)**
 - Exibição: `✓ 4/4 alinhados` ou `⚠ 3/4 · batch diverge`. O número de serviços vem do projeto.
