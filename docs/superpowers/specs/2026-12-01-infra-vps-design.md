@@ -14,7 +14,7 @@ O usuário quer fazer isto **depois da fase 2**. Registro do que isso implica, p
 
 O plano original da fase 1 (história 12) era front no Cloudflare Pages, API no Render ou Railway e banco no Supabase. O usuário decidiu **hospedar tudo numa VPS própria, com Docker**. O objetivo principal é **aprender infra**; também pesam o custo previsível e não depender dos limites gratuitos de um serviço terceiro.
 
-Esta spec substitui a parte de hospedagem da história 12 da fase 1 (spec da fase 1, "Último passo da fase"). Os PRs #24 (`SUPABASE_JWT_ISSUER`) e #25 (Docker) são o ponto de partida.
+Esta spec substitui a parte de hospedagem da história 12 da fase 1 (spec da fase 1, "Último passo da fase"). Os PRs #24 (`SUPABASE_JWT_ISSUER`) e #25 (Docker) já estão na `main` e são o ponto de partida.
 
 ## Estado atual (o que a análise do código mostrou)
 
@@ -105,7 +105,7 @@ Pontos de desenho:
 5. **Pipeline de imagens (GitHub Actions → GHCR) e roteiro de deploy e rollback.**
 6. **Backup e restauração testada;** documento de operação em `docs/operacao/`.
 
-Os PRs #24 (`SUPABASE_JWT_ISSUER`) e #25 (Docker) foram **fechados sem merge em 2026-12-01** para não ficarem para trás da `main`; as branches `chore/jwt-issuer` e `feat/docker-setup` continuam no remoto como referência. A variável `SUPABASE_JWT_ISSUER` volta na história 3 (a API fala com o GoTrue por `http://auth:9999` e aceita o emissor público), e os Dockerfiles são refeitos na história 2 a partir do #25, sobre a `main` atual.
+Os PRs #24 (`SUPABASE_JWT_ISSUER`) e #25 (Docker) **já foram mergeados na `main` em 2026-12-01**, para o usuário poder subir o app em Docker local enquanto a infra não é feita. Ficam como pontos de partida, não como solução final: a necessidade de `SUPABASE_JWT_ISSUER` é revista na história 3 (a API fala com o GoTrue por `http://auth:9999` e aceita o emissor público), e os Dockerfiles são reescritos na história 2.
 
 ## Decisões em aberto
 
