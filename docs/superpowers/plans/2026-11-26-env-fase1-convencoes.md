@@ -1,6 +1,6 @@
 # .env Fase 1 — Convenções e contratos
 
-Vale para todos os planos em `docs/backlog/`. Leia junto com o plano da história.
+Vale para todos os planos em `docs/backlog/fase-1/`. Leia junto com o plano da história.
 
 ## Como executar um plano
 - Cada **Tarefa** é um ciclo TDD: escreva os testes listados, veja-os falhar, implemente, veja-os passar, rode `pnpm lint && pnpm typecheck` e entregue com a mensagem de commit indicada.

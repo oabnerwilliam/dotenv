@@ -5,7 +5,7 @@ A sessão principal do Claude recebe o pedido, planeja, implementa e decide quan
 - Spec: `docs/superpowers/specs/2026-11-25-env-fase1-design.md`
 - Roteiro: `docs/superpowers/plans/2026-11-25-env-fase1.md`
 - Convenções e contratos: `docs/superpowers/plans/2026-11-26-env-fase1-convencoes.md`
-- Histórias, cada uma com seu plano de implementação: `docs/backlog/NN-slug.md`
+- Histórias, cada uma com seu plano de implementação: `docs/backlog/fase-N/NN-slug.md` (a fase 1 está em `docs/backlog/fase-1/`)
 - Design: `docs/design/`
 
 ## Fluxo de desenvolvimento
