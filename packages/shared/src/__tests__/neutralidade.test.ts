@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, relative, sep } from 'node:path';
+import { dirname, extname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
@@ -9,37 +9,56 @@ import { describe, expect, it } from 'vitest';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
 
-const MARCAS = /github|gitlab|bitbucket|azure|jira|taiga/i;
+const MARCAS = /github|gitlab|bitbucket|azure|jira|taiga|atlassian/i;
 
 // Onde procurar: código-fonte, testes de ponta a ponta, o esquema do banco e o design.
-const PASTAS = ['apps/api/src', 'apps/web/src', 'packages/shared/src', 'e2e', 'docs/design'];
-const ARQUIVOS = ['apps/api/prisma/schema.prisma'];
+const PASTAS = [
+  'apps/api/src',
+  'apps/api/test',
+  'apps/web/src',
+  'packages/shared/src',
+  'e2e',
+  'docs/design',
+];
+// O README fica de fora de propósito: é o texto público do roadmap e cita as plataformas como
+// integrações futuras.
+const ARQUIVOS = ['apps/api/prisma/schema.prisma', 'apps/web/index.html'];
 
-const EXTENSOES = new Set(['.ts', '.tsx', '.css', '.html', '.md', '.prisma', '.json']);
+const EXTENSOES = new Set(['.ts', '.tsx', '.css', '.html', '.md', '.prisma', '.json', '.svg']);
 
 // Pastas que nunca entram: geradas, dependências e resultados de execução. As migrações antigas
 // ficam de fora porque o histórico delas não se reescreve (a migração nova faz a troca).
-const IGNORADAS = new Set(['node_modules', 'dist', 'generated', 'test-results', 'adapters']);
+const IGNORADAS = new Set(['node_modules', 'dist', 'generated', 'test-results']);
+
+// Os adaptadores (só em `apps/api/src`) podem citar as plataformas.
+const ADAPTADORES = 'apps/api/src/adapters';
 
 // Este próprio arquivo precisa citar as marcas para procurá-las.
-const ESTE_ARQUIVO = relative(RAIZ, fileURLToPath(import.meta.url)).split(sep).join('/');
+const ESTE_ARQUIVO = relative(RAIZ, fileURLToPath(import.meta.url))
+  .split(sep)
+  .join('/');
 
 function listar(pasta: string): string[] {
   const achados: string[] = [];
   for (const nome of readdirSync(pasta)) {
     if (IGNORADAS.has(nome)) continue;
     const caminho = join(pasta, nome);
+    if (relative(RAIZ, caminho).split(sep).join('/') === ADAPTADORES) continue;
     if (statSync(caminho).isDirectory()) {
       achados.push(...listar(caminho));
-    } else if (EXTENSOES.has(nome.slice(nome.lastIndexOf('.')))) {
+    } else if (EXTENSOES.has(extname(nome))) {
       achados.push(caminho);
     }
   }
   return achados;
 }
 
+function arquivosVarridos(): string[] {
+  return [...PASTAS.flatMap((p) => listar(join(RAIZ, p))), ...ARQUIVOS.map((a) => join(RAIZ, a))];
+}
+
 function ocorrencias(): string[] {
-  const arquivos = [...PASTAS.flatMap((p) => listar(join(RAIZ, p))), ...ARQUIVOS.map((a) => join(RAIZ, a))];
+  const arquivos = arquivosVarridos();
   const achados: string[] = [];
   for (const arquivo of arquivos) {
     const caminho = relative(RAIZ, arquivo).split(sep).join('/');
@@ -54,6 +73,14 @@ function ocorrencias(): string[] {
 }
 
 describe('neutralidade de ferramentas', () => {
+  // Garante que o teste não fica verde por varrer pouca coisa.
+  it('varre código, testes e designs', () => {
+    const lidos = arquivosVarridos().map((a) => relative(RAIZ, a).split(sep).join('/'));
+    expect(lidos.length).toBeGreaterThan(200);
+    expect(lidos).toContain('apps/api/test/board.int-spec.ts');
+    expect(lidos).toContain('docs/design/screens/App-Onb-Tarefas.html');
+  });
+
   it('nenhum nome de marca fora dos adaptadores', () => {
     expect(ocorrencias()).toEqual([]);
   });

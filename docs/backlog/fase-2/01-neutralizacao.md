@@ -1,6 +1,6 @@
 # 01 — Neutralização do modelo e da interface
 
-**Estado:** implementada, em revisão · **Depende de:** nenhuma · **Spec:** fase 2, §2 (anti-objetivo 1), §6 · **Origem:** esboço da §9 da spec da fase 2
+**Estado:** concluída · **Depende de:** nenhuma · **Spec:** fase 2, §2 (anti-objetivo 1), §6 · **Origem:** esboço da §9 da spec da fase 2
 
 Como equipe que usa qualquer repositório de código e qualquer gerenciador de tarefas, quero que o .env não carregue nome de marca no modelo, na API nem nas telas, para depois ligar a plataforma que eu usar sem refazer o núcleo.
 
