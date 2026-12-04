@@ -46,7 +46,7 @@ async function linkCodeConnection(page: Page) {
     await client.query(`
       WITH c AS (
         INSERT INTO connections (id, team_id, kind, provider, name, credential_cipher)
-        SELECT gen_random_uuid(), team_id, 'code', 'github', 'Código da Acme', 'x' FROM projects
+        SELECT gen_random_uuid(), team_id, 'code', 'plataforma_a', 'Código da Acme', 'x' FROM projects
         RETURNING id
       )
       UPDATE projects SET code_connection_id = (SELECT id FROM c)`);

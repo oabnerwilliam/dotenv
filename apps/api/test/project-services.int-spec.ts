@@ -95,6 +95,14 @@ describe('serviços do projeto', () => {
   const namesOf = (response: { body: { name: string }[] }) =>
     response.body.map((service) => service.name);
 
+  it('aceita o repositório mesmo sem conexão de código: a trava é só da tela, de propósito', async () => {
+    // Tirar a conexão do projeto não apaga os repositórios dos serviços; por isso a API não os recusa.
+    expect(teams.a.project.codeConnectionId).toBeNull();
+    const res = await create('ui', { repositoryExternalId: 'acme/atlas-ui' });
+    expect(res.status).toBe(201);
+    expect(res.body.repositoryExternalId).toBe('acme/atlas-ui');
+  });
+
   it('cria no fim da ordem e lista por ela', async () => {
     await expect(list()).resolves.toMatchObject({ status: 200, body: [] });
 
