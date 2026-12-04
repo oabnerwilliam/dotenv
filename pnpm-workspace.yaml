@@ -15,3 +15,6 @@ overrides:
   '@nestjs/cli>glob': ~14.0.6
   # GHSA-g7r4-m6w7-qqqr: o `tsup` 8 pede o `esbuild` 0.27. Remover quando pedir 0.28.1 ou mais novo.
   'tsup>esbuild': ~0.28.2
+  # GHSA-ghv9-86vm-4v8m (crítica): o `eslint`, o `execa` e o `foreground-child` resolvem o
+  # `cross-spawn` 7.0.6 e a correção saiu na 7.1.0. Remover quando nenhum deles aceitar menos que isso.
+  cross-spawn: ^7.1.0
