@@ -57,6 +57,9 @@ async function openEditForm(page: Page) {
   await expect(form(page, 'Lyra')).toBeVisible();
 }
 
+// Outro ticket: a `main` seria neutra (a base não diverge) e não mostraria divergência.
+const OUTRA = 'feat/AC-9999-outra';
+
 test('editar a branch de um serviço mostra a divergência no card e no drawer, e grava o evento', async ({
   page,
 }) => {
@@ -64,7 +67,7 @@ test('editar a branch de um serviço mostra a divergência no card e no drawer, 
   await expect(page).toHaveURL('/p/atlas/ambientes/lyra?acao=editar');
   await expect(page.getByText('editando informações')).toBeVisible();
 
-  await service(page, 'batch').getByRole('textbox', { name: 'Branch' }).fill('main');
+  await service(page, 'batch').getByRole('textbox', { name: 'Branch' }).fill(OUTRA);
   await button(page, 'Salvar alterações').click();
 
   // Volta ao detalhe, com o foco em "Editar" e o resultado anunciado.
@@ -74,7 +77,9 @@ test('editar a branch de um serviço mostra a divergência no card e no drawer, 
   await expect(page).toHaveURL('/p/atlas/ambientes/lyra');
   const panel = drawer(page, 'Lyra');
   await expect(panel).toContainText('3/4 · batch diverge');
-  await expect(panel.getByRole('row', { name: /batch.*main.*diverge/ })).toBeVisible();
+  await expect(
+    panel.getByRole('row', { name: /batch.*feat\/AC-9999-outra.*diverge/ }),
+  ).toBeVisible();
   // O card, atrás do drawer, já mudou também.
   await expect(page.getByRole('article', { name: 'Lyra', includeHidden: true })).toContainText(
     '3/4 · batch diverge',
@@ -89,7 +94,7 @@ test('editar a branch de um serviço mostra a divergência no card e no drawer, 
     'branch:batch',
     'deployedAt:batch',
   ]);
-  expect(events[0]!.changes[0]).toMatchObject({ from: BRANCH, to: 'main' });
+  expect(events[0]!.changes[0]).toMatchObject({ from: BRANCH, to: OUTRA });
 });
 
 test('salvar o uso muda o card de coluna, e cancelar não grava nada', async ({ page }) => {
