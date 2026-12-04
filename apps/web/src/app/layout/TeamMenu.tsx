@@ -1,5 +1,5 @@
 import type { Me, Project } from '@env/shared';
-import { Settings, Users } from 'lucide-react';
+import { Plug, Settings, Users } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import { useId, useState } from 'react';
 import { Link } from 'react-router';
@@ -88,6 +88,12 @@ export function TeamMenu({ member, projects, failed, current }: TeamMenuProps) {
               <Link to="/equipe/membros">
                 <Users {...ITEM_ICON} />
                 Membros
+              </Link>
+            </DropdownMenu.Item>
+            <DropdownMenu.Item asChild className={ITEM_CLASS}>
+              <Link to="/equipe/conexoes">
+                <Plug {...ITEM_ICON} />
+                Conexões
               </Link>
             </DropdownMenu.Item>
             {settingsProject ? (

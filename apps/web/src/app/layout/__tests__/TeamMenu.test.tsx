@@ -82,11 +82,11 @@ describe('TeamMenu', () => {
     expect(within(menu).getByText('acme')).toHaveClass('font-mono');
     expect(within(menu).getByText('Alex Souza')).toBeInTheDocument();
     expect(within(menu).getByText('alex@acme.example')).toBeInTheDocument();
-    expect(items()).toEqual(['Membros', 'Configurações', 'Adicionar conta', 'Sair']);
+    expect(items()).toEqual(['Membros', 'Conexões', 'Configurações', 'Adicionar conta', 'Sair']);
     expect(within(menu).queryByRole('menuitemradio')).not.toBeInTheDocument();
     expect(menu).not.toHaveAttribute('aria-describedby');
     // Fora da fase 1.
-    expect(menu).not.toHaveTextContent(/Conexões|Trocar|Criar nova|Buscar|todas/);
+    expect(menu).not.toHaveTextContent(/Trocar|Criar nova|Buscar|todas/);
     expect(screen.queryByRole('searchbox', { hidden: true })).not.toBeInTheDocument();
   });
 
@@ -142,6 +142,17 @@ describe('TeamMenu', () => {
     await app.user.keyboard('{Enter}');
 
     await waitFor(() => expect(app.path()).toBe('/equipe/membros'));
+  });
+
+  it('Conexões leva à página de conexões da equipe', async () => {
+    const app = await openAsMember();
+    await openMenu(app);
+    expect(item('Conexões')).toHaveAttribute('href', '/equipe/conexoes');
+
+    await app.user.click(item('Conexões'));
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Conexões' })).toBeInTheDocument();
+    expect(app.path()).toBe('/equipe/conexoes');
   });
 
   it('Configurações leva às do projeto atual', async () => {
@@ -230,6 +241,7 @@ describe('TeamMenu com várias contas', () => {
     expect(marks[1]).toHaveAttribute('aria-hidden', 'true');
     expect(items()).toEqual([
       'Membros',
+      'Conexões',
       'Configurações',
       'Adicionar conta',
       'Sair',
@@ -272,7 +284,7 @@ describe('TeamMenu com várias contas', () => {
     await app.user.keyboard('{Enter}');
     await waitFor(() => expect(item('Membros')).toHaveFocus());
 
-    await app.user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
+    await app.user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}');
     await waitFor(() => expect(account('Bia Lima')).toHaveFocus());
     await app.user.keyboard('{Enter}');
 
@@ -325,7 +337,7 @@ describe('TeamMenu com várias contas', () => {
     const app = await openAsMember();
     const menu = await openMenu(app);
 
-    expect(items()).toEqual(['Membros', 'Configurações', 'Sair']);
+    expect(items()).toEqual(['Membros', 'Conexões', 'Configurações', 'Sair']);
     expect(within(menu).getByText('alex@acme.example')).toBeInTheDocument();
   });
 });
