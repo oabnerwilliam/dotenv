@@ -6,7 +6,8 @@ import { resetDb, withTestDb } from './support/db';
 import { loginAs } from './support/login';
 
 const OWNER = { email: 'dono@acme.example', name: 'Dona Acme' };
-const TOKEN = 'tok_e2e_segredo_0123456789';
+// Valor fictício e curto, só para provar que o token não volta para a tela.
+const TOKEN = 'token-de-teste';
 
 test.beforeEach(async () => {
   await resetDb();
