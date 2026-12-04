@@ -6,6 +6,7 @@ import {
   environmentInputSchema,
   environmentListSchema,
   envTypeSchema,
+  rulesResponseSchema,
   rulesSchema,
   SERVICE_LIMIT,
   serviceInputSchema,
@@ -13,7 +14,12 @@ import {
   serviceOrderSchema,
 } from '../index';
 
-const service = { name: 'ui', repository: 'acme/atlas-ui', baseBranch: 'main' };
+const service = {
+  name: 'ui',
+  repositoryExternalId: 'acme/atlas-ui',
+  repositoryUrl: null,
+  baseBranch: 'main',
+};
 const environment = { name: 'Homologação', type: 'internal', pipelineEnvironment: 'homolog' };
 const rules = {
   ticketRegex: String.raw`[A-Z]+-\d+`,
@@ -27,12 +33,26 @@ const issuesOf = (schema: ZodType, value: unknown) =>
 describe('textos de entrada', () => {
   it('apara os textos e troca opcional vazio por null', () => {
     expect(
-      serviceInputSchema.parse({ name: '  ui ', repository: '  ', baseBranch: ' main\n' }),
-    ).toEqual({ name: 'ui', repository: null, baseBranch: 'main' });
-    expect(serviceInputSchema.parse({ ...service, repository: ' acme/ui ' }).repository).toBe(
-      'acme/ui',
-    );
-    expect(serviceInputSchema.parse({ ...service, repository: null }).repository).toBeNull();
+      serviceInputSchema.parse({
+        name: '  ui ',
+        repositoryExternalId: '  ',
+        repositoryUrl: ' ',
+        baseBranch: ' main\n',
+      }),
+    ).toEqual({
+      name: 'ui',
+      repositoryExternalId: null,
+      repositoryUrl: null,
+      baseBranch: 'main',
+    });
+    expect(
+      serviceInputSchema.parse({ ...service, repositoryExternalId: ' acme/ui ' })
+        .repositoryExternalId,
+    ).toBe('acme/ui');
+    expect(
+      serviceInputSchema.parse({ ...service, repositoryUrl: ' https://example.com/acme/ui ' })
+        .repositoryUrl,
+    ).toBe('https://example.com/acme/ui');
     expect(
       environmentInputSchema.parse({ name: ' Vega ', type: 'base', pipelineEnvironment: '' }),
     ).toEqual({ name: 'Vega', type: 'base', pipelineEnvironment: null });
@@ -58,11 +78,11 @@ describe('textos de entrada', () => {
       field: 'repositório',
       schema: serviceInputSchema,
       base: service,
-      key: 'repository',
-      max: 140,
+      key: 'repositoryExternalId',
+      max: 200,
       required: null,
-      tooLong: 'O repositório pode ter no máximo 140 caracteres.',
-      invalid: 'O repositório tem caracteres que não são permitidos.',
+      tooLong: 'O caminho do repositório pode ter no máximo 200 caracteres.',
+      invalid: 'O caminho do repositório tem caracteres que não são permitidos.',
     },
     {
       field: 'branch base',
@@ -204,6 +224,19 @@ describe('serviceOrderSchema', () => {
   });
 });
 
+describe('rulesResponseSchema', () => {
+  it('traz o padrão sugerido pela plataforma de tarefas, ou null', () => {
+    expect(rulesResponseSchema.parse({ ...rules, suggestedTicketRegex: null })).toEqual({
+      ...rules,
+      suggestedTicketRegex: null,
+    });
+    expect(
+      rulesResponseSchema.parse({ ...rules, suggestedTicketRegex: String.raw`AB#\d+`, extra: 1 })
+        .suggestedTicketRegex,
+    ).toBe(String.raw`AB#\d+`);
+  });
+});
+
 describe('rulesSchema', () => {
   it.each([
     ['', 'Informe o padrão do ticket.'],
@@ -232,6 +265,28 @@ describe('rulesSchema', () => {
   });
 });
 
+describe('repositório: endereço', () => {
+  it.each([
+    ['http://example.com/acme/ui', 'O endereço do repositório precisa usar https.'],
+    [
+      'https://user:pw@example.com/acme/ui',
+      'O endereço do repositório não pode ter usuário nem senha.',
+    ],
+    ['não é endereço', 'Informe um endereço válido, como https://git.acme.example/acme/ui.'],
+  ])('recusa %j', (repositoryUrl, message) => {
+    expect(issuesOf(serviceInputSchema, { ...service, repositoryUrl })).toEqual([
+      ['repositoryUrl', message],
+    ]);
+  });
+
+  it('recusa endereço acima de 300 caracteres', () => {
+    const repositoryUrl = `https://example.com/${'a'.repeat(300)}`;
+    expect(issuesOf(serviceInputSchema, { ...service, repositoryUrl })).toEqual([
+      ['repositoryUrl', 'O endereço do repositório pode ter no máximo 300 caracteres.'],
+    ]);
+  });
+});
+
 describe('tipos de ambiente', () => {
   it('todo tipo tem rótulo', () => {
     expect(envTypeSchema.options).toEqual(['internal', 'external', 'base']);
@@ -241,7 +296,7 @@ describe('tipos de ambiente', () => {
 
 describe('respostas', () => {
   it('descartam campos a mais', () => {
-    const savedService = { ...service, id: '1', repository: null, order: 0 };
+    const savedService = { ...service, id: '1', order: 0 };
     const savedEnvironment = { ...environment, id: '2', slug: 'homologacao' };
 
     expect(serviceListSchema.parse([{ ...savedService, projectId: 'x' }])).toEqual([savedService]);

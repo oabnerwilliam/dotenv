@@ -5,7 +5,7 @@ import {
   expectNoHorizontalScroll,
   expectTargetSizes,
 } from './support/a11y';
-import { resetDb } from './support/db';
+import { resetDb, withTestDb } from './support/db';
 import { loginAs } from './support/login';
 
 const OWNER = { email: 'dono@acme.example', name: 'Dona Acme' };
@@ -40,13 +40,28 @@ async function openSettings(page: Page) {
   await expect(button(page, 'Novo ambiente')).toBeVisible();
 }
 
+/** O campo do repositório só aceita texto com uma conexão de código no projeto. */
+async function linkCodeConnection(page: Page) {
+  await withTestDb(async (client) => {
+    await client.query(`
+      WITH c AS (
+        INSERT INTO connections (id, team_id, kind, provider, name, credential_cipher)
+        SELECT gen_random_uuid(), team_id, 'code', 'plataforma_a', 'Código da Acme', 'x' FROM projects
+        RETURNING id
+      )
+      UPDATE projects SET code_connection_id = (SELECT id FROM c)`);
+  });
+  await page.reload();
+  await expect(button(page, 'Novo serviço')).toBeVisible();
+}
+
 /** Cria um serviço pelo modal, enviando com Enter (o botão fica fora do `<form>`). */
 async function createService(page: Page, name: string, repository = '') {
   await button(page, 'Novo serviço').click();
   const modal = dialog(page, 'Novo serviço');
   await expect(textbox(modal, 'Nome do serviço')).toBeFocused();
   await textbox(modal, 'Nome do serviço').fill(name);
-  await textbox(modal, 'Repositório (opcional)').fill(repository);
+  if (repository) await textbox(modal, 'Caminho do repositório (opcional)').fill(repository);
   await textbox(modal, 'Nome do serviço').press('Enter');
   await expect(modal).toBeHidden();
   await expect(button(page, `Editar ${name}`)).toBeVisible();
@@ -70,6 +85,7 @@ test('criar 4 serviços e 2 ambientes, salvar uma regra e recarregar mantém tud
   page,
 }) => {
   await openSettings(page);
+  await linkCodeConnection(page);
 
   await createService(page, 'ui', 'acme/atlas-ui');
   await createService(page, 'server', 'acme/atlas-server');
@@ -208,6 +224,7 @@ test('em 1280px e 375px, tela e modais são acessíveis e não rolam na horizont
   await openSettings(page);
   await expect(page.getByText('Nenhum serviço cadastrado.')).toBeVisible();
   await expectScreen(page, 'configurações vazias');
+  await linkCodeConnection(page);
 
   await createService(page, 'ui', 'acme/atlas-ui');
   await createService(page, LONG_SERVICE, `acme/${'w'.repeat(135)}`);

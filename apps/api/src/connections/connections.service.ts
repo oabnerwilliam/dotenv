@@ -159,17 +159,44 @@ export class ConnectionsService {
 
   async remove(actor: Actor, id: string): Promise<ConnectionView> {
     assertId(id);
-    const row = await this.write(actor, async (tx) => {
+    const row = await this.removeRow(actor, id);
+    this.logger.log(`Conexão ${id} removida da equipe ${actor.teamId}.`);
+    return this.toView(row);
+  }
+
+  private async removeRow(actor: Actor, id: string): Promise<Row> {
+    try {
+      return await this.removeInTransaction(actor, id);
+    } catch (error) {
+      // Um projeto passou a usar a conexão entre a conferência e a remoção: a chave estrangeira
+      // recusa.
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
+        throw inUse([]);
+      }
+      throw error;
+    }
+  }
+
+  private removeInTransaction(actor: Actor, id: string): Promise<Row> {
+    return this.write(actor, async (tx) => {
       const found = await tx.connection.findFirst({
         where: { id, teamId: actor.teamId },
         select: VIEW_FIELDS,
       });
       if (!found) throw connectionNotFound();
+      // Arquivados contam: reativá-los não pode deixar um projeto apontando para o nada.
+      const users = await tx.project.findMany({
+        where: {
+          teamId: actor.teamId,
+          OR: [{ codeConnectionId: id }, { trackerConnectionId: id }],
+        },
+        select: { name: true },
+        orderBy: { name: 'asc' },
+      });
+      if (users.length > 0) throw inUse(users.map((project) => project.name));
       await tx.connection.deleteMany({ where: { id, teamId: actor.teamId } });
       return found;
     });
-    this.logger.log(`Conexão ${id} removida da equipe ${actor.teamId}.`);
-    return this.toView(row);
   }
 
   // Pede ao adaptador da plataforma que confira a credencial. Sem adaptador, recusa.
@@ -305,6 +332,18 @@ export class ConnectionsService {
       lastCheckedAt: row.lastCheckedAt?.toISOString() ?? null,
     };
   }
+}
+
+// Os nomes dos projetos são da própria equipe de quem pediu.
+function inUse(projectNames: string[]): AppError {
+  const who =
+    projectNames.length === 0
+      ? 'por um projeto'
+      : `por ${projectNames.length} ${projectNames.length === 1 ? 'projeto' : 'projetos'} (${projectNames.join(', ')})`;
+  return new AppError(
+    'CONFLICT',
+    `Esta conexão está em uso ${who}. Escolha outra conexão neles, ou tire esta, antes de remover.`,
+  );
 }
 
 function connectionNotFound(): AppError {

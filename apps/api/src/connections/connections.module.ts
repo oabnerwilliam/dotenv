@@ -1,15 +1,15 @@
 import { Module } from '@nestjs/common';
-import { ProviderRegistry } from '../adapters/registry';
+import { AdaptersModule } from '../adapters/adapters.module';
 import { defaultResolver } from './base-url';
 import { ConnectionsController } from './connections.controller';
 import { BASE_URL_RESOLVER, ConnectionsService } from './connections.service';
 
 @Module({
+  imports: [AdaptersModule],
   controllers: [ConnectionsController],
   providers: [
     ConnectionsService,
-    // Trocáveis nos testes de integração: nada de plataforma real nem de DNS de verdade.
-    { provide: ProviderRegistry, useFactory: () => new ProviderRegistry() },
+    // Trocável nos testes de integração: nada de DNS de verdade.
     { provide: BASE_URL_RESOLVER, useValue: defaultResolver },
   ],
 })

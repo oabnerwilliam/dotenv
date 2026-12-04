@@ -1,6 +1,6 @@
 # 03 — Projeto e serviço usam as conexões
 
-**Estado:** plano aprovado (2026-12-04), em andamento · **Depende de:** 02 · **Spec:** fase 2, §5.2, §6 (linhas `Service.repository` e regex do ticket), §7 (Projeto, Serviços) · **Tela:** alterada (Configurações > Projeto, Serviços, Regras)
+**Estado:** concluída · **Depende de:** 02 · **Spec:** fase 2, §5.2, §6 (linhas `Service.repository` e regex do ticket), §7 (Projeto, Serviços) · **Tela:** alterada (Configurações > Projeto, Serviços, Regras)
 
 Como admin, quero escolher para cada projeto a conexão de código e a de tarefas, apontar cada serviço para um repositório dessa conexão e ter o padrão do ticket sugerido pela plataforma de tarefas, para o .env saber de onde ler quando os adaptadores chegarem.
 
@@ -12,7 +12,7 @@ Como admin, quero escolher para cada projeto a conexão de código e a de tarefa
 - [ ] Projeto guarda no máximo uma conexão de código e uma de tarefas (`codeConnectionId`, `trackerConnectionId`, anuláveis). Só admin escolhe ou tira; membro vê qual está escolhida (nome e plataforma), nunca credencial.
 - [ ] A API só aceita conexão **da própria equipe** (de outra equipe: `NOT_FOUND`, igual a inexistente) e **do tipo certo** (tracker no campo de código: erro de validação em português).
 - [ ] Remover uma conexão em uso por algum projeto (inclusive arquivado) é recusado com `CONFLICT`, dizendo quantos projetos a usam; a tela de remoção mostra a mesma mensagem. A garantia é do banco (chave estrangeira sem cascata), não só do código.
-- [ ] `Service.repository` (texto livre) vira referência estruturada: `repositoryExternalId` (caminho, até 200 caracteres) e `repositoryUrl` (opcional, `https`, até 300). Sem conexão de código no projeto, o campo fica desativado com a explicação. Mudar ou tirar a conexão de código do projeto **não apaga** os repositórios dos serviços (ficam, avisando "conferir").
+- [ ] `Service.repository` (texto livre) vira referência estruturada: `repositoryExternalId` (caminho, até 200 caracteres) e `repositoryUrl` (opcional, `https`, até 300). Sem conexão de código no projeto, o campo fica desativado com a explicação. Mudar ou tirar a conexão de código do projeto **não apaga** os repositórios dos serviços. A tela só trava a edição sem conexão (`readOnly`); a API aceita de propósito, para o dado salvo não se perder. O aviso "conferir" ficou para a história 04, quando o adaptador puder validar o caminho.
 - [ ] O registro de provedores ganha `defaultTicketRegex` nas plataformas de tarefas (Jira: `[A-Z]+-\d+`). A API entrega o padrão na lista de provedores e na regra do projeto (`suggestedTicketRegex`, nulo sem conexão de tarefas). Em Regras, botão "Usar o padrão da plataforma" só aparece quando o padrão atual difere do sugerido; o padrão continua editável e validado pelo RE2 como hoje.
 - [ ] O núcleo continua sem marca: nome de plataforma só vem do registro (`displayName`); a varredura de marcas segue verde.
 - [ ] Tabelas/colunas novas herdam o RLS; teste de isolamento entre equipes; o campo da conexão nunca vaza credencial.
@@ -27,7 +27,7 @@ Como admin, quero escolher para cada projeto a conexão de código e a de tarefa
 1. **Colunas em `Project`**, não tabela `ProjectConnection`: são só duas escolhas fixas (uma por tipo); tabela separada seria YAGNI.
 2. **Serviço sem coluna de conexão**: a conexão do serviço é a de código do projeto (spec §5.2). Evita serviço apontando para conexão diferente da do projeto.
 3. **Migração sem preservar legado** (não há dados reais, spec §3): `repository` é removida; criam-se as duas colunas novas.
-4. **Escolha de conexões fica no painel "Projeto"** das Configurações (dois seletores + salvar), em endpoint próprio `PUT /projects/:project/connections` (admin), sem misturar com renomear.
+4. **Escolha de conexões fica no painel "Projeto"** das Configurações (dois seletores que **gravam na hora**, sem botão "salvar": decidido na implementação, menos estados), em endpoint próprio `PUT /projects/:project/connections` (admin), sem misturar com renomear.
 5. Plataformas de código sem padrão de ticket (`defaultTicketRegex` só em tarefas).
 
 ## Plano de implementação
@@ -47,3 +47,12 @@ Conferido contra a `main` (`54d6a1d`) por leitura; nada foi executado. Arquivos 
 ### Riscos
 - Corrida entre "remover conexão" e "escolher conexão": a FK do banco decide; a API traduz o erro.
 - Mudar a conexão de código deixa repositórios de serviços que talvez não existam na nova: aviso "conferir", sem apagar.
+
+## Conclusão em 2026-12-04
+Portões verdes. Revisor: primeiro parecer REPROVADO (varredura de marcas vermelha por um `'github'` no SQL do e2e); corrigido.
+
+**Destinos das sugestões**
+- Corrigido no PR: id neutro no e2e; o mapeamento de `P2003` ficou só na remoção; teste de que a API aceita repositório sem conexão (decisão consciente).
+- Registrado em `docs/backlog/pendencias.md` (a história que tocar o código as pega): aviso "conferir" quando a conexão de código muda (precisa do adaptador para validar o caminho); teste que force a corrida entre escolher e remover conexão.
+- Descartado: estilo visual mais claro de somente leitura no campo (cosmético; a explicação já aparece na dica).
+- Desvio do plano: os seletores gravam na hora, sem botão "salvar".

@@ -142,9 +142,18 @@ describe('conexão: respostas', () => {
           displayName: 'Plataforma A',
           acceptsBaseUrl: true,
           requiresBaseUrl: false,
+          defaultTicketRegex: null,
+        },
+        {
+          id: 'plataforma_b',
+          kind: 'tracker',
+          displayName: 'Plataforma B',
+          acceptsBaseUrl: true,
+          requiresBaseUrl: true,
+          defaultTicketRegex: String.raw`[A-Z]+-\d+`,
         },
       ]),
-    ).toHaveLength(1);
+    ).toHaveLength(2);
   });
 
   it('todo estado e tipo tem rótulo em português', () => {

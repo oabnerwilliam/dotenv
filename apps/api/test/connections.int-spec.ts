@@ -347,6 +347,45 @@ describe('conexões da equipe', () => {
       expect(await prisma.connection.count()).toBe(0);
       expect((await send(teams.a.admin, 'delete', `/connections/${row.id}`)).status).toBe(404);
     });
+
+    it('recusa remover conexão em uso por projeto, até arquivado, e diz quais', async () => {
+      const row = await seed(teams.a, 'Em uso');
+      await prisma.project.update({
+        where: { id: teams.a.project.id },
+        data: { codeConnectionId: row.id },
+      });
+      const archived = await prisma.project.create({
+        data: {
+          teamId: teams.a.team.id,
+          name: 'Antigo',
+          slug: 'antigo',
+          codeConnectionId: row.id,
+          archivedAt: new Date(),
+        },
+      });
+
+      const res = await send(teams.a.admin, 'delete', `/connections/${row.id}`);
+      expect(res.status).toBe(409);
+      expect(apiErrorSchema.parse(res.body)).toMatchObject({ code: 'CONFLICT' });
+      expect(res.body.message).toContain('em uso por 2 projetos (Antigo, Projeto Acme)');
+      expect(await prisma.connection.count()).toBe(1);
+
+      // Soltando o último projeto, a remoção passa.
+      await prisma.project.updateMany({ data: { codeConnectionId: null } });
+      expect((await send(teams.a.admin, 'delete', `/connections/${row.id}`)).status).toBe(200);
+      expect(archived.id).toBeDefined();
+    });
+
+    it('o banco também recusa (chave estrangeira, sem cascata)', async () => {
+      const row = await seed(teams.a, 'Em uso');
+      await prisma.project.update({
+        where: { id: teams.a.project.id },
+        data: { trackerConnectionId: row.id },
+      });
+      await expect(prisma.connection.delete({ where: { id: row.id } })).rejects.toMatchObject({
+        code: 'P2003',
+      });
+    });
   });
 
   describe('POST /connections/:id/test', () => {

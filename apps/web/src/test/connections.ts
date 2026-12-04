@@ -13,6 +13,7 @@ export const PROVIDERS: ProviderInfo[] = [
     displayName: 'Plataforma A',
     acceptsBaseUrl: true,
     requiresBaseUrl: false,
+    defaultTicketRegex: null,
   },
   {
     id: 'plataforma_b',
@@ -20,6 +21,7 @@ export const PROVIDERS: ProviderInfo[] = [
     displayName: 'Plataforma B',
     acceptsBaseUrl: true,
     requiresBaseUrl: true,
+    defaultTicketRegex: String.raw`[A-Z]+-\d+`,
   },
   {
     id: 'plataforma_c',
@@ -27,6 +29,7 @@ export const PROVIDERS: ProviderInfo[] = [
     displayName: 'Plataforma C',
     acceptsBaseUrl: false,
     requiresBaseUrl: false,
+    defaultTicketRegex: null,
   },
 ];
 

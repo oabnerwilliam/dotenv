@@ -57,7 +57,8 @@ describe('serviços do projeto', () => {
   const base = (slug = teams.a.project.slug) => `/projects/${slug}/services`;
   const body = (name: string, extra: object = {}) => ({
     name,
-    repository: null,
+    repositoryExternalId: null,
+    repositoryUrl: null,
     baseBranch: 'main',
     ...extra,
   });
@@ -94,11 +95,23 @@ describe('serviços do projeto', () => {
   const namesOf = (response: { body: { name: string }[] }) =>
     response.body.map((service) => service.name);
 
+  it('aceita o repositório mesmo sem conexão de código: a trava é só da tela, de propósito', async () => {
+    // Tirar a conexão do projeto não apaga os repositórios dos serviços; por isso a API não os recusa.
+    expect(teams.a.project.codeConnectionId).toBeNull();
+    const res = await create('ui', { repositoryExternalId: 'acme/atlas-ui' });
+    expect(res.status).toBe(201);
+    expect(res.body.repositoryExternalId).toBe('acme/atlas-ui');
+  });
+
   it('cria no fim da ordem e lista por ela', async () => {
     await expect(list()).resolves.toMatchObject({ status: 200, body: [] });
 
-    const first = await create('  ui  ', { repository: ' acme/atlas-ui ', baseBranch: ' main ' });
-    await create('server', { repository: '' });
+    const first = await create('  ui  ', {
+      repositoryExternalId: ' acme/atlas-ui ',
+      repositoryUrl: ' https://example.com/acme/atlas-ui ',
+      baseBranch: ' main ',
+    });
+    await create('server', { repositoryExternalId: '', repositoryUrl: '' });
     await create('batch', { order: 0, projectId: teams.b.project.id });
 
     expect(first.status).toBe(201);
@@ -106,7 +119,8 @@ describe('serviços do projeto', () => {
     expect(first.body).toEqual(serviceSchema.parse(first.body));
     expect(first.body).toMatchObject({
       name: 'ui',
-      repository: 'acme/atlas-ui',
+      repositoryExternalId: 'acme/atlas-ui',
+      repositoryUrl: 'https://example.com/acme/atlas-ui',
       baseBranch: 'main',
       order: 0,
     });
@@ -116,7 +130,7 @@ describe('serviços do projeto', () => {
     expect(response.body).toEqual(serviceListSchema.parse(response.body));
     expect(response.body).toMatchObject([
       { name: 'ui', order: 0 },
-      { name: 'server', repository: null, order: 1 },
+      { name: 'server', repositoryExternalId: null, repositoryUrl: null, order: 1 },
       { name: 'batch', order: 2 },
     ]);
     await expect(prisma.service.count({ where: { projectId: teams.a.project.id } })).resolves.toBe(
@@ -218,7 +232,8 @@ describe('serviços do projeto', () => {
 
     const response = await update(ui.id, {
       name: 'menu',
-      repository: 'acme/menu',
+      repositoryExternalId: 'acme/menu',
+      repositoryUrl: null,
       baseBranch: 'master',
       order: 0,
     });
@@ -227,7 +242,8 @@ describe('serviços do projeto', () => {
     const expected = {
       id: ui.id,
       name: 'menu',
-      repository: 'acme/menu',
+      repositoryExternalId: 'acme/menu',
+      repositoryUrl: null,
       baseBranch: 'master',
       order: 3,
     };

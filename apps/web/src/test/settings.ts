@@ -2,6 +2,8 @@
 import {
   slugify,
   type Environment,
+  type ProjectConnectionRef,
+  type ProjectConnections,
   type EnvironmentInput,
   type Rules,
   type Service,
@@ -16,6 +18,7 @@ const BASE_URL = 'http://localhost:3333/projects/:project';
 export const SERVICES_URL = `${BASE_URL}/services`;
 export const ENVIRONMENTS_URL = `${BASE_URL}/environments`;
 export const RULES_URL = `${BASE_URL}/rules`;
+export const PROJECT_CONNECTIONS_URL = `${BASE_URL}/connections`;
 
 /** As regras de um projeto recém-criado. */
 export const DEFAULT_RULES: Rules = {
@@ -42,26 +45,45 @@ export const VEGA_ENV: Environment = {
 export const UI: Service = {
   id: 's1',
   name: 'ui',
-  repository: 'acme/atlas-ui',
+  repositoryExternalId: 'acme/atlas-ui',
+  repositoryUrl: null,
   baseBranch: 'main',
   order: 0,
 };
 export const SERVER: Service = {
   id: 's2',
   name: 'server',
-  repository: 'acme/atlas-server',
+  repositoryExternalId: 'acme/atlas-server',
+  repositoryUrl: null,
   baseBranch: 'main',
   order: 1,
 };
 export const BATCH: Service = {
   id: 's3',
   name: 'batch',
-  repository: null,
+  repositoryExternalId: null,
+  repositoryUrl: null,
   baseBranch: 'master',
   order: 2,
 };
 
-type Settings = { services?: Service[]; environments?: Environment[]; rules?: Rules };
+/** A conexão de código escolhida pelo projeto nos testes de tela. */
+export const CODE_CONNECTION: ProjectConnectionRef = {
+  id: 'c1',
+  name: 'Código da Acme',
+  provider: 'plataforma_a',
+  providerName: 'Plataforma A',
+};
+
+type Settings = {
+  services?: Service[];
+  environments?: Environment[];
+  rules?: Rules;
+  /** O padrão que a conexão de tarefas do projeto sugere; sem ela, `null`. */
+  suggestedTicketRegex?: string | null;
+  /** As conexões escolhidas pelo projeto; por padrão, só a de código. */
+  connections?: ProjectConnections;
+};
 
 // A mesma ordem da API: por nome, nas regras do português.
 const byName = (a: Environment, b: Environment) => a.name.localeCompare(b.name, 'pt-BR');
@@ -75,6 +97,8 @@ export function settingsBackend(initial: Settings = {}) {
     services: [],
     environments: [],
     rules: DEFAULT_RULES,
+    suggestedTicketRegex: null,
+    connections: { code: CODE_CONNECTION, tracker: null },
     ...initial,
   };
   const writes: { method: string; path: string; body: unknown }[] = [];
@@ -149,12 +173,13 @@ export function settingsBackend(initial: Settings = {}) {
     }),
     http.get(RULES_URL, () => {
       reads.rules += 1;
-      return HttpResponse.json(data.rules);
+      return HttpResponse.json({ ...data.rules, suggestedTicketRegex: data.suggestedTicketRegex });
     }),
     http.put(RULES_URL, async ({ request }) => {
       data.rules = (await record(request)) as Rules;
-      return HttpResponse.json(data.rules);
+      return HttpResponse.json({ ...data.rules, suggestedTicketRegex: data.suggestedTicketRegex });
     }),
+    http.get(PROJECT_CONNECTIONS_URL, () => HttpResponse.json(data.connections)),
   );
 
   return {

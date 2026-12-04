@@ -19,6 +19,7 @@ export const fakeProviders: ProviderEntry[] = [
       displayName: 'Plataforma Falsa de Código',
       acceptsBaseUrl: true,
       requiresBaseUrl: false,
+      defaultTicketRegex: null,
     },
     adapter: {
       validateCredential: async ({ token }) => {
@@ -35,6 +36,7 @@ export const fakeProviders: ProviderEntry[] = [
       displayName: 'Plataforma Falsa de Tarefas',
       acceptsBaseUrl: true,
       requiresBaseUrl: true,
+      defaultTicketRegex: String.raw`TAREFA-\d+`,
     },
     adapter: {
       validateCredential: async ({ token }) => FAKE_CHECKS[token] ?? 'invalid_credential',
@@ -47,6 +49,7 @@ export const fakeProviders: ProviderEntry[] = [
       displayName: 'Plataforma Falsa Sem Adaptador',
       acceptsBaseUrl: false,
       requiresBaseUrl: false,
+      defaultTicketRegex: null,
     },
   },
 ];

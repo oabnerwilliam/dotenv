@@ -146,7 +146,7 @@ type RowProps = {
 };
 
 function Row({ service, position, first, last, sending, onMove, onEdit, onRemove }: RowProps) {
-  const { name, repository, baseBranch } = service;
+  const { name, repositoryExternalId, baseBranch } = service;
 
   return (
     <li className={`${ROW_CLASS} ${COLUMNS}`}>
@@ -159,7 +159,7 @@ function Row({ service, position, first, last, sending, onMove, onEdit, onRemove
         contents="@3xl:contents"
         labelClass="@3xl:sr-only"
         items={[
-          { label: 'Repositório', content: <OptionalData value={repository} /> },
+          { label: 'Repositório', content: <OptionalData value={repositoryExternalId} /> },
           { label: 'Branch base', content: <OptionalData value={baseBranch} /> },
         ]}
       />

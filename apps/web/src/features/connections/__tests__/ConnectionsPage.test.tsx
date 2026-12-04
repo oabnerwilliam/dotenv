@@ -254,4 +254,24 @@ describe('ConnectionsPage: editar e remover', () => {
     expect(backend.writes).toEqual([{ method: 'DELETE', path: '/connections/c1', body: null }]);
     expect(rows(await list())).toHaveLength(2);
   });
+
+  it('conexão em uso por projeto: mostra o recado da API e mantém a conexão', async () => {
+    const message =
+      'Esta conexão está em uso por 1 projeto (Atlas). Escolha outra conexão nele, ou tire esta, antes de remover.';
+    connectionsBackend();
+    server.use(
+      http.delete(`${CONNECTIONS_URL}/:id`, () =>
+        HttpResponse.json({ code: 'CONFLICT', message }, { status: 409 }),
+      ),
+    );
+    const app = await openPage();
+    await list();
+    await app.user.click(screen.getByRole('button', { name: 'Remover Código da Acme' }));
+
+    const confirm = within(await dialog());
+    await app.user.click(confirm.getByRole('button', { name: 'Remover conexão' }));
+
+    expect(await confirm.findByRole('alert')).toHaveTextContent(message);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
 });

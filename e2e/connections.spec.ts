@@ -118,3 +118,75 @@ test('nome repetido aparece no campo, e a tela estreita não rola na horizontal'
   await expect(form.getByRole('textbox', { name: 'Nome da conexão' })).toBeFocused();
   await expectAccessibleScreen(page, 'conexões, nome repetido');
 });
+
+test('projeto escolhe a conexão, o serviço aponta o repositório e a conexão em uso não sai', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await createTeam(page);
+  await openConnections(page);
+  await createConnection(page, 'Código da Acme');
+
+  // Painel Projeto: escolher a conexão de código.
+  await page.goto('/p/atlas/configuracoes');
+  const project = page.getByRole('region', { name: 'Projeto' });
+  const code = project.getByRole('combobox', { name: 'Conexão de código' });
+  await expect(code).toContainText('Nenhuma');
+  await code.click();
+  await page.getByRole('option', { name: /Código da Acme/ }).click();
+  await expect(project.getByRole('status')).toContainText('Conexões salvas.');
+  await expect(code).toContainText('Código da Acme');
+  await expectAccessibleScreen(page, 'configurações, projeto com conexão');
+
+  // Serviço: o caminho do repositório fica salvo na conexão do projeto.
+  await button(page, 'Novo serviço').click();
+  const modal = dialog(page, 'Novo serviço');
+  await modal.getByRole('textbox', { name: 'Nome do serviço' }).fill('ui');
+  await modal
+    .getByRole('textbox', { name: 'Caminho do repositório (opcional)' })
+    .fill('acme/atlas-ui');
+  await modal
+    .getByRole('textbox', { name: 'Endereço do repositório (opcional)' })
+    .fill('https://example.com/acme/atlas-ui');
+  await modal.getByRole('button', { name: 'Criar serviço' }).click();
+  await expect(modal).toBeHidden();
+  await page.reload();
+  await expect(page.getByRole('region', { name: 'Serviços' })).toContainText('acme/atlas-ui');
+  await withTestDb(async (client) => {
+    const { rows } = await client.query<{ repository_external_id: string; repository_url: string }>(
+      'SELECT repository_external_id, repository_url FROM services',
+    );
+    expect(rows).toEqual([
+      {
+        repository_external_id: 'acme/atlas-ui',
+        repository_url: 'https://example.com/acme/atlas-ui',
+      },
+    ]);
+  });
+
+  // 375px, sem rolagem horizontal.
+  await page.setViewportSize({ width: 375, height: 800 });
+  await expectNoHorizontalScroll(page, 'configurações, 375px');
+  await page.screenshot({ path: 'test-results/homologacao/03-projeto-conexoes-375.png' });
+  await page.setViewportSize({ width: 1280, height: 720 });
+
+  // A conexão em uso não pode ser removida; o recado diz quem a usa.
+  await openConnections(page);
+  await page.getByRole('button', { name: 'Remover Código da Acme' }).click();
+  const remove = dialog(page, 'Remover conexão');
+  await remove.getByRole('button', { name: 'Remover conexão' }).click();
+  await expect(remove.getByRole('alert')).toContainText('em uso por 1 projeto (Atlas)');
+  await remove.getByRole('button', { name: 'Cancelar' }).click();
+
+  // Tirar a conexão do projeto libera a remoção.
+  await page.goto('/p/atlas/configuracoes');
+  await project.getByRole('combobox', { name: 'Conexão de código' }).click();
+  await page.getByRole('option', { name: 'Nenhuma' }).click();
+  await expect(project.getByRole('status')).toContainText('Conexões salvas.');
+  // O repositório do serviço continua salvo, só que somente leitura.
+  await expect(page.getByRole('region', { name: 'Serviços' })).toContainText('acme/atlas-ui');
+  await openConnections(page);
+  await page.getByRole('button', { name: 'Remover Código da Acme' }).click();
+  await dialog(page, 'Remover conexão').getByRole('button', { name: 'Remover conexão' }).click();
+  await expect(page.getByText(/Nenhuma conexão ainda/)).toBeVisible();
+});

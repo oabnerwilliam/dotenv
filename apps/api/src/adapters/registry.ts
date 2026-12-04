@@ -12,6 +12,7 @@ export const DEFAULT_PROVIDERS: ProviderEntry[] = [
       displayName: 'GitHub',
       acceptsBaseUrl: true, // instalações próprias
       requiresBaseUrl: false,
+      defaultTicketRegex: null,
     },
   },
   {
@@ -21,6 +22,7 @@ export const DEFAULT_PROVIDERS: ProviderEntry[] = [
       displayName: 'Jira',
       acceptsBaseUrl: true,
       requiresBaseUrl: true, // um site por empresa
+      defaultTicketRegex: String.raw`[A-Z]+-\d+`,
     },
   },
 ];
