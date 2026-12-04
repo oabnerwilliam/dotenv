@@ -82,12 +82,15 @@ export function ProjectConnectionsFields() {
         {save.isPending && 'Salvando as conexões…'}
         {save.isSuccess && 'Conexões salvas.'}
       </p>
-      <p className="text-[12.5px] text-fg-muted">
-        {none ? 'Nenhuma conexão cadastrada na equipe. ' : 'As conexões são da equipe. '}
-        <Link to="/equipe/conexoes" className="text-accent underline">
+      <p className="flex flex-wrap items-center gap-x-1 text-[12.5px] text-fg-muted">
+        <span>{none ? 'Nenhuma conexão cadastrada na equipe.' : 'As conexões são da equipe.'}</span>
+        <Link
+          to="/equipe/conexoes"
+          className="inline-flex min-h-11 items-center text-accent underline"
+        >
           Gerenciar conexões
         </Link>
-        .{!canChoose && ' Só admins escolhem.'}
+        {!canChoose && <span>Só admins escolhem.</span>}
       </p>
     </div>
   );

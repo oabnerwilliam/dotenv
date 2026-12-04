@@ -46,7 +46,7 @@ async function createService(page: Page, name: string, repository = '') {
   const modal = dialog(page, 'Novo serviço');
   await expect(textbox(modal, 'Nome do serviço')).toBeFocused();
   await textbox(modal, 'Nome do serviço').fill(name);
-  await textbox(modal, 'Repositório (opcional)').fill(repository);
+  await textbox(modal, 'Caminho do repositório (opcional)').fill(repository);
   await textbox(modal, 'Nome do serviço').press('Enter');
   await expect(modal).toBeHidden();
   await expect(button(page, `Editar ${name}`)).toBeVisible();
