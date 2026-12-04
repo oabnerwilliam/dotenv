@@ -17,5 +17,7 @@ process.env.SUPABASE_URL = 'https://supabase.acme.example';
 process.env.SUPABASE_SECRET_KEY = 'chave-secreta-ficticia';
 process.env.OWNER_EMAIL = 'dono@acme.example';
 process.env.AUTH_TEST_MODE = 'false';
+// 32 bytes fictícios em base64: só para os testes.
+process.env.CONNECTION_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64');
 // Alto para um teste não receber 429 por causa de outro; o teste do limite define o seu.
 process.env.RATE_LIMIT_PER_MINUTE = '10000';

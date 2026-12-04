@@ -1,5 +1,6 @@
 import { normalizeEmail } from '@env/shared';
 import { z } from 'zod';
+import { parseKeyRing } from '../connections/crypto';
 
 const envSchema = z
   .object({
@@ -20,12 +21,41 @@ const envSchema = z
       .default('false')
       .transform((value) => value === 'true'),
     RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(300),
+    // Cifra dos tokens das conexões (32 bytes em base64). Perder esta chave inutiliza todas as
+    // conexões: guarde-a junto dos demais segredos.
+    CONNECTION_ENCRYPTION_KEY: z.string().min(1),
+    CONNECTION_ENCRYPTION_KEY_VERSION: z.coerce.number().int().min(1).default(1),
+    // Chaves anteriores, `versão:chave,versão:chave`, para abrir o que foi cifrado antes de uma rotação.
+    CONNECTION_ENCRYPTION_OLD_KEYS: z.string().optional(),
+    // Libera endereços base em redes privadas (instalações próprias). Loopback e metadados de
+    // nuvem continuam proibidos.
+    ALLOW_PRIVATE_BASE_URLS: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
     NODE_ENV: z.string().optional(),
   })
   // O modo de teste aceita login por senha. Ligado no ar, seria uma porta aberta: a API só sobe
   // com ele quando `NODE_ENV` é exatamente `test`.
   .refine((env) => !env.AUTH_TEST_MODE || env.NODE_ENV === 'test', {
     path: ['AUTH_TEST_MODE'],
+  })
+  // A mensagem do erro de chave não é usada: `loadEnv` cita só o nome da variável.
+  .superRefine((env, ctx) => {
+    try {
+      parseKeyRing(
+        env.CONNECTION_ENCRYPTION_KEY,
+        env.CONNECTION_ENCRYPTION_KEY_VERSION,
+        env.CONNECTION_ENCRYPTION_OLD_KEYS,
+      );
+    } catch (error) {
+      const old = (error as Error).message.includes('OLD_KEYS');
+      ctx.addIssue({
+        code: 'custom',
+        path: [old ? 'CONNECTION_ENCRYPTION_OLD_KEYS' : 'CONNECTION_ENCRYPTION_KEY'],
+        message: 'inválida',
+      });
+    }
   });
 
 export type Env = z.infer<typeof envSchema>;

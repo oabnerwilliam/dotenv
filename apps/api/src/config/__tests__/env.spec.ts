@@ -1,11 +1,15 @@
 import { loadEnv } from '../env';
 
+// 32 bytes fictícios em base64.
+const KEY = Buffer.alloc(32, 7).toString('base64');
+
 const VALID = {
   DATABASE_URL: 'postgresql://postgres:postgres@127.0.0.1:54322/env_test',
   WEB_ORIGIN: 'http://localhost:5173',
   SUPABASE_URL: 'https://supabase.acme.example',
   SUPABASE_SECRET_KEY: 'chave-ficticia',
   OWNER_EMAIL: 'dono@acme.example',
+  CONNECTION_ENCRYPTION_KEY: KEY,
 };
 
 function messageOf(source: NodeJS.ProcessEnv): string {
@@ -126,6 +130,40 @@ describe('loadEnv', () => {
   it.each(['1', 'TRUE', 'sim'])('recusa AUTH_TEST_MODE %s', (value) => {
     expect(() => loadEnv({ ...VALID, AUTH_TEST_MODE: value, NODE_ENV: 'test' })).toThrow(
       'AUTH_TEST_MODE',
+    );
+  });
+
+  it('exige a chave de cifra das conexões e cita só o nome', () => {
+    expect(messageOf({ ...VALID, CONNECTION_ENCRYPTION_KEY: undefined })).toContain(
+      'CONNECTION_ENCRYPTION_KEY',
+    );
+    const message = messageOf({ ...VALID, CONNECTION_ENCRYPTION_KEY: 'chave-curta-secreta' });
+    expect(message).toContain('CONNECTION_ENCRYPTION_KEY');
+    expect(message).not.toContain('secreta');
+  });
+
+  it('versão da chave: padrão 1, e as chaves antigas são conferidas', () => {
+    expect(loadEnv(VALID).CONNECTION_ENCRYPTION_KEY_VERSION).toBe(1);
+    const old = Buffer.alloc(32, 9).toString('base64');
+    expect(
+      loadEnv({
+        ...VALID,
+        CONNECTION_ENCRYPTION_KEY_VERSION: '2',
+        CONNECTION_ENCRYPTION_OLD_KEYS: `1:${old}`,
+      }).CONNECTION_ENCRYPTION_KEY_VERSION,
+    ).toBe(2);
+    expect(() => loadEnv({ ...VALID, CONNECTION_ENCRYPTION_OLD_KEYS: `1:${KEY}` })).toThrow(
+      'CONNECTION_ENCRYPTION_OLD_KEYS',
+    );
+  });
+
+  it('endereços privados só com opt-in explícito', () => {
+    expect(loadEnv(VALID).ALLOW_PRIVATE_BASE_URLS).toBe(false);
+    expect(loadEnv({ ...VALID, ALLOW_PRIVATE_BASE_URLS: 'true' }).ALLOW_PRIVATE_BASE_URLS).toBe(
+      true,
+    );
+    expect(() => loadEnv({ ...VALID, ALLOW_PRIVATE_BASE_URLS: 'sim' })).toThrow(
+      'ALLOW_PRIVATE_BASE_URLS',
     );
   });
 });
