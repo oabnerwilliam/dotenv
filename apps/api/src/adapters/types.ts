@@ -30,6 +30,9 @@ export interface ProviderMeta {
   displayName: string;
   acceptsBaseUrl: boolean;
   requiresBaseUrl: boolean;
+  // Padrão do código do ticket nesta plataforma de tarefas (a tela de Regras o sugere); nulo nas
+  // de código.
+  defaultTicketRegex: string | null;
 }
 
 export interface ProviderEntry {

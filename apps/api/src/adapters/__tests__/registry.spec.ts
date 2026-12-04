@@ -1,4 +1,4 @@
-import { providerListSchema } from '@env/shared';
+import { providerListSchema, validateTicketRegex } from '@env/shared';
 import { ProviderRegistry } from '../registry';
 
 describe('ProviderRegistry', () => {
@@ -19,6 +19,13 @@ describe('ProviderRegistry', () => {
   it('a plataforma de tarefas sem endereço único exige o endereço base', () => {
     expect(registry.get('jira')?.meta.requiresBaseUrl).toBe(true);
     expect(registry.get('github')?.meta.requiresBaseUrl).toBe(false);
+  });
+
+  it('só a plataforma de tarefas sugere padrão de ticket, e o padrão é válido', () => {
+    expect(registry.get('github')?.meta.defaultTicketRegex).toBeNull();
+    const pattern = registry.get('jira')?.meta.defaultTicketRegex;
+    expect(pattern).toBeTruthy();
+    expect(validateTicketRegex(pattern ?? '')).toBeNull();
   });
 
   it('as plataformas ainda não têm adaptador (o teste de conexão fica indisponível)', () => {

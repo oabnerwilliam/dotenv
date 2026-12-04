@@ -1,4 +1,4 @@
-import { type Rules, rulesSchema } from '@env/shared';
+import { type Rules, type RulesResponse, rulesSchema } from '@env/shared';
 import { Body, Controller, Get, Param, Put } from '@nestjs/common';
 import { CurrentMember } from '../auth/decorators';
 import type { Member } from '../auth/request';
@@ -12,7 +12,7 @@ export class RulesController {
   constructor(private readonly rules: RulesService) {}
 
   @Get()
-  get(@CurrentMember() member: Member, @Param('project') project: string): Promise<Rules> {
+  get(@CurrentMember() member: Member, @Param('project') project: string): Promise<RulesResponse> {
     return this.rules.get(member.teamId, project);
   }
 
@@ -21,7 +21,7 @@ export class RulesController {
     @CurrentMember() member: Member,
     @Param('project') project: string,
     @Body(new ZodValidationPipe(rulesSchema)) body: Rules,
-  ): Promise<Rules> {
+  ): Promise<RulesResponse> {
     return this.rules.update(member.teamId, project, body);
   }
 }

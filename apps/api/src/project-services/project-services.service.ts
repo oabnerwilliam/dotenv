@@ -11,7 +11,8 @@ import { ProjectsService } from '../projects/projects.service';
 const RESPONSE_FIELDS = {
   id: true,
   name: true,
-  repository: true,
+  repositoryExternalId: true,
+  repositoryUrl: true,
   baseBranch: true,
   order: true,
 } satisfies Prisma.ServiceSelect;

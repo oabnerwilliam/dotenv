@@ -165,6 +165,16 @@ export class ConnectionsService {
         select: VIEW_FIELDS,
       });
       if (!found) throw connectionNotFound();
+      // Arquivados contam: reativá-los não pode deixar um projeto apontando para o nada.
+      const users = await tx.project.findMany({
+        where: {
+          teamId: actor.teamId,
+          OR: [{ codeConnectionId: id }, { trackerConnectionId: id }],
+        },
+        select: { name: true },
+        orderBy: { name: 'asc' },
+      });
+      if (users.length > 0) throw inUse(users.map((project) => project.name));
       await tx.connection.deleteMany({ where: { id, teamId: actor.teamId } });
       return found;
     });
@@ -289,6 +299,11 @@ export class ConnectionsService {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
         throw new AppError('CONFLICT', NAME_TAKEN, { name: NAME_TAKEN });
       }
+      // Um projeto passou a usar a conexão entre a conferência e a remoção: a chave estrangeira
+      // recusa.
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
+        throw inUse([]);
+      }
       throw error;
     }
   }
@@ -305,6 +320,18 @@ export class ConnectionsService {
       lastCheckedAt: row.lastCheckedAt?.toISOString() ?? null,
     };
   }
+}
+
+// Os nomes dos projetos são da própria equipe de quem pediu.
+function inUse(projectNames: string[]): AppError {
+  const who =
+    projectNames.length === 0
+      ? 'por um projeto'
+      : `por ${projectNames.length} ${projectNames.length === 1 ? 'projeto' : 'projetos'} (${projectNames.join(', ')})`;
+  return new AppError(
+    'CONFLICT',
+    `Esta conexão está em uso ${who}. Escolha outra conexão neles, ou tire esta, antes de remover.`,
+  );
 }
 
 function connectionNotFound(): AppError {

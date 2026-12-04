@@ -1,13 +1,15 @@
 import { randomUUID } from 'node:crypto';
-import { apiErrorSchema, rulesSchema } from '@env/shared';
+import { apiErrorSchema, rulesResponseSchema } from '@env/shared';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { JWKS } from '../src/auth/token-verifier';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { ProjectsService } from '../src/projects/projects.service';
+import { ProviderRegistry } from '../src/adapters/registry';
 import { createApp } from './create-app';
 import { apiClient, type Method } from './support/api-client';
 import { createTestAuth } from './support/auth';
+import { fakeProviders } from './support/fake-providers';
 import { resetDb } from './support/reset-db';
 import { createTwoTeams } from './support/two-teams';
 
@@ -23,6 +25,12 @@ const CHANGED = {
   validateConsistency: false,
 };
 
+// A resposta traz também o padrão sugerido pela conexão de tarefas (nulo sem conexão).
+const shown = (rules: object, suggestedTicketRegex: string | null = null) => ({
+  ...rules,
+  suggestedTicketRegex,
+});
+
 type Teams = Awaited<ReturnType<typeof createTwoTeams>>;
 type Person = Teams['a']['member'];
 
@@ -34,7 +42,13 @@ describe('regras do projeto', () => {
 
   beforeAll(async () => {
     auth = await createTestAuth(process.env.SUPABASE_URL as string);
-    app = await createApp((builder) => builder.overrideProvider(JWKS).useValue(auth.jwks));
+    app = await createApp((builder) =>
+      builder
+        .overrideProvider(JWKS)
+        .useValue(auth.jwks)
+        .overrideProvider(ProviderRegistry)
+        .useValue(new ProviderRegistry(fakeProviders)),
+    );
     prisma = app.get(PrismaService);
   });
 
@@ -66,8 +80,36 @@ describe('regras do projeto', () => {
 
     expect(response.status).toBe(200);
     // Só as três regras: o resto do projeto não vai junto.
-    expect(response.body).toEqual(DEFAULTS);
-    expect(rulesSchema.parse(response.body)).toEqual(DEFAULTS);
+    expect(response.body).toEqual(shown(DEFAULTS));
+    expect(rulesResponseSchema.parse(response.body)).toEqual(shown(DEFAULTS));
+  });
+
+  it('sugere o padrão da plataforma de tarefas da conexão escolhida, e só dela', async () => {
+    const { a, b } = teams;
+    const connection = (teamId: string, kind: 'code' | 'tracker', provider: string) =>
+      prisma.connection.create({
+        data: { teamId, kind, provider, name: `${provider}-${teamId}`, credentialCipher: 'x' },
+      });
+    const code = await connection(a.team.id, 'code', 'falsa_codigo');
+    const tracker = await connection(a.team.id, 'tracker', 'falsa_tarefas');
+
+    // Só conexão de código: nada a sugerir.
+    await prisma.project.update({
+      where: { id: a.project.id },
+      data: { codeConnectionId: code.id },
+    });
+    expect((await read()).body.suggestedTicketRegex).toBeNull();
+
+    await prisma.project.update({
+      where: { id: a.project.id },
+      data: { trackerConnectionId: tracker.id },
+    });
+    expect((await read()).body.suggestedTicketRegex).toBe(String.raw`TAREFA-\d+`);
+    expect((await save(CHANGED)).body.suggestedTicketRegex).toBe(String.raw`TAREFA-\d+`);
+    // O padrão guardado não muda sozinho.
+    expect((await read()).body.ticketRegex).toBe(CHANGED.ticketRegex);
+    // Outra equipe nunca vê a sugestão.
+    expect((await read(b.member, b.project.slug)).body.suggestedTicketRegex).toBeNull();
   });
 
   it('grava e devolve as regras', async () => {
@@ -83,8 +125,8 @@ describe('regras do projeto', () => {
     });
 
     expect(response.status).toBe(200);
-    expect(response.body).toEqual(CHANGED);
-    expect((await read()).body).toEqual(CHANGED);
+    expect(response.body).toEqual(shown(CHANGED));
+    expect((await read()).body).toEqual(shown(CHANGED));
     // Nada além das três regras muda.
     await expect(
       prisma.project.findUniqueOrThrow({ where: { id: a.project.id } }),
@@ -179,10 +221,10 @@ describe('regras do projeto', () => {
       const theirs = await add(b.team.id);
       await add(a.team.id);
 
-      expect((await save(CHANGED, a.member, 'atlas')).body).toEqual(CHANGED);
+      expect((await save(CHANGED, a.member, 'atlas')).body).toEqual(shown(CHANGED));
 
-      expect((await read(a.member, 'atlas')).body).toEqual(CHANGED);
-      expect((await read(b.member, 'atlas')).body).toEqual(DEFAULTS);
+      expect((await read(a.member, 'atlas')).body).toEqual(shown(CHANGED));
+      expect((await read(b.member, 'atlas')).body).toEqual(shown(DEFAULTS));
       await expect(prisma.project.findUniqueOrThrow({ where: { id: theirs.id } })).resolves.toEqual(
         theirs,
       );
