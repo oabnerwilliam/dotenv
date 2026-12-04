@@ -86,9 +86,8 @@ describe('conexões da equipe', () => {
     body?: object,
   ) {
     const token = await auth.signToken({ claims: { sub: person.supabaseId } });
-    const pending = request(app.getHttpServer())
-      [method](path)
-      .set('Authorization', `Bearer ${token}`);
+    const agent = request(app.getHttpServer());
+    const pending = agent[method](path).set('Authorization', `Bearer ${token}`);
     const response = await (body ? pending.send(body) : pending);
     bodies.push(response.text);
     return response;
