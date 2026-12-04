@@ -16,7 +16,9 @@ Na revisão de 2026-12-01, as anteriores viraram as histórias 18 a 21.
 
 ## Precisam de decisão
 
-Nenhuma.
+| Origem | Pendência | Onde |
+|---|---|---|
+| Decisão do usuário, 2026-12-04 | Dar regras aos tipos de ambiente (interno, externo, base), hoje só rótulos. Candidata natural: avisar quando um ambiente **base** tem serviço fora da branch principal (a fase 2 já sabe a branch base de cada serviço). Só vira história quando o usuário decidir quais regras quer. | Spec da fase 1, §6 ("Tipo do ambiente") |
 
 ## Descartadas das revisões antigas (PRs #3 a #11)
 

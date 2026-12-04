@@ -149,6 +149,11 @@ O último admin não pode ser removido. Convite é só o cadastro do e-mail; o a
 
 - Cada dado editável (uso, ticket, Dev, QA, branch) guarda a **origem** (`manual`, `github`, `jira`). Na Fase 1 é sempre `manual`. Quando houver integração, o valor detectado é guardado à parte e não sobrescreve o manual até "restaurar". Os campos de valor detectado e o botão "restaurar" ficam para a fase de integrações.
 - Dev e QA são texto livre, com sugestão dos membros, porque a pessoa pode ainda não ter conta. **(proposta)**
+- **Tipo do ambiente** (definido pelo usuário em 2026-12-04; o campo veio do pacote de design e antes não tinha significado escrito):
+  - **Interno:** usado pelo próprio time para validação e QA. É o padrão ao criar um ambiente.
+  - **Externo:** usado por outros times ou em apresentações para clientes, demonstrações e usos parecidos.
+  - **Base:** espelho de produção, sempre com o mesmo código da branch principal (`main`, `master`...) de cada serviço. Não é para testar uma branch de feature.
+  - Hoje o tipo é **só um rótulo**: o admin escolhe e a tela mostra, sem regra que dependa dele. Dar regras aos tipos (por exemplo, avisar quando um ambiente base não está na branch principal) fica para uma história futura, a decidir pelo usuário.
 - Ambientes e projetos são arquivados, não apagados, para preservar o histórico. **(proposta)**
 - Um projeto tem no máximo 50 ambientes ativos; os arquivados não contam (decidido em 2026-12-01, história 18).
 
