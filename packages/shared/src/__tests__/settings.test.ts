@@ -231,9 +231,9 @@ describe('rulesResponseSchema', () => {
       suggestedTicketRegex: null,
     });
     expect(
-      rulesResponseSchema.parse({ ...rules, suggestedTicketRegex: 'AB#\d+', extra: 1 })
+      rulesResponseSchema.parse({ ...rules, suggestedTicketRegex: String.raw`AB#\d+`, extra: 1 })
         .suggestedTicketRegex,
-    ).toBe('AB#\d+');
+    ).toBe(String.raw`AB#\d+`);
   });
 });
 

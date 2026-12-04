@@ -141,11 +141,13 @@ test('projeto escolhe a conexão, o serviço aponta o repositório e a conexão 
   // Serviço: o caminho do repositório fica salvo na conexão do projeto.
   await button(page, 'Novo serviço').click();
   const modal = dialog(page, 'Novo serviço');
-  await textbox(modal, 'Nome do serviço').fill('ui');
-  await textbox(modal, 'Caminho do repositório (opcional)').fill('acme/atlas-ui');
-  await textbox(modal, 'Endereço do repositório (opcional)').fill(
-    'https://example.com/acme/atlas-ui',
-  );
+  await modal.getByRole('textbox', { name: 'Nome do serviço' }).fill('ui');
+  await modal
+    .getByRole('textbox', { name: 'Caminho do repositório (opcional)' })
+    .fill('acme/atlas-ui');
+  await modal
+    .getByRole('textbox', { name: 'Endereço do repositório (opcional)' })
+    .fill('https://example.com/acme/atlas-ui');
   await modal.getByRole('button', { name: 'Criar serviço' }).click();
   await expect(modal).toBeHidden();
   await page.reload();
@@ -164,7 +166,7 @@ test('projeto escolhe a conexão, o serviço aponta o repositório e a conexão 
 
   // 375px, sem rolagem horizontal.
   await page.setViewportSize({ width: 375, height: 800 });
-  await expectNoHorizontalScroll(page);
+  await expectNoHorizontalScroll(page, 'configurações, 375px');
   await page.screenshot({ path: 'test-results/homologacao/03-projeto-conexoes-375.png' });
   await page.setViewportSize({ width: 1280, height: 720 });
 
