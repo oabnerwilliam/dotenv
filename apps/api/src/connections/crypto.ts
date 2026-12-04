@@ -19,7 +19,11 @@ function decodeKey(value: string): Buffer | null {
 
 // `oldKeys` tem o formato `versão:chave,versão:chave`, para abrir textos cifrados com chaves
 // anteriores durante uma rotação.
-export function parseKeyRing(currentKey: string, currentVersion: number, oldKeys?: string): KeyRing {
+export function parseKeyRing(
+  currentKey: string,
+  currentVersion: number,
+  oldKeys?: string,
+): KeyRing {
   const key = decodeKey(currentKey);
   if (!key) {
     throw new Error('CONNECTION_ENCRYPTION_KEY precisa ter 32 bytes em base64.');
