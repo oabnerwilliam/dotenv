@@ -1,8 +1,14 @@
-import { DURATION_LABEL, durationSchema, rulesSchema, type Rules } from '@env/shared';
+import {
+  DURATION_LABEL,
+  durationSchema,
+  rulesSchema,
+  type Rules,
+  type RulesResponse,
+} from '@env/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Check } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Banner } from '../../components/ui/Banner';
 import { Button } from '../../components/ui/Button';
 import { Field } from '../../components/ui/Field';
@@ -40,7 +46,7 @@ export function RulesPanel() {
 }
 
 /** Nasce das regras carregadas. `rules` é o que está salvo no servidor. */
-function RulesForm({ rules }: { rules: Rules }) {
+function RulesForm({ rules }: { rules: RulesResponse }) {
   const {
     register,
     control,
@@ -67,8 +73,20 @@ function RulesForm({ rules }: { rules: Rules }) {
   // A confirmação some na próxima alteração feita pela pessoa.
   const forgetSaved = () => setSaved(false);
 
+  // O padrão que a conexão de tarefas do projeto sugere, enquanto o campo ainda for outro.
+  const typedRegex = useWatch({ control, name: 'ticketRegex' });
+  const suggested = rules.suggestedTicketRegex;
+  const showSuggestion = suggested !== null && typedRegex.trim() !== suggested;
+  function applySuggestion() {
+    if (suggested === null) return;
+    // Só preenche o campo: ainda é preciso salvar.
+    setValue('ticketRegex', suggested, { shouldDirty: true, shouldValidate: true });
+    forgetSaved();
+    setFocus('ticketRegex');
+  }
+
   // O formulário como estava no envio, para saber na resposta o que mudou desde então.
-  const sent = useRef(rules);
+  const sent = useRef<Rules>(rules);
   const save = useSaveRules((next) => {
     const now = getValues();
     reset(next);
@@ -141,6 +159,17 @@ function RulesForm({ rules }: { rules: Rules }) {
         error={errors.ticketRegex?.message}
         {...register('ticketRegex', { onChange: forgetSaved })}
       />
+      {showSuggestion && (
+        <div className="-mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-fg-muted">
+          <span>
+            A conexão de tarefas do projeto sugere{' '}
+            <code className="font-mono text-fg wrap-anywhere">{suggested}</code>.
+          </span>
+          <Button variant="ghost" size="sm" onClick={applySuggestion}>
+            Usar o padrão da plataforma
+          </Button>
+        </div>
+      )}
       <div className="max-w-[260px]">
         <Controller
           control={control}

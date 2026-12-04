@@ -38,7 +38,7 @@ async function openModal(app: App, trigger: string, title: string) {
   return {
     dialog,
     name: modal.getByRole('textbox', { name: 'Nome do serviço' }),
-    repository: modal.getByRole('textbox', { name: 'Repositório (opcional)' }),
+    repository: modal.getByRole('textbox', { name: 'Caminho do repositório (opcional)' }),
     branch: modal.getByRole('textbox', { name: 'Branch base' }),
     submit: modal.getByRole('button', { name: /^(Criar serviço|Salvar)$/ }),
     cancel: modal.getByRole('button', { name: 'Cancelar' }),
@@ -90,6 +90,63 @@ const isOff = (name: string) => {
   expect(button(name)).toBeEnabled();
 };
 const isOn = (name: string) => expect(button(name)).toHaveAttribute('aria-disabled', 'false');
+
+describe('ServicesPanel: repositório e conexão de código', () => {
+  it('sem conexão de código no projeto, os campos do repositório só leem e explicam', async () => {
+    const backend = settingsBackend({
+      services: [SERVER],
+      connections: { code: null, tracker: null },
+    });
+    seedSession();
+    meAnswers(MEMBER);
+    projectsBackend([ATLAS]);
+    const app = renderApp('/p/atlas/configuracoes');
+    await screen.findByRole('button', { name: 'Novo serviço' });
+    await app.user.click(button('Editar server'));
+    const dialog = await screen.findByRole('dialog', { name: 'Editar serviço' });
+    const repo = within(dialog).getByRole('textbox', { name: 'Caminho do repositório (opcional)' });
+
+    await waitFor(() => expect(repo).toHaveAttribute('readonly'));
+    expect(repo).toHaveValue('acme/atlas-server');
+    expect(repo).toHaveAccessibleDescription(/Escolha a conexão de código do projeto/);
+    expect(backend.writes).toEqual([]);
+  });
+
+  it('com conexão, grava o caminho e o endereço do repositório', async () => {
+    const app = await openPanel([SERVER]);
+    await app.user.click(button('Editar server'));
+    const dialog = await screen.findByRole('dialog', { name: 'Editar serviço' });
+    const modal = within(dialog);
+    const url = modal.getByRole('textbox', { name: 'Endereço do repositório (opcional)' });
+
+    await app.user.type(url, 'https://example.com/acme/atlas-server');
+    await app.user.click(modal.getByRole('button', { name: 'Salvar' }));
+
+    await waitFor(() => expect(app.backend.writes).toHaveLength(1));
+    expect(app.backend.writes[0]!.body).toEqual({
+      name: 'server',
+      repositoryExternalId: 'acme/atlas-server',
+      repositoryUrl: 'https://example.com/acme/atlas-server',
+      baseBranch: 'main',
+    });
+  });
+
+  it('endereço sem https é recusado no campo', async () => {
+    const app = await openPanel([SERVER]);
+    await app.user.click(button('Editar server'));
+    const dialog = await screen.findByRole('dialog', { name: 'Editar serviço' });
+    const modal = within(dialog);
+
+    await app.user.type(
+      modal.getByRole('textbox', { name: 'Endereço do repositório (opcional)' }),
+      'http://example.com/x',
+    );
+    await app.user.click(modal.getByRole('button', { name: 'Salvar' }));
+
+    expect(await modal.findByText('O endereço do repositório precisa usar https.')).toBeVisible();
+    expect(app.backend.writes).toEqual([]);
+  });
+});
 
 describe('ServicesPanel', () => {
   it('lista na ordem, com repositório "—" quando vazio', async () => {
@@ -272,7 +329,9 @@ describe('ServiceModal', () => {
     expect(modal.name).toHaveAccessibleDescription(
       'Por exemplo, ui ou server. Não pode repetir no projeto.',
     );
-    expect(modal.repository).toHaveAccessibleDescription('Por exemplo, acme/atlas-ui.');
+    expect(modal.repository).toHaveAccessibleDescription(
+      'Na conexão de código do projeto, como a plataforma o chama. Por exemplo, acme/atlas-ui.',
+    );
     expect(modal.branch).toHaveAccessibleDescription(
       'Branch em que o serviço fica quando o ambiente está livre.',
     );
@@ -290,7 +349,7 @@ describe('ServiceModal', () => {
       {
         method: 'POST',
         path: '/projects/atlas/services',
-        body: { name: 'Menu', repository: null, baseBranch: 'main' },
+        body: { name: 'Menu', repositoryExternalId: null, repositoryUrl: null, baseBranch: 'main' },
       },
     ]);
     await waitFor(() => expect(rowNames()).toEqual(['ui', 'server', 'batch', 'Menu']));
@@ -316,7 +375,7 @@ describe('ServiceModal', () => {
       {
         method: 'PATCH',
         path: '/projects/atlas/services/s2',
-        body: { name: 'api', repository: null, baseBranch: 'main' },
+        body: { name: 'api', repositoryExternalId: null, repositoryUrl: null, baseBranch: 'main' },
       },
     ]);
     await waitFor(() => expect(rowNames()).toEqual(['ui', 'api', 'batch']));

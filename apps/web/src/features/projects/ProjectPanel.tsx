@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router';
 import { Button } from '../../components/ui/Button';
 import { focusTitleOn } from '../../lib/titleFocus';
 import { ProjectArchiveModal } from './ProjectArchiveModal';
+import { ProjectConnectionsFields } from './ProjectConnectionsFields';
 import { ProjectRenameModal } from './ProjectRenameModal';
 import { useProject } from './ProjectScope';
 import { useProjects } from './useProjects';
@@ -58,6 +59,7 @@ export function ProjectPanel() {
           <dd className="font-mono text-sm wrap-anywhere">{project.slug}</dd>
         </div>
       </dl>
+      <ProjectConnectionsFields />
       <div className="flex flex-wrap gap-2">
         <Button variant="ghost" size="sm" onClick={() => setAction('rename')}>
           Renomear

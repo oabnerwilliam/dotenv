@@ -662,10 +662,10 @@ A tela **não cita marca**: o tipo aparece como "Código" ou "Tarefas" e a plata
 
 | Tela | Artboard | O que muda |
 |---|---|---|
-| Painel "Projeto" | `App-Projeto-Conexoes` | Dois seletores (combobox): "Conexão de código" e "Conexão de tarefas", cada opção com nome da conexão e plataforma (do registro). "Nenhuma" é válida. Só admin escolhe; membro vê o valor sem abrir. Sem conexões cadastradas, o seletor mostra "Nenhuma conexão cadastrada" e o link "Gerenciar conexões" |
+| Painel "Projeto" | `App-Projeto-Conexoes` | Dois seletores (combobox): "Conexão de código" e "Conexão de tarefas", cada opção com nome da conexão e plataforma (do registro). "Nenhuma" é válida. Escolher **grava na hora** (as duas escolhas juntas; "Salvando as conexões…" e "Conexões salvas."). Só admin escolhe; membro vê o valor, com o seletor desativado. Sem conexões cadastradas, o seletor mostra "Nenhuma conexão cadastrada" e o link "Gerenciar conexões" |
 | Modal de serviço | `App-Config-Servico-Repositorio` | "Caminho do repositório" (mono, até 200) e "Endereço do repositório" (opcional, `https`) no lugar do texto livre |
-| Modal de serviço, sem conexão de código | `App-Config-Servico-Repositorio-Sem-Conexao` | Campos desativados com a explicação e o caminho para escolher a conexão |
+| Modal de serviço, sem conexão de código | `App-Config-Servico-Repositorio-Sem-Conexao` | Campos somente leitura (`readonly`, para o valor salvo não se perder) com a explicação e o caminho para escolher a conexão |
 | Regras | `App-Config-Regras-Sugestao` | Com conexão de tarefas e padrão diferente do sugerido: linha com o padrão da plataforma e "Usar o padrão da plataforma" (preenche o campo; ainda é preciso salvar) |
-| Remover conexão em uso | `App-Conexao-Remover-Em-Uso` | Aviso com os projetos que a usam; "Remover" desativado |
+| Remover conexão em uso | `App-Conexao-Remover-Em-Uso` | O modal de remoção mostra, depois de confirmar, o recado da API com os projetos que a usam; a conexão fica |
 
 O nome da plataforma nunca é escrito na tela: vem do registro de provedores.

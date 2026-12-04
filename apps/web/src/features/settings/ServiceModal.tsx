@@ -6,6 +6,7 @@ import type { z } from 'zod';
 import { Field } from '../../components/ui/Field';
 import { useModalClose } from '../../components/ui/useModalClose';
 import { FormModal, useModalSubmit } from './FormModal';
+import { useProjectConnections } from '../projects/useProjectConnections';
 import { useSaveService } from './useServices';
 
 /** O que está digitado, antes de o schema aparar os textos e trocar o vazio por `null`. */
@@ -30,18 +31,26 @@ type ServiceModalProps = {
 /** Quem usa monta o modal só enquanto ele está aberto: assim cada abertura começa limpa. */
 export function ServiceModal({ service, sectionHeading, onClose }: ServiceModalProps) {
   const close = useModalClose(onClose);
+  // Só sabemos que não há conexão quando a resposta chegou: antes disso o campo fica livre.
+  const noCodeConnection = useProjectConnections().data?.code === null;
   const form = useForm<ServiceValues, unknown, ServiceInput>({
     resolver: zodResolver(serviceInputSchema),
     defaultValues: {
       name: service?.name ?? '',
-      repository: service?.repository ?? '',
+      repositoryExternalId: service?.repositoryExternalId ?? '',
+      repositoryUrl: service?.repositoryUrl ?? '',
       baseBranch: service?.baseBranch ?? 'main',
     },
   });
   const { register, setFocus } = form;
   const { errors } = form.formState;
   const save = useSaveService(service?.id, () => close.succeed(false));
-  const submit = useModalSubmit(form, save, ['name', 'repository', 'baseBranch']);
+  const submit = useModalSubmit(form, save, [
+    'name',
+    'repositoryExternalId',
+    'repositoryUrl',
+    'baseBranch',
+  ]);
 
   return (
     <FormModal
@@ -67,10 +76,25 @@ export function ServiceModal({ service, sectionHeading, onClose }: ServiceModalP
       />
       <Field
         {...DATA_FIELD}
-        label="Repositório (opcional)"
-        hint="Por exemplo, acme/atlas-ui."
-        error={errors.repository?.message}
-        {...register('repository')}
+        label="Caminho do repositório (opcional)"
+        hint={
+          noCodeConnection
+            ? 'Escolha a conexão de código do projeto em Configurações > Projeto para informar o repositório.'
+            : 'Na conexão de código do projeto, como a plataforma o chama. Por exemplo, acme/atlas-ui.'
+        }
+        // `readOnly`, e não `disabled`: o formulário não deve perder o valor salvo no envio.
+        readOnly={noCodeConnection}
+        error={errors.repositoryExternalId?.message}
+        {...register('repositoryExternalId')}
+      />
+      <Field
+        {...DATA_FIELD}
+        label="Endereço do repositório (opcional)"
+        hint="O endereço da página do repositório, com https."
+        inputMode="url"
+        readOnly={noCodeConnection}
+        error={errors.repositoryUrl?.message}
+        {...register('repositoryUrl')}
       />
       <Field
         {...DATA_FIELD}

@@ -59,7 +59,7 @@ function saveHeld(backend: App['backend']) {
       bodies.push(body);
       await gate;
       backend.set({ rules: body });
-      return HttpResponse.json(body);
+      return HttpResponse.json({ ...body, suggestedTicketRegex: null });
     }),
   );
   return { bodies, release: () => release() };
@@ -75,6 +75,35 @@ const isOff = (...buttons: HTMLElement[]) => {
 const isOn = (...buttons: HTMLElement[]) => {
   for (const button of buttons) expect(button).toHaveAttribute('aria-disabled', 'false');
 };
+
+describe('RulesPanel: padrão sugerido', () => {
+  const SUGGESTED = 'TAREFA-\\d+';
+  const suggestion = () =>
+    within(panel()).queryByRole('button', { name: 'Usar o padrão da plataforma' });
+
+  it('sem conexão de tarefas, não sugere nada', async () => {
+    await openRules();
+    expect(suggestion()).not.toBeInTheDocument();
+  });
+
+  it('sugere o padrão da plataforma, preenche o campo sem salvar e some quando já é igual', async () => {
+    const backend = settingsBackend({ suggestedTicketRegex: SUGGESTED });
+    const app = await openPage();
+    await within(panel()).findByRole('textbox');
+    const controlsNow = controls();
+    expect(within(panel()).getByText(SUGGESTED)).toBeInTheDocument();
+
+    await app.user.click(suggestion()!);
+
+    expect(controlsNow.pattern).toHaveValue(SUGGESTED);
+    expect(suggestion()).not.toBeInTheDocument();
+    // Nada foi gravado: ainda é preciso salvar.
+    expect(backend.writes).toEqual([]);
+    await app.user.click(controlsNow.save);
+    await waitFor(() => expect(backend.writes).toHaveLength(1));
+    expect(backend.writes[0]!.body).toMatchObject({ ticketRegex: SUGGESTED });
+  });
+});
 
 describe('RulesPanel', () => {
   it('mostra as regras do projeto e os três painéis', async () => {
@@ -337,7 +366,7 @@ describe('RulesPanel', () => {
 describe.each([
   ['Ambientes', 'environments', 'os ambientes', []],
   ['Serviços', 'services', 'os serviços', []],
-  ['Regras', 'rules', 'as regras', DEFAULT_RULES],
+  ['Regras', 'rules', 'as regras', { ...DEFAULT_RULES, suggestedTicketRegex: null }],
 ])('estados do painel %s', (title, resource, subject, body) => {
   const url = `http://localhost:3333/projects/:project/${resource}`;
   const noun = subject.slice(3);

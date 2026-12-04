@@ -31,6 +31,8 @@ export const server = setupServer(
       ticketRegex: '[A-Z]+-\\d+',
       defaultDuration: 'D1',
       validateConsistency: true,
+      suggestedTicketRegex: null,
     }),
   ),
+  http.get(`${PROJECT_URL}/connections`, () => HttpResponse.json({ code: null, tracker: null })),
 );
