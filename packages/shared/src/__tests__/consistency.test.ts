@@ -107,6 +107,36 @@ describe('analisarBranches', () => {
     expect(analisar(lista)).toMatchObject({ alinhados: 3, principal: 'api' });
   });
 
+  it('a base é por serviço: main com base develop não é neutro e forma o próprio grupo', () => {
+    const lista = [
+      servico('web', 0, 'main', 'develop'),
+      servico('api', 1, 'develop', 'develop'),
+      servico('worker', 2, 'feat/atl-1-a'),
+    ];
+
+    expect(analisar(lista)).toEqual({
+      total: 3,
+      alinhados: 2,
+      divergentes: ['worker'],
+      principal: 'web',
+    });
+  });
+
+  it('a base com ticket no nome continua neutra e não entra no desempate', () => {
+    const lista = [
+      servico('web', 0, 'release/atl-1', 'release/atl-1'),
+      servico('api', 1, 'feat/atl-1-a'),
+      servico('worker', 2, 'feat/vega-2-a'),
+    ];
+
+    expect(analisar(lista, { ticketDoAmbiente: 'ATL-1' })).toEqual({
+      total: 3,
+      alinhados: 2,
+      divergentes: ['worker'],
+      principal: 'api',
+    });
+  });
+
   it('duas features sem ticket em comum continuam divergentes, com a base neutra', () => {
     const lista = servicos('feat/frete', 'feat/cep', 'main');
 
