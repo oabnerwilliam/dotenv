@@ -8,7 +8,7 @@ import {
 } from '@env/shared';
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
-import { adminsOnly, notInTeam } from '../auth/access-errors';
+import { assertStillAdmin } from '../auth/assert-still-admin';
 import type { Member as Actor } from '../auth/request';
 import { AppError } from '../common/app-error';
 import { lockTeam } from '../common/lock-team';
@@ -157,17 +157,6 @@ export class MembersService {
       return work(tx);
     });
   }
-}
-
-// O `TeamGuard` conferiu antes da trava; enquanto esperava, quem age pode ter sido removido ou
-// rebaixado.
-async function assertStillAdmin(tx: Prisma.TransactionClient, actor: Actor): Promise<void> {
-  const current = await tx.membership.findFirst({
-    where: { userId: actor.userId, teamId: actor.teamId },
-    select: { role: true },
-  });
-  if (!current) throw notInTeam();
-  if (current.role !== 'admin') throw adminsOnly();
 }
 
 // O id vem da URL. O que não é um UUID nem chega ao banco (viraria erro 500).

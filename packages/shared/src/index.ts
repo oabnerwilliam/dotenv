@@ -1,5 +1,6 @@
 export * from './auth';
 export * from './board';
+export * from './connections';
 export * from './consistency';
 export * from './duration';
 export * from './environment-edit';

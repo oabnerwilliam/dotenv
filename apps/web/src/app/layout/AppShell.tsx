@@ -22,8 +22,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const member = useMember();
   const projects = useProjects();
   const current = useCurrentProject();
-  // A página de membros é da equipe: aparece mesmo sem a lista de projetos, e já tem o `h1` dela.
-  const standalone = useMatch('/equipe/membros') !== null;
+  // As páginas de membros e de conexões são da equipe: aparece mesmo sem a lista de projetos, e já tem o `h1` dela.
+  const onMembers = useMatch('/equipe/membros') !== null;
+  const onConnections = useMatch('/equipe/conexoes') !== null;
+  const standalone = onMembers || onConnections;
   // A nav e o menu lateral são irmãos: a referência do botão passa por aqui.
   const menuButton = useRef<HTMLButtonElement>(null);
   // Uma faixa sumiu com o foco nela (a nova tentativa deu certo, o aviso foi fechado): ele vai

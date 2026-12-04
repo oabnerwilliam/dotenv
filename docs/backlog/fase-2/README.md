@@ -9,7 +9,7 @@ Roteiro: [2026-12-04-env-fase2.md](../../superpowers/plans/2026-12-04-env-fase2.
 | História | Estado |
 |---|---|
 | 01 Neutralização | concluída |
-| 02 Conexões | planejada |
+| 02 Conexões | concluída |
 | 03 Projeto e serviço usam as conexões | a planejar |
 | 04 Consistência de branches (base neutra, de `pendencias.md`) | a planejar; antes de qualquer integração que traga branches |
 | 05+ Aviso do pipeline, adaptadores, regras, importação, sync | ver §9 da spec; renumerar ao planejar |

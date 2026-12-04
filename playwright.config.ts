@@ -38,6 +38,8 @@ export default defineConfig({
         SUPABASE_URL: supabase.API_URL,
         SUPABASE_SECRET_KEY: supabase.SECRET_KEY,
         OWNER_EMAIL: 'dono@acme.example',
+        // 32 bytes fictícios em base64: só para os testes.
+        CONNECTION_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
         // Login por senha para os testes. A API só aceita com `NODE_ENV=test`, definido apenas
         // neste processo: no do web, mudaria o build do Vite.
         NODE_ENV: 'test',

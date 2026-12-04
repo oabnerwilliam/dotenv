@@ -1,21 +1,29 @@
 # 02 — Conexões da equipe
 
-**Estado:** planejada (aguardando aprovação) · **Depende de:** 01 · **Spec:** fase 2, §5.1, §5.2, §11, §12 · **Tela:** nova (`App-Conexoes*`)
+**Estado:** concluída · **Depende de:** 01 · **Spec:** fase 2, §5.1, §5.2, §11, §12 · **Tela:** nova (`App-Conexoes*`)
 
 Como admin da equipe, quero cadastrar conexões com a plataforma de código e a de tarefas que a empresa usa, com um token guardado com segurança, para depois o .env ler deploys e tickets sem eu repetir credenciais em cada projeto.
 
+## Conclusão em 2026-12-04
+Revisor: APROVADO, sem bloqueantes. Portões verdes (shared, web, api, e2e, build).
+
+**Destinos das sugestões**
+- Corrigido no PR: tag e IV da cifra com tamanho conferido (tag curta seria forjável); endereço novo de plataforma fora do registro passa pela proteção contra SSRF; NAT64, 6to4, IPv4 compatível, `100.100.100.200` e faixas reservadas bloqueados (com testes); tempo limite no DNS; edição relê o endereço dentro da trava; token só com espaços conta como vazio; campo do token com `autocomplete="new-password"`; falha ao abrir o token salvo tem mensagem própria.
+- Registrado para a história 04: o `safeFetch` reconfere o IP em cada chamada, **não segue redirecionamentos** e decide sobre porta e caminho.
+- Descartado: apagar o token do estado do formulário e da mutação depois do sucesso (o valor só existe na memória da própria página, igual ao que a pessoa digitou; o React Query descarta sozinho).
+
 ## Critérios de aceite
-- [ ] Admin cria, edita (nome, endereço base, trocar token) e remove conexões da equipe; membro só **vê** a lista e o estado, nunca a credencial.
-- [ ] Tipo (`code` ou `tracker`), plataforma, nome dado pela equipe (único na equipe sem diferenciar maiúsculas), endereço base (só quando a plataforma aceita self-hosted) e credencial.
-- [ ] O token é cifrado (AES-256-GCM) antes de gravar, com identificador da versão da chave; nunca volta em resposta da API, nunca aparece em log nem em mensagem de erro; na tela aparece só "Token salvo".
-- [ ] Endereço base validado: só `https`, sem usuário/senha na URL, recusa loopback, link-local, metadados de nuvem e faixas privadas (os nomes são resolvidos antes de aceitar); faixas privadas só com opt-in da instalação (`ALLOW_PRIVATE_BASE_URLS`).
-- [ ] Estado da conexão (`unchecked`, `ok`, `invalid_credential`, `no_access`, `rate_limited`) e última verificação, mostrados na lista.
-- [ ] Registro de provedores com o identificador, o tipo, o nome de exibição e se aceita endereço base. A API entrega a lista para a tela; **a tela não tem nome de marca**.
-- [ ] Interfaces `CodeProvider` e `TrackerProvider` declaradas (§5.1) e um **adaptador falso só nos testes** que prova: cadastrar, testar conexão, mudar de estado.
-- [ ] "Testar conexão": a rota existe e usa o adaptador da plataforma; sem adaptador implementado responde `CONFLICT` em português, e o botão fica desativado ("em breve") até as histórias 04 e 05.
-- [ ] Tabela com RLS ligado, toda consulta filtrada pela equipe, teste de isolamento entre equipes.
-- [ ] A varredura de marcas continua verde (marcas só em `apps/api/src/adapters/`).
-- [ ] Os cinco portões verdes.
+- [x] Admin cria, edita (nome, endereço base, trocar token) e remove conexões da equipe; membro só **vê** a lista e o estado, nunca a credencial.
+- [x] Tipo (`code` ou `tracker`), plataforma, nome dado pela equipe (único na equipe sem diferenciar maiúsculas), endereço base (só quando a plataforma aceita self-hosted) e credencial.
+- [x] O token é cifrado (AES-256-GCM) antes de gravar, com identificador da versão da chave; nunca volta em resposta da API, nunca aparece em log nem em mensagem de erro; na tela aparece só "Token salvo".
+- [x] Endereço base validado: só `https`, sem usuário/senha na URL, recusa loopback, link-local, metadados de nuvem e faixas privadas (os nomes são resolvidos antes de aceitar); faixas privadas só com opt-in da instalação (`ALLOW_PRIVATE_BASE_URLS`).
+- [x] Estado da conexão (`unchecked`, `ok`, `invalid_credential`, `no_access`, `rate_limited`) e última verificação, mostrados na lista.
+- [x] Registro de provedores com o identificador, o tipo, o nome de exibição e se aceita endereço base. A API entrega a lista para a tela; **a tela não tem nome de marca**.
+- [x] Interfaces `CodeProvider` e `TrackerProvider` declaradas (§5.1) e um **adaptador falso só nos testes** que prova: cadastrar, testar conexão, mudar de estado.
+- [x] "Testar conexão": a rota existe e usa o adaptador da plataforma; sem adaptador implementado responde `CONFLICT` em português, e o botão fica desativado ("em breve") até as histórias 04 e 05.
+- [x] Tabela com RLS ligado, toda consulta filtrada pela equipe, teste de isolamento entre equipes.
+- [x] A varredura de marcas continua verde (marcas só em `apps/api/src/adapters/`).
+- [x] Os cinco portões verdes.
 
 ## Fora de escopo
 - Projeto escolher conexões, `Service.repository` estruturado, regex por plataforma e recusar remover conexão em uso: **história 03**.
@@ -27,7 +35,7 @@ Como admin da equipe, quero cadastrar conexões com a plataforma de código e a 
 ## Decisões minhas (proposta, corrija se quiser)
 1. **Plataforma é texto, não enum do banco.** O valor (`github`, `jira`…) é dado validado pelo registro; assim um adaptador novo não exige migração e o `schema.prisma` fica sem marca.
 2. **Só os metadados de GitHub e Jira** entram no registro agora (a tela precisa oferecê-los). Os demais entram com a história de cada um.
-3. **Tela de equipe**, fora da Configurações do projeto: rota `/conexoes`, ligada ao menu da equipe. Admin edita; membro vê somente leitura.
+3. **Tela de equipe**, fora da Configurações do projeto: rota `/equipe/conexoes`, ligada ao menu da equipe. Admin edita; membro vê somente leitura.
 4. **Token mascarado sem mostrar caracteres** (nem os 4 últimos): "Token salvo". Trocar é colar um novo.
 5. **Chaves**: `CONNECTION_ENCRYPTION_KEY` (32 bytes em base64) e `CONNECTION_ENCRYPTION_KEY_VERSION` (inteiro, padrão 1); chaves antigas para rotação em `CONNECTION_ENCRYPTION_OLD_KEYS` (`versão:chave,...`). O id da conexão entra como dado associado da cifra, então um texto cifrado copiado para outra linha não abre. A API não sobe sem a chave. Atualizar `.env.example` e avisar a spec de infra (Docker) da nova variável.
 6. **Limite** de 20 conexões por equipe (evita abuso; ajustável).

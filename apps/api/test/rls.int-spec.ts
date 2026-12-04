@@ -7,6 +7,7 @@ import { createApp } from './create-app';
 import { supabaseStatus } from './support/supabase-status';
 
 const BUSINESS_TABLES = [
+  'connections',
   'environment_services',
   'environments',
   'events',

@@ -54,6 +54,9 @@ Os arquivos `.env` ficam só na sua máquina (o Git os ignora). Os valores dos e
 | `apps/api/.env` | `SUPABASE_URL`                                | `http://127.0.0.1:54321` (com `localhost` o login é recusado)           |
 | `apps/api/.env` | `SUPABASE_SECRET_KEY`                         | `SECRET_KEY` do Supabase local; nunca vai para o front                  |
 | `apps/api/.env` | `OWNER_EMAIL`                                 | e-mail do Google da única conta que pode criar a primeira equipe        |
+| `apps/api/.env` | `CONNECTION_ENCRYPTION_KEY`                   | 32 bytes em base64 que cifram os tokens das conexões (comando no `.env.example`); sem ela a API não sobe; perdê-la inutiliza as conexões |
+| `apps/api/.env` | `CONNECTION_ENCRYPTION_KEY_VERSION`, `CONNECTION_ENCRYPTION_OLD_KEYS` (opcionais) | rotação da chave: versão atual (padrão 1) e chaves anteriores `versão:chave,...` |
+| `apps/api/.env` | `ALLOW_PRIVATE_BASE_URLS` (opcional)          | `true` aceita plataformas em redes privadas; loopback e metadados seguem proibidos |
 | `apps/api/.env` | `PORT` (opcional)                             | porta da API, padrão 3333                                               |
 | `apps/api/.env` | `RATE_LIMIT_PER_MINUTE` (opcional)            | requisições por minuto de um mesmo IP, padrão 300                       |
 | `apps/api/.env` | `AUTH_TEST_MODE` (opcional)                   | deixe `false`; só os testes usam, e a API exige `NODE_ENV=test` com ele |

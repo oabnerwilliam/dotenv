@@ -78,9 +78,7 @@ export function toView(
     statusSince: environment.usageSince.toISOString(),
     usage: environment.usage,
     ticket:
-      key || title || status
-        ? { key, title, status, origin: environment.ticketOrigin }
-        : null,
+      key || title || status ? { key, title, status, origin: environment.ticketOrigin } : null,
     dev: person(environment.devName, environment.devOrigin),
     qa: person(environment.qaName, environment.qaOrigin),
     services,
