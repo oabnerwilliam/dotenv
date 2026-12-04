@@ -77,7 +77,7 @@ Sempre minúsculo e mono, dentro de caixa escura (`bg-bg border rounded`), com p
 Não usar no menu lateral, em textos longos nem para nomes de pessoas. Receber `name` na caixa original e aplicar `lowercase` por classe.
 
 ## Tag
-`font-sans text-xs font-medium text-fg-muted border border-line-strong rounded-sm px-2 py-0.5`. Valores: Interno, Externo, Base (ambiente); Código, Tarefas, Pipeline, Manual (o tipo da fonte da informação; o nome da plataforma virá do registro de provedores).
+`font-sans text-xs font-medium text-fg-muted border border-line-strong rounded-sm px-2 py-0.5`. Valores: Interno (validação e QA do próprio time), Externo (outros times e apresentações a clientes), Base (espelho de produção, na branch principal) para o ambiente; ver "Tipo do ambiente" na spec da fase 1, §6. Para a fonte da informação: Código, Tarefas, Pipeline, Manual (o tipo da fonte da informação; o nome da plataforma virá do registro de provedores).
 
 ## StatusText e tokens de status
 - No card: linha "Status: **Livre**" com o valor em `text-[status] font-semibold`; reservado mostra também `· há 3 h` em `fg-muted`.
