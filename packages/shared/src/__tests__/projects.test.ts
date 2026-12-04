@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createProjectSchema, projectListSchema, updateProjectSchema } from '../index';
+import {
+  createProjectSchema,
+  projectConnectionsInputSchema,
+  projectConnectionsSchema,
+  projectListSchema,
+  updateProjectSchema,
+} from '../index';
 
 const issuesOf = (value: unknown) =>
   createProjectSchema
@@ -38,5 +44,44 @@ describe('projectListSchema', () => {
     expect(projectListSchema.parse([{ ...project, teamId: 'x', archivedAt: null }])).toEqual([
       project,
     ]);
+  });
+});
+
+describe('conexões do projeto', () => {
+  const id = '3f6c1d1e-7a47-4b3b-9a53-1c2d4e5f6a7b';
+
+  it('aceita conexão ou nenhuma, em cada tipo', () => {
+    expect(
+      projectConnectionsInputSchema.parse({ codeConnectionId: id, trackerConnectionId: null }),
+    ).toEqual({ codeConnectionId: id, trackerConnectionId: null });
+    expect(
+      projectConnectionsInputSchema.parse({ codeConnectionId: null, trackerConnectionId: null }),
+    ).toEqual({ codeConnectionId: null, trackerConnectionId: null });
+  });
+
+  it('exige os dois campos e recusa identificador inválido', () => {
+    expect(projectConnectionsInputSchema.safeParse({ codeConnectionId: id }).success).toBe(false);
+    const result = projectConnectionsInputSchema.safeParse({
+      codeConnectionId: 'x',
+      trackerConnectionId: null,
+    });
+    expect(result.error?.issues.map((i) => [i.path.join('.'), i.message])).toEqual([
+      ['codeConnectionId', 'Escolha uma conexão válida.'],
+    ]);
+  });
+
+  it('a resposta descarta campos a mais, como a credencial', () => {
+    const ref = {
+      id,
+      name: 'Código da Acme',
+      provider: 'plataforma_a',
+      providerName: 'Plataforma A',
+    };
+    expect(
+      projectConnectionsSchema.parse({
+        code: { ...ref, credentialCipher: 'segredo' },
+        tracker: null,
+      }),
+    ).toEqual({ code: ref, tracker: null });
   });
 });

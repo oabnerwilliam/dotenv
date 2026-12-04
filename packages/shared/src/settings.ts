@@ -45,11 +45,41 @@ function requiredTextSchema(subject: string, max: number, required: string) {
     .regex(TEXT_PATTERN, invalid);
 }
 
+const REPOSITORY_URL_MAX = 300;
+
+// Só a forma: https, sem usuário nem senha. Opcional; vazio vira `null`.
+const repositoryUrlSchema = z
+  .string({ error: 'Informe um endereço válido, como https://git.acme.example/acme/ui.' })
+  .trim()
+  .max(
+    REPOSITORY_URL_MAX,
+    `O endereço do repositório pode ter no máximo ${REPOSITORY_URL_MAX} caracteres.`,
+  )
+  .nullable()
+  .superRefine((value, ctx) => {
+    if (!value) return;
+    if (!z.url().safeParse(value).success) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Informe um endereço válido, como https://git.acme.example/acme/ui.',
+      });
+    } else if (!/^https:\/\//i.test(value)) {
+      ctx.addIssue({ code: 'custom', message: 'O endereço do repositório precisa usar https.' });
+    } else if (/^https:\/\/[^/?#]*@/i.test(value)) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'O endereço do repositório não pode ter usuário nem senha.',
+      });
+    }
+  })
+  .transform((value) => value || null);
+
 // Um serviço como a API o devolve. Campos que não estão aqui são descartados.
 export const serviceSchema = z.object({
   id: z.string(),
   name: z.string(),
-  repository: z.string().nullable(),
+  repositoryExternalId: z.string().nullable(),
+  repositoryUrl: z.string().nullable(),
   baseBranch: z.string(),
   order: z.number().int(),
 });
@@ -60,7 +90,8 @@ export const serviceListSchema = z.array(serviceSchema);
 // Corpo de `POST services` e de `PATCH services/:id`.
 export const serviceInputSchema = z.object({
   name: itemNameSchema('O nome do serviço', 'Informe o nome do serviço.'),
-  repository: optionalTextSchema('O repositório', 140),
+  repositoryExternalId: optionalTextSchema('O caminho do repositório', 200),
+  repositoryUrl: repositoryUrlSchema,
   baseBranch: requiredTextSchema('A branch base', 120, 'Informe a branch base.'),
 });
 
@@ -119,9 +150,16 @@ export const rulesSchema = z.object({
   validateConsistency: z.boolean({ error: 'Informe se a consistência deve ser validada.' }),
 });
 
+// Resposta de `GET rules` e `PUT rules`: as regras e o padrão que a conexão de tarefas do projeto
+// sugere (nulo sem conexão de tarefas).
+export const rulesResponseSchema = rulesSchema.extend({
+  suggestedTicketRegex: z.string().nullable(),
+});
+
 export type Service = z.infer<typeof serviceSchema>;
 export type ServiceInput = z.infer<typeof serviceInputSchema>;
 export type ServiceOrderInput = z.infer<typeof serviceOrderSchema>;
 export type Environment = z.infer<typeof environmentSchema>;
 export type EnvironmentInput = z.infer<typeof environmentInputSchema>;
 export type Rules = z.infer<typeof rulesSchema>;
+export type RulesResponse = z.infer<typeof rulesResponseSchema>;

@@ -16,3 +16,29 @@ export const updateProjectSchema = z.object({ name: nameSchema('do projeto') });
 export type Project = z.infer<typeof projectSchema>;
 export type CreateProjectInput = z.infer<typeof createProjectSchema>;
 export type UpdateProjectInput = z.infer<typeof updateProjectSchema>;
+
+const connectionIdSchema = z.guid('Escolha uma conexão válida.').nullable();
+
+// Corpo de `PUT /projects/:project/connections`: as duas escolhas juntas. `null` tira a conexão.
+export const projectConnectionsInputSchema = z.object({
+  codeConnectionId: connectionIdSchema,
+  trackerConnectionId: connectionIdSchema,
+});
+
+// A conexão escolhida, só o que a tela mostra: nunca a credencial. `providerName` vem do registro.
+export const projectConnectionRefSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  provider: z.string(),
+  providerName: z.string(),
+});
+
+// Resposta de `GET` e `PUT /projects/:project/connections`.
+export const projectConnectionsSchema = z.object({
+  code: projectConnectionRefSchema.nullable(),
+  tracker: projectConnectionRefSchema.nullable(),
+});
+
+export type ProjectConnectionsInput = z.infer<typeof projectConnectionsInputSchema>;
+export type ProjectConnectionRef = z.infer<typeof projectConnectionRefSchema>;
+export type ProjectConnections = z.infer<typeof projectConnectionsSchema>;

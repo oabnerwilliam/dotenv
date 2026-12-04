@@ -135,6 +135,9 @@ export const providerInfoSchema = z.object({
   // A plataforma não tem endereço único (por exemplo, um site por empresa): o endereço base é
   // obrigatório.
   requiresBaseUrl: z.boolean(),
+  // Padrão do código do ticket desta plataforma de tarefas (a tela de Regras o sugere). Nulo nas
+  // plataformas de código.
+  defaultTicketRegex: z.string().nullable(),
 });
 export type ProviderInfo = z.infer<typeof providerInfoSchema>;
 
