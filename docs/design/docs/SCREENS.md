@@ -635,3 +635,25 @@ O foco nunca termina no `body`.
 - Esc fecha drawer e modais; foco volta ao card de origem.
 - Alternar o menu lateral preserva a escolha ao recarregar.
 - Nenhum texto de interface com contraste < 4.5:1; nenhum alvo < 44px.
+
+## Conexões da equipe (fase 2, história 02)
+
+Rota `/equipe/conexoes`, dentro da casca, sem projeto atual, aberta pelo menu da equipe (item "Conexões", logo abaixo de "Membros"). `PageHeader` com `~/equipe/conexoes` e `h1` "Conexões". Tela de equipe: admin cria, edita e remove; membro vê a lista e o estado, sem ações.
+
+A tela **não cita marca**: o tipo aparece como "Código" ou "Tarefas" e a plataforma pelo nome de exibição que a API devolve do registro de provedores (nos artboards, texto genérico). O token nunca aparece: depois de salvo, a linha mostra só "Token salvo".
+
+### Artboards
+| Estado | Artboard |
+|---|---|
+| admin, com conexões (estados: conectada, ainda não testada, token inválido) | `App-Conexoes` |
+| membro comum (somente leitura) | `App-Conexoes-Somente-Leitura` |
+| vazio, com "Nova conexão" | `App-Conexoes-Vazio` |
+| carregando / falha sem dados | `App-Conexoes-Carregando`, `App-Conexoes-Erro` |
+| nova conexão: formulário, erros no campo (nome repetido, endereço recusado), enviando, falha | `App-Conexao-Nova`, `-Nova-Erro`, `-Nova-Enviando`, `-Nova-Falha` |
+| editar (token em branco mantém o salvo) | `App-Conexao-Editar` |
+| remover | `App-Conexao-Remover` |
+
+### Comportamento
+- Estado da conexão sempre por texto + ponto de cor: "Conectada", "Ainda não testada", "Token inválido", "Sem acesso", "Limite atingido". O ponto leva `data-state`.
+- "Testar" fica desativado com a dica "em breve" até existir o adaptador da plataforma (histórias 04 e 05).
+- Campos: tipo, plataforma (a lista vem da API), nome (único na equipe), endereço base opcional (só `https`) e token (campo de senha, nunca preenchido na edição).
