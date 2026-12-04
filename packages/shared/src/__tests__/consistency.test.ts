@@ -50,12 +50,12 @@ describe('analisarBranches', () => {
 
   // `web` e `worker` não têm nada em comum, mas os dois combinam com `api`: o primeiro pelo
   // ticket e o segundo por estarem ambos na própria base.
-  it('a união é transitiva', () => {
+  it('branches com nomes diferentes e o mesmo ticket formam um grupo, em qualquer ordem', () => {
     const lista = [
-      servico('web', 0, 'fix/atl-12-tela', 'main'),
-      servico('api', 1, 'release/atl-12', 'release/atl-12'),
-      servico('worker', 2, 'master', 'master'),
-      servico('batch', 3, 'solta', 'main'),
+      servico('web', 0, 'fix/atl-12-tela'),
+      servico('api', 1, 'release/atl-12'),
+      servico('worker', 2, 'atl-12'),
+      servico('batch', 3, 'solta'),
     ];
 
     expect(analisar(lista)).toMatchObject({ alinhados: 3, divergentes: ['batch'] });
@@ -75,7 +75,7 @@ describe('analisarBranches', () => {
     });
   });
 
-  it('bases diferentes formam um grupo mesmo com outros fora', () => {
+  it('uma feature e dois na própria base: a base é neutra e o principal é a feature', () => {
     const lista = [
       servico('web', 0, 'feat/atl-12-x', 'main'),
       servico('api', 1, 'main', 'main'),
@@ -84,19 +84,47 @@ describe('analisarBranches', () => {
 
     expect(analisar(lista)).toEqual({
       total: 3,
-      alinhados: 2,
-      divergentes: ['web'],
-      principal: 'api',
+      alinhados: 3,
+      divergentes: [],
+      principal: 'web',
     });
   });
 
-  it('três na feature e batch na base: divergentes [batch]', () => {
+  it('três na feature e batch na base: batch é neutro, 4/4', () => {
     const branch = 'feat/atl-12-filtros';
 
     expect(analisar(servicos(branch, branch, branch, 'main'))).toEqual({
       total: 4,
+      alinhados: 4,
+      divergentes: [],
+      principal: 'web',
+    });
+  });
+
+  it('o neutro vem primeiro na ordem, mas o principal é quem tem branch própria', () => {
+    const lista = servicos('main', 'feat/atl-12-x', 'feat/atl-12-y');
+
+    expect(analisar(lista)).toMatchObject({ alinhados: 3, principal: 'api' });
+  });
+
+  it('duas features sem ticket em comum continuam divergentes, com a base neutra', () => {
+    const lista = servicos('feat/frete', 'feat/cep', 'main');
+
+    expect(analisar(lista)).toEqual({
+      total: 3,
+      alinhados: 2,
+      divergentes: ['api'],
+      principal: 'web',
+    });
+  });
+
+  it('dois tickets diferentes divergem mesmo com serviços na base', () => {
+    const lista = servicos('feat/atl-1-a', 'feat/atl-1-b', 'feat/vega-2-a', 'main');
+
+    expect(analisar(lista)).toEqual({
+      total: 4,
       alinhados: 3,
-      divergentes: ['batch'],
+      divergentes: ['worker'],
       principal: 'web',
     });
   });
@@ -194,7 +222,7 @@ describe('analisarBranches', () => {
     expect(analisar(lista).principal).toBe('worker');
   });
 
-  it('regex inválida agrupa só por nome e base', () => {
+  it('regex inválida agrupa só por nome, e a base continua neutra', () => {
     const lista = [
       servico('web', 0, 'feat/atl-1-a'),
       servico('api', 1, 'feat/atl-1-b'),
@@ -205,8 +233,8 @@ describe('analisarBranches', () => {
 
     expect(analisar(lista, { regexTicket: '(', ticketDoAmbiente: 'ATL-1' })).toEqual({
       total: 5,
-      alinhados: 2,
-      divergentes: ['web', 'api', 'jobs'],
+      alinhados: 3,
+      divergentes: ['web', 'api'],
       principal: 'worker',
     });
   });

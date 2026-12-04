@@ -16,11 +16,12 @@ type ServicoDoAmbiente = {
 export type AnaliseDeBranches = {
   // Serviços que têm branch registrada.
   total: number;
-  // Quantos deles estão no grupo de referência.
+  // Quantos deles estão alinhados: o grupo de referência mais os que estão na própria base.
   alinhados: number;
   // Nomes dos serviços fora da referência, na ordem dos serviços.
   divergentes: string[];
-  // Nome do primeiro serviço da referência, cuja branch representa o ambiente.
+  // Nome do primeiro serviço da referência, cuja branch representa o ambiente. Só quando todos
+  // estão na própria base, é o primeiro serviço pela ordem.
   principal: string | null;
 };
 
@@ -31,11 +32,10 @@ type ServicoComBranch = {
   ticket: string | null;
 };
 
-// Duas branches combinam pelo nome, pelo ticket ou por estarem ambas nas próprias bases.
+// Duas branches combinam pelo nome ou pelo ticket. Quem está na própria base nem chega aqui:
+// é neutro e fica fora dos grupos.
 function combinam(a: ServicoComBranch, b: ServicoComBranch): boolean {
-  return (
-    a.branch === b.branch || (a.ticket !== null && a.ticket === b.ticket) || (a.naBase && b.naBase)
-  );
+  return a.branch === b.branch || (a.ticket !== null && a.ticket === b.ticket);
 }
 
 // Separa os serviços em grupos. A união é transitiva: quem combina com qualquer integrante de um
@@ -76,22 +76,28 @@ export function analisarBranches(input: {
   const primeiraPosicao = (grupo: ServicoComBranch[]) =>
     Math.min(...grupo.map((servico) => comBranch.indexOf(servico)));
 
+  // Quem está na própria base é neutro (nunca diverge); só as branches com nome próprio formam
+  // grupos. Duas features sem nada em comum continuam em grupos separados.
+  const neutros = comBranch.filter((servico) => servico.naBase);
+  const proprios = comBranch.filter((servico) => !servico.naBase);
+
   // A referência é o primeiro grupo depois de ordenar por: tamanho, ticket do ambiente e posição
-  // do primeiro serviço.
-  const [referencia = []] = agrupar(comBranch).sort(
+  // do primeiro serviço. Sem branch própria, não há grupo e a referência fica vazia.
+  const [referencia = []] = agrupar(proprios).sort(
     (a, b) =>
       b.length - a.length ||
       Number(temOTicket(b)) - Number(temOTicket(a)) ||
       primeiraPosicao(a) - primeiraPosicao(b),
   );
 
-  const dentro = comBranch.filter((servico) => referencia.includes(servico));
-  const fora = comBranch.filter((servico) => !referencia.includes(servico));
+  const alinhados = comBranch.filter((servico) => servico.naBase || referencia.includes(servico));
+  const fora = proprios.filter((servico) => !referencia.includes(servico));
 
   return {
     total: comBranch.length,
-    alinhados: dentro.length,
+    alinhados: alinhados.length,
     divergentes: fora.map((servico) => servico.nome),
-    principal: dentro[0]?.nome ?? null,
+    // O primeiro da referência; sem ela, todos estão na base e vale o primeiro pela ordem.
+    principal: (referencia[0] ?? neutros[0])?.nome ?? null,
   };
 }
