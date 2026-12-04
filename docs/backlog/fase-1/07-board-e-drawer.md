@@ -42,7 +42,7 @@ Tomadas pelo orquestrador na sessão autônoma de 2026-11-29; vão no comentári
 | # | Assunto | Decisão e base |
 |---|---|---|
 | D1 | Branch mostrada no card e no "Ligado a" quando os serviços diferem | A do primeiro serviço (na ordem) do grupo de referência. Segue a referência da spec §7. |
-| D2 | `main` e `master` combinando quando há outros serviços fora da base | Sim, quem está na própria base forma um grupo. Já estava no algoritmo do plano aprovado. |
+| D2 | `main` e `master` combinando quando há outros serviços fora da base | Valia na fase 1 (quem está na própria base formava um grupo). **Substituída em 2026-12-04** (fase 2, história 04): quem está na própria base é neutro e conta como alinhado. |
 | D3 | "+ Novo" e "Criar ambiente" | "+ Novo" abre o modal "Novo ambiente" da 06 no próprio board. "Criar ambiente" do board vazio leva às Configurações, como no plano aprovado. |
 | D4 | Esmaecer as outras colunas | `opacity-88` (a 85% o texto cai para 4.32:1; o limite é 87,5%) e reforço na coluna escolhida. A spec §8 vence o design. |
 | D5 | Título do board | Mantém o `PageHeader` com `h1` "Board", como as outras páginas. |
