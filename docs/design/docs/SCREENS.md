@@ -5,15 +5,15 @@ Cada tela tem um artboard no artifact "`.env — Design final`" (mesmo nome entr
 ## Modelo de dados (sugestão)
 ```ts
 type Status = 'livre' | 'reservado' | 'uso' | 'bloqueado';
-type Origem = 'github' | 'jira' | 'manual';
+type Origem = 'code' | 'tracker' | 'pipeline' | 'manual';
 
 interface Ambiente {
   id: string; nome: string;               // "Lyra" (caixa original; exibir minúsculo por classe)
   tipo: 'interno' | 'externo' | 'base';
-  githubEnvironment: string;              // "lyra"
+  pipelineEnvironment: string;        // "lyra"
   status: Status;
   desde?: string;                         // início do status atual
-  ticket?: { chave: string; titulo: string; statusJira: string };
+  ticket?: { chave: string; titulo: string; status: string };
   branch?: string; pr?: { numero: number; aberto: boolean };
   ultimoDeploy?: string;
   servicos: { nome: 'ui'|'server'|'batch'|'menu'; branch: string; deployEm: string; ok: boolean }[];
@@ -26,19 +26,19 @@ interface Evento { quando: string; ambiente: string; tipo: 'deploy'|'reserva'|'l
 ```
 
 ## Regras de negócio
-- **Origem da informação** (Tag Jira / GitHub / Manual em cada dado): deploys, branches e PRs vêm do GitHub (por *environment* e repositório); ticket, status do Jira e pessoas vêm do Jira; reservas, bloqueios e edições são manuais.
+- **Origem da informação** (Tag Código / Tarefas / Pipeline / Manual em cada dado): deploys, branches e PRs vêm da plataforma de código (por ambiente no pipeline e repositório); ticket, status do ticket e pessoas vêm do gerenciador de tarefas; reservas, bloqueios e edições são manuais.
 - **Ticket ↔ ambiente:** extraído do nome da branch com a regex configurável (padrão `[A-Z]+-\d+`), por serviço. Branches de serviços diferentes com tickets diferentes = divergência.
-- **Status "em uso":** o deploy mais recente está numa branch de feature (≠ base: `main`/`master`/release) **e** essa branch ainda existe no GitHub **e** o ticket ligado tem status do Jira entre os escolhidos nas Configurações (padrão `in homolog`; pode incluir `ready for qa`). Branch base consistente nos serviços sem reserva = **livre**.
+- **Status "em uso":** o deploy mais recente está numa branch de feature (≠ base: `main`/`master`/release) **e** essa branch ainda existe na plataforma de código **e** o ticket ligado tem status do ticket entre os escolhidos nas Configurações (padrão `in homolog`; pode incluir `ready for qa`). Branch base consistente nos serviços sem reserva = **livre**.
 - **Descoberta do QA:** assignee da subtask de homologação do ticket; Dev: assignee do ticket.
 - **Equipe/organização:** o nome do conceito ("equipe" na UI por enquanto) ainda não foi decidido; manter o rótulo num único lugar (constante de i18n) para trocar fácil.
 - **Serviços alinhados:** os 4 serviços (ui, server, batch, menu) na mesma branch. Senão: `3/4`, aviso laranja no card e no drawer apontando o serviço divergente.
-- **Reservar:** ticket opcional (busca no Jira), prazo (4 horas, 24 horas, 3 dias, até liberar; padrão = Configurações, 24 horas), nota opcional. Resultado: status reservado em nome de quem reservou até o prazo. Ao expirar, volta a livre.
+- **Reservar:** ticket opcional (busca no gerenciador de tarefas), prazo (4 horas, 24 horas, 3 dias, até liberar; padrão = Configurações, 24 horas), nota opcional. Resultado: status reservado em nome de quem reservou até o prazo. Ao expirar, volta a livre.
 - **Liberar:** encerra a reserva (ou o uso manual) e volta a livre; nota opcional; opção de avisar quem reservou. Só quem reservou (ou admin) libera.
 - **Bloquear:** motivo (Migração de banco, Deploy quebrado, Manutenção de infra, Outro), descrição (aparece no card), previsão opcional, avisar quem está usando. Bloqueado ignora o sync para o status (continua mostrando deploys). **Desbloquear** devolve ao status detectado.
 - **Edição manual:** Status, Ticket, Dev e QA são editáveis; o valor editado vira "Editado manualmente" com o detectado ao lado e "restaurar"; **o sync não sobrescreve campos manuais** até restaurar.
 - **Liberação automática** (configurável, ligada): quando a branch do ambiente é removida/mergeada, o ambiente volta a livre.
 - **Sem fila de espera** nesta versão (não implementar; não deixar ganchos visíveis na UI).
-- **Sync:** indicador "GitHub + Jira · sincronizado há 1 min" + botão atualizar (44×44, `aria-label="Sincronizar agora"`). Atualização automática em intervalo e ao focar a aba.
+- **Sync:** indicador "Código + Tarefas · sincronizado há 1 min" + botão atualizar (44×44, `aria-label="Sincronizar agora"`). Atualização automática em intervalo e ao focar a aba.
 
 ## Telas
 1. **Board** (`App-Board`): linha `$ env status --project=atlas` + tokens de contagem por status (clicar destaca a coluna e esmaece as outras; clicar de novo limpa) + indicador de sync. Quatro colunas na ordem livres, reservados, em uso, bloqueados. Cards como em COMPONENTS.md.
@@ -46,19 +46,19 @@ interface Evento { quando: string; ambiente: string; tipo: 'deploy'|'reserva'|'l
 3. **Editar informações** (`App-Drawer-Editar`): nota "o que você editar fica marcado como manual…", campos Status (select), Ticket (mono), Dev, QA, cada um com a dica do valor detectado e a origem; "restaurar" nos editados. Salvar (`> Salvar alterações`) / Cancelar.
 4. **Reservar** (`App-Reservar`), **Bloquear** (`App-Bloquear`), **Liberar** (`App-Liberar`): modais. Select aberto: `App-Select-Aberto`.
 5. **Histórico** (`App-Historico`): filtros Ambiente, Tipo, Período (7 dias, Hoje, 30 dias); eventos agrupados por dia, mais recentes primeiro; cada linha com hora, ambiente (inline com ponto de status), texto (verbo em negrito, branches/tickets em mono) e Tag da origem.
-6. **Configurações** (`App-Config`): painéis **Projeto**, **Ambientes**, **Serviços** e **Regras**. Ver "Configurações do projeto (fase 1)". Status do Jira e liberação automática ficam para a fase de integrações.
+6. **Configurações** (`App-Config`): painéis **Projeto**, **Ambientes**, **Serviços** e **Regras**. Ver "Configurações do projeto (fase 1)". Status do ticket e liberação automática ficam para a fase de integrações.
 7. **Login** (`App-Login`): só `> Continuar com Google`. Sem e-mail, senha ou links. Ver "Acesso (fase 1)".
-8. **Criar equipe** (`App-Onb-Empresa`): nome, endereço (slug em mono) e primeiro projeto, sem stepper. Ver "Acesso (fase 1)". `App-Onb-GitHub` e `App-Onb-Jira` ficam para a fase de integrações.
+8. **Criar equipe** (`App-Onb-Empresa`): nome, endereço (slug em mono) e primeiro projeto, sem stepper. Ver "Acesso (fase 1)". `App-Onb-Codigo` e `App-Onb-Tarefas` ficam para a fase de integrações.
 
 ## Estados, busca e menu da equipe (artboards no grupo "Estados, busca e menu da equipe")
 Na fase 1, os estados do board são os de "Board e drawer (fase 1)": os três primeiros itens abaixo descrevem a fase de integrações.
 
-- **Board vazio** (`App-Board-Vazio`): painel tracejado com `$ env list --project=atlas`, título "Nenhum ambiente ainda", texto, ações `> Importar do GitHub` (principal) e "Criar ambiente"; mostra quantos environments foram encontrados.
+- **Board vazio** (`App-Board-Vazio`): painel tracejado com `$ env list --project=atlas`, título "Nenhum ambiente ainda", texto, ações `> Importar da plataforma` (principal) e "Criar ambiente"; mostra quantos ambientes foram encontrados.
 - **Carregando** (`App-Board-Carregando`): colunas reais com cabeçalho e contagem `–`, cards em esqueleto no formato do card (barras `bg-avatar` com pulso de opacidade; sem animação com `prefers-reduced-motion`). Container `role="status" aria-busy="true"` com texto "Carregando ambientes" para leitor de tela.
-- **Erro de sincronização** (`App-Board-Erro`): faixa `role="alert"` laranja acima do board: título, detalhe com código do erro e idade dos dados mostrados, botões "Tentar de novo" (laranja, com ícone) e "Ver conexões". O indicador de sync vira laranja ("GitHub · falhou · Jira · sincronizado há 12 min"). O board continua visível com os últimos dados.
+- **Erro de sincronização** (`App-Board-Erro`): faixa `role="alert"` laranja acima do board: título, detalhe com código do erro e idade dos dados mostrados, botões "Tentar de novo" (laranja, com ícone) e "Ver conexões". O indicador de sync vira laranja ("Código · falhou · Tarefas · sincronizado há 12 min"). O board continua visível com os últimos dados.
 - **Sem permissão** (`App-Sem-Permissao`): ver "Acesso (fase 1)".
 - **Busca ⌘K** (`App-Busca`): diálogo de 640px a 96px do topo; campo de 56px; grupos Ambientes, Tickets, Branches, Pessoas; item selecionado em `accent/10` com texto `accent`; rodapé com atalhos (↑↓ navegar, Enter abrir, Esc fechar). **Sem resultado** (`App-Busca-Vazia`): "Nada encontrado para “zzz”" e dica de como buscar.
-- **Menu da equipe** (`App-Menu-Equipe`): ao clicar no avatar `AC` da nav abre um menu de 320px alinhado à direita (`role="menu"`, `aria-haspopup`, `aria-expanded`): cabeçalho com avatar, nome e `env.app/slug`; Membros (nº de pessoas), Conexões (status GitHub/Jira com ponto verde), Configurações da equipe; "Trocar de equipe" (lista com check na atual) e "Criar nova equipe"; dados do usuário (nome, e-mail) e Sair. Fecha com Esc, clique fora ou ao escolher um item; foco volta ao avatar.
+- **Menu da equipe** (`App-Menu-Equipe`): ao clicar no avatar `AC` da nav abre um menu de 320px alinhado à direita (`role="menu"`, `aria-haspopup`, `aria-expanded`): cabeçalho com avatar, nome e `env.app/slug`; Membros (nº de pessoas), Conexões (status do código e das tarefas com ponto verde), Configurações da equipe; "Trocar de equipe" (lista com check na atual) e "Criar nova equipe"; dados do usuário (nome, e-mail) e Sair. Fecha com Esc, clique fora ou ao escolher um item; foco volta ao avatar.
 
 ## Acesso (fase 1)
 Todas as telas desta seção usam `AuthLayout` (logo no topo, sem nav, menu lateral ou seletor de projeto). As rotas de projeto e de membros usam a casca: ver "Casca e projetos (fase 1)".
@@ -217,7 +217,8 @@ Cabeçalho de página (`PageHeader`): caminho em mono e `h1`.
 - Erro geral: `Banner` laranja no fim do corpo, detalhe com a mensagem da API (sem resposta: "Confira sua conexão e tente de novo."). O modal fica aberto com o digitado. Em 404 (outra pessoa arquivou), a lista é atualizada e a tela passa a "Projeto não encontrado".
 - Dois envios no mesmo instante em "Criar projeto" ou "Salvar" mandam um pedido só; depois de uma falha dá para enviar de novo.
 - 409 ao criar: a lista de projetos é atualizada atrás do modal, que continua aberto.
-- Um projeto que chega em segundo plano não fecha "Novo projeto" aberto em `/`. Se o modal aberto por "Criar projeto" for fechado sem criar, já havendo projeto, a tela passa ao board dele, com o foco no `h1`.
+- Um projeto que chega em segundo plano não fecha "Novo projeto" aberto em `/`. Se o modal aberto por "Criar projeto" for fechado sem criar, já havendo projeto, a tela passa ao board dele.
+- **Saída de "Nenhum projeto ainda":** sempre que ela sair porque chegou um projeto (o próprio, inclusive com o modal fechado durante o envio, ou o criado por outra pessoa), o foco vai ao `h1` da página de destino. Fechado durante o envio, o foco volta antes a "Criar projeto" e só passa ao `h1` quando o projeto chega. Um modal aberto pelo menu lateral continua aberto, com o foco e o digitado. Abrir `/` já havendo projetos não move o foco.
 - Sucesso: criar leva ao board do novo e põe o foco no `h1`, de onde quer que o modal tenha sido aberto; renomear fecha, devolve o foco ao botão "Renomear" e atualiza menu e painel; arquivar leva ao primeiro projeto restante ou a `/` e põe o foco no `h1`.
 - Fechar sem concluir (X, Esc, Cancelar, clique fora) devolve o foco ao botão que abriu; reabrir começa limpo.
 
@@ -317,7 +318,7 @@ Quem tira o foco de "Tentar de novo" durante a tentativa não é puxado de volta
 
 ## Configurações do projeto (fase 1)
 
-Rota `/p/:projeto/configuracoes`, dentro da casca. `PageHeader` com `~/projetos/:projeto/configuracoes` e `h1` "Configurações". Quatro painéis, nesta ordem: **Projeto** (ver "Casca e projetos" > Painel "Projeto"), **Ambientes**, **Serviços** e **Regras**. Admin e membro veem e fazem o mesmo. Sem status do Jira, liberação automática, busca, Conexões ou troca de equipe. Nada fica na URL. Componentes: ver COMPONENTS.md > "Configurações do projeto".
+Rota `/p/:projeto/configuracoes`, dentro da casca. `PageHeader` com `~/projetos/:projeto/configuracoes` e `h1` "Configurações". Quatro painéis, nesta ordem: **Projeto** (ver "Casca e projetos" > Painel "Projeto"), **Ambientes**, **Serviços** e **Regras**. Admin e membro veem e fazem o mesmo. Sem status do ticket vindo da plataforma, liberação automática, busca, Conexões ou troca de equipe. Nada fica na URL. Componentes: ver COMPONENTS.md > "Configurações do projeto".
 
 ### Artboards
 | Situação | Tela |
@@ -336,11 +337,12 @@ Rota `/p/:projeto/configuracoes`, dentro da casca. `PageHeader` com `~/projetos/
 | regras: alterado, lista de prazos, salvando, salvo, erro no campo, falha | `App-Config-Regras-Alterado`, `-Regras-Prazo-Aberto`, `-Regras-Salvando`, `-Regras-Salvo`, `-Regras-Erro`, `-Regras-Falha` |
 
 ### Painel "Ambientes"
-- Colunas "Nome", "Tipo" (o design antigo dizia "Tag"), "GitHub environment" e as ações. Só os ativos, na ordem da API (nome).
-- Nome em `<EnvName size="inline">`; tipo em `Tag` ("Interno", "Externo", "Base"); GitHub environment em mono, "—" quando vazio (o travessão é `aria-hidden` e há um "Não informado" só para leitor de tela).
+- Colunas "Nome", "Tipo" (o design antigo dizia "Tag"), "Ambiente no pipeline" e as ações. Só os ativos, na ordem da API (nome).
+- Nome em `<EnvName size="inline">`; tipo em `Tag` ("Interno", "Externo", "Base"); Ambiente no pipeline em mono, "—" quando vazio (o travessão é `aria-hidden` e há um "Não informado" só para leitor de tela).
 - Ações da linha: "Editar" (ghost, 44) e "Arquivar" (laranja, 44, ícone `Archive`). Nomes acessíveis "Editar :nome" e "Arquivar :nome", com o nome na caixa original.
 - No fim, botão de largura total "Novo ambiente" (ícone `Plus`, borda tracejada). O `+` do desenho é o ícone: o nome acessível é "Novo ambiente".
 - Vazio: "Nenhum ambiente cadastrado." e o botão.
+- **Limite de 50 ativos** (arquivados não contam): com 50 ambientes na lista, "Novo ambiente" fica como "Novo serviço" no limite (ver o painel "Serviços" abaixo; artboard de referência `App-Config-Servicos-Limite`), com "Um projeto pode ter no máximo 50 ambientes." abaixo. Arquivar um libera o botão e tira a frase. Se a lista estiver desatualizada e a API recusar, a mesma mensagem aparece na faixa do modal.
 
 ### Painel "Serviços"
 - Colunas "Ordem" (posição, em mono), "Serviço", "Repositório" ("—" quando vazio, como acima), "Branch base" e as ações. Lista ordenada (`<ol>`), na ordem da API.
@@ -359,7 +361,7 @@ Rota `/p/:projeto/configuracoes`, dentro da casca. `PageHeader` com `~/projetos/
 | Novo serviço | Novo serviço | `> Criar serviço`, Cancelar | "Criando o serviço…" | "Não foi possível criar o serviço" |
 | Editar serviço | Editar serviço | `> Salvar`, Cancelar | "Salvando o serviço…" | "Não foi possível salvar o serviço" |
 
-- Campos do ambiente: "Nome do ambiente" (mono; dica "Não pode repetir no projeto. Nas telas, aparece em minúsculas."), "Tipo" (`Select`, padrão "Interno"; opções "Interno", "Externo", "Base") e "GitHub environment (opcional)" (mono; dica "Nome do environment no GitHub.").
+- Campos do ambiente: "Nome do ambiente" (mono; dica "Não pode repetir no projeto. Nas telas, aparece em minúsculas."), "Tipo" (`Select`, padrão "Interno"; opções "Interno", "Externo", "Base") e "Ambiente no pipeline (opcional)" (mono; dica "Nome do ambiente como o pipeline o chama.").
 - Campos do serviço: "Nome do serviço" (mono; dica "Por exemplo, ui ou server. Não pode repetir no projeto."), "Repositório (opcional)" (mono; dica "Por exemplo, acme/atlas-ui.") e "Branch base" (mono, começa em `main`; dica "Branch em que o serviço fica quando o ambiente está livre.").
 - Campos de dado sem correção, maiúscula automática nem autocompletar. O nome é guardado como digitado.
 - Erros abaixo da dica: "Informe o nome do ambiente.", "Informe o nome do serviço.", "Informe a branch base.", "Escolha o tipo." e demais mensagens do schema. Nome repetido ("Já existe um ambiente com este nome." / "Já existe um serviço com este nome.") só no campo, sem faixa. Foco no primeiro campo com erro.
@@ -429,7 +431,7 @@ O foco nunca termina no `body`. Os `h2` de Ambientes, Serviços e Regras têm `t
 
 ## Board e drawer (fase 1)
 
-Rotas `/p/:projeto` (board) e `/p/:projeto/ambientes/:ambiente` (board montado, com o drawer por cima), dentro da casca. Componentes: ver COMPONENTS.md > "EnvCard", "EnvColumn", "StatusLine" e "Drawer". Vale sobre o que as outras seções dizem do board e do drawer. Nesta fase não há busca, indicador de sync, "Ver conexões", importação do GitHub, Pull request, "build ok" nem subtítulos do Jira. As ações de status (Reservar, Liberar, Editar, Bloquear, Desbloquear) chegam nas histórias seguintes: o card não tem botão de ação, o drawer não tem rodapé e não existe a frase "Reserve para começar".
+Rotas `/p/:projeto` (board) e `/p/:projeto/ambientes/:ambiente` (board montado, com o drawer por cima), dentro da casca. Componentes: ver COMPONENTS.md > "EnvCard", "EnvColumn", "StatusLine" e "Drawer". Vale sobre o que as outras seções dizem do board e do drawer. Nesta fase não há busca, indicador de sync, "Ver conexões", importação da plataforma, Pull request, "build ok" nem subtítulos do gerenciador de tarefas. As ações de status (Reservar, Liberar, Bloquear, Desbloquear) chegam nas histórias seguintes: o card não tem botão de ação e não existe a frase "Reserve para começar". O drawer ganha, na história 08, o rodapé com "Editar" (ver "Editar informações do ambiente").
 
 ### Artboards
 | Situação | Tela |
@@ -442,12 +444,22 @@ Rotas `/p/:projeto` (board) e `/p/:projeto/ambientes/:ambiente` (board montado, 
 | vazio | `App-Board-Vazio` |
 | novo ambiente pelo board | `App-Board-Novo-Ambiente` (erro, enviando e falha: os artboards `App-Config-Ambiente-*`) |
 | ambiente não encontrado | `App-Board-Ambiente-Nao-Encontrado` |
+| limite de 50 ambientes, logo após criar o 50º (foco no "Novo") | `App-Board-Limite` |
+| limite recusado pela API no modal | `App-Board-Limite-Recusa` |
 | drawer em uso; livre com campos vazios; reservado; bloqueado com reserva por baixo | `App-Drawer`, `-Livre`, `-Reservado`, `-Bloqueado` |
 | drawer com divergência e serviço sem branch | `App-Drawer-Divergencia` |
 | drawer com validação desligada; projeto sem serviços | `App-Drawer-Validacao-Desligada`, `-Sem-Servicos` |
 | drawer com falha ao atualizar; textos longos | `App-Drawer-Atualizacao-Falha`, `-Longos` |
+| formulário de editar (em uso, como abre) | `App-Drawer-Editar` |
+| formulário com ambiente reservado ou bloqueado (aviso do uso por baixo) | `App-Drawer-Editar-Reservado`, `-Bloqueado` |
+| erro de campo; enviando; falha geral | `App-Drawer-Editar-Erro`, `-Enviando`, `-Falha` |
+| conflito ("Outra pessoa alterou este ambiente") | `App-Drawer-Editar-Conflito` |
+| "Descartar alterações?" | `App-Drawer-Editar-Descartar` |
+| projeto sem serviços; 50 serviços; nomes e valores longos | `App-Drawer-Editar-Sem-Servicos`, `-50-Servicos`, `-Longos` |
 
-`App-Projeto-Board` (marcador) saiu das rotas. `App-Drawer-Editar`, `App-Reservar`, `App-Liberar` e `App-Bloquear` são referência das histórias seguintes. Datas, nomes e tickets das telas são fictícios.
+Todos os artboards de drawer (menos os de editar) têm o rodapé com "Editar". Os artboards de editar abrem em 375px sem mudança: as colunas dos campos empilham e os botões do rodapé ocupam a linha toda.
+
+`App-Projeto-Board` (marcador) saiu das rotas. `App-Reservar`, `App-Liberar` e `App-Bloquear` são referência das histórias seguintes. Datas, nomes e tickets das telas são fictícios.
 
 ### Cabeçalho e linha de status
 - `PageHeader`: `~/projetos/:projeto` e `h1` "Board". O `h1` aparece em todos os estados.
@@ -457,11 +469,11 @@ Rotas `/p/:projeto` (board) e `/p/:projeto/ambientes/:ambiente` (board montado, 
 - Destaque: a coluna escolhida ganha borda contínua na cor do status (2px no total) e linha de 2px sob o cabeçalho; as outras ficam com **88% de opacidade** e borda `line-subtle`. Não usar menos: a 85% o texto `fg-muted` do card cai para 4.32:1 (a 88%, 4.54:1).
 - Se a coluna destacada estiver fora da área visível (ao clicar no token ou abrir com `?destaque`), a caixa das colunas rola na horizontal até ela, sem mover o foco nem a página.
 - Botão atualizar: `IconButton` com `RefreshCw`, nome e `title` "Atualizar o board". Durante qualquer busca: `aria-disabled="true"`, ícone girando (parado com `prefers-reduced-motion`) e novos acionamentos ignorados.
-- Linha `role="status"` ao lado do botão, sempre presente. Só na atualização pedida pela pessoa: "Atualizando o board…" e, no sucesso, "Board atualizado." (só para leitor de tela); na falha fica vazia (a faixa avisa). A atualização automática (30 s e ao focar a aba) não anuncia nada.
+- Linha `role="status"` ao lado do botão, sempre presente. Só na atualização pedida pela pessoa: "Atualizando o board…" e, no sucesso, "Board atualizado." (só para leitor de tela); na falha fica vazia (a faixa avisa). A atualização automática (30 s e ao focar a aba) não anuncia nada (única exceção: o board chegar ao limite, ver "Limite de ambientes no board").
 
 ### Colunas e cards
 - Colunas, nesta ordem: "Livres", "Reservados", "Em uso", "Bloqueados" (nomes dos `h2`; colchetes decorativos). Cards na ordem da API (nome). Coluna sem ambientes mostra só o cabeçalho (contagem 0) e "Novo".
-- "+ Novo" no fim de cada coluna: ícone `Plus` e o texto "Novo". Nomes acessíveis "Novo ambiente (coluna Livres)", "Novo ambiente (coluna Reservados)", "Novo ambiente (coluna Em uso)" e "Novo ambiente (coluna Bloqueados)". Todos abrem o mesmo modal "Novo ambiente" das Configurações; o ambiente criado nasce livre, em qualquer botão.
+- "+ Novo" no fim de cada coluna: ícone `Plus` e o texto "Novo". Nomes acessíveis "Novo ambiente (coluna Livres)", "Novo ambiente (coluna Reservados)", "Novo ambiente (coluna Em uso)" e "Novo ambiente (coluna Bloqueados)". Todos abrem o mesmo modal "Novo ambiente" das Configurações; o ambiente criado nasce livre, em qualquer botão. No limite, ficam desativados (ver "Limite de ambientes no board").
 - Campos do card, nesta ordem:
 
 | Campo | Mostra | Vazio |
@@ -475,6 +487,24 @@ Rotas `/p/:projeto` (board) e `/p/:projeto/ambientes/:ambiente` (board montado, 
 - "—" é sempre `aria-hidden`, com "Não informado" para leitor de tela.
 - Depois dos campos, nesta ordem: frase de divergência, caixa do bloqueio (só status bloqueado: **descrição**, com "!" decorativo e "Bloqueio:" para leitor de tela; sem o motivo) e pessoas (Dev e QA preenchidos, em qualquer status; sem nenhum, o bloco some).
 - Textos longos quebram (nome, título, descrição, pessoas); só a branch corta. O drawer mostra tudo inteiro.
+
+### Limite de ambientes no board
+Um projeto tem no máximo 50 ambientes ativos; os arquivados não contam (o board só traz os ativos). Vale com 50 ou mais na resposta do board, mesmo desatualizada.
+
+- **Frase:** "Um projeto pode ter no máximo 50 ambientes.", uma vez só, com `Info`, entre a linha de status e as colunas, fora da caixa que rola (visível em 375px sem rolar na horizontal). Não se repete nas colunas.
+- **Os quatro "Novo":** continuam no lugar e na ordem do Tab, com `aria-disabled="true"` (nunca `disabled`). Texto visível "Novo · limite de 50", borda tracejada `line`, sem hover, cursor de bloqueado. Só no limite, o nome acessível passa a "Novo · limite de 50 ambientes (coluna :título)", para conter o texto visível (WCAG 2.5.3); a descrição é a frase (`aria-describedby`). Clique, Enter e Espaço são ignorados: nada abre e o anúncio de criação não é apagado.
+- **Anúncio do limite:** a própria frase fica numa linha `role="status"` que existe sempre que há colunas, vazia abaixo do limite (sem ocupar espaço). Quando o board chega a 50, o leitor de tela a ouve uma vez, depois do anúncio de criação, seja qual for a causa. Abrir a página já no limite não depende de anúncio: a frase está na tela e descreve os botões.
+- **Criar o 50º:** o modal fecha e o foco volta ao "Novo" que abriu. Quando o board atualizado chega, o mesmo botão passa a desativado sem perder o foco.
+- **Limite atingido com o modal aberto** (outra pessoa criou): o modal continua aberto, com o digitado e o botão principal ativo. Ao enviar, a API recusa e a faixa do modal mostra "Não foi possível criar o ambiente" com a frase; nada é anunciado como criado. Fechar devolve o foco ao "Novo" que abriu, já desativado.
+- **Board ainda desatualizado** (a API recusa e os botões seguem ativos): vale a faixa do modal; os botões mudam na próxima atualização.
+- **Liberar:** quando um ambiente é arquivado, a atualização seguinte reativa os botões e esvazia a linha, sem anúncio. O foco fica onde estava.
+- **Outros estados:** carregando, falha sem dados e vazio não têm "Novo" (e o vazio não pode estar no limite); o drawer não tem "Novo". Com falha ao atualizar, vale o último dado carregado.
+
+### Anúncio do ambiente criado
+- Linha `role="status"` só para leitor de tela (`sr-only`), presente em todos os estados do board, vazia no começo. Não há mensagem visível: o card novo aparece em "Livres".
+- No sucesso pelo "Novo" do board: ":nome criado em Livres." (nome devolvido pela API, em `EnvName inline`), qualquer que seja a coluna do botão, inclusive se o modal foi fechado durante o envio.
+- Abrir um "Novo" esvazia a linha; ela também não sobrevive à saída do board nem à troca de projeto. Falha ou recusa não anuncia nada aqui (a faixa do modal avisa).
+- O foco segue a tabela abaixo; o anúncio não o move. Criar pelas Configurações não usa esta linha.
 
 ### Textos de consistência
 Nomes de serviço e branches em mono, como gravados. A referência é a branch do `mainServiceId`; nunca dizer "branch da feature".
@@ -509,7 +539,7 @@ Nomes de serviço e branches em mono, como gravados. A referência é a branch d
 | Linha | Quando | Conteúdo | Origem |
 |---|---|---|---|
 | Ticket | sempre | chave "·" título, ou "—" | a do ticket |
-| Status no Jira | sempre | texto em mono, ou "—" | a do ticket |
+| Status do ticket | sempre | texto em mono, ou "—" | a do ticket |
 | Branch | sempre | branch de referência, inteira, ou "—" | a do serviço de referência |
 | Reserva | há reserva | ":nome · até :dataHora" ou ":nome · até liberar" | Manual |
 | Nota da reserva | a reserva tem nota | a nota | Manual |
@@ -520,10 +550,60 @@ Nomes de serviço e branches em mono, como gravados. A referência é a branch d
 - **Serviços:** resumo à direita do título e tabela (nome "Serviços do ambiente") com "Serviço", "Branch" (origem embaixo), "Deploy" (`tempoRelativo`) e "Consistência" (cabeçalho só para leitor de tela). A coluna diz "alinhado" (`Check` verde) ou "diverge" (`TriangleAlert` laranja, linha com fundo `bloqueado/7`), em texto para leitor de tela e no `title`; sem branch, "—" com "sem branch". Com `consistency` `null`, a coluna e o resumo somem. Projeto sem serviços: "Nenhum serviço cadastrado. Cadastre os serviços nas Configurações.", sem tabela nem resumo.
 - **Pessoas:** sempre "Dev" e "QA". Preenchido: avatar, nome e origem. Vazio: caixa tracejada decorativa e "—".
 
+### Editar informações do ambiente (história 08)
+Dentro do drawer, no lugar do corpo de detalhes. Endereço `?acao=editar` (ver plano da história). A spec §8 vale sobre o desenho antigo: sem valor detectado, sem "restaurar", sem plataforma de código nem de tarefas como origem, sem sync. Componentes: COMPONENTS.md > "Formulário de edição do ambiente".
+
+**Rodapé do drawer (detalhe).** Só "Editar" (`Button accent`, `> Editar`, 48px, largura toda), nos quatro status, inclusive bloqueado. Reservar, Liberar, Bloquear e Desbloquear entram nas histórias 09 e 10, no mesmo rodapé (ordem de COMPONENTS.md > Drawer).
+
+**Cabeçalho no modo edição.** O nome do painel vira "Ambiente :nome"; a linha de status diz "Status: **:status** · editando informações" (sem "desde"). O status é o exibido, que não muda ao editar.
+
+**Corpo = `<form>`** (`aria-label` "Editar informações de :nome", `novalidate`, `id` ligado ao botão do rodapé por `form=`). Rola dentro do drawer. Nesta ordem:
+1. Nota: "O que você alterar fica marcado como `Manual`." (sem menção a sync).
+2. Faixas (quando houver): conflito, falha geral. Ficam **acima da nota** e são `role="alert"`.
+3. **Uso** (`role="radiogroup"` "Uso"): chips "Livre" e "Em uso", marcados com `Check` e cor (forma e cor). Dica: "Passar para Livre não apaga ticket, Dev e QA. Apague os campos abaixo se quiser." Em **reservado** ou **bloqueado**, antes dos chips, caixa informativa (`Info`, não laranja, não `role="alert"`): "**Este ambiente está reservado.** Aqui você edita só o uso que fica por baixo da reserva; o status exibido continua Reservado." / "**Este ambiente está bloqueado.** Aqui você edita só o uso que fica por baixo do bloqueio; o status exibido continua Bloqueado." Os chips refletem o `usage` gravado por baixo, não o status exibido.
+4. **Ticket:** "Chave" (mono, até 40), "Título" (Inter, até 200), "Status do ticket" (mono, até 40; dica "Digitado à mão; ainda não consultamos o gerenciador de tarefas."). Vazio é permitido.
+5. **Pessoas:** "Dev" e "QA" (Inter, até 80, texto livre com sugestão dos membros; dica "Escolha um membro ou digite outro nome.").
+6. **Serviços:** título com "N serviços" à direita; dica única "Ao mudar a branch sem informar a data, o deploy vale agora. Apagar a branch limpa a data." (ligada a cada data por `aria-describedby`); um `<fieldset>` por serviço, com o nome em mono na `<legend>`, "Branch" (mono, até 200, placeholder "sem branch") e "Deploy (horário local)" (`datetime-local`). Ordem dos serviços = a do projeto. Projeto sem serviços: só o texto "Nenhum serviço cadastrado. Cadastre os serviços nas Configurações.", sem dica.
+- Os campos abrem preenchidos com o que está gravado; a data aparece no fuso do navegador. Texto digitado nunca muda de caixa. Cada campo tem rótulo visível.
+- Com 50 serviços o formulário rola dentro do drawer (corpo e rodapé não se sobrepõem; o rodapé fica fixo).
+
+**Rodapé do formulário:** "Salvar alterações" (accent, `> `, `type="submit"`, `form=`), "Cancelar" (ghost) e a linha `role="status"` (vazia, sem ocupar espaço). Em 375px os dois botões ocupam uma linha cada.
+
+**Estados** (um artboard cada):
+| Estado | Aparência e texto | Foco |
+|---|---|---|
+| Normal | valores gravados | primeiro campo: o chip de uso marcado |
+| Erro de campo (no envio, do cliente ou da API) | borda e texto em `uso` com `TriangleAlert`, abaixo do campo: "A chave do ticket pode ter no máximo 40 caracteres." (mensagens de `shared`, uma por campo; `aria-invalid` e `aria-describedby`); erro de `services.N.serviceId` aparece no bloco do serviço: "Serviço não encontrado neste projeto." | primeiro campo com erro |
+| Enviando | só "Salvar alterações" com `aria-disabled="true"` (não `disabled`); linha de situação "Salvando o ambiente…"; campos continuam editáveis; dois cliques mandam um pedido só | continua em "Salvar alterações" |
+| Falha geral (rede ou 5xx) | `Banner` laranja, "Não foi possível salvar o ambiente" / "Confira sua conexão e tente de novo. O que você digitou foi mantido."; sem botão na faixa: tentar de novo é "Salvar alterações" | "Salvar alterações" |
+| Conflito (409 `VERSION_CONFLICT`) | `Banner` laranja, **"Outra pessoa alterou este ambiente"** / "Nada foi salvo. Seus campos ficam como estão até você recarregar; ao recarregar, eles passam a mostrar os dados atuais." e o botão "Recarregar" (`orange`, `RefreshCw`, 44px). "Salvar alterações" segue ativo (um novo envio, com a versão velha, volta ao mesmo aviso) | "Recarregar" |
+| Recarregando | "Recarregar" com `aria-disabled="true"`, linha de situação "Recarregando…"; ao terminar a faixa some, os campos mostram o servidor (e a nova versão) | primeiro campo |
+| Sem serviços / 50 serviços / textos longos | ver acima; nomes, branches e títulos quebram (`legend` e erros com `wrap-anywhere`); o campo de uma linha rola o texto dentro dele | |
+
+**Frase de conflito reaproveitável (história 19).** Título "Outra pessoa alterou este ambiente" e o botão "Recarregar" valem para qualquer edição concorrente. Só o detalhe muda por tela; na 19, que é o cadastro (nome, tipo, ambiente no pipeline), usar "Nada foi salvo. Recarregue para ver os dados atuais." quando o formulário for descartado ao recarregar.
+
+**Fechar com o formulário aberto (decisão do usuário, 2026-12-01).**
+- Esc, X ("Fechar painel") e clique no scrim, **com alteração não salva** (qualquer campo diferente do valor com que o formulário abriu ou foi recarregado), abrem o aviso "Descartar alterações?". **Sem alteração**, fecham direto, sem aviso.
+- "Cancelar" descarta sem perguntar e volta ao detalhe (mesmo com alteração).
+- Aviso: modal pequeno (`role="alertdialog"`, sem X, `max-w-[540px]`) sobre o drawer, com seu próprio scrim. Texto: "O que você alterou em :nome ainda não foi salvo e será perdido." (`EnvName inline`). Botões: "Continuar editando" (accent, `> `, **recebe o foco ao abrir**) e "Descartar" (`orange`). Esc e clique no scrim do aviso = "Continuar editando": o aviso fecha e o foco volta ao elemento que o tinha antes do Esc, X ou scrim (o que ficou focado no formulário, ou o X).
+- "Descartar" fecha o aviso e o drawer, joga fora o digitado e leva o foco ao link do card (como fechar o drawer). O botão voltar do navegador não é tratado pelo aviso (o `?acao` usa `replace`); fica como limite conhecido.
+- Se o salvamento terminar com o aviso aberto, o aviso fecha, vale o sucesso e o foco vai a "Editar". Fechar durante o envio segue a mesma regra (pergunta se houver alteração; o pedido continua).
+
+**Sucesso.** O formulário fecha, o drawer volta ao detalhe com os dados novos, o card muda (inclusive de coluna) e uma linha `role="status"` só para leitor de tela diz "Ambiente salvo." O foco vai a "Editar". Se o card mudou de coluna, ver o foco do board.
+
+**Ordem do Tab no formulário**, depois da casca (a casca fica `inert` atrás do drawer): "Fechar painel", faixa (se houver "Recarregar"), chip "Livre" e "Em uso" (um só ponto de parada, setas trocam), Chave, Título, Status do ticket, Dev, QA, e por serviço Branch e Deploy, "Salvar alterações", "Cancelar". O corpo do formulário não é `tabIndex={0}`: os campos já são focáveis.
+
 ### Destino do foco
 | Momento | Foco |
 |---|---|
 | abrir o drawer | "Fechar painel" |
+| "Editar" (abrir o formulário) | primeiro campo: o chip de uso marcado |
+| salvar com sucesso, "Cancelar", ou "Descartar" no aviso | "Editar", se o drawer segue aberto (Salvar e Cancelar); "Descartar" fecha o drawer e o foco vai ao link do card |
+| salvar com erro de campo | primeiro campo com erro |
+| conflito (409) | "Recarregar" |
+| "Recarregar" concluído | primeiro campo |
+| Esc, X ou scrim com alteração | "Continuar editando" (no aviso); ao continuar, volta a quem tinha o foco |
+| Esc, X ou scrim sem alteração | fecha o drawer: link do card |
 | fechar o drawer (inclusive aberto por link direto) | link do card do ambiente, onde ele estiver; sem card, `h1` "Board" |
 | ambiente não encontrado ou que sumiu com o drawer aberto | `h1` "Board" |
 | "Fechar aviso" | `h1` "Board" |
@@ -534,7 +614,7 @@ Nomes de serviço e branches em mono, como gravados. A referência é a branch d
 | "Tentar de novo": durante a tentativa e se ela falhar | o próprio botão |
 | "Tentar de novo" com sucesso, no board | `h1` "Board" |
 | "Tentar de novo" com sucesso, no drawer | "Fechar painel" |
-| criar ambiente pelo board, ou fechar o modal | o "Novo" que abriu; se ele sumiu, `h1` "Board" |
+| criar ambiente pelo board, ou fechar o modal | o "Novo" que abriu (mesmo que o limite o desative); se ele sumiu, `h1` "Board" |
 | "Criar ambiente" (vazio) | `h1` "Configurações" |
 
 O foco nunca termina no `body`.

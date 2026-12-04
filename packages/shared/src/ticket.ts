@@ -44,14 +44,20 @@ export function createTicketExtractor(pattern: string): (texto: string) => strin
   const result = compile(pattern);
   if ('error' in result) return () => null;
 
+  // O mesmo texto de branch se repete entre ambientes: o resultado fica guardado por texto.
+  const known = new Map<string, string | null>();
   return (texto) => {
+    const cached = known.get(texto);
+    if (cached !== undefined) return cached;
     const matcher = result.regex.matcher(texto);
+    let ticket: string | null = null;
     // Um padrão como `\d*` também casa com "nada"; essas ocorrências são puladas.
-    while (matcher.find()) {
+    while (ticket === null && matcher.find()) {
       const found = matcher.group();
-      if (found) return found.toUpperCase();
+      if (found) ticket = found.toUpperCase();
     }
-    return null;
+    known.set(texto, ticket);
+    return ticket;
   };
 }
 

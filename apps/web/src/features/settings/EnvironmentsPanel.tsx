@@ -1,4 +1,4 @@
-import { ENV_TYPE_LABEL, type Environment } from '@env/shared';
+import { ENV_TYPE_LABEL, ENVIRONMENT_LIMIT, type Environment } from '@env/shared';
 import { Archive } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { EnvName } from '../../components/env/EnvName';
@@ -7,6 +7,7 @@ import { Panel } from '../../components/ui/Panel';
 import { Tag } from '../../components/ui/Tag';
 import { useRescueFocus } from '../../lib/useRescueFocus';
 import { ArchiveEnvironmentModal } from './ArchiveEnvironmentModal';
+import { ENVIRONMENT_LIMIT_MESSAGE } from './environmentLimit';
 import { EnvironmentModal } from './EnvironmentModal';
 import { AddButton, EmptyList, OptionalData, ROW_CLASS, Values } from './RecordList';
 import { PanelStates } from './SettingsStates';
@@ -46,7 +47,7 @@ export function EnvironmentsPanel() {
                       >
                         <span>Nome</span>
                         <span>Tipo</span>
-                        <span>GitHub environment</span>
+                        <span>Ambiente no pipeline</span>
                       </div>
                       <ul aria-labelledby={headingId}>
                         {data.map((environment) => (
@@ -62,7 +63,12 @@ export function EnvironmentsPanel() {
                   )}
                 </div>
                 {data.length === 0 && <EmptyList>Nenhum ambiente cadastrado.</EmptyList>}
-                <AddButton label="Novo ambiente" onClick={() => setOpen({ kind: 'create' })} />
+                <AddButton
+                  label="Novo ambiente"
+                  // A lista só traz os ativos, que são os que contam no limite.
+                  blocked={data.length >= ENVIRONMENT_LIMIT ? ENVIRONMENT_LIMIT_MESSAGE : undefined}
+                  onClick={() => setOpen({ kind: 'create' })}
+                />
               </>
             )}
           </>
@@ -89,7 +95,7 @@ export function EnvironmentsPanel() {
 type RowProps = { environment: Environment; onEdit: () => void; onArchive: () => void };
 
 function Row({ environment, onEdit, onArchive }: RowProps) {
-  const { name, type, githubEnvironment } = environment;
+  const { name, type, pipelineEnvironment } = environment;
 
   return (
     <li className={`${ROW_CLASS} ${COLUMNS}`}>
@@ -101,7 +107,7 @@ function Row({ environment, onEdit, onArchive }: RowProps) {
         labelClass="@2xl:sr-only"
         items={[
           { label: 'Tipo', content: <Tag>{ENV_TYPE_LABEL[type]}</Tag> },
-          { label: 'GitHub environment', content: <OptionalData value={githubEnvironment} /> },
+          { label: 'Ambiente no pipeline', content: <OptionalData value={pipelineEnvironment} /> },
         ]}
       />
       <div className="flex w-full flex-wrap gap-2 @2xl:justify-end">

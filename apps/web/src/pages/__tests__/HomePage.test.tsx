@@ -1,14 +1,34 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
+import { http } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { queryKeys } from '../../lib/queryKeys';
-import { ATLAS, HYDRA, projectsAnswers, projectsBackend } from '../../test/projects';
+import { ATLAS, HYDRA, PROJECTS_URL, projectsAnswers, projectsBackend } from '../../test/projects';
 import { MEMBER, meAnswers, renderApp } from '../../test/renderApp';
+import { server } from '../../test/server';
 import { seedSession } from '../../test/session';
 
 function openHome(defaultProjectSlug: string | null) {
   seedSession();
   meAnswers({ ...MEMBER, defaultProjectSlug });
   return renderApp('/');
+}
+
+// O fechamento do modal mexe no foco num passo à parte: espera ele passar.
+const modalSettles = () => new Promise((resolve) => setTimeout(resolve, 50));
+
+/** Segura a criação de projeto até o teste liberar. Depois, a API de mentira responde. */
+function holdCreation() {
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  const calls = { count: 0 };
+  server.use(
+    // Sem devolver resposta, o pedido segue para o próximo tratador: o da API de mentira.
+    http.post(PROJECTS_URL, async () => {
+      calls.count += 1;
+      await gate;
+    }),
+  );
+  return { calls, release: () => release() };
 }
 
 describe('HomePage', () => {
@@ -18,6 +38,10 @@ describe('HomePage', () => {
     const app = openHome('hydra');
 
     await waitFor(() => expect(app.path()).toBe('/p/hydra'));
+    const title = await screen.findByRole('heading', { level: 1, name: 'Board' });
+    await modalSettles();
+    // Abrir `/` já havendo projetos não move o foco.
+    expect(title).not.toHaveFocus();
   });
 
   it.each(['arquivado', null])('padrão fora da lista (%s) vai ao primeiro', async (slug) => {
@@ -70,8 +94,7 @@ describe('HomePage', () => {
 
       const title = await screen.findByRole('heading', { level: 1, name: 'Board' });
       expect(app.path()).toBe('/p/atlas');
-      // O fechamento do modal mexe no foco num passo à parte: espera ele passar.
-      await new Promise((resolve) => setTimeout(resolve, 50));
+      await modalSettles();
       expect(title).toHaveFocus();
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     },
@@ -83,11 +106,86 @@ describe('HomePage', () => {
     expect(screen.getByRole('dialog', { name: 'Novo projeto' })).toBe(app.dialog);
     expect(app.name).toHaveValue('Lyra');
     expect(app.name).toHaveFocus();
+    // O board já está montado atrás e pediu o foco do título: o diálogo o segura.
+    expect(app.path()).toBe('/p/atlas');
+    await screen.findByRole('heading', { level: 1, name: 'Board', hidden: true });
+    await modalSettles();
+    expect(screen.getByRole('dialog', { name: 'Novo projeto' })).toBe(app.dialog);
+    expect(app.name).toHaveFocus();
 
     await app.user.keyboard('{Escape}');
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await waitFor(() => expect(fromTheMenu()).toHaveFocus());
+  });
+
+  /** Abre "Novo projeto" numa equipe sem projeto, envia e deixa o pedido sem resposta. */
+  async function sendingTheFirstProject(trigger: () => HTMLElement) {
+    projectsBackend([]);
+    const creation = holdCreation();
+    const app = openHome(null);
+    await screen.findByRole('heading', { level: 1, name: 'Nenhum projeto ainda' });
+    await app.user.click(trigger());
+    const dialog = await screen.findByRole('dialog', { name: 'Novo projeto' });
+    await app.user.type(within(dialog).getByRole('textbox', { name: 'Nome do projeto' }), 'Lyra');
+    await app.user.click(within(dialog).getByRole('button', { name: 'Criar projeto' }));
+    await waitFor(() => expect(creation.calls.count).toBe(1));
+    return { ...app, dialog, creation };
+  }
+
+  async function expectArrivalAtTheNewProject(path: () => string) {
+    const title = await screen.findByRole('heading', { level: 1, name: 'Board' });
+    expect(path()).toBe('/p/lyra');
+    await modalSettles();
+    expect(title).toHaveFocus();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  }
+
+  it.each(['Escape', 'Cancelar', 'Fechar'])(
+    'equipe sem projeto: %s durante o envio leva ao projeto criado, com o foco no título',
+    async (way) => {
+      const app = await sendingTheFirstProject(fromThePage);
+
+      if (way === 'Escape') await app.user.keyboard('{Escape}');
+      else await app.user.click(within(app.dialog).getByRole('button', { name: way }));
+      await waitFor(() => expect(fromThePage()).toHaveFocus());
+      app.creation.release();
+
+      await expectArrivalAtTheNewProject(app.path);
+    },
+  );
+
+  it('aberto pelo menu lateral e fechado durante o envio, o foco também vai ao título', async () => {
+    const app = await sendingTheFirstProject(fromTheMenu);
+
+    await app.user.keyboard('{Escape}');
+    await waitFor(() => expect(fromTheMenu()).toHaveFocus());
+    app.creation.release();
+
+    await expectArrivalAtTheNewProject(app.path);
+  });
+
+  it('projeto que chega com a tela vazia aberta leva o foco ao título', async () => {
+    const backend = projectsBackend([]);
+    const app = openHome(null);
+    await screen.findByRole('heading', { level: 1, name: 'Nenhum projeto ainda' });
+
+    // Outra pessoa criou.
+    backend.set([ATLAS]);
+    await act(() => app.client.refetchQueries({ queryKey: queryKeys.projects('user-alex') }));
+
+    const title = await screen.findByRole('heading', { level: 1, name: 'Board' });
+    expect(app.path()).toBe('/p/atlas');
+    await modalSettles();
+    expect(title).toHaveFocus();
+  });
+
+  it('criar o próprio depois de outro chegar leva ao criado, e não ao que chegou', async () => {
+    const app = await typingWhenAProjectArrives(fromThePage);
+
+    await app.user.click(within(app.dialog).getByRole('button', { name: 'Criar projeto' }));
+
+    await expectArrivalAtTheNewProject(app.path);
   });
 
   it('sem projeto mostra a casca com "nenhum projeto", mesmo que o /me ainda cite um', async () => {

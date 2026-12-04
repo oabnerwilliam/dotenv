@@ -9,7 +9,7 @@ const vazio: EnvironmentView = {
   slug: 'atlas',
   name: 'Atlas',
   type: 'internal',
-  githubEnvironment: null,
+  pipelineEnvironment: null,
   version: 0,
   status: 'livre',
   statusSince: DATA,
@@ -39,11 +39,11 @@ const pessoa = { userId: 'user-1', name: 'Pessoa Acme', avatarUrl: null };
 
 const cheio: EnvironmentView = {
   ...vazio,
-  githubEnvironment: 'homolog-atlas',
+  pipelineEnvironment: 'homolog-atlas',
   version: 3,
   status: 'bloqueado',
   usage: 'in_use',
-  ticket: { key: 'ATL-12', title: 'Filtros', jiraStatus: null, origin: 'manual' },
+  ticket: { key: 'ATL-12', title: 'Filtros', status: null, origin: 'manual' },
   dev: { name: 'Dev Acme', origin: 'manual' },
   qa: { name: 'QA Acme', origin: 'manual' },
   services: [{ ...vazio.services[0]!, branch: 'feat/atl-12', deployedAt: DATA }],

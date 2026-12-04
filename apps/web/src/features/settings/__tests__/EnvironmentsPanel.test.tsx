@@ -15,6 +15,17 @@ const list = () => within(panel()).getByRole('list', { name: 'Ambientes' });
 const rows = () => within(list()).getAllByRole('listitem');
 const rowNames = () => rows().map((row) => row.firstElementChild?.textContent);
 
+const LIMIT_MESSAGE = 'Um projeto pode ter no máximo 50 ambientes.';
+
+/** `count` ambientes, com ids, endereços e nomes diferentes. */
+const manyEnvironments = (count: number): Environment[] =>
+  Array.from({ length: count }, (_, index) => ({
+    ...VEGA_ENV,
+    id: `m${index}`,
+    slug: `env-${index}`,
+    name: `Env ${index}`,
+  }));
+
 async function openPanel(environments: Environment[] = [HYDRA_ENV, VEGA_ENV]) {
   const backend = settingsBackend({ environments });
   seedSession();
@@ -35,7 +46,7 @@ async function openModal(app: App, trigger: string, title: string) {
     dialog,
     name: modal.getByRole('textbox', { name: 'Nome do ambiente' }),
     type: modal.getByRole('combobox', { name: 'Tipo' }),
-    github: modal.getByRole('textbox', { name: 'GitHub environment (opcional)' }),
+    pipeline: modal.getByRole('textbox', { name: 'Ambiente no pipeline (opcional)' }),
     submit: modal.getByRole('button', { name: /^(Criar ambiente|Salvar)$/ }),
     cancel: modal.getByRole('button', { name: 'Cancelar' }),
     status: modal.getByRole('status'),
@@ -81,7 +92,7 @@ function held(method: 'post' | 'patch', url: string, respond: () => Response) {
 }
 
 describe('EnvironmentsPanel', () => {
-  it('lista os ambientes com tipo e GitHub environment', async () => {
+  it('lista os ambientes com tipo e ambiente no pipeline', async () => {
     await openPanel();
 
     expect(rowNames()).toEqual(['Hydra', 'Vega']);
@@ -97,7 +108,7 @@ describe('EnvironmentsPanel', () => {
       within(vega!)
         .getAllByRole('term')
         .map((term) => term.textContent),
-    ).toEqual(['Tipo', 'GitHub environment']);
+    ).toEqual(['Tipo', 'Ambiente no pipeline']);
     expect(button('Editar Vega')).toHaveTextContent('Editar');
     expect(button('Arquivar Vega')).toHaveTextContent('Arquivar');
     expect(heading()).toHaveAttribute('tabindex', '-1');
@@ -109,6 +120,47 @@ describe('EnvironmentsPanel', () => {
     expect(within(panel()).getByText('Nenhum ambiente cadastrado.')).toBeInTheDocument();
     expect(within(panel()).queryByRole('list')).not.toBeInTheDocument();
     expect(button('Novo ambiente')).toBeInTheDocument();
+  });
+
+  it('com 50 ambientes, "Novo ambiente" fica desativado e explica por quê', async () => {
+    const app = await openPanel(manyEnvironments(50));
+
+    const add = screen.getByText('Novo ambiente').closest('button')!;
+    expect(add).toHaveAttribute('aria-disabled', 'true');
+    expect(add).toBeEnabled();
+    expect(add).toHaveAccessibleDescription(LIMIT_MESSAGE);
+    await app.user.click(add);
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('arquivar um ambiente libera "Novo ambiente"', async () => {
+    const app = await openPanel(manyEnvironments(50));
+    const add = screen.getByText('Novo ambiente').closest('button')!;
+    expect(add).toHaveAttribute('aria-disabled', 'true');
+
+    await app.user.click(screen.getByLabelText('Arquivar Env 7'));
+    const dialog = await screen.findByRole('dialog', { name: 'Arquivar Env 7' });
+    await app.user.click(within(dialog).getByRole('button', { name: 'Arquivar ambiente' }));
+
+    await waitFor(() => expect(add).not.toHaveAttribute('aria-disabled'));
+    expect(add).not.toHaveAttribute('aria-describedby');
+    expect(screen.queryByText(LIMIT_MESSAGE)).not.toBeInTheDocument();
+  });
+
+  it('criar o 50º trava "Novo ambiente" sem tirar o foco dele', async () => {
+    const app = await openPanel(manyEnvironments(49));
+    const add = screen.getByText('Novo ambiente').closest('button')!;
+    await app.user.click(add);
+    const dialog = within(await screen.findByRole('dialog', { name: 'Novo ambiente' }));
+    await app.user.type(dialog.getByRole('textbox', { name: 'Nome do ambiente' }), 'Lyra');
+
+    await app.user.click(dialog.getByRole('button', { name: 'Criar ambiente' }));
+
+    await closed();
+    await waitFor(() => expect(add).toHaveAttribute('aria-disabled', 'true'));
+    expect(add).toHaveAccessibleDescription(LIMIT_MESSAGE);
+    await waitFor(() => expect(add).toHaveFocus());
   });
 
   it('linha que some por fora com o foco nela leva o foco ao título', async () => {
@@ -135,8 +187,8 @@ describe('EnvironmentModal', () => {
       'Não pode repetir no projeto. Nas telas, aparece em minúsculas.',
     );
     expect(modal.type).toHaveTextContent('Interno');
-    expect(modal.github).toHaveValue('');
-    expect(modal.github).toHaveAccessibleDescription('Nome do environment no GitHub.');
+    expect(modal.pipeline).toHaveValue('');
+    expect(modal.pipeline).toHaveAccessibleDescription('Nome do ambiente como o pipeline o chama.');
     expect(modal.status).toBeEmptyDOMElement();
     await app.user.click(modal.type);
     expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual([
@@ -160,7 +212,7 @@ describe('EnvironmentModal', () => {
       {
         method: 'POST',
         path: '/projects/atlas/environments',
-        body: { name: 'Lyra QA', type: 'base', githubEnvironment: null },
+        body: { name: 'Lyra QA', type: 'base', pipelineEnvironment: null },
       },
     ]);
     await waitFor(() => expect(rowNames()).toEqual(['Lyra QA']));
@@ -175,13 +227,13 @@ describe('EnvironmentModal', () => {
     expect(modal.name).toHaveValue('Vega');
     expect(modal.name).toHaveFocus();
     expect(modal.type).toHaveTextContent('Interno');
-    expect(modal.github).toHaveValue('vega-hml');
+    expect(modal.pipeline).toHaveValue('vega-hml');
 
     // O nome novo vem antes de Hydra: a linha muda de lugar.
     await app.user.clear(modal.name);
     await app.user.type(modal.name, 'Draco');
     expect(modal.dialog).toHaveAccessibleName('Editar Vega');
-    await app.user.clear(modal.github);
+    await app.user.clear(modal.pipeline);
     await app.user.click(modal.submit);
 
     await closed();
@@ -189,7 +241,7 @@ describe('EnvironmentModal', () => {
       {
         method: 'PATCH',
         path: '/projects/atlas/environments/vega',
-        body: { name: 'Draco', type: 'internal', githubEnvironment: null },
+        body: { name: 'Draco', type: 'internal', pipelineEnvironment: null },
       },
     ]);
     await waitFor(() => expect(rowNames()).toEqual(['Draco', 'Hydra']));
@@ -279,6 +331,19 @@ describe('EnvironmentModal', () => {
 
     await app.user.click(modal.submit);
     await closed();
+  });
+
+  it('recusa do limite aparece na faixa do modal', async () => {
+    const app = await openPanel();
+    server.use(http.post(ENVIRONMENTS_URL, failure('VALIDATION', LIMIT_MESSAGE, 400)));
+    const modal = await openNew(app);
+    await app.user.type(modal.name, 'Lyra');
+
+    await app.user.click(modal.submit);
+
+    await waitFor(() => expect(modal.banner()).toHaveTextContent(LIMIT_MESSAGE));
+    expect(modal.banner()).toHaveTextContent('Não foi possível criar o ambiente');
+    expect(modal.name).toHaveValue('Lyra');
   });
 
   it('ambiente arquivado por outra pessoa: faixa, lista nova, botão desativado', async () => {

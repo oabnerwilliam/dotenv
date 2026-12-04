@@ -25,6 +25,7 @@ O valor completo depende das integrações com GitHub e Jira. Elas são muito im
 - Publicação no ar, como último passo, com a fase pronta.
 
 ### Fica para depois
+Tratado na [spec da Fase 2](2026-12-01-env-fase2-design.md), que também torna as integrações neutras quanto à plataforma.
 - GitHub e Jira: sincronização, status automático, onboarding de conexões, erro de sync, liberação automática, importação de ambientes.
 - Login com GitHub, e-mail/senha, várias equipes por pessoa, cadastro aberto de empresas, permissões detalhadas.
 - Busca ⌘K, envio de e-mails e notificações, fila de espera.
@@ -149,6 +150,7 @@ O último admin não pode ser removido. Convite é só o cadastro do e-mail; o a
 - Cada dado editável (uso, ticket, Dev, QA, branch) guarda a **origem** (`manual`, `github`, `jira`). Na Fase 1 é sempre `manual`. Quando houver integração, o valor detectado é guardado à parte e não sobrescreve o manual até "restaurar". Os campos de valor detectado e o botão "restaurar" ficam para a fase de integrações.
 - Dev e QA são texto livre, com sugestão dos membros, porque a pessoa pode ainda não ter conta. **(proposta)**
 - Ambientes e projetos são arquivados, não apagados, para preservar o histórico. **(proposta)**
+- Um projeto tem no máximo 50 ambientes ativos; os arquivados não contam (decidido em 2026-12-01, história 18).
 
 ## 7. Regras de negócio
 
@@ -176,7 +178,7 @@ O design não tem Editar em "livre" nem Liberar em "em uso". Sem GitHub/Jira ele
 ### Consistência de branches
 Cada serviço tem uma branch registrada no ambiente.
 - Duas branches combinam se têm o **mesmo nome** ou o **mesmo código de ticket** (regex do projeto).
-- Todos os serviços em suas próprias branches base também é consistente (mesmo que uma seja `main` e outra `master`).
+- Um serviço na própria **branch base** (`main`, `master`...) é neutro: nunca diverge, e conta como alinhado. Assim, três serviços no mesmo ticket e um na base é consistente (`✓ 4/4`), e todos nas bases também (mesmo que uma seja `main` e outra `master`). Só diverge quem está numa branch que não é a base e não combina com o grupo, como dois tickets diferentes no mesmo ambiente. Decidido em 2026-12-01: duas branches de feature com nomes diferentes e sem ticket em comum (`feat/frete` e `feat/cep`) **continuam divergentes**; só deixa de haver divergência entre uma branch com nome próprio (com ou sem ticket) e a base.
 - A referência é o maior grupo que combina; no empate, o grupo do ticket do ambiente; persistindo, o do primeiro serviço na ordem. Os demais são divergentes.
 - Serviço sem branch registrada aparece como "—" e não conta no total. **(proposta)**
 - Exibição: `✓ 4/4 alinhados` ou `⚠ 3/4 · batch diverge`. O número de serviços vem do projeto.
@@ -210,11 +212,11 @@ Valem as regras de acessibilidade do design (alvos ≥ 44px, contraste ≥ 4.5:1
 - Formulários mostram erro no campo; falhas de rede mantêm os últimos dados com faixa de aviso e "Tentar de novo".
 - Sessão expirada leva ao login.
 
-## 10. Time de agentes
+## 10. Fluxo de desenvolvimento
 
-A sessão principal do Claude é o orquestrador (aciona agentes, faz git e gh). Agentes em `.claude/agents/`: `planejador`, `designer`, `dev-back`, `dev-front`, `revisor` e `homologador`.
+A sessão principal do Claude planeja e implementa cada história, e também faz git e gh. Há um único subagente, o `revisor` (`.claude/agents/revisor.md`), somente leitura e com contexto limpo, chamado no fim. Os agentes antigos (`planejador`, `designer`, `dev-back`, `dev-front` e `homologador`) estão arquivados em `.claude/agents-arquivados/`.
 
-Fluxo por história: planejador → designer (se houver tela nova ou alterada) → branch → dev-back e dev-front com TDD → revisor (código, segurança e portões) → homologador (navegador, quando há UI) → PR e merge com squash. Mudança visual grande volta para o autor aprovar.
+Fluxo por história: planejamento (revisão do plano existente, com aprovação do autor) → design (se houver tela nova ou alterada) → branch → implementação na sessão principal, com TDD e commits pequenos → portões e conferência no navegador (quando há UI) → revisor (código, segurança e testes) → PR e merge com squash. Mudança visual grande volta para o autor aprovar. Os detalhes estão no `CLAUDE.md`.
 
 ## 11. Publicação
 Último passo da fase. Preferência: front no **Cloudflare Pages**. Hospedagem da API a decidir (Render foi sugerido). Conferir então os termos e limites dos planos para uso no trabalho. Antes de chamar colegas, confirmar com a empresa o uso do app.

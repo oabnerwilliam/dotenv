@@ -16,6 +16,9 @@ export type ViewProject = {
   validateConsistency: boolean;
   // Todos os serviços do projeto do ambiente, já na ordem.
   services: { id: string; name: string; baseBranch: string; order: number }[];
+  // O extrator do padrão do projeto, criado uma vez para todos os ambientes da resposta: o mesmo
+  // texto de branch se repete entre eles e não precisa ser lido de novo.
+  extractTicket?: (texto: string) => string | null;
 };
 
 // Campo a campo: o que a tabela guardar a mais não vai junto na resposta.
@@ -50,6 +53,7 @@ export function toView(
     })),
     regexTicket: project.ticketRegex,
     ticketDoAmbiente: environment.ticketKey,
+    extrair: project.extractTicket,
   });
 
   // Datas no formato ISO, em UTC, ordenam como texto.
@@ -57,14 +61,14 @@ export function toView(
 
   const key = environment.ticketKey || null;
   const title = environment.ticketTitle || null;
-  const jiraStatus = environment.ticketJiraStatus || null;
+  const status = environment.ticketStatus || null;
 
   return {
     id: environment.id,
     slug: environment.slug,
     name: environment.name,
     type: environment.type,
-    githubEnvironment: environment.githubEnvironment,
+    pipelineEnvironment: environment.pipelineEnvironment,
     version: environment.version,
     // Ainda não há reserva nem bloqueio: o status e a data dele vêm só do uso.
     status: calcularStatus(
@@ -74,8 +78,8 @@ export function toView(
     statusSince: environment.usageSince.toISOString(),
     usage: environment.usage,
     ticket:
-      key || title || jiraStatus
-        ? { key, title, jiraStatus, origin: environment.ticketOrigin }
+      key || title || status
+        ? { key, title, status, origin: environment.ticketOrigin }
         : null,
     dev: person(environment.devName, environment.devOrigin),
     qa: person(environment.qaName, environment.qaOrigin),

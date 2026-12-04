@@ -11,7 +11,8 @@ import {
   BOARD_VEGA,
   boardBackend,
 } from '../../../test/board';
-import { ATLAS, projectsBackend } from '../../../test/projects';
+import { membersBackend } from '../../../test/members';
+import { ATLAS, HYDRA, projectsBackend } from '../../../test/projects';
 import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
 import { server } from '../../../test/server';
 import { seedSession } from '../../../test/session';
@@ -29,14 +30,37 @@ const refresh = () => screen.getByRole('button', { name: 'Atualizar o board' });
 const liveLine = () => within(refresh().parentElement!).getByRole('status');
 const newButton = (name: string) =>
   screen.getByRole('button', { name: `Novo ambiente (coluna ${name})` });
+/** A linha que anuncia o ambiente criado: a única `role="status"` só para leitor de tela. */
+function announceLine() {
+  const main = screen.getByRole('main', { hidden: true });
+  const lines = within(main)
+    .getAllByRole('status', { hidden: true })
+    .filter((line) => line.classList.contains('sr-only'));
+  expect(lines).toHaveLength(1);
+  return lines[0]!;
+}
+/** Segura a criação de ambiente até o teste liberar. Depois, a API de mentira responde. */
+function holdCreation() {
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  const calls = { count: 0 };
+  server.use(
+    // Sem devolver resposta, o pedido segue para o próximo tratador: o da API de mentira.
+    http.post(ENVIRONMENTS_URL, async () => {
+      calls.count += 1;
+      await gate;
+    }),
+  );
+  return { calls, release: () => release() };
+}
 const dimmed = () => COLUMNS.filter((name) => column(name).classList.contains('opacity-88'));
 /** O evento que o navegador dispara ao voltar para a aba. */
 const focusTab = () => act(() => void window.dispatchEvent(new Event('visibilitychange')));
 
-function openAt(path = '/p/atlas') {
+function openAt(path = '/p/atlas', list = [ATLAS]) {
   seedSession();
   meAnswers(MEMBER);
-  const projects = projectsBackend([ATLAS]);
+  const projects = projectsBackend(list);
   return { ...renderApp(path), projects };
 }
 
@@ -47,6 +71,25 @@ async function openBoard(environments = BOARD_ENVIRONMENTS, path = '/p/atlas') {
   await screen.findByRole('button', { name: 'Atualizar o board' });
   return { ...app, board };
 }
+
+const LIMIT_MESSAGE = 'Um projeto pode ter no máximo 50 ambientes.';
+
+/** `count` ambientes livres, com ids, endereços e nomes diferentes. */
+const manyEnvironments = (count: number) =>
+  Array.from({ length: count }, (_, index) => ({
+    ...BOARD_VEGA,
+    id: `m${index}`,
+    slug: `env-${index}`,
+    name: `Env ${index}`,
+  }));
+
+// Com 50 cards na tela, procurar por papel e nome é lento: estas consultas vão direto ao
+// elemento, e também o acham quando um diálogo esconde a página do leitor de tela.
+// No limite o nome muda; o fim, com a coluna, é o mesmo.
+const limitedButton = (name: string) => screen.getByLabelText(new RegExp(`\\(coluna ${name}\\)$`));
+// A linha da frase é o irmão anterior da caixa das colunas.
+const limitLine = () =>
+  document.querySelector('section[data-status="livre"]')!.parentElement!.previousElementSibling!;
 
 describe('BoardPage', () => {
   afterEach(() => {
@@ -300,6 +343,29 @@ describe('BoardPage', () => {
     await waitFor(() => expect(liveLine()).toHaveTextContent(/^$/));
   });
 
+  it('depois de salvar o uso na edição, o card muda de coluna sem perder o foco', async () => {
+    const app = await openBoard();
+    membersBackend();
+    await app.user.click(card('Vega'));
+    await app.user.click(await screen.findByRole('button', { name: 'Editar' }));
+    await app.user.click(await screen.findByRole('radio', { name: 'Em uso' }));
+    await app.user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Editar' })).toHaveFocus());
+    // O card já está na coluna nova, atrás do drawer.
+    expect(
+      within(screen.getByRole('region', { name: 'Em uso', hidden: true })).getByRole('link', {
+        name: 'Vega',
+        hidden: true,
+      }),
+    ).toBeInTheDocument();
+
+    await app.user.keyboard('{Escape}');
+
+    await waitFor(() =>
+      expect(within(column('Em uso')).getByRole('link', { name: 'Vega' })).toHaveFocus(),
+    );
+  });
+
   it('card focado que muda de coluna numa atualização mantém o foco', async () => {
     const app = await openBoard();
     const before = card('Vega');
@@ -476,6 +542,153 @@ describe('"+ Novo" no board', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(newButton('Em uso')).toHaveFocus();
     expect(app.settings.writes).toMatchObject([{ method: 'POST', body: { name: 'Vega' } }]);
+    // O ambiente nasce livre, qualquer que seja a coluna do botão.
+    expect(announceLine().textContent).toBe('Vega criado em Livres.');
+    // O nome fica como foi gravado; as minúsculas são só estilo.
+    expect(within(announceLine()).getByText('Vega')).toHaveClass('lowercase');
+  });
+
+  it.each(['carregando', 'falha sem dados', 'vazio', 'com colunas'])(
+    'a linha do anúncio existe vazia %s',
+    async (state) => {
+      const board = boardBackend(state === 'vazio' ? [] : BOARD_ENVIRONMENTS);
+      if (state === 'carregando') board.hold();
+      if (state === 'falha sem dados') board.fail(500, FAILURE);
+      openAt();
+
+      if (state === 'carregando') await screen.findByText('Carregando ambientes');
+      if (state === 'falha sem dados') await screen.findByRole('alert');
+      if (state === 'vazio') await screen.findByText('Nenhum ambiente ainda');
+      if (state === 'com colunas') await screen.findByRole('link', { name: 'Vega' });
+
+      expect(announceLine()).toBeEmptyDOMElement();
+    },
+  );
+
+  /** Preenche o nome e envia, esperando o modal fechar. */
+  async function create(app: App, columnName: string, typed: string) {
+    const modal = await openModal(app, columnName);
+    await app.user.type(modal.name, typed);
+    await app.user.click(modal.submit);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  }
+
+  it('o anúncio usa o nome como a API o devolveu', async () => {
+    const app = await openWithSettings();
+
+    await create(app, 'Livres', '  Lyra QA ');
+
+    expect(announceLine().textContent).toBe('Lyra QA criado em Livres.');
+  });
+
+  it('abrir "Novo" de novo limpa o anúncio', async () => {
+    const app = await openWithSettings();
+    await create(app, 'Livres', 'Lyra');
+    expect(announceLine().textContent).toBe('Lyra criado em Livres.');
+
+    await openModal(app, 'Reservados');
+
+    expect(announceLine()).toBeEmptyDOMElement();
+  });
+
+  it('fechar durante o envio ainda anuncia o ambiente criado', async () => {
+    const app = await openWithSettings();
+    const creation = holdCreation();
+    const modal = await openModal(app, 'Livres');
+    await app.user.type(modal.name, 'Lyra');
+    await app.user.click(modal.submit);
+    await waitFor(() => expect(creation.calls.count).toBe(1));
+    await app.user.keyboard('{Escape}');
+    await waitFor(() => expect(newButton('Livres')).toHaveFocus());
+    expect(announceLine()).toBeEmptyDOMElement();
+
+    creation.release();
+
+    await waitFor(() => expect(announceLine().textContent).toBe('Lyra criado em Livres.'));
+    expect(newButton('Livres')).toHaveFocus();
+  });
+
+  it('a recusa do limite aparece no modal e nada é anunciado', async () => {
+    // O board da tela está desatualizado: mostra menos de 50.
+    const app = await openWithSettings();
+    server.use(
+      http.post(ENVIRONMENTS_URL, () =>
+        HttpResponse.json({ code: 'VALIDATION', message: LIMIT_MESSAGE }, { status: 400 }),
+      ),
+    );
+    const modal = await openModal(app, 'Livres');
+    await app.user.type(modal.name, 'Lyra');
+
+    await app.user.click(modal.submit);
+
+    const banner = await within(screen.getByRole('dialog')).findByRole('alert');
+    expect(banner).toHaveTextContent(LIMIT_MESSAGE);
+    expect(announceLine()).toBeEmptyDOMElement();
+    for (const name of COLUMNS) {
+      expect(limitedButton(name)).not.toHaveAttribute('aria-disabled');
+    }
+  });
+
+  it('criar o 50º anuncia, trava os "Novo" e mantém o foco', async () => {
+    const app = await openWithSettings(manyEnvironments(49));
+    await app.user.click(limitedButton('Em uso'));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Novo ambiente' }));
+    await app.user.type(dialog.getByRole('textbox', { name: 'Nome do ambiente' }), 'Lyra');
+    app.board.set(manyEnvironments(50));
+    const release = app.board.hold();
+
+    await app.user.click(dialog.getByRole('button', { name: 'Criar ambiente' }));
+
+    await waitFor(() => expect(announceLine().textContent).toBe('Lyra criado em Livres.'));
+    // O board novo ainda não chegou.
+    expect(limitLine()).toBeEmptyDOMElement();
+    const button = limitedButton('Em uso');
+    await waitFor(() => expect(button).toHaveFocus());
+
+    release();
+
+    await waitFor(() => expect(limitLine()).toHaveTextContent(LIMIT_MESSAGE));
+    expect(limitedButton('Em uso')).toBe(button);
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).toHaveFocus();
+    await app.user.click(button);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(announceLine().textContent).toBe('Lyra criado em Livres.');
+  });
+
+  it('trocar de projeto não leva o anúncio, nem o de uma resposta atrasada', async () => {
+    settingsBackend();
+    boardBackend([BOARD_HYDRA]);
+    const app = openAt('/p/atlas', [ATLAS, HYDRA]);
+    await screen.findByRole('button', { name: 'Atualizar o board' });
+    const goTo = async (slug: string) => {
+      await act(() => app.router.navigate(`/p/${slug}`));
+      await screen.findByText(`env status --project=${slug}`);
+    };
+    const submitNew = async (typed: string) => {
+      await app.user.click(newButton('Livres'));
+      const dialog = within(await screen.findByRole('dialog', { name: 'Novo ambiente' }));
+      await app.user.type(dialog.getByRole('textbox', { name: 'Nome do ambiente' }), typed);
+      await app.user.click(dialog.getByRole('button', { name: 'Criar ambiente' }));
+    };
+
+    await submitNew('Lyra');
+    await waitFor(() => expect(announceLine().textContent).toBe('Lyra criado em Livres.'));
+    await goTo('hydra');
+    expect(announceLine()).toBeEmptyDOMElement();
+
+    await goTo('atlas');
+    expect(announceLine()).toBeEmptyDOMElement();
+    const creation = holdCreation();
+    await submitNew('Vega');
+    await waitFor(() => expect(creation.calls.count).toBe(1));
+    await app.user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await goTo('hydra');
+    creation.release();
+    await waitFor(() => expect(app.client.isMutating()).toBe(0));
+
+    expect(announceLine()).toBeEmptyDOMElement();
   });
 
   it('se o botão que abriu sumiu, o foco vai ao título', async () => {
@@ -505,5 +718,117 @@ describe('"+ Novo" no board', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Projeto não encontrado' }),
     ).toBeInTheDocument();
+  });
+});
+
+describe('limite de ambientes no board', () => {
+  async function openWith(count: number) {
+    const settings = settingsBackend();
+    const app = await openBoard(manyEnvironments(count));
+    return { ...app, settings };
+  }
+
+  it.each([50, 51])(
+    'com %s ambientes, os quatro "Novo" ficam desativados e descritos pela frase',
+    async (count) => {
+      await openWith(count);
+
+      for (const name of COLUMNS) {
+        const button = limitedButton(name);
+        expect(button).toHaveAttribute('aria-disabled', 'true');
+        expect(button).toBeEnabled();
+        // O nome começa pelo texto que se vê (quem comanda por voz fala o que lê).
+        expect(button).toHaveAccessibleName(`Novo · limite de 50 ambientes (coluna ${name})`);
+        expect(button.textContent).toBe('Novo · limite de 50');
+        expect(button).toHaveAccessibleDescription(LIMIT_MESSAGE);
+      }
+    },
+  );
+
+  it('no limite, a frase aparece uma vez, numa linha role="status" fora das colunas', async () => {
+    await openWith(50);
+
+    const message = screen.getByText(LIMIT_MESSAGE);
+    expect(screen.getAllByText(LIMIT_MESSAGE)).toHaveLength(1);
+    expect(limitLine()).toHaveAttribute('role', 'status');
+    expect(limitLine()).toContainElement(message);
+    expect(message.closest('section')).toBeNull();
+  });
+
+  it('"Novo" desativado ignora clique, Enter e Espaço', async () => {
+    const app = await openWith(50);
+    const button = limitedButton('Em uso');
+
+    await app.user.click(button);
+    await app.user.keyboard('{Enter}');
+    await app.user.keyboard(' ');
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(button).toHaveFocus();
+  });
+
+  it('com 49, os "Novo" ficam ativos e a linha do limite existe vazia', async () => {
+    const app = await openWith(49);
+
+    for (const name of COLUMNS) {
+      const button = limitedButton(name);
+      expect(button).not.toHaveAttribute('aria-disabled');
+      expect(button).not.toHaveAttribute('aria-describedby');
+      expect(button.textContent).toBe('Novo');
+      expect(button).toHaveAccessibleName(`Novo ambiente (coluna ${name})`);
+    }
+    expect(limitLine()).toHaveAttribute('role', 'status');
+    expect(limitLine()).toBeEmptyDOMElement();
+    await app.user.click(limitedButton('Livres'));
+    expect(await screen.findByRole('dialog', { name: 'Novo ambiente' })).toBeInTheDocument();
+  });
+
+  it('limite que chega com o modal aberto mantém o digitado; a recusa vai à faixa', async () => {
+    const app = await openWith(49);
+    await app.user.click(limitedButton('Reservados'));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Novo ambiente' }));
+    const name = dialog.getByRole('textbox', { name: 'Nome do ambiente' });
+    await app.user.type(name, 'Lyra');
+    const submit = dialog.getByRole('button', { name: 'Criar ambiente' });
+
+    app.board.set(manyEnvironments(50));
+    await focusTab();
+    await waitFor(() =>
+      expect(limitedButton('Reservados')).toHaveAttribute('aria-disabled', 'true'),
+    );
+    expect(name).toHaveValue('Lyra');
+    expect(submit).toBeEnabled();
+
+    server.use(
+      http.post(ENVIRONMENTS_URL, () =>
+        HttpResponse.json({ code: 'VALIDATION', message: LIMIT_MESSAGE }, { status: 400 }),
+      ),
+    );
+    await app.user.click(submit);
+
+    const banner = await dialog.findByRole('alert');
+    expect(banner).toHaveTextContent('Não foi possível criar o ambiente');
+    expect(banner).toHaveTextContent(LIMIT_MESSAGE);
+    expect(name).toHaveValue('Lyra');
+
+    await app.user.keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(limitedButton('Reservados')).toHaveFocus());
+    expect(limitedButton('Reservados')).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('voltar a 49 libera os "Novo" sem mover o foco', async () => {
+    const app = await openWith(50);
+    const button = limitedButton('Bloqueados');
+    act(() => button.focus());
+
+    app.board.set(manyEnvironments(49));
+    await focusTab();
+
+    await waitFor(() => expect(button).not.toHaveAttribute('aria-disabled'));
+    expect(limitedButton('Bloqueados')).toBe(button);
+    expect(button).toHaveFocus();
+    expect(limitLine()).toBeEmptyDOMElement();
   });
 });

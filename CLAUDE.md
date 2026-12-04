@@ -1,40 +1,61 @@
 # .env — Gerenciador de ambientes de homologação
 
-A sessão principal do Claude atua como **orquestrador**: recebe o pedido, aciona os agentes na ordem certa, passa o material de um para o outro e decide quando uma história está pronta. Subagentes não chamam outros subagentes.
+A sessão principal do Claude recebe o pedido, planeja, implementa e decide quando uma história está pronta, com a revisão do subagente `revisor` no fim.
 
 - Spec: `docs/superpowers/specs/2026-11-25-env-fase1-design.md`
 - Roteiro: `docs/superpowers/plans/2026-11-25-env-fase1.md`
 - Convenções e contratos: `docs/superpowers/plans/2026-11-26-env-fase1-convencoes.md`
-- Histórias, cada uma com seu plano de implementação: `docs/backlog/NN-slug.md`
+- Histórias, cada uma com seu plano de implementação: `docs/backlog/fase-N/NN-slug.md` (a fase 1 está em `docs/backlog/fase-1/`)
 - Design: `docs/design/`
 
-## O time (`.claude/agents/`)
+## Fluxo de desenvolvimento
 
-| Agente | Função | Entrega |
-|---|---|---|
-| `planejador` | Confere e ajusta o plano da história contra o código real | história atualizada |
-| `designer` | Desenha o que falta e adapta telas | `docs/design/` |
-| `dev-back` | API, banco e `packages/shared`, com TDD | código + testes |
-| `dev-front` | Interface, com TDD | código + testes |
-| `revisor` | Code review, segurança e os cinco portões | APROVADO / MUDANÇAS |
-| `homologador` | Só com UI: usa o app no navegador | APROVADO / REPROVADO |
+A **sessão principal** planeja e implementa. Há um único subagente, o `revisor` (`.claude/agents/revisor.md`), somente leitura e com contexto limpo, chamado no fim. Os agentes antigos (planejador, designer, dev-back, dev-front, homologador) estão em `.claude/agents-arquivados/`, para consulta.
 
-## Fluxo de cada história
+1. **Planejar primeiro.** O usuário escolhe a história. Antes de qualquer código, rever o plano que já existe nela contra o código atual (roteiro em `.claude/agents-arquivados/planejador.md`): ler spec, convenções e `docs/backlog/pendencias.md`; mover para a história o que toca nos arquivos dela; apontar contradições com a spec; listar decisões em aberto. Registrar decisão arquitetural real em `docs/adr/NNNN-slug.md`. Apresentar o plano e **esperar a aprovação** (em sessão autônoma, vale a seção abaixo).
+2. **Design.** Se a história tiver tela nova ou alterada, ler `docs/design/` e adaptar ou criar o HTML da tela em `docs/design/screens/` (estados vazio, carregando, erro, desativado e foco; desktop e 375px; só tokens existentes). Mudança visual grande volta para o usuário aprovar.
+3. **Branch.** Atualizar a `main` e criar `feat/NN-slug` (ou `fix/`, `chore/`).
+4. **Implementar na sessão principal**, uma tarefa por vez, com TDD, commits pequenos e testes rodando a cada passo. Primeiro o contrato em `packages/shared`, depois API e interface. Ver "Como implementar".
+5. **Conferir.** Rodar os portões, um por vez. Com UI, usar o app no navegador (Playwright), em desktop e 375px, só com teclado, tentando quebrar: texto longo, lista vazia, clique duplo, recarregar no meio, link direto; screenshots em `test-results/homologacao/`.
+6. **Revisar.** Chamar o `revisor` com a história e o diff. Corrigir o que for relevante e resumir ao usuário o que foi aceito e o que foi ignorado, com o motivo. Bloqueante ou importante: corrigir numa leva só e chamar o revisor de novo. Cada sugestão recebe um destino (ver "Destino das sugestões").
+7. **Entregar.** Com tudo aprovado e as sugestões destinadas: push, PR com um comentário de pareceres, marcar a história como concluída e merge com squash.
 
-1. O usuário escolhe a história (ou uma sequência). O **planejador** confere o plano contra o código atual e ajusta o que ficou defasado.
-2. **Designer**, se houver tela nova ou alterada. Mudança visual grande volta para o usuário aprovar.
-3. Em sessão interativa, o orquestrador apresenta a abordagem e **espera a aprovação**. Em sessão autônoma, vale a seção abaixo.
-4. O orquestrador atualiza a `main` e cria a branch `feat/NN-slug` (ou `fix/`, `chore/`).
-5. **dev-back** e **dev-front** implementam. Primeiro o contrato em `packages/shared`; depois podem rodar em paralelo. Entregam etapas com mensagem de commit; o orquestrador commita.
-6. **Revisor**; com UI, o **homologador** em paralelo.
-7. Bloqueante ou importante: o dev corrige numa leva só e o revisor confere a correção. Cada sugestão recebe um destino (ver "Destino das sugestões").
-8. Aprovado e com todas as sugestões destinadas: push, PR com um comentário de pareceres, marcar a história como concluída e merge com squash.
+Regras gerais:
+- `Explore` só para varrer muito código; nunca para implementar.
+- **Não delegar implementação** a subagentes, a menos que o usuário peça.
+- Ao final, explicar ao usuário o que o código faz e por quê (aprendizado faz parte do objetivo).
 
-Ao repassar trabalho, informar sempre: caminho da história, pedido original, branch e arquivos a ler. Ao final, explicar ao usuário o que o código faz e por quê (aprendizado faz parte do objetivo).
+### Como implementar
+
+Estes critérios eram dos agentes de desenvolvimento e continuam valendo.
+
+**Sempre**
+- TDD: teste falhando, implementação mínima, teste passando.
+- Antes de usar uma API de biblioteca ou framework, conferir a documentação da versão instalada.
+- Nada além do que a história pede (YAGNI).
+- Sem segredos no código; atualizar `.env.example` quando surgir variável.
+
+**Back-end (API, banco, `packages/shared`)**
+- Contratos e regras puras em `packages/shared`.
+- Validar toda entrada no servidor; autorizar pelo papel; filtrar toda consulta pela equipe e testar o isolamento.
+- Toda tabela nova com RLS ligado na migração.
+- Concorrência garantida no banco, não só no código.
+- Seguir a seção "Segurança" das convenções.
+- Não alterar a interface além do combinado no plano.
+
+**Front-end**
+- Testes de comportamento (o que a pessoa vê e faz).
+- Converter os estilos das telas em classes Tailwind com os tokens; nenhum hex solto.
+- Reaproveitar os primitivos de `src/components/ui/`; domínio em `src/components/env/`.
+- Tipos e validação vêm de `packages/shared`.
+- Elementos semânticos reais, teclado completo, foco visível; cobrir carregando, vazio e erro.
+- Contraste ≥ 4.5:1 e status nunca só por cor.
+- Dados sempre fictícios (repositório público).
+- Não alterar a API além do combinado no plano.
 
 ## Destino das sugestões
 
-Nenhum merge com sugestão ou limite conhecido **sem destino**. Vale para o revisor, o homologador e o que os devs apontarem.
+Nenhum merge com sugestão ou limite conhecido **sem destino**. Vale para o revisor, para a conferência no navegador e para o que a própria implementação apontar.
 
 | Destino | Quando | Onde |
 |---|---|---|
@@ -44,8 +65,8 @@ Nenhum merge com sugestão ou limite conhecido **sem destino**. Vale para o revi
 
 - O comentário de pareceres do PR mostra o destino de cada sugestão. O registro entra na mesma branch.
 - Divergência com a spec nunca é descartada: o usuário decide.
-- Em sessão autônoma, o orquestrador decide os destinos; o que mudar o comportamento do produto para e pergunta.
-- O planejador lê `pendencias.md` e move para a história o que toca nos arquivos dela.
+- Em sessão autônoma, a sessão principal decide os destinos; o que mudar o comportamento do produto para e pergunta.
+- No planejamento, ler `pendencias.md` e mover para a história o que toca nos arquivos dela.
 - A cada três ou quatro histórias concluídas, revisar `pendencias.md` com o usuário: corrigir, descartar ou virar história.
 
 ## Sessões autônomas (em segundo plano)
@@ -100,5 +121,5 @@ Passam a existir na história 01.
 - `gh` sempre com `GH_TOKEN=$(gh auth token --user oabnerwilliam) gh ...`. Nunca usar `gh auth switch`.
 - Conventional Commits em português, **sem** linha `Co-Authored-By` e sem menção a Claude em commits e PRs. No squash, informar assunto e corpo explicitamente (`--subject` e `--body`).
 - A `main` recebe mudanças só por PR, com squash (exceto o commit inicial de documentação).
-- Git e gh de escrita: só o orquestrador, de dentro do repositório. Agentes usam apenas `git status`, `diff` e `log`.
+- Git e gh de escrita: só a sessão principal, de dentro do repositório. Subagentes (o revisor) usam apenas `git status`, `diff` e `log`.
 - Se o git-guard bloquear algo, parar e avisar o usuário. Nunca contornar.

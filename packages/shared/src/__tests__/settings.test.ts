@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ZodType } from 'zod';
 import {
   ENV_TYPE_LABEL,
+  ENVIRONMENT_LIMIT,
   environmentInputSchema,
   environmentListSchema,
   envTypeSchema,
@@ -13,7 +14,7 @@ import {
 } from '../index';
 
 const service = { name: 'ui', repository: 'acme/atlas-ui', baseBranch: 'main' };
-const environment = { name: 'Homologação', type: 'internal', githubEnvironment: 'homolog' };
+const environment = { name: 'Homologação', type: 'internal', pipelineEnvironment: 'homolog' };
 const rules = {
   ticketRegex: String.raw`[A-Z]+-\d+`,
   defaultDuration: 'D1',
@@ -33,10 +34,10 @@ describe('textos de entrada', () => {
     );
     expect(serviceInputSchema.parse({ ...service, repository: null }).repository).toBeNull();
     expect(
-      environmentInputSchema.parse({ name: ' Vega ', type: 'base', githubEnvironment: '' }),
-    ).toEqual({ name: 'Vega', type: 'base', githubEnvironment: null });
+      environmentInputSchema.parse({ name: ' Vega ', type: 'base', pipelineEnvironment: '' }),
+    ).toEqual({ name: 'Vega', type: 'base', pipelineEnvironment: null });
     expect(
-      environmentInputSchema.parse({ ...environment, githubEnvironment: null }).githubEnvironment,
+      environmentInputSchema.parse({ ...environment, pipelineEnvironment: null }).pipelineEnvironment,
     ).toBeNull();
     expect(rulesSchema.parse({ ...rules, ticketRegex: `  ${rules.ticketRegex}\n` })).toEqual(rules);
   });
@@ -83,14 +84,14 @@ describe('textos de entrada', () => {
       invalid: 'O nome do ambiente tem caracteres que não são permitidos.',
     },
     {
-      field: 'GitHub environment',
+      field: 'ambiente no pipeline',
       schema: environmentInputSchema,
       base: environment,
-      key: 'githubEnvironment',
+      key: 'pipelineEnvironment',
       max: 80,
       required: null,
-      tooLong: 'O GitHub environment pode ter no máximo 80 caracteres.',
-      invalid: 'O GitHub environment tem caracteres que não são permitidos.',
+      tooLong: 'O ambiente no pipeline pode ter no máximo 80 caracteres.',
+      invalid: 'O ambiente no pipeline tem caracteres que não são permitidos.',
     },
   ];
 
@@ -169,6 +170,12 @@ describe('textos de entrada', () => {
         ['type', 'Escolha o tipo.'],
       ]);
     }
+  });
+});
+
+describe('limite de ambientes', () => {
+  it('um projeto aceita até 50 ambientes', () => {
+    expect(ENVIRONMENT_LIMIT).toBe(50);
   });
 });
 

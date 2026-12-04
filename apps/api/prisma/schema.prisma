@@ -51,11 +51,13 @@ enum EnvironmentUsage {
   @@map("environment_usage")
 }
 
-// De onde veio um dado. Na fase 1 é sempre `manual`.
+// De onde veio um dado: o tipo da fonte (à mão, plataforma de código, gerenciador de tarefas
+// ou aviso do pipeline). Na fase 1 é sempre `manual`.
 enum Origin {
   manual
-  github
-  jira
+  code
+  tracker
+  pipeline
 
   @@map("origin")
 }
@@ -176,27 +178,27 @@ model Service {
 // Ambientes são arquivados, não apagados. Nome (`lower(name)`) e slug são únicos entre os
 // ativos do projeto, por índices parciais escritos na migração.
 model Environment {
-  id                String           @id @default(uuid()) @db.Uuid
-  projectId         String           @map("project_id") @db.Uuid
-  name              String
-  slug              String
-  type              EnvironmentType
-  githubEnvironment String?          @map("github_environment")
-  usage             EnvironmentUsage @default(free)
-  usageSince        DateTime         @default(now()) @map("usage_since") @db.Timestamptz(3)
-  usageOrigin       Origin           @default(manual) @map("usage_origin")
-  ticketKey         String?          @map("ticket_key")
-  ticketTitle       String?          @map("ticket_title")
-  ticketJiraStatus  String?          @map("ticket_jira_status")
-  ticketOrigin      Origin           @default(manual) @map("ticket_origin")
-  devName           String?          @map("dev_name")
-  devOrigin         Origin           @default(manual) @map("dev_origin")
-  qaName            String?          @map("qa_name")
-  qaOrigin          Origin           @default(manual) @map("qa_origin")
+  id                  String           @id @default(uuid()) @db.Uuid
+  projectId           String           @map("project_id") @db.Uuid
+  name                String
+  slug                String
+  type                EnvironmentType
+  pipelineEnvironment String?          @map("pipeline_environment")
+  usage               EnvironmentUsage @default(free)
+  usageSince          DateTime         @default(now()) @map("usage_since") @db.Timestamptz(3)
+  usageOrigin         Origin           @default(manual) @map("usage_origin")
+  ticketKey           String?          @map("ticket_key")
+  ticketTitle         String?          @map("ticket_title")
+  ticketStatus        String?          @map("ticket_status")
+  ticketOrigin        Origin           @default(manual) @map("ticket_origin")
+  devName             String?          @map("dev_name")
+  devOrigin           Origin           @default(manual) @map("dev_origin")
+  qaName              String?          @map("qa_name")
+  qaOrigin            Origin           @default(manual) @map("qa_origin")
   // Cresce a cada edição dos dados, para recusar quem editou uma versão antiga.
-  version           Int              @default(0)
-  archivedAt        DateTime?        @map("archived_at") @db.Timestamptz(3)
-  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  version             Int              @default(0)
+  archivedAt          DateTime?        @map("archived_at") @db.Timestamptz(3)
+  createdAt           DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
 
   project  Project              @relation(fields: [projectId], references: [id])
   services EnvironmentService[]

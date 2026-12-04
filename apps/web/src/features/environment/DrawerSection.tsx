@@ -2,14 +2,17 @@ import { useId, type ReactNode } from 'react';
 
 type DrawerSectionProps = {
   title: string;
+  /** Quando outro elemento precisa apontar para o título (`aria-labelledby`). */
+  headingId?: string;
   /** À direita do título. */
   summary?: ReactNode;
   children: ReactNode;
 };
 
 /** Uma seção do corpo do drawer: título na cor do status, uma linha e o conteúdo. */
-export function DrawerSection({ title, summary, children }: DrawerSectionProps) {
-  const headingId = useId();
+export function DrawerSection({ title, headingId: given, summary, children }: DrawerSectionProps) {
+  const generatedId = useId();
+  const headingId = given ?? generatedId;
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3.5">

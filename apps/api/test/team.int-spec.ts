@@ -5,11 +5,14 @@ import request from 'supertest';
 import { IdentityVerifier } from '../src/auth/identity-verifier';
 import { JWKS } from '../src/auth/token-verifier';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { TeamService } from '../src/team/team.service';
 import { createApp } from './create-app';
 import { createIdentityStub, createTestAuth } from './support/auth';
 import { resetDb } from './support/reset-db';
 
 const OWNER = 'dono@acme.example';
+// Sem `fields`: não há campo do formulário que resolva.
+const ALREADY_IN_TEAM = { code: 'CONFLICT', message: 'Esta conta já faz parte de uma equipe.' };
 const BODY = {
   name: '  Acme  ',
   slug: 'acme',
@@ -135,6 +138,40 @@ describe('POST /team', () => {
     ).rejects.toMatchObject({ code: 'P2002' });
   });
 
+  // No Postgres, cada consulta da transação já vê o que outra requisição acabou de gravar. A que
+  // perde a disputa não pode ouvir que "já faz parte de uma equipe": aqui a vencedora grava logo
+  // depois da conferência da equipe principal.
+  it('quem perde a disputa no meio das conferências ouve que a equipe já foi criada', async () => {
+    const { supabaseId, token } = person(OWNER);
+    const service = app.get(TeamService) as unknown as {
+      mainTeamExists: (db: unknown) => Promise<boolean>;
+    };
+    const original = service.mainTeamExists.bind(service);
+    const check = jest.spyOn(service, 'mainTeamExists').mockImplementationOnce(async (db) => {
+      const exists = await original(db);
+      await prisma.team.create({
+        data: {
+          name: 'Acme',
+          slug: 'acme',
+          memberships: {
+            create: {
+              role: 'admin',
+              user: { create: { supabaseId, email: OWNER, name: 'Vencedora' } },
+            },
+          },
+        },
+      });
+      return exists;
+    });
+
+    const response = await postTeam(token);
+    check.mockRestore();
+
+    expect(response.status).toBe(409);
+    expect(response.body).toEqual({ code: 'CONFLICT', message: 'A equipe já foi criada.' });
+    await expect(counts()).resolves.toEqual({ ...ONE_EACH, projects: 0 });
+  });
+
   it('com a equipe já criada responde 409 sem fields', async () => {
     const { token } = person(OWNER);
     expect((await postTeam(token)).status).toBe(201);
@@ -199,8 +236,8 @@ describe('POST /team', () => {
   });
 
   // Para quando houver várias equipes. Hoje a conferência da equipe principal barra antes; aqui a
-  // equipe existente não é a principal, então a criação chega ao banco, que precisa recusar o
-  // segundo vínculo (`memberships.user_id` é único) e desfazer a troca feita por `saveUser`.
+  // equipe existente não é a principal, e quem recusa é a conferência de vínculo, antes de gravar
+  // qualquer coisa. O índice único de `memberships.user_id` fica como garantia no banco.
   it.each([
     ['pelo e-mail, com outra conta', { email: OWNER, sameAccount: false }],
     ['pela conta, com outro e-mail', { email: 'antigo@acme.example', sameAccount: true }],
@@ -240,14 +277,14 @@ describe('POST /team', () => {
 
       const response = await postTeam(token);
 
-      expect(response.status).toBe(500);
-      expect(apiErrorSchema.parse(response.body).code).toBe('INTERNAL');
+      expect(response.status).toBe(409);
+      expect(response.body).toEqual(ALREADY_IN_TEAM);
       await expect(snapshot()).resolves.toEqual(before);
     },
   );
 
-  // E-mail e conta em linhas diferentes, com uma delas membro de outra equipe. Quando o membro é o
-  // do e-mail, `saveUser` grava nas duas linhas antes da recusa, e as duas precisam voltar.
+  // E-mail e conta em linhas diferentes, com uma delas membro de outra equipe. A recusa vem antes
+  // de `saveUser`, que gravaria nas duas linhas: nenhuma pode mudar.
   it.each(['do e-mail', 'da conta'] as const)(
     'com e-mail e conta separados e o vínculo na linha %s, não muda nada',
     async (linked) => {
@@ -277,11 +314,41 @@ describe('POST /team', () => {
 
       const response = await postTeam(token);
 
-      expect(response.status).toBe(500);
+      expect(response.status).toBe(409);
+      expect(response.body).toEqual(ALREADY_IN_TEAM);
       await expect(snapshot()).resolves.toEqual(before);
       await expect(counts()).resolves.toEqual({ teams: 1, users: 2, memberships: 1, projects: 0 });
     },
   );
+
+  it('depois do 409, a conta continua na própria equipe', async () => {
+    const { supabaseId, token } = person(OWNER);
+    const team = await prisma.team.create({
+      data: {
+        name: 'Vega',
+        slug: 'vega',
+        singleton: false,
+        memberships: {
+          create: {
+            role: 'member',
+            user: { create: { supabaseId, email: 'antigo@acme.example', name: 'Antes' } },
+          },
+        },
+      },
+    });
+
+    expect((await postTeam(token)).status).toBe(409);
+
+    const me = await request(app.getHttpServer())
+      .get('/me')
+      .set('Authorization', `Bearer ${await token}`)
+      .expect(200);
+    expect(meSchema.parse(me.body)).toMatchObject({
+      state: 'member',
+      role: 'member',
+      team: { id: team.id, slug: 'vega' },
+    });
+  });
 
   // Controle dos testes acima: com uma equipe não principal e sem vínculo anterior, a criação
   // passa. A recusa lá vem do vínculo, não da equipe que já existe.

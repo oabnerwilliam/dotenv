@@ -1,13 +1,25 @@
-import { type Environment, type EnvironmentInput, slugSchema } from '@env/shared';
+import {
+  type Change,
+  createTicketExtractor,
+  type EditEnvironment,
+  ENVIRONMENT_LIMIT,
+  type Environment,
+  type EnvironmentInput,
+  type EnvironmentView,
+  diffEnvironment,
+  resolveDeploys,
+  slugSchema,
+} from '@env/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Member as Actor } from '../auth/request';
 import { AppError } from '../common/app-error';
 import { CLOCK, type Clock } from '../common/clock';
 import { lockProject } from '../common/lock-project';
 import { EventsService } from '../events/events.service';
-import type { Prisma } from '../generated/prisma/client';
+import type { Prisma, Project } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProjectsService } from '../projects/projects.service';
+import { ENVIRONMENT_VIEW_INCLUDE, toView } from './environment-view';
 import { environmentSlug } from './slug';
 
 // Campo a campo: o que a tabela guardar a mais não vai junto na resposta.
@@ -16,10 +28,12 @@ const RESPONSE_FIELDS = {
   slug: true,
   name: true,
   type: true,
-  githubEnvironment: true,
+  pipelineEnvironment: true,
 } satisfies Prisma.EnvironmentSelect;
 
 const NAME_TAKEN = 'Já existe um ambiente com este nome.';
+const VERSION_CONFLICT = 'Outra pessoa alterou este ambiente.';
+const SERVICE_NOT_FOUND = 'Serviço não encontrado neste projeto.';
 
 // O `teamId` de quem chama resolve o projeto (`findOwned`), e toda consulta de ambiente filtra
 // pelo `projectId` obtido e por `archivedAt: null`.
@@ -46,12 +60,21 @@ export class EnvironmentsService {
 
   async create(actor: Actor, projectSlug: string, input: EnvironmentInput): Promise<Environment> {
     return this.write(actor.teamId, projectSlug, async (tx, projectId) => {
-      await assertNameFree(tx, projectId, input.name);
-      // Com o projeto travado, ninguém ocupa um endereço entre esta leitura e a gravação.
+      // Com o projeto travado, ninguém cria um ambiente nem ocupa um endereço entre esta leitura e
+      // a gravação. Os arquivados ficam de fora: não contam no limite e liberam o endereço.
       const active = await tx.environment.findMany({
         where: { projectId, archivedAt: null },
         select: { slug: true },
       });
+      if (active.length >= ENVIRONMENT_LIMIT) {
+        // Sem `fields`: não há campo do formulário que resolva.
+        throw new AppError(
+          'VALIDATION',
+          `Um projeto pode ter no máximo ${ENVIRONMENT_LIMIT} ambientes.`,
+        );
+      }
+      await assertNameFree(tx, projectId, input.name);
+
       const slug = environmentSlug(input.name, new Set(active.map((other) => other.slug)));
 
       const created = await tx.environment.create({
@@ -92,6 +115,92 @@ export class EnvironmentsService {
       });
       if (!updated) throw environmentNotFound();
       return updated;
+    });
+  }
+
+  /**
+   * Edição manual dos dados do ambiente (uso, ticket, Dev, QA, branches e deploys). Protegida por
+   * `version` (ADR 0006): quem enviou uma versão velha recebe 409, mesmo que não mude nada. Sem
+   * mudança real, devolve o ambiente como está, sem gravar, sem evento e sem mexer na versão.
+   */
+  async editDetails(
+    actor: Actor,
+    projectSlug: string,
+    slug: string,
+    input: EditEnvironment,
+  ): Promise<EnvironmentView> {
+    assertSlug(slug);
+
+    return this.write(actor.teamId, projectSlug, async (tx, projectId, project) => {
+      const environment = await tx.environment.findFirst({
+        where: { projectId, slug, archivedAt: null },
+        include: ENVIRONMENT_VIEW_INCLUDE,
+      });
+      if (!environment) throw environmentNotFound();
+      // Com o projeto travado, ninguém grava entre esta conferência e a gravação abaixo.
+      if (environment.version !== input.version) throw versionConflict();
+
+      // Só serviços deste projeto: o banco não impede ligar ambiente e serviço de projetos
+      // diferentes, então a conferência é daqui.
+      const services = await tx.service.findMany({
+        where: { projectId },
+        orderBy: [{ order: 'asc' }, { id: 'asc' }],
+        select: { id: true, name: true, baseBranch: true, order: true },
+      });
+      const known = new Set(services.map((service) => service.id));
+      const unknown = input.services.findIndex((service) => !known.has(service.serviceId));
+      if (unknown >= 0) {
+        const message = SERVICE_NOT_FOUND;
+        throw new AppError('VALIDATION', message, { [`services.${unknown}.serviceId`]: message });
+      }
+
+      const now = this.clock.now();
+      const viewProject = {
+        ticketRegex: project.ticketRegex,
+        validateConsistency: project.validateConsistency,
+        services,
+        extractTicket: createTicketExtractor(project.ticketRegex),
+      };
+      const before = toView(environment, viewProject, now);
+      const resolved = resolveDeploys(before, input, now);
+      const changes = diffEnvironment(before, resolved);
+      if (changes.length === 0) return before;
+
+      const { count } = await tx.environment.updateMany({
+        where: { id: environment.id, projectId, archivedAt: null, version: environment.version },
+        data: { ...environmentColumns(changes, resolved, now), version: { increment: 1 } },
+      });
+      // Defesa em profundidade: a trava do projeto já serializa, mas a gravação também confere.
+      if (count === 0) throw versionConflict();
+
+      for (const service of changedServices(changes, before)) {
+        const sent = resolved.services.find((candidate) => candidate.serviceId === service);
+        if (!sent) continue;
+        const data = {
+          branch: sent.branch,
+          deployedAt: sent.deployedAt ? new Date(sent.deployedAt) : null,
+          branchOrigin: 'manual' as const,
+        };
+        await tx.environmentService.upsert({
+          where: { environmentId_serviceId: { environmentId: environment.id, serviceId: service } },
+          create: { environmentId: environment.id, serviceId: service, ...data },
+          update: data,
+        });
+      }
+
+      await this.events.record(tx, {
+        projectId,
+        environmentId: environment.id,
+        actorId: actor.userId,
+        data: { type: 'edited', changes },
+        occurredAt: now,
+      });
+
+      const saved = await tx.environment.findFirstOrThrow({
+        where: { id: environment.id, projectId },
+        include: ENVIRONMENT_VIEW_INCLUDE,
+      });
+      return toView(saved, viewProject, now);
     });
   }
 
@@ -137,12 +246,13 @@ export class EnvironmentsService {
   private async write<T>(
     teamId: string,
     projectSlug: string,
-    work: (tx: Prisma.TransactionClient, projectId: string) => Promise<T>,
+    work: (tx: Prisma.TransactionClient, projectId: string, project: Project) => Promise<T>,
   ): Promise<T> {
-    const { id: projectId } = await this.projects.findOwned(teamId, projectSlug);
+    const project = await this.projects.findOwned(teamId, projectSlug);
+    const projectId = project.id;
     return this.prisma.$transaction(async (tx) => {
       await lockProject(tx, teamId, projectId);
-      return work(tx, projectId);
+      return work(tx, projectId, project);
     });
   }
 }
@@ -183,6 +293,49 @@ async function assertNameFree(
     LIMIT 1
   `;
   if (taken.length > 0) throw new AppError('CONFLICT', NAME_TAKEN, { name: NAME_TAKEN });
+}
+
+function versionConflict(): AppError {
+  return new AppError('VERSION_CONFLICT', VERSION_CONFLICT);
+}
+
+// As colunas de `environments` que mudaram, cada grupo com a origem `manual`. O `usageSince` só
+// anda quando o uso muda.
+function environmentColumns(
+  changes: Change[],
+  input: EditEnvironment,
+  now: Date,
+): Prisma.EnvironmentUpdateManyMutationInput {
+  const changed = (...fields: Change['field'][]) =>
+    changes.some((change) => fields.includes(change.field));
+  const data: Prisma.EnvironmentUpdateManyMutationInput = {};
+
+  if (changed('usage')) {
+    data.usage = input.usage;
+    data.usageSince = now;
+    data.usageOrigin = 'manual';
+  }
+  if (changed('ticketKey', 'ticketTitle', 'ticketStatus')) {
+    data.ticketKey = input.ticket.key;
+    data.ticketTitle = input.ticket.title;
+    data.ticketStatus = input.ticket.status;
+    data.ticketOrigin = 'manual';
+  }
+  if (changed('dev')) {
+    data.devName = input.devName;
+    data.devOrigin = 'manual';
+  }
+  if (changed('qa')) {
+    data.qaName = input.qaName;
+    data.qaOrigin = 'manual';
+  }
+  return data;
+}
+
+// Os serviços com branch ou data alterada, pelo nome que o diff traz.
+function changedServices(changes: Change[], before: EnvironmentView): string[] {
+  const names = new Set(changes.flatMap((change) => (change.service ? [change.service] : [])));
+  return before.services.filter((service) => names.has(service.name)).map((s) => s.serviceId);
 }
 
 function environmentNotFound(): AppError {

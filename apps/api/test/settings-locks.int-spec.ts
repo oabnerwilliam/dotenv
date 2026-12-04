@@ -42,7 +42,7 @@ describe('toda escrita das configurações espera a trava do projeto', () => {
 
   const send = apiClient(() => ({ app, auth }));
   const service = { name: 'server', repository: null, baseBranch: 'main' };
-  const environment = { name: 'Vega', type: 'internal', githubEnvironment: null };
+  const environment = { name: 'Vega', type: 'internal', pipelineEnvironment: null };
 
   const writes: [string, Method, () => string, () => object | undefined, number][] = [
     ['criar serviço', 'post', () => 'services', () => service, 201],

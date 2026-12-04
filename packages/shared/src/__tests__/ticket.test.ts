@@ -90,3 +90,14 @@ describe('tempo de execução', () => {
     expect(performance.now() - start).toBeLessThan(1000);
   });
 });
+
+describe('createTicketExtractor guarda o resultado por texto', () => {
+  it('devolve o mesmo resultado para o mesmo texto, inclusive quando não há ticket', () => {
+    const extract = createTicketExtractor(String.raw`[A-Z]+-\d+`);
+
+    expect(extract('feat/atl-12-x')).toBe('ATL-12');
+    expect(extract('feat/atl-12-x')).toBe('ATL-12');
+    expect(extract('sem-ticket')).toBeNull();
+    expect(extract('sem-ticket')).toBeNull();
+  });
+});

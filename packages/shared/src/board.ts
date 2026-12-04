@@ -21,7 +21,7 @@ export const actorSchema = z.object({
 const ticketSchema = z.object({
   key: z.string().nullable(),
   title: z.string().nullable(),
-  jiraStatus: z.string().nullable(),
+  status: z.string().nullable(),
   origin: originSchema,
 });
 
@@ -68,7 +68,7 @@ export const environmentViewSchema = z.object({
   slug: z.string(),
   name: z.string(),
   type: envTypeSchema,
-  githubEnvironment: z.string().nullable(),
+  pipelineEnvironment: z.string().nullable(),
   // Cresce a cada edição dos dados do ambiente.
   version: z.number().int(),
   // O status exibido, já calculado. `usage` é o campo que fica por baixo da reserva e do bloqueio.

@@ -3,19 +3,15 @@
 import { z } from 'zod';
 import { durationSchema } from './duration';
 import { TEXT_PATTERN } from './team';
+import { optionalTextSchema, textMessages } from './text';
 import { TICKET_REGEX_INVALID, TICKET_REGEX_REQUIRED, validateTicketRegex } from './ticket';
 
 export const SERVICE_LIMIT = 50;
+// Conta só os ambientes ativos; os arquivados ficam de fora. A API recusa a criação além disso, e
+// as listas de resposta não têm `.max`: um projeto que já passe do limite continua listando.
+export const ENVIRONMENT_LIMIT = 50;
 
 const SERVICE_LIMIT_MESSAGE = `Um projeto pode ter no máximo ${SERVICE_LIMIT} serviços.`;
-
-// Mensagens de um campo de texto. `subject` abre a frase: "O nome do serviço", "A branch base".
-function textMessages(subject: string, max: number) {
-  return {
-    tooLong: `${subject} pode ter no máximo ${max} caracteres.`,
-    invalid: `${subject} tem caracteres que não são permitidos.`,
-  };
-}
 
 // Teto do nome como chega, com folga para espaços nas pontas e acentos escritos separados.
 const RAW_NAME_MAX = 400;
@@ -47,18 +43,6 @@ function requiredTextSchema(subject: string, max: number, required: string) {
     .min(1, required)
     .max(max, tooLong)
     .regex(TEXT_PATTERN, invalid);
-}
-
-// Campo que pode ficar sem valor: vazio ou `null` saem como `null`.
-function optionalTextSchema(subject: string, max: number) {
-  const { tooLong, invalid } = textMessages(subject, max);
-  return z
-    .string({ error: invalid })
-    .trim()
-    .max(max, tooLong)
-    .regex(TEXT_PATTERN, invalid)
-    .nullable()
-    .transform((value) => value || null);
 }
 
 // Um serviço como a API o devolve. Campos que não estão aqui são descartados.
@@ -104,7 +88,7 @@ export const environmentSchema = z.object({
   slug: z.string(),
   name: z.string(),
   type: envTypeSchema,
-  githubEnvironment: z.string().nullable(),
+  pipelineEnvironment: z.string().nullable(),
 });
 
 // Resposta de `GET environments`.
@@ -114,7 +98,7 @@ export const environmentListSchema = z.array(environmentSchema);
 export const environmentInputSchema = z.object({
   name: itemNameSchema('O nome do ambiente', 'Informe o nome do ambiente.'),
   type: envTypeSchema,
-  githubEnvironment: optionalTextSchema('O GitHub environment', 80),
+  pipelineEnvironment: optionalTextSchema('O ambiente no pipeline', 80),
 });
 
 const ticketRegexSchema = z

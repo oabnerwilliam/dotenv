@@ -16,7 +16,7 @@ export interface SeedEnvironment {
   type?: 'internal' | 'external' | 'base';
   /** Padrão: `free`. */
   usage?: 'free' | 'in_use';
-  ticket?: { key: string; title: string; jiraStatus?: string };
+  ticket?: { key: string; title: string; status?: string };
   dev?: string;
   qa?: string;
   /** Nome do serviço para a branch que está nele. Serviço fora daqui fica sem branch. */
@@ -62,7 +62,7 @@ async function insertEnvironment(client: Client, projectId: string, environment:
 
   const { rows } = await client.query<{ id: string }>(
     `INSERT INTO environments
-       (id, project_id, name, slug, type, usage, ticket_key, ticket_title, ticket_jira_status,
+       (id, project_id, name, slug, type, usage, ticket_key, ticket_title, ticket_status,
         dev_name, qa_name)
      VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
      RETURNING id`,
@@ -74,7 +74,7 @@ async function insertEnvironment(client: Client, projectId: string, environment:
       usage,
       ticket?.key ?? null,
       ticket?.title ?? null,
-      ticket?.jiraStatus ?? null,
+      ticket?.status ?? null,
       dev ?? null,
       qa ?? null,
     ],
@@ -127,4 +127,57 @@ export async function archiveProject(slug: string): Promise<void> {
     const projectId = await findProject(client, slug);
     await client.query('UPDATE projects SET archived_at = now() WHERE id = $1', [projectId]);
   });
+}
+
+/** O que `editEnvironmentBehindTheScenes` sabe mudar: uma coluna de texto do ambiente. */
+export interface BehindTheScenesPatch {
+  dev?: string | null;
+  qa?: string | null;
+  ticketTitle?: string | null;
+}
+
+const PATCH_COLUMNS: Record<keyof BehindTheScenesPatch, string> = {
+  dev: 'dev_name',
+  qa: 'qa_name',
+  ticketTitle: 'ticket_title',
+};
+
+/**
+ * Como se outra pessoa salvasse uma edição antes: muda as colunas e sobe a `version` em um, que é
+ * o que a rota de edição faz. O formulário que já estava aberto continua com a versão antiga.
+ */
+export async function editEnvironmentBehindTheScenes(
+  project: string,
+  slug: string,
+  patch: BehindTheScenesPatch,
+): Promise<void> {
+  const entries = Object.entries(patch) as [keyof BehindTheScenesPatch, string | null][];
+  const sets = entries.map(([key], index) => `${PATCH_COLUMNS[key]} = $${index + 3}`);
+
+  await withTestDb(async (client) => {
+    const projectId = await findProject(client, project);
+    const { rowCount } = await client.query(
+      `UPDATE environments SET ${[...sets, 'version = version + 1'].join(', ')}
+       WHERE project_id = $1 AND slug = $2`,
+      [projectId, slug, ...entries.map(([, value]) => value)],
+    );
+    if (rowCount !== 1) throw new Error(`seed: ambiente "${slug}" não encontrado.`);
+  });
+}
+
+/** Os dados dos eventos `edited` de um ambiente, do mais antigo ao mais novo. */
+export async function editedEvents(project: string, slug: string): Promise<unknown[]> {
+  let found: unknown[] = [];
+  await withTestDb(async (client) => {
+    const projectId = await findProject(client, project);
+    const { rows } = await client.query<{ data: unknown }>(
+      `SELECT e.data FROM events e
+       JOIN environments env ON env.id = e.environment_id
+       WHERE e.project_id = $1 AND env.slug = $2 AND e.type = 'edited'
+       ORDER BY e.occurred_at, e.id`,
+      [projectId, slug],
+    );
+    found = rows.map((row) => row.data);
+  });
+  return found;
 }

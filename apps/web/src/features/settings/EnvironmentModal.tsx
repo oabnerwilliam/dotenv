@@ -29,23 +29,34 @@ type EnvironmentModalProps = {
   environment?: Environment;
   sectionHeading: RefObject<HTMLHeadingElement | null>;
   onClose: () => void;
+  /** O ambiente como a API o gravou. Chamado mesmo que o modal tenha sido fechado no envio. */
+  onSaved?: (environment: Environment) => void;
 };
 
 /** Quem usa monta o modal só enquanto ele está aberto: assim cada abertura começa limpa. */
-export function EnvironmentModal({ environment, sectionHeading, onClose }: EnvironmentModalProps) {
+export function EnvironmentModal({
+  environment,
+  sectionHeading,
+  onClose,
+  onSaved,
+}: EnvironmentModalProps) {
   const close = useModalClose(onClose);
   const form = useForm<EnvironmentValues, unknown, EnvironmentInput>({
     resolver: zodResolver(environmentInputSchema),
     defaultValues: {
       name: environment?.name ?? '',
       type: environment?.type ?? 'internal',
-      githubEnvironment: environment?.githubEnvironment ?? '',
+      pipelineEnvironment: environment?.pipelineEnvironment ?? '',
     },
   });
   const { register, control, setFocus } = form;
   const { errors } = form.formState;
-  const save = useSaveEnvironment(environment?.slug, () => close.succeed(false));
-  const submit = useModalSubmit(form, save, ['name', 'type', 'githubEnvironment']);
+  const save = useSaveEnvironment(environment?.slug, (saved) => {
+    // Antes de fechar, e fora dele: `succeed` não faz nada num modal que já foi fechado.
+    onSaved?.(saved);
+    close.succeed(false);
+  });
+  const submit = useModalSubmit(form, save, ['name', 'type', 'pipelineEnvironment']);
 
   return (
     <FormModal
@@ -97,15 +108,15 @@ export function EnvironmentModal({ environment, sectionHeading, onClose }: Envir
         )}
       />
       <Field
-        label="GitHub environment (opcional)"
+        label="Ambiente no pipeline (opcional)"
         mono
         autoComplete="off"
         autoCapitalize="none"
         autoCorrect="off"
         spellCheck={false}
-        hint="Nome do environment no GitHub."
-        error={errors.githubEnvironment?.message}
-        {...register('githubEnvironment')}
+        hint="Nome do ambiente como o pipeline o chama."
+        error={errors.pipelineEnvironment?.message}
+        {...register('pipelineEnvironment')}
       />
     </FormModal>
   );

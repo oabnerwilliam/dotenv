@@ -56,7 +56,7 @@ SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_SECRET=cole-a-chave-secreta
 
 ### Chaves do Supabase local
 
-Os arquivos `apps/api/.env` e `apps/web/.env` nascem dos `.env.example` de cada pasta (veja o [README](../../README.md)). Se eles já existiam antes do login, copie dos exemplos as linhas que faltam.
+Os arquivos `apps/api/.env` e `apps/web/.env` nascem dos `.env.example` de cada pasta (veja o [guia de desenvolvimento](desenvolvimento.md)). Se eles já existiam antes do login, copie dos exemplos as linhas que faltam.
 
 Com o Docker Desktop ligado, rode:
 

@@ -1,6 +1,6 @@
 # 17 — Troca rápida de conta
 
-**Estado:** concluída · **Depende de:** 03, 05 · **Spec:** [troca de conta](../superpowers/specs/2026-11-29-troca-de-conta-design.md) (fonte do comportamento), §8 e segurança da fase 1 · **Telas:** `App-Menu-Equipe-Fase1` (adaptar) · **Origem:** pedido do usuário de 2026-11-28 (saiu de `pendencias.md`)
+**Estado:** concluída · **Depende de:** 03, 05 · **Spec:** [troca de conta](../../superpowers/specs/2026-11-29-troca-de-conta-design.md) (fonte do comportamento), §8 e segurança da fase 1 · **Telas:** `App-Menu-Equipe-Fase1` (adaptar) · **Origem:** pedido do usuário de 2026-11-28 (saiu de `pendencias.md`)
 
 Como pessoa que usa mais de uma conta no mesmo navegador, quero trocar entre elas pelo menu da equipe, com um clique e sem passar pelo Google.
 
