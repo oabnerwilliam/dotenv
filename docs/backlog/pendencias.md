@@ -11,6 +11,8 @@ Na revisão de 2026-12-01, as anteriores viraram as histórias 18 a 21.
 | Origem | Pendência | Onde |
 |---|---|---|
 | Decisão do usuário, 2026-12-01 | Serviço na própria branch base passa a ser neutro na consistência: três serviços no mesmo ticket e um na `main` devem dar `✓ 4/4`; só dois tickets diferentes no mesmo ambiente divergem. Hoje o algoritmo põe quem está na base num grupo à parte e o marca como divergente (decisão D2 da história 07). Spec já atualizada (seção "Consistência de branches"). Falta ajustar `analisarBranches` (`naBase` deixa de ser critério de grupo e passa a ficar fora da conta de divergentes), os testes de `packages/shared` e conferir o texto do drawer e do card. Decisão do usuário (2026-12-01): duas branches de feature com nomes diferentes e sem ticket em comum (`feat/frete` e `feat/cep`) **continuam divergentes**; a base só é neutra diante de uma branch com nome próprio (com ou sem ticket). Precisa de teste para esse caso. | `packages/shared/src/consistency.ts`, `docs/backlog/fase-1/07-board-e-drawer.md` (D2) |
+| História 03 da fase 2, 2026-12-04 | Aviso "conferir" nos serviços quando a conexão de código do projeto muda ou é tirada (os repositórios ficam salvos, mas podem não existir na nova conexão). Precisa do adaptador de código para validar o caminho. | Adaptador de código (primeira história que lê repositórios) |
+| História 03 da fase 2, 2026-12-04 | Teste de integração que force a corrida entre escolher a conexão no projeto e removê-la (a FK decide; hoje só o caminho feliz e a checagem prévia são testados). | `apps/api/test/project-connections.int-spec.ts`, na próxima história que mexer nas conexões |
 
 ## Precisam de decisão
 

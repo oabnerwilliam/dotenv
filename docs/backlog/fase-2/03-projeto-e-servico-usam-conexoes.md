@@ -53,6 +53,6 @@ Portões verdes. Revisor: primeiro parecer REPROVADO (varredura de marcas vermel
 
 **Destinos das sugestões**
 - Corrigido no PR: id neutro no e2e; o mapeamento de `P2003` ficou só na remoção; teste de que a API aceita repositório sem conexão (decisão consciente).
-- Registrado para a história 04: aviso "conferir" quando a conexão de código muda (precisa do adaptador para validar o caminho); teste que force a corrida entre escolher e remover conexão.
+- Registrado em `docs/backlog/pendencias.md` (a história que tocar o código as pega): aviso "conferir" quando a conexão de código muda (precisa do adaptador para validar o caminho); teste que force a corrida entre escolher e remover conexão.
 - Descartado: estilo visual mais claro de somente leitura no campo (cosmético; a explicação já aparece na dica).
 - Desvio do plano: os seletores gravam na hora, sem botão "salvar".
