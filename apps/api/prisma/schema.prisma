@@ -62,6 +62,32 @@ enum Origin {
   @@map("origin")
 }
 
+// O que a conexão da equipe lê: a plataforma de código ou o gerenciador de tarefas.
+enum ConnectionKind {
+  code
+  tracker
+
+  @@map("connection_kind")
+}
+
+// Resultado da última verificação da conexão.
+enum ConnectionState {
+  unchecked
+  ok
+  invalid_credential
+  no_access
+  rate_limited
+
+  @@map("connection_state")
+}
+
+// Como a equipe autoriza o .env. Hoje só token colado; o OAuth entra aqui depois.
+enum CredentialType {
+  token
+
+  @@map("credential_type")
+}
+
 // Os mesmos valores do `eventTypeSchema` de `@env/shared`.
 enum EventType {
   environment_created
@@ -88,6 +114,7 @@ model Team {
   memberships Membership[]
   invites     Invite[]
   projects    Project[]
+  connections Connection[]
 
   @@map("teams")
 }
@@ -244,4 +271,28 @@ model Event {
 
   @@index([projectId, occurredAt, id])
   @@map("events")
+}
+
+// Conexão da equipe com uma plataforma. `provider` é um identificador validado pelo registro de
+// provedores da API (texto, não enum: um adaptador novo não exige migração). A credencial fica
+// cifrada em `credential_cipher` (`versão.iv.tag.texto`) e nunca sai da API. O nome é único na
+// equipe sem diferenciar maiúsculas: índice em `lower(name)`, escrito na migração.
+model Connection {
+  id               String          @id @default(uuid()) @db.Uuid
+  teamId           String          @map("team_id") @db.Uuid
+  kind             ConnectionKind
+  provider         String
+  name             String
+  baseUrl          String?         @map("base_url")
+  credentialType   CredentialType  @default(token) @map("credential_type")
+  credentialCipher String          @map("credential_cipher")
+  state            ConnectionState @default(unchecked)
+  lastCheckedAt    DateTime?       @map("last_checked_at") @db.Timestamptz(3)
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  team Team @relation(fields: [teamId], references: [id])
+
+  @@index([teamId])
+  @@map("connections")
 }
