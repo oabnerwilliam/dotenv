@@ -5,6 +5,7 @@ import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 
 const KEY_BYTES = 32;
 const IV_BYTES = 12;
+const TAG_BYTES = 16;
 
 export interface KeyRing {
   current: { version: number; key: Buffer };
@@ -61,9 +62,16 @@ export function decryptToken(payload: string, ring: KeyRing, associatedData: str
     throw new Error('Não foi possível abrir a credencial.');
   }
   try {
-    const decipher = createDecipheriv('aes-256-gcm', key, Buffer.from(iv, 'base64url'));
+    const ivBytes = Buffer.from(iv, 'base64url');
+    const tagBytes = Buffer.from(tag, 'base64url');
+    // O Node aceita uma tag mais curta que 16 bytes, e quem escrevesse no banco poderia forjar a
+    // credencial com 2^-32 de chance em vez de 2^-128. O tamanho é conferido aqui.
+    if (ivBytes.length !== IV_BYTES || tagBytes.length !== TAG_BYTES) {
+      throw new Error('formato');
+    }
+    const decipher = createDecipheriv('aes-256-gcm', key, ivBytes, { authTagLength: TAG_BYTES });
     decipher.setAAD(Buffer.from(associatedData));
-    decipher.setAuthTag(Buffer.from(tag, 'base64url'));
+    decipher.setAuthTag(tagBytes);
     return Buffer.concat([
       decipher.update(Buffer.from(text, 'base64url')),
       decipher.final(),

@@ -101,10 +101,12 @@ export type ConnectionCreate = z.infer<typeof connectionCreateSchema>;
 export const connectionUpdateSchema = z.object({
   name: nameSchema,
   baseUrl: baseUrlSchema.default(null),
+  // Aparado antes: um campo só com espaços conta como vazio, e vazio mantém o token salvo.
   token: z
-    .union([z.literal('').transform(() => undefined), tokenSchema])
-    .optional()
-    .transform((value) => value || undefined),
+    .string()
+    .trim()
+    .pipe(z.union([z.literal('').transform(() => undefined), tokenSchema]))
+    .optional(),
 });
 export type ConnectionUpdate = z.infer<typeof connectionUpdateSchema>;
 

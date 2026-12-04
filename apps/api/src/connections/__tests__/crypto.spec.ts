@@ -66,6 +66,19 @@ describe('encryptToken / decryptToken', () => {
     expect(() => decryptToken('lixo', ring, ID)).toThrow();
   });
 
+  it('recusa tag e IV de tamanho errado (tag curta seria fácil de forjar)', () => {
+    const [version, iv, tag, text] = encryptToken('tok_abc123', ring, ID).split('.') as [
+      string,
+      string,
+      string,
+      string,
+    ];
+    const shortTag = Buffer.from(tag, 'base64url').subarray(0, 4).toString('base64url');
+    const shortIv = Buffer.from(iv, 'base64url').subarray(0, 8).toString('base64url');
+    expect(() => decryptToken([version, iv, shortTag, text].join('.'), ring, ID)).toThrow();
+    expect(() => decryptToken([version, shortIv, tag, text].join('.'), ring, ID)).toThrow();
+  });
+
   it('a mensagem de erro nunca traz o token nem a chave', () => {
     const cipher = encryptToken('tok_abc123', ring, ID);
     let message = '';

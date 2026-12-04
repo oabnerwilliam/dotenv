@@ -109,33 +109,45 @@ export class ConnectionsService {
 
   async update(actor: Actor, id: string, input: ConnectionUpdate): Promise<ConnectionView> {
     assertId(id);
-    const current = await this.findOwned(actor.teamId, id);
-    const entry = this.providers.get(current.provider);
-    const baseUrlChanged = input.baseUrl !== current.baseUrl;
-    if (entry) {
-      // Só reconfere o endereço quando mudou: um endereço já aceito não deve travar a troca do
-      // nome, por exemplo se o DNS dele estiver fora do ar.
-      if (baseUrlChanged) await this.checkBaseUrl(entry, input.baseUrl);
-      else this.checkBaseUrlShape(entry, input.baseUrl);
+    const seen = await this.findOwned(actor.teamId, id);
+    const entry = this.providers.get(seen.provider);
+    // Só reconfere o endereço quando mudou: um endereço já aceito não deve travar a troca do
+    // nome, por exemplo se o DNS dele estiver fora do ar.
+    const validated = input.baseUrl !== seen.baseUrl;
+    if (validated) {
+      if (entry) await this.checkBaseUrl(entry, input.baseUrl);
+      // Plataforma que saiu do registro: sem regras dela, vale ao menos a proteção contra SSRF.
+      else if (input.baseUrl) await this.assertSafe(input.baseUrl);
+    } else if (entry) {
+      this.checkBaseUrlShape(entry, input.baseUrl);
     }
-
-    const data: Prisma.ConnectionUpdateManyMutationInput = {
-      name: input.name,
-      baseUrl: input.baseUrl,
-    };
-    // Trocar o token ou o endereço invalida o resultado do último teste.
-    if (input.token || baseUrlChanged) {
-      data.state = 'unchecked';
-      data.lastCheckedAt = null;
-    }
-    if (input.token) data.credentialCipher = encryptToken(input.token, this.keys, id);
+    const encrypted = input.token ? encryptToken(input.token, this.keys, id) : undefined;
 
     const row = await this.write(actor, async (tx) => {
-      const { count } = await tx.connection.updateMany({
+      // Lido de novo com a equipe travada: duas edições ao mesmo tempo comparam com o que está
+      // gravado de verdade.
+      const current = await tx.connection.findFirst({
         where: { id, teamId: actor.teamId },
-        data,
+        select: { baseUrl: true },
       });
-      if (count === 0) throw connectionNotFound();
+      if (!current) throw connectionNotFound();
+      const baseUrlChanged = input.baseUrl !== current.baseUrl;
+      // O endereço gravado mudou entre a conferência e a trava, e o novo não foi conferido.
+      if (baseUrlChanged && !validated) {
+        throw new AppError('STATE_CHANGED', 'A conexão mudou. Recarregue a lista e tente de novo.');
+      }
+
+      const data: Prisma.ConnectionUpdateManyMutationInput = {
+        name: input.name,
+        baseUrl: input.baseUrl,
+      };
+      // Trocar o token ou o endereço invalida o resultado do último teste.
+      if (encrypted || baseUrlChanged) {
+        data.state = 'unchecked';
+        data.lastCheckedAt = null;
+      }
+      if (encrypted) data.credentialCipher = encrypted;
+      await tx.connection.updateMany({ where: { id, teamId: actor.teamId }, data });
       return tx.connection.findFirstOrThrow({
         where: { id, teamId: actor.teamId },
         select: VIEW_FIELDS,
@@ -177,9 +189,20 @@ export class ConnectionsService {
       );
     }
 
+    let token: string;
+    try {
+      token = decryptToken(connection.credentialCipher, this.keys, id);
+    } catch {
+      // Chave perdida ou trocada sem a antiga: o problema é nosso, não da plataforma.
+      this.logger.warn(`Não foi possível abrir a credencial da conexão ${id}.`);
+      throw new AppError(
+        'CONFLICT',
+        'Não foi possível abrir o token salvo. Edite a conexão e cole o token de novo.',
+      );
+    }
+
     let state;
     try {
-      const token = decryptToken(connection.credentialCipher, this.keys, id);
       state = await withTimeout(
         adapter.validateCredential({ baseUrl: connection.baseUrl, token }),
         TEST_TIMEOUT_MS,
@@ -238,12 +261,14 @@ export class ConnectionsService {
 
   private async checkBaseUrl(entry: ProviderEntry, baseUrl: string | null): Promise<void> {
     this.checkBaseUrlShape(entry, baseUrl);
-    if (baseUrl) {
-      await assertSafeBaseUrl(baseUrl, {
-        allowPrivate: this.env.ALLOW_PRIVATE_BASE_URLS,
-        resolve: this.resolve,
-      });
-    }
+    if (baseUrl) await this.assertSafe(baseUrl);
+  }
+
+  private assertSafe(baseUrl: string): Promise<void> {
+    return assertSafeBaseUrl(baseUrl, {
+      allowPrivate: this.env.ALLOW_PRIVATE_BASE_URLS,
+      resolve: this.resolve,
+    });
   }
 
   // Toda escrita é uma transação com a equipe travada: o limite, o nome e o papel de quem age

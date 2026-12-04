@@ -34,6 +34,19 @@ describe('isForbiddenAddress', () => {
     '::ffff:169.254.169.254',
     '224.0.0.1',
     '255.255.255.255',
+    '100.100.100.200',
+    '192.0.0.8',
+    '192.0.2.1',
+    '198.18.0.1',
+    '::7f00:1',
+    '::a9fe:a9fe',
+    '64:ff9b::7f00:1',
+    '64:ff9b::a9fe:a9fe',
+    '2002:7f00:1::',
+    '2002:a9fe:a9fe::1',
+    'fec0::1',
+    '::ffff:7f00:1',
+    '::ffff:0.0.0.0',
   ])('%s é sempre proibido', (ip) => {
     expect(isForbiddenAddress(ip, false)).toBe(true);
     expect(isForbiddenAddress(ip, true)).toBe(true);

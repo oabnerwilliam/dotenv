@@ -17,8 +17,19 @@ export interface BaseUrlOptions {
 
 const FORBIDDEN = 'O endereço precisa apontar para um servidor público.';
 
-export const defaultResolver: Resolver = async (host) =>
-  (await lookup(host, { all: true, verbatim: true })).map((entry) => entry.address);
+const LOOKUP_TIMEOUT_MS = 5_000;
+
+// Com tempo limite: um nome que não responde não pode segurar a requisição.
+export const defaultResolver: Resolver = async (host) => {
+  let timer: NodeJS.Timeout;
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('Tempo esgotado.')), LOOKUP_TIMEOUT_MS);
+  });
+  const entries = await Promise.race([lookup(host, { all: true, verbatim: true }), limit]).finally(
+    () => clearTimeout(timer),
+  );
+  return entries.map((entry) => entry.address);
+};
 
 function v4(ip: string): number[] {
   return ip.split('.').map(Number);
@@ -52,6 +63,10 @@ export function isForbiddenAddress(ip: string, allowPrivate: boolean): boolean {
     const [a, b] = v4(ip) as [number, number, number, number];
     if (a === 0 || a === 127 || a >= 224) return true; // 0/8, loopback, multicast e reservado
     if (a === 169 && b === 254) return true; // link-local e metadados de nuvem
+    if (a === 100 && b === 100 && v4(ip)[2] === 100 && v4(ip)[3] === 200) return true; // metadados (Alibaba)
+    const [, , c] = v4(ip) as [number, number, number];
+    if (a === 192 && b === 0 && (c === 0 || c === 2)) return true; // 192.0.0.0/24 e 192.0.2.0/24
+    if (a === 198 && (b === 18 || b === 19)) return true; // 198.18.0.0/15 (testes de rede)
     const privado =
       a === 10 ||
       (a === 172 && b >= 16 && b <= 31) ||
@@ -62,7 +77,15 @@ export function isForbiddenAddress(ip: string, allowPrivate: boolean): boolean {
   if (version === 6) {
     const g = v6Groups(ip);
     if (!g) return true;
-    if (g.every((x) => x === 0) || (g.slice(0, 7).every((x) => x === 0) && g[7] === 1)) return true;
+    const embedded = (hi: number, lo: number) =>
+      isForbiddenAddress(`${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`, allowPrivate);
+    // ::/96 (IPv4 compatível, inclui :: e ::1): vale a regra do IPv4 embutido.
+    if (g.slice(0, 6).every((x) => x === 0)) return embedded(g[6]!, g[7]!);
+    // NAT64 (64:ff9b::/96) e 6to4 (2002::/16) levam um IPv4 dentro do endereço.
+    if (g[0] === 0x64 && g[1] === 0xff9b && g.slice(2, 6).every((x) => x === 0)) {
+      return embedded(g[6]!, g[7]!);
+    }
+    if (g[0] === 0x2002) return embedded(g[1]!, g[2]!);
     // ::ffff:a.b.c.d (IPv4 mapeado): vale a regra do IPv4.
     if (g.slice(0, 5).every((x) => x === 0) && g[5] === 0xffff) {
       return isForbiddenAddress(
@@ -70,7 +93,7 @@ export function isForbiddenAddress(ip: string, allowPrivate: boolean): boolean {
         allowPrivate,
       );
     }
-    if ((g[0]! & 0xffc0) === 0xfe80) return true; // link-local
+    if ((g[0]! & 0xffc0) === 0xfe80 || (g[0]! & 0xffc0) === 0xfec0) return true; // link-local e site-local
     if (g[0] === 0xfd00 && g[1] === 0x0ec2) return true; // metadados de nuvem
     if ((g[0]! & 0xff00) === 0xff00) return true; // multicast
     return (g[0]! & 0xfe00) === 0xfc00 && !allowPrivate; // fc00::/7, privado

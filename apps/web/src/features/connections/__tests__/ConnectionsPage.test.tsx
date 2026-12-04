@@ -135,7 +135,7 @@ describe('ConnectionsPage: criar', () => {
 
     const token = within(await dialog()).getByLabelText('Token de acesso');
     expect(token).toHaveAttribute('type', 'password');
-    expect(token).toHaveAttribute('autocomplete', 'off');
+    expect(token).toHaveAttribute('autocomplete', 'new-password');
   });
 
   it('só oferece as plataformas do tipo escolhido e trocar o tipo limpa a plataforma', async () => {

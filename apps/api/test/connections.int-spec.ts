@@ -307,6 +307,19 @@ describe('conexões da equipe', () => {
       expect(changed.status).toBe(400);
     });
 
+    it('plataforma fora do registro: o endereço novo ainda passa pela proteção contra SSRF', async () => {
+      const row = await seed(teams.a, 'Antiga', { provider: 'saiu_do_registro' });
+      const body = { name: 'Antiga', baseUrl: 'https://interno.acme.example' };
+      const res = await send(teams.a.admin, 'patch', `/connections/${row.id}`, body);
+      expect(res.status).toBe(400);
+      expect(apiErrorSchema.parse(res.body).fields).toHaveProperty('baseUrl');
+      const ok = await send(teams.a.admin, 'patch', `/connections/${row.id}`, {
+        ...body,
+        baseUrl: 'https://git.acme.example',
+      });
+      expect(ok.status).toBe(200);
+    });
+
     it('membro não edita; conexão de outra equipe e id inválido são "não encontrada"', async () => {
       const { id } = await made();
       const body = { name: 'X', baseUrl: null };
@@ -373,6 +386,15 @@ describe('conexões da equipe', () => {
       expect(res.status).toBe(409);
       expect(res.body.message).toBe(
         'O teste de conexão desta plataforma ainda não está disponível.',
+      );
+    });
+
+    it('credencial ilegível (chave perdida): 409 com mensagem própria, não culpa a plataforma', async () => {
+      const row = await seed(teams.a, 'Quebrada'); // credentialCipher: 'x'
+      const res = await test(teams.a.admin, row.id);
+      expect(res.status).toBe(409);
+      expect(res.body.message).toBe(
+        'Não foi possível abrir o token salvo. Edite a conexão e cole o token de novo.',
       );
     });
 

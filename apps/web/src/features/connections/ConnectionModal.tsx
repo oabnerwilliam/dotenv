@@ -156,6 +156,8 @@ export function ConnectionModal({ connection, sectionHeading, onClose }: Connect
       )}
       <Field
         {...DATA_FIELD}
+        // Gerenciadores de senha ignoram `off`; `new-password` evita que preencham ou ofereçam salvar.
+        autoComplete="new-password"
         mono
         type="password"
         label={connection ? 'Novo token (opcional)' : 'Token de acesso'}

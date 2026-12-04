@@ -98,6 +98,15 @@ describe('conexão: editar', () => {
     );
   });
 
+  it('token só com espaços conta como vazio', () => {
+    expect(connectionUpdateSchema.parse({ name: 'N', baseUrl: null, token: '   ' }).token).toBe(
+      undefined,
+    );
+    expect(
+      issuesOf(connectionUpdateSchema, { name: 'N', baseUrl: null, token: 'a b' }),
+    ).toHaveLength(1);
+  });
+
   it('não aceita trocar tipo nem plataforma', () => {
     expect(connectionUpdateSchema.parse({ name: 'N', baseUrl: null, kind: 'tracker' })).toEqual({
       name: 'N',
