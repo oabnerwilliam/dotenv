@@ -64,19 +64,15 @@ const baseUrlSchema = z
   .nullable()
   .superRefine((value, ctx) => {
     if (!value) return;
-    let url: URL;
-    try {
-      url = new URL(value);
-    } catch {
+    // `z.url()` confere a forma; o pacote não tem os tipos globais de `URL`, então o resto é texto.
+    if (!z.url().safeParse(value).success) {
       ctx.addIssue({
         code: 'custom',
         message: 'Informe um endereço válido, como https://git.acme.example.',
       });
-      return;
-    }
-    if (url.protocol !== 'https:') {
+    } else if (!/^https:\/\//i.test(value)) {
       ctx.addIssue({ code: 'custom', message: 'O endereço base precisa usar https.' });
-    } else if (url.username || url.password) {
+    } else if (/^https:\/\/[^/?#]*@/i.test(value)) {
       ctx.addIssue({ code: 'custom', message: 'O endereço base não pode ter usuário nem senha.' });
     }
   })
@@ -134,6 +130,9 @@ export const providerInfoSchema = z.object({
   kind: connectionKindSchema,
   displayName: z.string(),
   acceptsBaseUrl: z.boolean(),
+  // A plataforma não tem endereço único (por exemplo, um site por empresa): o endereço base é
+  // obrigatório.
+  requiresBaseUrl: z.boolean(),
 });
 export type ProviderInfo = z.infer<typeof providerInfoSchema>;
 

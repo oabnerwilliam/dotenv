@@ -26,7 +26,11 @@ const issuesOf = (schema: ZodType, value: unknown) =>
 describe('conexão: criar', () => {
   it('aceita o caso comum e apara o nome e o token', () => {
     expect(
-      connectionCreateSchema.parse({ ...create, name: '  Código da Acme ', token: ' tok_abc123\n' }),
+      connectionCreateSchema.parse({
+        ...create,
+        name: '  Código da Acme ',
+        token: ' tok_abc123\n',
+      }),
     ).toEqual(create);
   });
 
@@ -42,7 +46,9 @@ describe('conexão: criar', () => {
     ['git.acme.example', 'Informe um endereço válido, como https://git.acme.example.'],
     ['https://user:senha@git.acme.example', 'O endereço base não pode ter usuário nem senha.'],
   ])('recusa o endereço %s', (baseUrl, message) => {
-    expect(issuesOf(connectionCreateSchema, { ...create, baseUrl })).toEqual([['baseUrl', message]]);
+    expect(issuesOf(connectionCreateSchema, { ...create, baseUrl })).toEqual([
+      ['baseUrl', message],
+    ]);
   });
 
   it('recusa tipo e plataforma inválidos', () => {
@@ -121,7 +127,13 @@ describe('conexão: respostas', () => {
     expect(connectionListSchema.parse([view])).toEqual([view]);
     expect(
       providerListSchema.parse([
-        { id: 'plataforma_a', kind: 'code', displayName: 'Plataforma A', acceptsBaseUrl: true },
+        {
+          id: 'plataforma_a',
+          kind: 'code',
+          displayName: 'Plataforma A',
+          acceptsBaseUrl: true,
+          requiresBaseUrl: false,
+        },
       ]),
     ).toHaveLength(1);
   });

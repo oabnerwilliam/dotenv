@@ -37,7 +37,8 @@ describe('textos de entrada', () => {
       environmentInputSchema.parse({ name: ' Vega ', type: 'base', pipelineEnvironment: '' }),
     ).toEqual({ name: 'Vega', type: 'base', pipelineEnvironment: null });
     expect(
-      environmentInputSchema.parse({ ...environment, pipelineEnvironment: null }).pipelineEnvironment,
+      environmentInputSchema.parse({ ...environment, pipelineEnvironment: null })
+        .pipelineEnvironment,
     ).toBeNull();
     expect(rulesSchema.parse({ ...rules, ticketRegex: `  ${rules.ticketRegex}\n` })).toEqual(rules);
   });
