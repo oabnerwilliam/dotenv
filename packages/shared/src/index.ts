@@ -8,6 +8,7 @@ export * from './errors';
 export * from './events';
 export * from './health';
 export * from './members';
+export * from './pipeline-notice';
 export * from './projects';
 export * from './settings';
 export * from './status';

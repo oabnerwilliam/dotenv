@@ -1,0 +1,91 @@
+// Trechos prontos para colar no pipeline da empresa, um por plataforma de pipeline (spec da fase
+// 2, §5.3). Ficam aqui, e não no front, porque citam marcas: só os adaptadores podem (a varredura
+// de `neutralidade.test.ts` ignora esta pasta). A API os serve na tela de Configurações.
+//
+// Nenhum trecho traz o token. Todos citam o segredo `ENV_INGEST_TOKEN`, que o admin cadastra no
+// pipeline com o valor que o .env mostrou uma vez. O JSON sai do `jq`, que escapa aspas e barras:
+// uma branch com caracteres estranhos não quebra a chamada.
+import type { PipelineSnippet } from '@env/shared';
+
+// Os valores que o admin troca. Maiúsculas e sublinhados para saltarem à vista.
+const ENVIRONMENT = 'NOME_DO_AMBIENTE';
+const SERVICE = 'NOME_DO_SERVICO';
+
+// O endereço vai entre aspas simples: o shell não expande nada dentro delas. Uma aspa simples no
+// endereço (que a API não gera) fecharia e reabriria o texto.
+const quote = (value: string) => `'${value.replaceAll("'", String.raw`'\''`)}'`;
+
+// O comando em si, igual em todas as plataformas; só mudam as variáveis de branch e commit.
+function curlLines(endpoint: string, branch: string, commit: string, indent: string): string {
+  // Cada linha termina em barra invertida: o comando continua na linha seguinte.
+  const continued = ' \\';
+  const lines = [
+    'curl --fail --silent --show-error --max-time 15 -X POST ' + quote(endpoint) + continued,
+    '  -H "Authorization: Bearer $ENV_INGEST_TOKEN"' + continued,
+    '  -H "Content-Type: application/json"' + continued,
+    '  -d "$(jq -n --arg environment ' + ENVIRONMENT + ' --arg service ' + SERVICE + continued,
+    '    --arg branch "' + branch + '" --arg commit "' + commit + `" '$ARGS.named')"`,
+  ];
+  return lines.map((line) => indent + line).join('\n');
+}
+
+export function buildPipelineSnippets(endpoint: string): PipelineSnippet[] {
+  return [
+    {
+      id: 'github_actions',
+      label: 'GitHub Actions',
+      language: 'yaml',
+      code: [
+        '# No fim do job de deploy. Cadastre o segredo ENV_INGEST_TOKEN no repositório.',
+        '- name: Avisar o .env',
+        '  if: success()',
+        '  env:',
+        '    ENV_INGEST_TOKEN: ${{ secrets.ENV_INGEST_TOKEN }}',
+        '  run: |',
+        curlLines(endpoint, '$GITHUB_REF_NAME', '$GITHUB_SHA', '    '),
+      ].join('\n'),
+    },
+    {
+      id: 'gitlab_ci',
+      label: 'GitLab CI',
+      language: 'yaml',
+      code: [
+        '# Depois do job de deploy. Cadastre a variável ENV_INGEST_TOKEN (mascarada) no projeto.',
+        'avisar-env:',
+        '  stage: .post',
+        '  image: alpine:3',
+        '  script:',
+        '    - apk add --no-cache curl jq',
+        '    - |',
+        curlLines(endpoint, '$CI_COMMIT_REF_NAME', '$CI_COMMIT_SHA', '      '),
+      ].join('\n'),
+    },
+    {
+      id: 'bitbucket_pipelines',
+      label: 'Bitbucket Pipelines',
+      language: 'yaml',
+      code: [
+        '# Depois do passo de deploy. Cadastre a variável segura ENV_INGEST_TOKEN no repositório.',
+        '- step:',
+        '    name: Avisar o .env',
+        '    script:',
+        '      - apt-get update && apt-get install -y jq',
+        '      - |',
+        curlLines(endpoint, '$BITBUCKET_BRANCH', '$BITBUCKET_COMMIT', '        '),
+      ].join('\n'),
+    },
+    {
+      id: 'azure_pipelines',
+      label: 'Azure Pipelines',
+      language: 'yaml',
+      code: [
+        '# No fim do job de deploy. Cadastre a variável secreta ENV_INGEST_TOKEN no pipeline.',
+        '- bash: |',
+        curlLines(endpoint, '${BUILD_SOURCEBRANCH#refs/heads/}', '$(Build.SourceVersion)', '    '),
+        '  displayName: Avisar o .env',
+        '  env:',
+        '    ENV_INGEST_TOKEN: $(ENV_INGEST_TOKEN)',
+      ].join('\n'),
+    },
+  ];
+}

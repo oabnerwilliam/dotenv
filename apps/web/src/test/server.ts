@@ -7,7 +7,8 @@ const PROJECT_URL = 'http://localhost:3333/projects/:project';
 // as consultas que as telas de membro fazem sozinhas, que têm uma resposta padrão: os projetos
 // (só o Atlas, trocado por `projectsAnswers`), os membros (só a própria pessoa, trocado por
 // `membersBackend`), o board (sem ambientes, trocado por `boardBackend`) e as configurações do
-// projeto (sem cadastros e com as regras de um projeto novo, trocadas por `settingsBackend`). O
+// projeto (sem cadastros e com as regras de um projeto novo, trocadas por `settingsBackend`) e o
+// aviso do pipeline. O
 // `resetHandlers` volta sempre para estas.
 export const server = setupServer(
   http.get('http://localhost:3333/projects', () =>
@@ -35,4 +36,13 @@ export const server = setupServer(
     }),
   ),
   http.get(`${PROJECT_URL}/connections`, () => HttpResponse.json({ code: null, tracker: null })),
+  // Sem token e sem avisos, trocado por `noticeBackend`.
+  http.get(`${PROJECT_URL}/pipeline-notice`, () =>
+    HttpResponse.json({
+      token: { exists: false, prefix: null, createdAt: null, lastUsedAt: null },
+      endpoint: 'https://api.acme.example/ingest/deploys',
+      observations: [],
+      snippets: [],
+    }),
+  ),
 );

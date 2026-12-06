@@ -30,7 +30,7 @@ type ConfirmModalProps = {
   errorTitle: string;
   close: ReturnType<typeof useModalClose>;
   /** O título da seção de onde a ação saiu: recebe o foco se o botão de origem sumir. */
-  sectionHeading: RefObject<HTMLHeadingElement | null>;
+  sectionHeading: RefObject<HTMLElement | null>;
 };
 
 export function ConfirmModal({

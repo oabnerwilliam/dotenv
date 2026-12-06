@@ -1,0 +1,545 @@
+import {
+  apiErrorSchema,
+  deployNoticeResultSchema,
+  ingestTokenCreatedSchema,
+  INGEST_TOKEN_PATTERN,
+  OBSERVATIONS_PER_PROJECT,
+  OBSERVATIONS_SHOWN,
+  pipelineNoticeViewSchema,
+} from '@env/shared';
+import type { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import { IdentityVerifier } from '../src/auth/identity-verifier';
+import { JWKS } from '../src/auth/token-verifier';
+import { hashIngestToken } from '../src/pipeline-notice/ingest-token';
+import { PrismaService } from '../src/prisma/prisma.service';
+import { createApp } from './create-app';
+import { createIdentityStub, createTestAuth } from './support/auth';
+import { resetDb } from './support/reset-db';
+import { createTwoTeams } from './support/two-teams';
+
+type Teams = Awaited<ReturnType<typeof createTwoTeams>>;
+type Person = { supabaseId: string };
+
+const UNAUTHORIZED = { code: 'UNAUTHENTICATED', message: 'Token de ingestão inválido.' };
+const NOTICE = { environment: 'lyra', service: 'api', branch: 'feat/ABC-12-frete' };
+
+describe('aviso do pipeline', () => {
+  const identity = createIdentityStub();
+  let auth: Awaited<ReturnType<typeof createTestAuth>>;
+  let app: INestApplication;
+  let prisma: PrismaService;
+  let teams: Teams;
+  // Toda resposta passa por aqui: nenhuma pode conter o hash de um token.
+  const bodies: string[] = [];
+  const secrets: string[] = [];
+
+  beforeAll(async () => {
+    auth = await createTestAuth(process.env.SUPABASE_URL as string);
+    app = await createApp((builder) =>
+      builder
+        .overrideProvider(JWKS)
+        .useValue(auth.jwks)
+        .overrideProvider(IdentityVerifier)
+        .useValue(identity),
+    );
+    prisma = app.get(PrismaService);
+  });
+
+  beforeEach(async () => {
+    await resetDb(prisma);
+    teams = await createTwoTeams(prisma);
+  });
+
+  afterAll(async () => {
+    if (prisma) await resetDb(prisma);
+    await app?.close();
+    for (const body of bodies) {
+      for (const secret of secrets) expect(body).not.toContain(hashIngestToken(secret));
+    }
+  });
+
+  async function send(person: Person, method: 'get' | 'post', path: string) {
+    const token = await auth.signToken({ claims: { sub: person.supabaseId } });
+    const agent = request(app.getHttpServer());
+    const response = await agent[method](path).set('Authorization', `Bearer ${token}`);
+    bodies.push(response.text);
+    return response;
+  }
+
+  const view = (person: Person, slug: string) =>
+    send(person, 'get', `/projects/${slug}/pipeline-notice`);
+  const generate = (person: Person, slug: string) =>
+    send(person, 'post', `/projects/${slug}/pipeline-notice/token`);
+
+  // Gera o token do projeto da equipe A como admin e o devolve.
+  async function tokenOfA(): Promise<string> {
+    const res = await generate(teams.a.admin, teams.a.project.slug);
+    expect(res.status).toBe(200);
+    const { token } = ingestTokenCreatedSchema.parse(res.body);
+    secrets.push(token);
+    return token;
+  }
+
+  function notify(token: string | null, body: unknown = NOTICE) {
+    const pending = request(app.getHttpServer()).post('/ingest/deploys');
+    const authed = token === null ? pending : pending.set('Authorization', `Bearer ${token}`);
+    return authed.send(body as object).then((response) => {
+      bodies.push(response.text);
+      return response;
+    });
+  }
+
+  const seedEnvironment = (extra: object = {}) =>
+    prisma.environment.create({
+      data: {
+        projectId: teams.a.project.id,
+        name: 'lyra',
+        slug: 'lyra',
+        type: 'internal',
+        ...extra,
+      },
+    });
+  const seedService = (name: string, order: number, extra: object = {}) =>
+    prisma.service.create({
+      data: { projectId: teams.a.project.id, name, baseBranch: 'main', order, ...extra },
+    });
+  const observations = (projectId = teams.a.project.id) =>
+    prisma.deployObservation.findMany({ where: { projectId }, orderBy: { receivedAt: 'asc' } });
+
+  describe('GET /projects/:project/pipeline-notice', () => {
+    it('sem token: estado vazio, endereço, os quatro trechos e nenhum aviso', async () => {
+      const res = await view(teams.a.member, teams.a.project.slug);
+      expect(res.status).toBe(200);
+      const body = pipelineNoticeViewSchema.parse(res.body);
+      expect(body.token).toEqual({
+        exists: false,
+        prefix: null,
+        createdAt: null,
+        lastUsedAt: null,
+      });
+      expect(body.endpoint).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/ingest\/deploys$/);
+      expect(body.observations).toEqual([]);
+      expect(body.snippets).toHaveLength(4);
+      for (const snippet of body.snippets) expect(snippet.code).toContain(body.endpoint);
+    });
+
+    it('com token: só o prefixo, nunca o valor nem o hash; avisos do mais novo ao mais antigo', async () => {
+      const token = await tokenOfA();
+      await seedEnvironment();
+      await seedService('api', 1);
+      await notify(token);
+      await notify(token, { ...NOTICE, branch: 'main', deployedAt: '2026-12-06T10:00:00Z' });
+
+      const res = await view(teams.a.admin, teams.a.project.slug);
+      const body = pipelineNoticeViewSchema.parse(res.body);
+      expect(body.token.exists).toBe(true);
+      expect(body.token.prefix).toBe(token.slice(0, 9));
+      expect(body.token.lastUsedAt).not.toBeNull();
+      expect(body.observations.map((item) => item.branch)).toEqual(['main', 'feat/ABC-12-frete']);
+      expect(body.observations[0]).toMatchObject({
+        environment: 'lyra',
+        service: 'api',
+        commit: null,
+        environmentMatched: true,
+        serviceMatched: true,
+      });
+      expect(res.text).not.toContain(token);
+    });
+
+    it(`mostra no máximo ${OBSERVATIONS_SHOWN} avisos`, async () => {
+      const { project, team } = teams.a;
+      await prisma.deployObservation.createMany({
+        data: Array.from({ length: OBSERVATIONS_SHOWN + 5 }, (_, i) => ({
+          teamId: team.id,
+          projectId: project.id,
+          environmentName: 'lyra',
+          serviceName: 'api',
+          branch: `b${i}`,
+          deployedAt: new Date(),
+          dedupeKey: `k${i}`,
+        })),
+      });
+      const res = await view(teams.a.member, project.slug);
+      expect(pipelineNoticeViewSchema.parse(res.body).observations).toHaveLength(
+        OBSERVATIONS_SHOWN,
+      );
+    });
+
+    it('projeto de outra equipe ou inexistente: não encontrado', async () => {
+      for (const slug of [teams.b.project.slug, 'nao-existe']) {
+        const res = await view(teams.a.admin, slug);
+        expect(res.status).toBe(404);
+        expect(apiErrorSchema.parse(res.body).code).toBe('NOT_FOUND');
+      }
+    });
+
+    it('não mostra os avisos de uma equipe para a outra', async () => {
+      const token = await tokenOfA();
+      await notify(token);
+      const res = await view(teams.b.admin, teams.b.project.slug);
+      expect(pipelineNoticeViewSchema.parse(res.body).observations).toEqual([]);
+    });
+
+    it('sem sessão: 401', async () => {
+      const res = await request(app.getHttpServer()).get(
+        `/projects/${teams.a.project.slug}/pipeline-notice`,
+      );
+      expect(res.status).toBe(401);
+    });
+  });
+
+  describe('POST /projects/:project/pipeline-notice/token', () => {
+    it('admin gera: o valor vem uma vez e o banco guarda só o hash', async () => {
+      const res = await generate(teams.a.admin, teams.a.project.slug);
+      expect(res.status).toBe(200);
+      const { token, state } = ingestTokenCreatedSchema.parse(res.body);
+      secrets.push(token);
+      expect(token).toMatch(INGEST_TOKEN_PATTERN);
+      expect(state).toMatchObject({ exists: true, prefix: token.slice(0, 9), lastUsedAt: null });
+
+      const row = await prisma.ingestToken.findFirstOrThrow({
+        where: { projectId: teams.a.project.id },
+      });
+      expect(row.tokenHash).toBe(hashIngestToken(token));
+      expect(row.teamId).toBe(teams.a.team.id);
+      expect(JSON.stringify(row)).not.toContain(token);
+    });
+
+    it('gerar de novo troca o token: o antigo deixa de valer na hora', async () => {
+      const first = await tokenOfA();
+      expect((await notify(first)).status).toBe(202);
+
+      const second = await tokenOfA();
+      expect(second).not.toBe(first);
+      expect(await prisma.ingestToken.count({ where: { projectId: teams.a.project.id } })).toBe(1);
+
+      const old = await notify(first);
+      expect(old.status).toBe(401);
+      expect(old.body).toEqual(UNAUTHORIZED);
+      expect((await notify(second)).status).toBe(202);
+      // O uso do token novo recomeça do zero.
+      const state = ingestTokenCreatedSchema.parse(
+        (await generate(teams.a.admin, teams.a.project.slug)).body,
+      ).state;
+      expect(state.lastUsedAt).toBeNull();
+    });
+
+    it('membro não gera; admin de outra equipe não gera no projeto alheio', async () => {
+      const member = await generate(teams.a.member, teams.a.project.slug);
+      expect(member.status).toBe(403);
+      const foreign = await generate(teams.b.admin, teams.a.project.slug);
+      expect(foreign.status).toBe(404);
+      expect(await prisma.ingestToken.count()).toBe(0);
+    });
+
+    it('projeto arquivado: não encontrado', async () => {
+      await prisma.project.update({
+        where: { id: teams.a.project.id },
+        data: { archivedAt: new Date() },
+      });
+      expect((await generate(teams.a.admin, teams.a.project.slug)).status).toBe(404);
+    });
+
+    it('duas gerações ao mesmo tempo deixam um token só, o da última a gravar', async () => {
+      const [one, two] = await Promise.all([
+        generate(teams.a.admin, teams.a.project.slug),
+        generate(teams.a.admin, teams.a.project.slug),
+      ]);
+      expect([one.status, two.status]).toEqual([200, 200]);
+      const tokens = [one, two].map((res) => ingestTokenCreatedSchema.parse(res.body).token);
+      secrets.push(...tokens);
+      const results = await Promise.all(tokens.map((token) => notify(token)));
+      // Exatamente um dos dois ainda vale.
+      expect(results.map((res) => res.status).sort()).toEqual([202, 401]);
+    });
+  });
+
+  describe('POST /ingest/deploys', () => {
+    it('token válido: 202, guarda a observação na equipe e no projeto do token', async () => {
+      const token = await tokenOfA();
+      const env = await seedEnvironment({ pipelineEnvironment: 'lyra-hml' });
+      const service = await seedService('api', 1);
+
+      const res = await notify(token, {
+        environment: ' LYRA-HML ',
+        service: 'API',
+        branch: 'feat/ABC-12-frete',
+        commit: 'A1B2C3D4',
+        deployedAt: '2026-12-06T10:30:00Z',
+      });
+      expect(res.status).toBe(202);
+      const result = deployNoticeResultSchema.parse(res.body);
+      expect(result).toMatchObject({ environmentMatched: true, serviceMatched: true });
+
+      const [row] = await observations();
+      expect(row).toMatchObject({
+        id: result.id,
+        teamId: teams.a.team.id,
+        projectId: teams.a.project.id,
+        environmentId: env.id,
+        serviceId: service.id,
+        environmentName: 'LYRA-HML',
+        serviceName: 'API',
+        branch: 'feat/ABC-12-frete',
+        commit: 'a1b2c3d4',
+        source: 'pipeline',
+      });
+      expect(row?.deployedAt.toISOString()).toBe('2026-12-06T10:30:00.000Z');
+    });
+
+    it('não muda o ambiente nem o serviço: só guarda o aviso', async () => {
+      const token = await tokenOfA();
+      const env = await seedEnvironment();
+      const service = await seedService('api', 1);
+      await prisma.environmentService.create({
+        data: { environmentId: env.id, serviceId: service.id, branch: 'main' },
+      });
+      await notify(token, { ...NOTICE, branch: 'feat/outra' });
+
+      const after = await prisma.environmentService.findFirstOrThrow({
+        where: { environmentId: env.id },
+      });
+      expect(after.branch).toBe('main');
+      expect(await prisma.environment.findUniqueOrThrow({ where: { id: env.id } })).toMatchObject({
+        usage: 'free',
+        version: env.version,
+      });
+      expect(await prisma.event.count()).toBe(0);
+    });
+
+    it('sem o campo de pipeline, o ambiente casa pelo nome; o serviço, pelo repositório', async () => {
+      const token = await tokenOfA();
+      await seedEnvironment({ name: 'lyra' });
+      await seedService('Serviço de Frete', 1, { repositoryExternalId: 'acme/frete-api' });
+      const res = await notify(token, { ...NOTICE, service: 'ACME/frete-api' });
+      expect(deployNoticeResultSchema.parse(res.body)).toMatchObject({
+        environmentMatched: true,
+        serviceMatched: true,
+      });
+    });
+
+    it('ambiente com o campo de pipeline só casa por ele, não pelo nome', async () => {
+      const token = await tokenOfA();
+      await seedEnvironment({ name: 'lyra', pipelineEnvironment: 'hml' });
+      const res = await notify(token);
+      expect(deployNoticeResultSchema.parse(res.body).environmentMatched).toBe(false);
+    });
+
+    it('ambiente e serviço desconhecidos: aceita e marca sem correspondência', async () => {
+      const token = await tokenOfA();
+      const res = await notify(token);
+      expect(res.status).toBe(202);
+      expect(deployNoticeResultSchema.parse(res.body)).toMatchObject({
+        environmentMatched: false,
+        serviceMatched: false,
+      });
+      const [row] = await observations();
+      expect(row).toMatchObject({ environmentId: null, serviceId: null, environmentName: 'lyra' });
+    });
+
+    it('ambiguidade, arquivado e curinga: nunca adivinha', async () => {
+      const token = await tokenOfA();
+      // Dois ambientes ativos com o mesmo nome no pipeline.
+      await seedEnvironment({ name: 'lyra', slug: 'lyra', pipelineEnvironment: 'hml' });
+      await seedEnvironment({ name: 'vega', slug: 'vega', pipelineEnvironment: 'HML' });
+      // Um arquivado não conta.
+      await seedEnvironment({ name: 'hydra', slug: 'hydra', archivedAt: new Date() });
+      // `_` não é curinga.
+      await seedService('a_i', 1);
+      await seedService('abi', 2);
+
+      expect(
+        deployNoticeResultSchema.parse(
+          (await notify(token, { ...NOTICE, environment: 'hml' })).body,
+        ).environmentMatched,
+      ).toBe(false);
+      expect(
+        deployNoticeResultSchema.parse(
+          (await notify(token, { ...NOTICE, environment: 'hydra' })).body,
+        ).environmentMatched,
+      ).toBe(false);
+      const exact = deployNoticeResultSchema.parse(
+        (await notify(token, { ...NOTICE, service: 'a_i' })).body,
+      );
+      expect(exact.serviceMatched).toBe(true);
+      expect((await observations()).at(-1)?.serviceId).not.toBeNull();
+      const wildcard = deployNoticeResultSchema.parse(
+        (await notify(token, { ...NOTICE, service: 'a%' })).body,
+      );
+      expect(wildcard.serviceMatched).toBe(false);
+    });
+
+    it('serviço de outro projeto da mesma equipe não casa', async () => {
+      const token = await tokenOfA();
+      const other = await prisma.project.create({
+        data: { teamId: teams.a.team.id, name: 'Outro', slug: 'outro' },
+      });
+      await prisma.service.create({
+        data: { projectId: other.id, name: 'api', baseBranch: 'main', order: 1 },
+      });
+      const res = await notify(token);
+      expect(deployNoticeResultSchema.parse(res.body).serviceMatched).toBe(false);
+    });
+
+    it('a mesma chamada repetida vale uma observação só', async () => {
+      const token = await tokenOfA();
+      const body = { ...NOTICE, commit: 'abc1234', deployedAt: '2026-12-06T10:30:00Z' };
+      const first = deployNoticeResultSchema.parse((await notify(token, body)).body);
+      const second = await notify(token, body);
+      expect(second.status).toBe(202);
+      expect(deployNoticeResultSchema.parse(second.body).id).toBe(first.id);
+      expect(await observations()).toHaveLength(1);
+
+      // Outra branch, outro commit ou outra hora é outro aviso.
+      await notify(token, { ...body, branch: 'main' });
+      await notify(token, { ...body, commit: 'abc1235' });
+      await notify(token, { ...body, deployedAt: '2026-12-06T10:31:00Z' });
+      expect(await observations()).toHaveLength(4);
+    });
+
+    it('sem hora enviada, repetir no mesmo minuto não duplica', async () => {
+      const token = await tokenOfA();
+      await Promise.all([notify(token), notify(token)]);
+      const rows = await observations();
+      // No pior caso a virada do minuto separa as duas; nunca mais que isso.
+      expect(rows.length).toBeLessThanOrEqual(2);
+      expect(rows.length).toBeGreaterThanOrEqual(1);
+    });
+
+    it('guarda no máximo as mais recentes do projeto', async () => {
+      const token = await tokenOfA();
+      const { project, team } = teams.a;
+      const base = Date.now() - 10_000_000;
+      await prisma.deployObservation.createMany({
+        data: Array.from({ length: OBSERVATIONS_PER_PROJECT }, (_, i) => ({
+          teamId: team.id,
+          projectId: project.id,
+          environmentName: 'lyra',
+          serviceName: 'api',
+          branch: `antiga-${i}`,
+          deployedAt: new Date(base + i),
+          receivedAt: new Date(base + i),
+          dedupeKey: `seed-${i}`,
+        })),
+      });
+      expect((await notify(token)).status).toBe(202);
+      const rows = await observations();
+      expect(rows).toHaveLength(OBSERVATIONS_PER_PROJECT);
+      // Saiu a mais antiga e ficou a nova.
+      expect(rows.map((row) => row.branch)).not.toContain('antiga-0');
+      expect(rows.map((row) => row.branch)).toContain(NOTICE.branch);
+    });
+
+    it('a observação de um projeto nunca cai em outro', async () => {
+      const token = await tokenOfA();
+      await notify(token);
+      expect(await observations(teams.b.project.id)).toHaveLength(0);
+      expect(await prisma.deployObservation.count({ where: { teamId: teams.b.team.id } })).toBe(0);
+    });
+
+    it('registra o último uso do token', async () => {
+      const token = await tokenOfA();
+      const before = await prisma.ingestToken.findFirstOrThrow({
+        where: { projectId: teams.a.project.id },
+      });
+      expect(before.lastUsedAt).toBeNull();
+      await notify(token);
+      const after = await prisma.ingestToken.findFirstOrThrow({
+        where: { projectId: teams.a.project.id },
+      });
+      expect(after.lastUsedAt).not.toBeNull();
+    });
+
+    describe('token que não vale', () => {
+      it.each([
+        ['ausente', null],
+        ['malformado', 'abc'],
+        ['de outro tipo', 'sb_secret_abcdefghijklmnopqrstuvwxyz0123456789ABCD'],
+        ['no formato certo, mas desconhecido', `envp_${'A'.repeat(43)}`],
+      ])('%s: 401 com a mesma resposta, sem gravar nada', async (_name, token) => {
+        const res = await notify(token);
+        expect(res.status).toBe(401);
+        expect(res.body).toEqual(UNAUTHORIZED);
+        expect(await prisma.deployObservation.count()).toBe(0);
+      });
+
+      it('de um projeto arquivado: 401', async () => {
+        const token = await tokenOfA();
+        await prisma.project.update({
+          where: { id: teams.a.project.id },
+          data: { archivedAt: new Date() },
+        });
+        const res = await notify(token);
+        expect(res.status).toBe(401);
+        expect(res.body).toEqual(UNAUTHORIZED);
+      });
+
+      it('a sessão de uma pessoa não serve de token de ingestão', async () => {
+        const session = await auth.signToken({ claims: { sub: teams.a.admin.supabaseId } });
+        expect((await notify(session)).status).toBe(401);
+      });
+
+      it('o corpo inválido de quem não tem token recebe 401, não conselho de validação', async () => {
+        const res = await notify(null, { environment: '' });
+        expect(res.status).toBe(401);
+        expect(res.body).toEqual(UNAUTHORIZED);
+      });
+    });
+
+    describe('corpo inválido', () => {
+      it.each([
+        ['sem ambiente', { ...NOTICE, environment: undefined }, 'environment'],
+        ['serviço vazio', { ...NOTICE, service: '  ' }, 'service'],
+        ['branch longa', { ...NOTICE, branch: 'a'.repeat(256) }, 'branch'],
+        ['commit curto', { ...NOTICE, commit: 'abc' }, 'commit'],
+        ['hora sem fuso', { ...NOTICE, deployedAt: '2026-12-06T10:30:00' }, 'deployedAt'],
+        ['caractere de controle', { ...NOTICE, service: 'api\u0007' }, 'service'],
+      ])('%s: 400 em português, sem gravar', async (_name, body, field) => {
+        const token = await tokenOfA();
+        const res = await notify(token, body);
+        expect(res.status).toBe(400);
+        const error = apiErrorSchema.parse(res.body);
+        expect(error.code).toBe('VALIDATION');
+        expect(Object.keys(error.fields ?? {})).toEqual([field]);
+        expect(await prisma.deployObservation.count()).toBe(0);
+      });
+
+      it('corpo que não é um objeto: 400', async () => {
+        const token = await tokenOfA();
+        const res = await request(app.getHttpServer())
+          .post('/ingest/deploys')
+          .set('Authorization', `Bearer ${token}`)
+          .set('Content-Type', 'application/json')
+          .send('[1,2]');
+        expect(res.status).toBe(400);
+        expect(await prisma.deployObservation.count()).toBe(0);
+      });
+
+      it('texto hostil é guardado como texto, sem interpretação', async () => {
+        const token = await tokenOfA();
+        const branch = '<img src=x onerror=alert(1)>';
+        expect((await notify(token, { ...NOTICE, branch })).status).toBe(202);
+        const res = await view(teams.a.admin, teams.a.project.slug);
+        expect(pipelineNoticeViewSchema.parse(res.body).observations[0]?.branch).toBe(branch);
+      });
+    });
+  });
+
+  describe('banco', () => {
+    it('as tabelas novas têm RLS ligado e nenhuma política', async () => {
+      const rows = await prisma.$queryRaw<{ relname: string; relrowsecurity: boolean }[]>`
+        SELECT relname::text, relrowsecurity FROM pg_class
+        WHERE relname IN ('ingest_tokens', 'deploy_observations') ORDER BY relname
+      `;
+      expect(rows).toEqual([
+        { relname: 'deploy_observations', relrowsecurity: true },
+        { relname: 'ingest_tokens', relrowsecurity: true },
+      ]);
+      const policies = await prisma.$queryRaw<{ n: bigint }[]>`
+        SELECT count(*) AS n FROM pg_policies WHERE tablename IN ('ingest_tokens', 'deploy_observations')
+      `;
+      expect(Number(policies[0]?.n)).toBe(0);
+    });
+  });
+});

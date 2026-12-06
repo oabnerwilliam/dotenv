@@ -106,7 +106,7 @@ describe('RulesPanel: padrão sugerido', () => {
 });
 
 describe('RulesPanel', () => {
-  it('mostra as regras do projeto e os três painéis', async () => {
+  it('mostra as regras do projeto e os painéis da página', async () => {
     const app = await openRules();
 
     expect(screen.getAllByRole('heading', { level: 2 }).map((title) => title.textContent)).toEqual([
@@ -114,6 +114,7 @@ describe('RulesPanel', () => {
       'Ambientes',
       'Serviços',
       'Regras',
+      'Aviso do pipeline',
     ]);
     expect(app.consistency).toBeChecked();
     expect(app.pattern).toHaveValue('[A-Z]+-\\d+');
