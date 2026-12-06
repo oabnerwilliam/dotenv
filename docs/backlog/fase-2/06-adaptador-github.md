@@ -1,6 +1,6 @@
 # 06 — Adaptador GitHub (conexão e listas)
 
-**Estado:** em andamento · **Depende de:** 02, 03 · **Spec:** fase 2, §5.1 (porta de código), §5.2, §11 (token, SSRF, falha de plataforma) · **Tela:** alterada (Conexões: testar; Serviços: escolher o repositório)
+**Estado:** concluída · **Depende de:** 02, 03 · **Spec:** fase 2, §5.1 (porta de código), §5.2, §11 (token, SSRF, falha de plataforma) · **Tela:** alterada (Conexões: testar; Serviços: escolher o repositório)
 
 Como admin, quero que o .env fale de verdade com o GitHub (só lendo), para testar se o token funciona e escolher o repositório de cada serviço numa lista, em vez de digitar o caminho.
 
