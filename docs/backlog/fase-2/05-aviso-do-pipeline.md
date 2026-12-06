@@ -1,6 +1,6 @@
 # 05 — Aviso do pipeline
 
-**Estado:** em andamento · **Depende de:** 03 · **Spec:** fase 2, §5.3 (aviso do pipeline), §7 (Configurações > Aviso do pipeline), §11 (aviso forjado), fase 1 §12 · **Tela:** nova (painel "Aviso do pipeline" em Configurações)
+**Estado:** concluída · **Depende de:** 03 · **Spec:** fase 2, §5.3 (aviso do pipeline), §7 (Configurações > Aviso do pipeline), §11 (aviso forjado), fase 1 §12 · **Tela:** nova (painel "Aviso do pipeline" em Configurações)
 
 Como admin de um projeto, quero um endereço e uma chave para o pipeline da minha empresa avisar o .env a cada deploy, para o .env passar a saber, sem digitação, qual branch de qual serviço foi para qual ambiente.
 
@@ -25,19 +25,19 @@ O sistema de publicação da empresa (o pipeline) chama, no fim do deploy, `POST
 
 ## Critérios de aceite
 
-- [ ] Admin gera o token do projeto; o valor aparece uma vez e some ao recarregar (só o prefixo fica).
-- [ ] Regenerar invalida o token anterior na hora.
-- [ ] Membro vê o estado e os últimos avisos, mas não gera token.
-- [ ] `POST /ingest/deploys` com token válido grava a observação e responde 202 com `{ id, environmentMatched, serviceMatched }`.
-- [ ] Token inválido, ausente ou de outro projeto: 401 sem pista de qual caso foi.
-- [ ] Corpo inválido: 400 em português, nada gravado.
-- [ ] Ambiente ou serviço desconhecido (ou ambíguo): aceito e marcado "sem correspondência".
-- [ ] Mesma chamada repetida: uma observação só.
-- [ ] Dados de uma equipe nunca aparecem para outra; tabelas novas com RLS.
-- [ ] O banco nunca guarda o token, só o hash; nenhuma resposta, log ou erro o repete.
-- [ ] A varredura de neutralidade continua verde.
-- [ ] A tela cobre carregando, vazio, erro, sem permissão (membro) e "token novo, copie agora"; funciona só com teclado e a 375px.
-- [ ] Os cinco portões verdes.
+- [x] Admin gera o token do projeto; o valor aparece uma vez e some ao recarregar (só o prefixo fica).
+- [x] Regenerar invalida o token anterior na hora.
+- [x] Membro vê o estado e os últimos avisos, mas não gera token.
+- [x] `POST /ingest/deploys` com token válido grava a observação e responde 202 com `{ id, environmentMatched, serviceMatched }`.
+- [x] Token inválido, ausente ou de outro projeto: 401 sem pista de qual caso foi.
+- [x] Corpo inválido: 400 em português, nada gravado.
+- [x] Ambiente ou serviço desconhecido (ou ambíguo): aceito e marcado "sem correspondência".
+- [x] Mesma chamada repetida: uma observação só.
+- [x] Dados de uma equipe nunca aparecem para outra; tabelas novas com RLS.
+- [x] O banco nunca guarda o token, só o hash; nenhuma resposta, log ou erro o repete.
+- [x] A varredura de neutralidade continua verde.
+- [x] A tela cobre carregando, vazio, erro, sem permissão (membro) e "token novo, copie agora"; funciona só com teclado e a 375px.
+- [x] Os cinco portões verdes.
 
 ## Fora de escopo
 
@@ -54,3 +54,11 @@ O sistema de publicação da empresa (o pipeline) chama, no fim do deploy, `POST
 5. **Web** (`features/pipeline-notice/`): painel com estados, botão Gerar/Gerar de novo com confirmação, cartão "copie agora", lista de avisos, trechos com botão Copiar.
 6. **Testes**: unitários, integração (`apps/api/test/pipeline-notice.int-spec.ts`: token, isolamento, duplicata, limite de 500, sem vazamento), e2e (`e2e/pipeline-notice.spec.ts`).
 7. **Docs**: `.env.example` (`PUBLIC_API_URL`), README da fase, esta história.
+
+## Pareceres da revisão (2026-12-06)
+
+Parecer do revisor: **APROVADO**, sem bloqueantes.
+
+- **Corrigido no PR:** token trocado entre a conferência e a gravação do aviso (agora o hash é reconferido na própria gravação, com teste); painel não afirma "só administradores" antes de a sessão carregar; trecho do pipeline da Azure usa a branch completa.
+- **Registrado em `pendencias.md`:** dois admins com a tela antiga (gerar sem o aviso do modal); `PUBLIC_API_URL` obrigatória em produção (história 12); token vazado apagando o histórico de avisos (história que aplicar os avisos).
+- **Descartado:** casamento e gravação não atômicos entre si (a observação reflete o instante do aviso). A coluna `source` fica sem leitura hoje de propósito: a história que aplicar os avisos a usa.
