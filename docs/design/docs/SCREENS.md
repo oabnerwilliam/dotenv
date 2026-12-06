@@ -669,3 +669,22 @@ A tela **não cita marca**: o tipo aparece como "Código" ou "Tarefas" e a plata
 | Remover conexão em uso | `App-Conexao-Remover-Em-Uso` | O modal de remoção mostra, depois de confirmar, o recado da API com os projetos que a usam; a conexão fica |
 
 O nome da plataforma nunca é escrito na tela: vem do registro de provedores.
+
+## Aviso do pipeline (fase 2, história 05)
+
+Painel novo no fim de Configurações, depois de "Regras". Só reusa tokens e componentes existentes (`Panel`, `Button`, `ChipRadioGroup`, `ConfirmModal`, `Tag`, `Banner`, `EmptyState` do painel). Os nomes das plataformas de pipeline (os rótulos dos chips e o texto dos trechos) vêm da API, nunca do front; os HTMLs de referência usam "Plataforma A a D" por causa da varredura de neutralidade.
+
+| Estado | Artboard | O que mostra |
+|---|---|---|
+| Com token | `App-Config-Aviso` | Endereço (mono) e token (prefixo + "gerado em", "usado há"), botão "Gerar de novo" (laranja), "Avisos recentes" (até 20), "Como configurar o pipeline" |
+| Sem token | `App-Config-Aviso-Vazio` | "Nenhum token gerado" e botão primário "Gerar token"; lista vazia com explicação; trechos continuam visíveis |
+| Token novo | `App-Config-Aviso-Token-Novo` | Caixa "Token gerado. Copie agora." com o valor completo e "Copiar token"; some ao recarregar ou sair da tela |
+| Membro | `App-Config-Aviso-Somente-Leitura` | Sem botão de gerar; nota "Só administradores geram o token" |
+| Trocar token | `App-Config-Aviso-Trocar` | `ConfirmModal`: o token atual deixa de valer na hora; pipelines com ele passam a receber 401 |
+| Carregando e erro | os do painel (`PanelStates`) | Esqueleto de linhas; faixa "Não foi possível carregar o aviso do pipeline" com "Tentar de novo" |
+
+- **Avisos:** cada linha tem ambiente e serviço como o pipeline os mandou (mono), a branch (mono), a hora relativa e duas `Tag`: "Ambiente ligado" ou "Ambiente sem correspondência"; "Serviço ligado" ou "Serviço sem correspondência". Status nunca só por cor: o texto da tag diz.
+- **Trechos:** `ChipRadioGroup` "Plataforma do pipeline" escolhe o trecho; o bloco é `pre` focável com rolagem, e "Copiar trecho" avisa "Copiado." em região `status`. O trecho nunca contém o token.
+- **Copiar token:** o valor aparece uma vez; "Copiar token" confirma com "Copiado.". O token não é guardado no navegador além do estado da tela.
+- **Foco:** ao gerar, o foco vai para a caixa do token novo; ao confirmar a troca, o modal fecha e o foco segue para ela também; ao cancelar, volta ao botão "Gerar de novo".
+- **375px:** tudo em coluna; endereço e token quebram linha; os trechos rolam na horizontal.
