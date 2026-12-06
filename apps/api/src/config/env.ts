@@ -33,6 +33,12 @@ const envSchema = z
       .enum(['true', 'false'])
       .default('false')
       .transform((value) => value === 'true'),
+    // Endereço público desta API, mostrado nos trechos do aviso do pipeline. Sem ele, vale o
+    // endereço da própria requisição (atrás de um proxy, defina esta variável).
+    PUBLIC_API_URL: z
+      .url({ protocol: /^https?$/ })
+      .transform((url) => url.replace(/\/+$/, ''))
+      .optional(),
     NODE_ENV: z.string().optional(),
   })
   // O modo de teste aceita login por senha. Ligado no ar, seria uma porta aberta: a API só sobe

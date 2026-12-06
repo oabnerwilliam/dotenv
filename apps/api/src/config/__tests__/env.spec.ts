@@ -166,4 +166,13 @@ describe('loadEnv', () => {
       'ALLOW_PRIVATE_BASE_URLS',
     );
   });
+  it('o endereço público da API é opcional, sem barra no fim e só http(s)', () => {
+    expect(loadEnv(VALID).PUBLIC_API_URL).toBeUndefined();
+    expect(loadEnv({ ...VALID, PUBLIC_API_URL: 'https://api.acme.example//' }).PUBLIC_API_URL).toBe(
+      'https://api.acme.example',
+    );
+    expect(() => loadEnv({ ...VALID, PUBLIC_API_URL: 'ftp://api.acme.example' })).toThrow(
+      'PUBLIC_API_URL',
+    );
+  });
 });

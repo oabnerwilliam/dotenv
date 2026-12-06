@@ -16,6 +16,7 @@ import { HealthModule } from './health/health.module';
 import { MeModule } from './me/me.module';
 import { ConnectionsModule } from './connections/connections.module';
 import { MembersModule } from './members/members.module';
+import { PipelineNoticeModule } from './pipeline-notice/pipeline-notice.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ProjectServicesModule } from './project-services/project-services.module';
 import { ProjectsModule } from './projects/projects.module';
@@ -42,6 +43,7 @@ import { TeamModule } from './team/team.module';
     ProjectServicesModule,
     EnvironmentsModule,
     RulesModule,
+    PipelineNoticeModule,
     BoardModule,
   ],
   providers: [

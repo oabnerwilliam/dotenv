@@ -111,10 +111,12 @@ model Team {
   singleton Boolean  @default(true)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  memberships Membership[]
-  invites     Invite[]
-  projects    Project[]
-  connections Connection[]
+  memberships        Membership[]
+  invites            Invite[]
+  projects           Project[]
+  connections        Connection[]
+  ingestTokens       IngestToken[]
+  deployObservations DeployObservation[]
 
   @@map("teams")
 }
@@ -180,12 +182,14 @@ model Project {
   archivedAt          DateTime?       @map("archived_at") @db.Timestamptz(3)
   createdAt           DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  team              Team          @relation(fields: [teamId], references: [id])
-  codeConnection    Connection?   @relation("ProjectCodeConnection", fields: [codeConnectionId], references: [id], onDelete: Restrict)
-  trackerConnection Connection?   @relation("ProjectTrackerConnection", fields: [trackerConnectionId], references: [id], onDelete: Restrict)
-  services          Service[]
-  environments      Environment[]
-  events            Event[]
+  team               Team                @relation(fields: [teamId], references: [id])
+  codeConnection     Connection?         @relation("ProjectCodeConnection", fields: [codeConnectionId], references: [id], onDelete: Restrict)
+  trackerConnection  Connection?         @relation("ProjectTrackerConnection", fields: [trackerConnectionId], references: [id], onDelete: Restrict)
+  services           Service[]
+  environments       Environment[]
+  events             Event[]
+  ingestToken        IngestToken?
+  deployObservations DeployObservation[]
 
   @@unique([teamId, slug])
   @@index([codeConnectionId])
@@ -209,6 +213,7 @@ model Service {
 
   project      Project              @relation(fields: [projectId], references: [id])
   environments EnvironmentService[]
+  observations DeployObservation[]
 
   @@map("services")
 }
@@ -238,9 +243,10 @@ model Environment {
   archivedAt          DateTime?        @map("archived_at") @db.Timestamptz(3)
   createdAt           DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  project  Project              @relation(fields: [projectId], references: [id])
-  services EnvironmentService[]
-  events   Event[]
+  project      Project              @relation(fields: [projectId], references: [id])
+  services     EnvironmentService[]
+  events       Event[]
+  observations DeployObservation[]
 
   @@map("environments")
 }
@@ -308,4 +314,50 @@ model Connection {
 
   @@index([teamId])
   @@map("connections")
+}
+
+// A chave com que o pipeline de um projeto avisa os deploys (fase 2, história 05). Um token por
+// projeto: gerar de novo troca o hash. O valor nunca é guardado, só o SHA-256 (o token já tem 256
+// bits aleatórios, então não precisa de hash lento) e o prefixo, para o admin reconhecê-lo. Só
+// escreve observações.
+model IngestToken {
+  id         String    @id @default(uuid()) @db.Uuid
+  teamId     String    @map("team_id") @db.Uuid
+  projectId  String    @unique @map("project_id") @db.Uuid
+  tokenHash  String    @unique @map("token_hash")
+  prefix     String
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastUsedAt DateTime? @map("last_used_at") @db.Timestamptz(3)
+
+  team    Team    @relation(fields: [teamId], references: [id])
+  project Project @relation(fields: [projectId], references: [id])
+
+  @@map("ingest_tokens")
+}
+
+// Um aviso de deploy recebido. Guarda o que o pipeline mandou (ambiente e serviço como texto) e,
+// quando achou um só cadastro correspondente, a ligação com ele. Nada aqui muda o ambiente.
+// `dedupeKey` impede gravar duas vezes a mesma chamada. O projeto guarda no máximo 500.
+model DeployObservation {
+  id              String   @id @default(uuid()) @db.Uuid
+  teamId          String   @map("team_id") @db.Uuid
+  projectId       String   @map("project_id") @db.Uuid
+  environmentId   String?  @map("environment_id") @db.Uuid
+  serviceId       String?  @map("service_id") @db.Uuid
+  environmentName String   @map("environment_name")
+  serviceName     String   @map("service_name")
+  branch          String
+  commit          String?
+  deployedAt      DateTime @map("deployed_at") @db.Timestamptz(3)
+  receivedAt      DateTime @default(now()) @map("received_at") @db.Timestamptz(3)
+  source          Origin   @default(pipeline)
+  dedupeKey       String   @unique @map("dedupe_key")
+
+  team        Team         @relation(fields: [teamId], references: [id])
+  project     Project      @relation(fields: [projectId], references: [id])
+  environment Environment? @relation(fields: [environmentId], references: [id], onDelete: SetNull)
+  service     Service?     @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, receivedAt, id])
+  @@map("deploy_observations")
 }
