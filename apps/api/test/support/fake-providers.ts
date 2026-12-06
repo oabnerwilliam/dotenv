@@ -1,6 +1,11 @@
 // Plataformas falsas só para os testes: provam que o núcleo funciona sem adaptador real e sem
 // citar marca.
-import type { CredentialCheck, ProviderEntry } from '../../src/adapters/types';
+import {
+  type CredentialCheck,
+  ProviderError,
+  type ProviderEntry,
+  type RepositoryList,
+} from '../../src/adapters/types';
 
 // O resultado da próxima validação é escolhido pelo token: `valido`, `invalido`, `sem-acesso` ou
 // `limite`. Qualquer outro valor lança, como uma plataforma fora do ar.
@@ -10,6 +15,32 @@ export const FAKE_CHECKS: Record<string, CredentialCheck> = {
   'sem-acesso': 'no_access',
   limite: 'rate_limited',
 };
+
+// Quantas vezes a plataforma falsa foi chamada para listar: prova o cache.
+export const fakeCalls = { listRepositories: 0 };
+
+// A lista segue o token: `valido` traz dois repositórios, `incompleto` uma lista cortada, `vazio`
+// nenhum; `invalido`, `sem-acesso` e `limite` recusam como a plataforma faria. O resto lança, como
+// uma plataforma fora do ar.
+export function fakeRepositories(token: string): RepositoryList {
+  const repo = (name: string) => ({
+    externalId: `acme/${name}`,
+    name,
+    url: `https://git.acme.example/acme/${name}`,
+    defaultBranch: 'main',
+  });
+  if (token === 'vazio') return { repositories: [], complete: true };
+  if (token === 'incompleto') return { repositories: [repo('atlas-ui')], complete: false };
+  if (token === 'valido') {
+    return { repositories: [repo('atlas-ui'), repo('atlas-server')], complete: true };
+  }
+  const reason = {
+    invalido: 'invalid_credential',
+    'sem-acesso': 'no_access',
+    limite: 'rate_limited',
+  }[token];
+  throw reason ? new ProviderError(reason as never) : new Error('plataforma fora do ar ' + token);
+}
 
 export const fakeProviders: ProviderEntry[] = [
   {
@@ -27,6 +58,11 @@ export const fakeProviders: ProviderEntry[] = [
         if (!result) throw new Error('plataforma fora do ar');
         return result;
       },
+      listRepositories: async ({ token }) => {
+        fakeCalls.listRepositories += 1;
+        return fakeRepositories(token);
+      },
+      listEnvironments: async () => [],
     },
   },
   {
