@@ -138,7 +138,27 @@ export const providerInfoSchema = z.object({
   // Padrão do código do ticket desta plataforma de tarefas (a tela de Regras o sugere). Nulo nas
   // plataformas de código.
   defaultTicketRegex: z.string().nullable(),
+  // A plataforma tem adaptador: "Testar conexão" e as listas funcionam.
+  canTest: z.boolean(),
 });
 export type ProviderInfo = z.infer<typeof providerInfoSchema>;
 
 export const providerListSchema = z.array(providerInfoSchema);
+
+// Um repositório da conexão de código, como o adaptador o lista. `externalId` é o caminho que a
+// plataforma usa (cada adaptador define o formato) e é o que o serviço guarda.
+export const repositoryRefSchema = z.object({
+  externalId: z.string(),
+  name: z.string(),
+  url: z.string(),
+  defaultBranch: z.string(),
+});
+export type RepositoryRef = z.infer<typeof repositoryRefSchema>;
+
+// Resposta de `GET /projects/:project/repositories`. `complete` falso: há mais repositórios do
+// que os listados (quem compara não pode afirmar que um caminho não existe).
+export const repositoryListSchema = z.object({
+  repositories: z.array(repositoryRefSchema),
+  complete: z.boolean(),
+});
+export type RepositoryList = z.infer<typeof repositoryListSchema>;
