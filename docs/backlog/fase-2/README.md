@@ -15,4 +15,5 @@ Roteiro: [2026-12-04-env-fase2.md](../../superpowers/plans/2026-12-04-env-fase2.
 | 05 Aviso do pipeline | concluída |
 | 06 Adaptador GitHub (conexão e listas) | concluída |
 | 07 Leitura de deploys do GitHub (consulta periódica) | concluída |
-| 08+ Adaptador de tarefas, regras, importação, sync | ver §9 da spec; renumerar ao planejar |
+| 08 Adaptador Jira (tarefas) | concluída |
+| 09+ Regras, importação, sync | ver §9 da spec; renumerar ao planejar |

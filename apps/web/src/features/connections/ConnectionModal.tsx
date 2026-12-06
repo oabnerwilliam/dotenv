@@ -76,6 +76,7 @@ export function ConnectionModal({ connection, sectionHeading, onClose }: Connect
   // Sem a plataforma na lista (removida do registro), o endereço continua editável.
   const showBaseUrl = chosen ? chosen.acceptsBaseUrl : Boolean(connection?.baseUrl);
   const baseUrlRequired = chosen?.requiresBaseUrl ?? false;
+  const tokenHint = chosen?.tokenHint ?? null;
 
   return (
     <FormModal
@@ -163,8 +164,8 @@ export function ConnectionModal({ connection, sectionHeading, onClose }: Connect
         label={connection ? 'Novo token (opcional)' : 'Token de acesso'}
         hint={
           connection
-            ? 'Deixe em branco para manter o token salvo.'
-            : 'O token fica cifrado e nunca é mostrado depois. Use um com permissão somente de leitura.'
+            ? `Deixe em branco para manter o token salvo.${tokenHint ? ` ${tokenHint}` : ''}`
+            : `O token fica cifrado e nunca é mostrado depois. Use um com permissão somente de leitura, quando a plataforma permitir.${tokenHint ? ` ${tokenHint}` : ''}`
         }
         error={errors.token?.message}
         {...register('token')}
