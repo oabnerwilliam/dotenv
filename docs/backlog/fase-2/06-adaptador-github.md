@@ -23,7 +23,7 @@ Hoje a conexão com o GitHub é só um cadastro: o token fica cifrado, mas nada 
 - **Teste de integração** com plataforma falsa (token escolhe a resposta) cobre a rota; o `safeFetch` foi conferido uma vez contra a API pública do GitHub (resposta `403` com `x-ratelimit-remaining: 0`, que é como o limite é sinalizado).
 - **Rota nova:** `GET /projects/:project/repositories` (qualquer membro), sempre pela conexão de código do projeto. Sem conexão, ou conexão sem adaptador, responde `CONFLICT` em português. Cache em memória de 60 s por conexão, para o painel de serviços não bater no GitHub a cada abertura.
 - **`ProviderInfo` ganha `canTest`** (a plataforma tem adaptador): a tela de Conexões ativa "Testar conexão" só onde existe teste.
-- **Aviso "conferir" (pendência da 03):** o painel de Serviços marca "Repositório não encontrado na conexão" quando a lista veio **completa** e não tem o `externalId` salvo. Lista incompleta ou erro: nada é marcado.
+- **Aviso "conferir" (pendência da 03):** o painel de Serviços marca "Fora da lista da conexão" (comparando sem maiúsculas) quando a lista veio **completa** e não tem o `externalId` salvo. Lista incompleta ou erro: nada é marcado.
 - **Token de escopo mínimo:** a spec pede avisar quando o token tem escrita. O GitHub só informa os escopos dos tokens clássicos (`x-oauth-scopes`); fica registrado em `pendencias.md`, fora desta história.
 
 ## Critérios de aceite
@@ -51,3 +51,16 @@ Hoje a conexão com o GitHub é só um cadastro: o token fica cifrado, mas nada 
 6. **Web:** "Testar conexão" ativo; modal de serviço com lista; "conferir" nos serviços. Design primeiro (artboards).
 7. **e2e:** o botão "Testar" aparece ativo na plataforma com adaptador (o clique não entra: um GitHub falso local não passa pela proteção contra SSRF, e a chamada real é coberta pelos testes da API e pela homologação manual).
 8. **Docs:** `pendencias.md`, README da fase, passo a passo de homologação no PR.
+
+## Parecer do revisor (2026-12-06)
+
+Veredito inicial: MUDANÇAS (nenhum bloqueante).
+
+| # | Achado | Destino |
+|---|---|---|
+| 1 | `safeFetch` só tentava o primeiro IP (IPv6 sem rota quebrava) | Corrigido: tenta todos os IPs conferidos, dentro do prazo total; testes |
+| 2 | Aviso comparava com diferença de maiúsculas e dizia "não encontrado" para arquivado | Corrigido: compara sem maiúsculas e o texto é "Fora da lista da conexão"; teste |
+| 3 | Transporte real sem teste | Corrigido: `createTransport` testado com servidor local (Host, corte de 2 MB, prazo total, recusa) |
+| 4 | Prazo de 10 s não cobre o DNS (até 5 s) | Descartado: o `withTimeout` de 15 s do serviço cobre o pior caso |
+| 5 | Sem deduplicação de chamadas simultâneas; erro não fica no cache | Registrado em `pendencias.md` |
+| 6 | Foco após escolher no seletor não é testado | Registrado em `pendencias.md` |

@@ -40,9 +40,11 @@ export function ServicesPanel() {
   const locked = useRef(false);
   const { data } = query;
   const repos = useRepositories();
-  // Só afirma que o repositório não existe quando a plataforma listou todos.
+  // Só aponta quando a plataforma listou todos. Compara sem maiúsculas (a plataforma não as distingue); o dado exibido não muda.
   const known =
-    repos.loaded && repos.complete ? new Set(repos.repositories.map((r) => r.externalId)) : null;
+    repos.loaded && repos.complete
+      ? new Set(repos.repositories.map((r) => r.externalId.toLowerCase()))
+      : null;
 
   function move(list: Service[], from: number, step: Step) {
     const to = from + step;
@@ -92,7 +94,7 @@ export function ServicesPanel() {
                             missing={
                               !!known &&
                               service.repositoryExternalId !== null &&
-                              !known.has(service.repositoryExternalId)
+                              !known.has(service.repositoryExternalId.toLowerCase())
                             }
                             position={index + 1}
                             first={index === 0}
@@ -194,7 +196,7 @@ function Row({
                       strokeWidth={1.8}
                       className="shrink-0"
                     />
-                    Não encontrado na conexão. Confira o caminho.
+                    Fora da lista da conexão. Confira o caminho.
                   </span>
                 )}
               </>

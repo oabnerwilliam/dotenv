@@ -175,11 +175,20 @@ describe('ServicesPanel: repositórios da conexão', () => {
     const missing = { ...SERVER, repositoryExternalId: 'acme/sumiu' };
     await openPanel([UI, missing, BATCH]);
     await waitFor(() =>
-      expect(within(rows()[1]!).getByText(/Não encontrado na conexão/)).toBeVisible(),
+      expect(within(rows()[1]!).getByText(/Fora da lista da conexão/)).toBeVisible(),
     );
-    expect(within(rows()[0]!).queryByText(/Não encontrado/)).not.toBeInTheDocument();
+    expect(within(rows()[0]!).queryByText(/Fora da lista/)).not.toBeInTheDocument();
     // Sem caminho informado, não há o que conferir.
-    expect(within(rows()[2]!).queryByText(/Não encontrado/)).not.toBeInTheDocument();
+    expect(within(rows()[2]!).queryByText(/Fora da lista/)).not.toBeInTheDocument();
+  });
+
+  it('não marca o caminho que só difere nas maiúsculas', async () => {
+    const mixed = { ...SERVER, repositoryExternalId: 'Acme/Atlas-Server' };
+    const app = await openPanel([mixed]);
+    await waitFor(() => expect(app.backend.reads.repositories).toBeGreaterThan(0));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(within(rows()[0]!).queryByText(/Fora da lista/)).not.toBeInTheDocument();
+    expect(rows()[0]).toHaveTextContent('Acme/Atlas-Server');
   });
 
   it.each([
@@ -190,7 +199,7 @@ describe('ServicesPanel: repositórios da conexão', () => {
     const app = await openPanel([missing], { repositories });
     await waitFor(() => expect(app.backend.reads.repositories).toBeGreaterThan(0));
     await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(within(rows()[0]!).queryByText(/Não encontrado/)).not.toBeInTheDocument();
+    expect(within(rows()[0]!).queryByText(/Fora da lista/)).not.toBeInTheDocument();
   });
 });
 

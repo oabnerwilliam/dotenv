@@ -1,4 +1,12 @@
-import { createSafeFetch, SafeFetchError, type Transport } from '../safe-fetch';
+import { createServer, request as httpRequest, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import {
+  createSafeFetch,
+  createTransport,
+  SafeFetchError,
+  type Transport,
+  type TransportTarget,
+} from '../safe-fetch';
 
 const PUBLIC_IP = '203.0.113.10';
 const ok = { status: 200, headers: { 'x-a': 'b' }, body: '{}' };
@@ -145,6 +153,41 @@ describe('safeFetch', () => {
     }
   });
 
+  it('um IP que não conecta passa para o próximo; erro que não é de rede não', async () => {
+    const tried: string[] = [];
+    const { safeFetch } = build({
+      hosts: { 'api.acme.example': ['2001:db8::1', PUBLIC_IP] },
+      transport: async ({ address }) => {
+        tried.push(address);
+        if (address.includes(':')) throw new Error('ENETUNREACH');
+        return ok;
+      },
+    });
+    expect(await safeFetch('https://api.acme.example/')).toEqual(ok);
+    expect(tried).toEqual(['2001:db8::1', PUBLIC_IP]);
+
+    const timed: string[] = [];
+    const slow = build({
+      hosts: { 'api.acme.example': [PUBLIC_IP, '203.0.113.11'] },
+      transport: async ({ address }) => {
+        timed.push(address);
+        throw new SafeFetchError('timeout');
+      },
+    });
+    expect(await code(slow.safeFetch('https://api.acme.example/'))).toBe('timeout');
+    expect(timed).toEqual([PUBLIC_IP]);
+  });
+
+  it('todos os IPs falhando: erro de rede', async () => {
+    const { safeFetch } = build({
+      hosts: { 'api.acme.example': [PUBLIC_IP, '203.0.113.11'] },
+      transport: async () => {
+        throw new Error('ECONNREFUSED');
+      },
+    });
+    expect(await code(safeFetch('https://api.acme.example/'))).toBe('network');
+  });
+
   it('o tempo limite e o tamanho máximo têm padrão e podem ser trocados', async () => {
     const { safeFetch, calls } = build({});
     await safeFetch('https://api.acme.example/');
@@ -152,5 +195,65 @@ describe('safeFetch', () => {
     expect(calls[0]!.timeoutMs).toBe(10_000);
     expect(calls[1]!.timeoutMs).toBe(1000);
     expect(calls[0]!.maxBytes).toBe(2 * 1024 * 1024);
+  });
+});
+
+// O transporte de verdade, num servidor local sem certificado (só o `request` é trocado).
+describe('transporte', () => {
+  let server: Server;
+  let port: number;
+  let handler: Parameters<typeof createServer>[1];
+
+  beforeAll(async () => {
+    server = createServer((req, res) => handler?.(req, res));
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    port = (server.address() as AddressInfo).port;
+  });
+  afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())));
+
+  const send = (overrides: Partial<TransportTarget> = {}) =>
+    createTransport(httpRequest as never)({
+      url: new URL(`https://api.acme.example:${port}/x?y=1`),
+      address: '127.0.0.1',
+      method: 'GET',
+      headers: { Authorization: 'Bearer segredo' },
+      timeoutMs: 2000,
+      maxBytes: 1024,
+      ...overrides,
+    });
+
+  it('conecta no IP, manda o nome em Host e devolve status, cabeçalhos e corpo', async () => {
+    let seen: Record<string, unknown> = {};
+    handler = (req, res) => {
+      seen = { host: req.headers.host, auth: req.headers.authorization, url: req.url };
+      res.writeHead(200, { 'x-a': 'b' });
+      res.end('{"ok":true}');
+    };
+    const response = await send();
+    expect(response).toMatchObject({ status: 200, body: '{"ok":true}' });
+    expect(response.headers['x-a']).toBe('b');
+    expect(seen).toEqual({
+      host: `api.acme.example:${port}`,
+      auth: 'Bearer segredo',
+      url: '/x?y=1',
+    });
+  });
+
+  it('corta a resposta maior que o máximo', async () => {
+    handler = (_req, res) => res.end('a'.repeat(5000));
+    await expect(send()).rejects.toMatchObject({ code: 'too_large' });
+  });
+
+  it('o prazo vale para a resposta inteira, mesmo que ela comece e pare', async () => {
+    handler = (_req, res) => {
+      res.write('começo');
+    };
+    await expect(send({ timeoutMs: 200 })).rejects.toMatchObject({ code: 'timeout' });
+  });
+
+  it('conexão recusada vira erro de rede', async () => {
+    await expect(send({ url: new URL('https://api.acme.example:1/') })).rejects.toMatchObject({
+      code: 'network',
+    });
   });
 });

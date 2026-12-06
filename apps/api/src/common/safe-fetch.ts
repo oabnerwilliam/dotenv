@@ -3,7 +3,7 @@
 // com opt-in da instalação) e conecta no próprio IP conferido, então uma troca de DNS depois da
 // conferência não vence a proteção. Não segue redirecionamentos. Tem tempo limite e tamanho máximo.
 // Nenhuma mensagem de erro traz o endereço, o cabeçalho nem o token.
-import { request } from 'node:https';
+import { request as httpsRequest } from 'node:https';
 import { isIP } from 'node:net';
 import { defaultResolver, isForbiddenAddress, type Resolver } from '../connections/base-url';
 
@@ -56,62 +56,67 @@ const DEFAULT_TIMEOUT_MS = 10_000;
 const MAX_BYTES = 2 * 1024 * 1024;
 
 // Abre a conexão no IP conferido, mas com o nome do endereço no certificado (SNI) e no `Host`.
-const httpsTransport: Transport = ({ url, address, method, headers, timeoutMs, maxBytes }) =>
-  new Promise((resolve, reject) => {
-    const host = url.hostname.replace(/^\[|\]$/g, '');
-    let settled = false;
-    const finish = (action: () => void) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(deadline);
-      action();
-    };
-    const req = request(
-      {
-        host: address,
-        port: url.port || 443,
-        path: url.pathname + url.search,
-        method,
-        headers: { ...headers, Host: url.host },
-        servername: isIP(host) ? undefined : host,
-      },
-      (res) => {
-        const chunks: Buffer[] = [];
-        let size = 0;
-        res.on('data', (chunk: Buffer) => {
-          size += chunk.length;
-          if (size > maxBytes) {
-            req.destroy();
-            finish(() => reject(new SafeFetchError('too_large')));
-            return;
-          }
-          chunks.push(chunk);
-        });
-        res.on('end', () =>
-          finish(() =>
-            resolve({
-              status: res.statusCode ?? 0,
-              headers: Object.fromEntries(
-                Object.entries(res.headers).map(([name, value]) => [
-                  name,
-                  Array.isArray(value) ? value.join(', ') : value,
-                ]),
-              ),
-              body: Buffer.concat(chunks).toString('utf8'),
-            }),
-          ),
-        );
-        res.on('error', () => finish(() => reject(new SafeFetchError('network'))));
-      },
-    );
-    // Prazo total (conexão, envio e resposta), não só de inatividade.
-    const deadline = setTimeout(() => {
-      req.destroy();
-      finish(() => reject(new SafeFetchError('timeout')));
-    }, timeoutMs);
-    req.on('error', () => finish(() => reject(new SafeFetchError('network'))));
-    req.end();
-  });
+// `request` é trocável só para o teste abrir um servidor local sem certificado.
+export const createTransport =
+  (request: typeof httpsRequest = httpsRequest): Transport =>
+  ({ url, address, method, headers, timeoutMs, maxBytes }) =>
+    new Promise((resolve, reject) => {
+      const host = url.hostname.replace(/^\[|\]$/g, '');
+      let settled = false;
+      const finish = (action: () => void) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(deadline);
+        action();
+      };
+      const req = request(
+        {
+          host: address,
+          port: url.port || 443,
+          path: url.pathname + url.search,
+          method,
+          headers: { ...headers, Host: url.host },
+          servername: isIP(host) ? undefined : host,
+        },
+        (res) => {
+          const chunks: Buffer[] = [];
+          let size = 0;
+          res.on('data', (chunk: Buffer) => {
+            size += chunk.length;
+            if (size > maxBytes) {
+              req.destroy();
+              finish(() => reject(new SafeFetchError('too_large')));
+              return;
+            }
+            chunks.push(chunk);
+          });
+          res.on('end', () =>
+            finish(() =>
+              resolve({
+                status: res.statusCode ?? 0,
+                headers: Object.fromEntries(
+                  Object.entries(res.headers).map(([name, value]) => [
+                    name,
+                    Array.isArray(value) ? value.join(', ') : value,
+                  ]),
+                ),
+                body: Buffer.concat(chunks).toString('utf8'),
+              }),
+            ),
+          );
+          res.on('error', () => finish(() => reject(new SafeFetchError('network'))));
+        },
+      );
+      // Prazo total (conexão, envio e resposta), não só de inatividade.
+      const deadline = setTimeout(() => {
+        req.destroy();
+        finish(() => reject(new SafeFetchError('timeout')));
+      }, timeoutMs);
+      req.on('error', () => finish(() => reject(new SafeFetchError('network'))));
+      req.end();
+    });
+
+const httpsTransport = createTransport();
 
 export interface SafeFetchOptions {
   allowPrivate: boolean;
@@ -155,20 +160,34 @@ export function createSafeFetch(options: SafeFetchOptions): SafeFetch {
       throw new SafeFetchError('forbidden_address');
     }
 
-    let response: SafeResponse;
-    try {
-      response = await transport({
-        url,
-        address: addresses[0]!,
-        method: 'GET',
-        headers: init.headers ?? {},
-        timeoutMs: init.timeoutMs ?? DEFAULT_TIMEOUT_MS,
-        maxBytes: MAX_BYTES,
-      });
-    } catch (error) {
-      // Só o tipo do erro segue adiante: a mensagem original poderia citar o endereço ou o token.
-      throw error instanceof SafeFetchError ? error : new SafeFetchError('network');
+    // Todos os IPs já foram conferidos. Se um não conecta (por exemplo, IPv6 sem rota no servidor),
+    // tenta o próximo, dentro do mesmo prazo total.
+    const deadline = Date.now() + (init.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+    let response: SafeResponse | undefined;
+    let failure = new SafeFetchError('network');
+    for (const address of addresses) {
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) {
+        failure = new SafeFetchError('timeout');
+        break;
+      }
+      try {
+        response = await transport({
+          url,
+          address,
+          method: 'GET',
+          headers: init.headers ?? {},
+          timeoutMs: remaining,
+          maxBytes: MAX_BYTES,
+        });
+        break;
+      } catch (error) {
+        // Só o tipo do erro segue adiante: a mensagem original poderia citar o endereço ou o token.
+        failure = error instanceof SafeFetchError ? error : new SafeFetchError('network');
+        if (failure.code !== 'network') break;
+      }
     }
+    if (!response) throw failure;
     if (response.status >= 300 && response.status < 400) throw new SafeFetchError('redirect');
     return response;
   };

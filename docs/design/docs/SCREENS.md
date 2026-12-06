@@ -678,7 +678,7 @@ Só reusa componentes e tokens existentes (`Select`, `Field`, aviso em texto com
 |---|---|---|
 | Serviço, com a lista | `App-Config-Servico-Repositorio-Lista` | Acima do caminho, o seletor "Escolher da conexão" (mono) com os repositórios da conexão de código. Escolher **preenche o caminho e o endereço**, que seguem editáveis; digitar à mão continua possível. O seletor nunca guarda a escolha: é um atalho |
 | Serviço, lista indisponível | `App-Config-Servico-Repositorio-Lista-Falha` | Sem o seletor, uma nota "Não foi possível ler a lista da conexão agora. Digite o caminho do repositório." (plataforma fora do ar, token recusado, limite). Lista cortada em 500: "Há mais repositórios do que os listados…" |
-| Painel de serviços | `App-Config-Servicos-Conferir` | Na linha do serviço, abaixo do caminho: ícone de alerta + "Não encontrado na conexão. Confira o caminho." Só aparece quando a plataforma listou **todos** os repositórios e o caminho salvo não está entre eles. Status nunca só por cor |
+| Painel de serviços | `App-Config-Servicos-Conferir` | Na linha do serviço, abaixo do caminho: ícone de alerta + "Fora da lista da conexão. Confira o caminho." Só aparece quando a plataforma listou **todos** os repositórios e o caminho salvo não está entre eles. Status nunca só por cor |
 
 Sem conexão de código no projeto, nada disso aparece (os campos seguem só de leitura, como antes).
 
