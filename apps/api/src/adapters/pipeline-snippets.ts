@@ -81,7 +81,7 @@ export function buildPipelineSnippets(endpoint: string): PipelineSnippet[] {
       code: [
         '# No fim do job de deploy. Cadastre a variável secreta ENV_INGEST_TOKEN no pipeline.',
         '- bash: |',
-        curlLines(endpoint, '$(Build.SourceBranchName)', '$(Build.SourceVersion)', '    '),
+        curlLines(endpoint, '${BUILD_SOURCEBRANCH#refs/heads/}', '$(Build.SourceVersion)', '    '),
         '  displayName: Avisar o .env',
         '  env:',
         '    ENV_INGEST_TOKEN: $(ENV_INGEST_TOKEN)',

@@ -42,9 +42,10 @@ export class IngestService {
     // validação.
     const token = readBearerToken(authorization);
     if (!token) throw unauthorized();
+    const tokenHash = hashIngestToken(token);
     // A busca é pelo hash (índice único): nenhum segredo é comparado em código.
     const owner = await this.prisma.ingestToken.findUnique({
-      where: { tokenHash: hashIngestToken(token) },
+      where: { tokenHash },
       select: {
         id: true,
         teamId: true,
@@ -98,7 +99,14 @@ export class IngestService {
           where: { projectId, id: { in: stale.map((row) => row.id) } },
         });
       }
-      await tx.ingestToken.update({ where: { id: owner.id }, data: { lastUsedAt: now } });
+      // Reconfere o token na própria gravação: se foi trocado desde a conferência, nenhuma linha
+      // tem mais este hash e o aviso é recusado (o erro desfaz a observação). Sem isto, o token
+      // antigo ainda gravaria e o "usado" iria para o token novo.
+      const { count } = await tx.ingestToken.updateMany({
+        where: { id: owner.id, tokenHash },
+        data: { lastUsedAt: now },
+      });
+      if (count === 0) throw unauthorized();
       return tx.deployObservation.findUnique({
         where: { dedupeKey },
         select: { id: true, environmentId: true, serviceId: true },

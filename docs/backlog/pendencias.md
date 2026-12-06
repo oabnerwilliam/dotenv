@@ -12,6 +12,9 @@ Na revisão de 2026-12-01, as anteriores viraram as histórias 18 a 21.
 |---|---|---|
 | História 03 da fase 2, 2026-12-04 | Aviso "conferir" nos serviços quando a conexão de código do projeto muda ou é tirada (os repositórios ficam salvos, mas podem não existir na nova conexão). Precisa do adaptador de código para validar o caminho. | Adaptador de código (primeira história que lê repositórios) |
 | História 03 da fase 2, 2026-12-04 | Teste de integração que force a corrida entre escolher a conexão no projeto e removê-la (a FK decide; hoje só o caminho feliz e a checagem prévia são testados). | `apps/api/test/project-connections.int-spec.ts`, na próxima história que mexer nas conexões |
+| História 05 da fase 2, 2026-12-06 | Dois admins com a tela aberta: se o admin B gera o token e o A (tela antiga, sem token) clica em "Gerar token", o token do B é trocado sem o aviso do modal. Corrigir pedindo à API que recuse gerar quando já existe token (ou refazer a consulta antes). | Próxima história que mexer no painel Aviso do pipeline |
+| História 05 da fase 2, 2026-12-06 | Sem `PUBLIC_API_URL`, o endereço dos trechos vem do cabeçalho `Host` (errado atrás de proxy). Tornar a variável obrigatória em produção e documentá-la no README de publicação. | História 12 (publicação) |
+| História 05 da fase 2, 2026-12-06 | Um token de ingestão vazado, com 500 chamadas, apaga o histórico legítimo de avisos do projeto (a poda mantém só os 500 mais recentes). Considerar limite de requisições por token e retenção por tempo. | História que aplicar os avisos ao ambiente (regras e sync) |
 
 ## Precisam de decisão
 

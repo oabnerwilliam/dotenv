@@ -47,6 +47,7 @@ function NoticeBody({
   heading: RefObject<HTMLHeadingElement | null>;
 }) {
   const member = useMember();
+  // Sem a sessão carregada (`member` vazio), não se afirma nada sobre o papel.
   const canGenerate = member?.role === 'admin';
   const ids = { notices: useId(), snippets: useId() };
   // O valor do token novo, só enquanto esta tela estiver aberta.
@@ -127,11 +128,11 @@ function NoticeBody({
             </Banner>
           )}
         </div>
-      ) : (
+      ) : member ? (
         <p className="text-[13px] text-fg-muted">
           Só administradores geram o token. Você pode ver o endereço, os avisos e os trechos.
         </p>
-      )}
+      ) : null}
 
       <NoticeList observations={view.observations} headingId={ids.notices} />
       <Snippets snippets={view.snippets} headingId={ids.snippets} />
