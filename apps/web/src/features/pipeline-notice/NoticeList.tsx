@@ -15,12 +15,12 @@ export function NoticeList({
   return (
     <div className="flex flex-col gap-3">
       <h3 id={headingId} className="text-sm font-semibold text-fg-soft">
-        Avisos recentes
+        Deploys recentes
       </h3>
       {observations.length === 0 ? (
         <p className="text-sm text-fg-muted">
-          Nenhum aviso recebido ainda. Depois de configurar o pipeline, o primeiro deploy aparece
-          aqui.
+          Nenhum deploy registrado ainda. Depois de configurar o pipeline, ou quando a leitura do
+          código encontrar um deploy, ele aparece aqui.
         </p>
       ) : (
         <ul aria-labelledby={headingId} className="flex flex-col">
@@ -50,6 +50,7 @@ export function NoticeList({
                   {item.environmentMatched ? 'Ambiente ligado' : 'Ambiente sem correspondência'}
                 </Tag>
                 <Tag>{item.serviceMatched ? 'Serviço ligado' : 'Serviço sem correspondência'}</Tag>
+                <Tag>{item.source === 'code' ? 'Lido da plataforma' : 'Aviso do pipeline'}</Tag>
               </div>
               <time
                 dateTime={item.deployedAt}
@@ -63,7 +64,7 @@ export function NoticeList({
         </ul>
       )}
       <p className="text-[13px] text-fg-muted">
-        Os avisos só ficam guardados aqui: eles ainda não mudam o ambiente no board. Guardamos os{' '}
+        Os deploys só ficam guardados aqui: eles ainda não mudam o ambiente no board. Guardamos os{' '}
         {OBSERVATIONS_PER_PROJECT} mais recentes.
       </p>
     </div>

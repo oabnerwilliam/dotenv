@@ -211,6 +211,15 @@ model Service {
   // Posição na lista do projeto.
   order                Int
 
+  // Leitura dos deploys na plataforma de código (história 07). `deploysTriedAt` é a última
+  // tentativa; `deploysSyncedAt`, a última que deu certo (de onde a próxima leitura continua);
+  // `deploysError`, o motivo da última falha (nulo se deu certo). `deploysClaimUntil` reserva o
+  // serviço para uma instância da API: outra só o lê depois desse horário.
+  deploysTriedAt    DateTime? @map("deploys_tried_at") @db.Timestamptz(3)
+  deploysSyncedAt   DateTime? @map("deploys_synced_at") @db.Timestamptz(3)
+  deploysError      String?   @map("deploys_error")
+  deploysClaimUntil DateTime? @map("deploys_claim_until") @db.Timestamptz(3)
+
   project      Project              @relation(fields: [projectId], references: [id])
   environments EnvironmentService[]
   observations DeployObservation[]

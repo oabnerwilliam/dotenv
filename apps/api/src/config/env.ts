@@ -39,6 +39,13 @@ const envSchema = z
       .url({ protocol: /^https?$/ })
       .transform((url) => url.replace(/\/+$/, ''))
       .optional(),
+    // De quanto em quanto tempo cada serviço tem os deploys lidos na plataforma de código. 0 desliga
+    // a leitura automática ("Atualizar agora" continua valendo). O mínimo evita martelar a plataforma.
+    CODE_SYNC_INTERVAL_SECONDS: z.coerce
+      .number()
+      .int()
+      .refine((value) => value === 0 || value >= 60, 'Use 0 (desligado) ou 60 segundos ou mais.')
+      .default(300),
     NODE_ENV: z.string().optional(),
   })
   // O modo de teste aceita login por senha. Ligado no ar, seria uma porta aberta: a API só sobe

@@ -1,0 +1,512 @@
+import {
+  apiErrorSchema,
+  deployReadingSchema,
+  ingestTokenCreatedSchema,
+  pipelineNoticeViewSchema,
+} from '@env/shared';
+import type { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import { ProviderRegistry } from '../src/adapters/registry';
+import type { DeploymentInfo } from '../src/adapters/types';
+import { IdentityVerifier } from '../src/auth/identity-verifier';
+import { JWKS } from '../src/auth/token-verifier';
+import { CLOCK, type Clock } from '../src/common/clock';
+import { BASE_URL_RESOLVER } from '../src/connections/connections.service';
+import { DeployReaderService } from '../src/deploy-reader/deploy-reader.service';
+import { PrismaService } from '../src/prisma/prisma.service';
+import { createApp } from './create-app';
+import { apiClient } from './support/api-client';
+import { createIdentityStub, createTestAuth } from './support/auth';
+import { fakeDeployments, fakeProviders } from './support/fake-providers';
+import { resetDb } from './support/reset-db';
+import { createTwoTeams } from './support/two-teams';
+
+type Teams = Awaited<ReturnType<typeof createTwoTeams>>;
+
+const MINUTE = 60_000;
+const START = new Date('2026-12-06T12:00:00.000Z');
+const SHA = 'a'.repeat(40);
+
+const deploy = (id: number, extra: Partial<DeploymentInfo> = {}): DeploymentInfo => ({
+  externalId: String(id),
+  environment: 'lyra',
+  branch: 'feat/ACME-12-login',
+  commit: SHA,
+  deployedAt: '2026-12-06T11:30:00.000Z',
+  ...extra,
+});
+
+describe('leitura de deploys da plataforma de código', () => {
+  let auth: Awaited<ReturnType<typeof createTestAuth>>;
+  let app: INestApplication;
+  let prisma: PrismaService;
+  let reader: DeployReaderService;
+  let teams: Teams;
+  let now = START;
+  const clock: Clock = { now: () => now };
+  const advance = (ms: number) => {
+    now = new Date(now.getTime() + ms);
+  };
+
+  beforeAll(async () => {
+    // Cinco minutos: dá sentido a "ainda não é hora". O temporizador é desligado ao fechar a app.
+    process.env.CODE_SYNC_INTERVAL_SECONDS = '300';
+    auth = await createTestAuth(process.env.SUPABASE_URL as string);
+    app = await createApp((builder) =>
+      builder
+        .overrideProvider(JWKS)
+        .useValue(auth.jwks)
+        .overrideProvider(IdentityVerifier)
+        .useValue(createIdentityStub())
+        .overrideProvider(ProviderRegistry)
+        .useValue(new ProviderRegistry(fakeProviders))
+        .overrideProvider(BASE_URL_RESOLVER)
+        .useValue(async () => ['203.0.113.10'])
+        .overrideProvider(CLOCK)
+        .useValue(clock),
+    );
+    prisma = app.get(PrismaService);
+    reader = app.get(DeployReaderService);
+  });
+
+  beforeEach(async () => {
+    await resetDb(prisma);
+    teams = await createTwoTeams(prisma);
+    now = START;
+    fakeDeployments.byRepository = {};
+    fakeDeployments.calls = [];
+    fakeDeployments.duringRead = null;
+  });
+
+  afterAll(async () => {
+    process.env.CODE_SYNC_INTERVAL_SECONDS = '0';
+    if (prisma) await resetDb(prisma);
+    await app?.close();
+  });
+
+  const send = apiClient(() => ({ app, auth }));
+  const slug = () => teams.a.project.slug;
+
+  // A conexão nasce pela API, como na vida real: o token fica cifrado e só o servidor o abre.
+  async function connect(token = 'valido') {
+    const created = await send(teams.a.admin, 'post', '/connections', {
+      kind: 'code',
+      provider: 'falsa_codigo',
+      name: 'Código da Acme',
+      baseUrl: null,
+      token,
+    });
+    expect(created.status).toBe(201);
+    const chosen = await send(teams.a.admin, 'put', `/projects/${slug()}/connections`, {
+      codeConnectionId: created.body.id,
+      trackerConnectionId: null,
+    });
+    expect(chosen.status).toBe(200);
+  }
+
+  const addService = (name: string, repository: string | null, order = 0) =>
+    prisma.service.create({
+      data: {
+        projectId: teams.a.project.id,
+        name,
+        repositoryExternalId: repository,
+        baseBranch: 'main',
+        order,
+      },
+    });
+  const addEnvironment = (name: string) =>
+    prisma.environment.create({
+      data: { projectId: teams.a.project.id, name, slug: name, type: 'internal' },
+    });
+  const observations = () => prisma.deployObservation.findMany({ orderBy: { deployedAt: 'asc' } });
+  const stateOf = (id: string) => prisma.service.findUniqueOrThrow({ where: { id } });
+
+  it('guarda o deploy como observação, ligada ao ambiente e ao serviço cadastrados', async () => {
+    await connect();
+    const lyra = await addEnvironment('lyra');
+    const api = await addService('api', 'acme/atlas-server');
+    fakeDeployments.byRepository['acme/atlas-server'] = [
+      deploy(1),
+      deploy(2, { environment: 'hydra' }),
+    ];
+
+    expect(await reader.readDue()).toBe(1);
+
+    const saved = await observations();
+    expect(saved).toHaveLength(2);
+    expect(saved.find((row) => row.environmentName === 'lyra')).toMatchObject({
+      source: 'code',
+      serviceId: api.id,
+      environmentId: lyra.id,
+      serviceName: 'api',
+      branch: 'feat/ACME-12-login',
+      commit: SHA,
+      teamId: teams.a.team.id,
+    });
+    // Ambiente que o .env não conhece: guardado, sem correspondência.
+    expect(saved.find((row) => row.environmentName === 'hydra')?.environmentId).toBeNull();
+    expect(await stateOf(api.id)).toMatchObject({
+      deploysTriedAt: START,
+      deploysSyncedAt: START,
+      deploysError: null,
+      deploysClaimUntil: null,
+    });
+  });
+
+  it('a primeira leitura vai até 7 dias atrás; as seguintes, desde uma hora antes da última', async () => {
+    await connect();
+    await addService('api', 'acme/atlas-server');
+    await reader.readDue();
+    expect(fakeDeployments.calls[0]!.since).toEqual(
+      new Date(START.getTime() - 7 * 24 * 60 * MINUTE),
+    );
+
+    advance(6 * MINUTE);
+    await reader.readDue();
+    expect(fakeDeployments.calls[1]!.since).toEqual(new Date(START.getTime() - 60 * MINUTE));
+  });
+
+  it('só lê quando passou o intervalo, e não repete a observação', async () => {
+    await connect();
+    await addService('api', 'acme/atlas-server');
+    fakeDeployments.byRepository['acme/atlas-server'] = [deploy(1)];
+
+    expect(await reader.readDue()).toBe(1);
+    advance(4 * MINUTE);
+    expect(await reader.readDue()).toBe(0);
+    advance(2 * MINUTE);
+    expect(await reader.readDue()).toBe(1);
+    expect(await observations()).toHaveLength(1);
+  });
+
+  it('serviço sem repositório, projeto sem conexão e projeto arquivado não são lidos', async () => {
+    await addService('ui', 'acme/atlas-ui', 0);
+    expect(await reader.readDue()).toBe(0); // sem conexão
+
+    await connect();
+    await addService('docs', null, 1);
+    await prisma.project.update({ where: { id: teams.a.project.id }, data: { archivedAt: START } });
+    expect(await reader.readDue()).toBe(0);
+
+    await prisma.project.update({ where: { id: teams.a.project.id }, data: { archivedAt: null } });
+    expect(await reader.readDue()).toBe(1); // só o `ui`
+  });
+
+  it('plataforma sem leitura (cadastro apenas) não é consultada', async () => {
+    const created = await send(teams.a.admin, 'post', '/connections', {
+      kind: 'code',
+      provider: 'falsa_sem_adaptador',
+      name: 'Sem adaptador',
+      baseUrl: null,
+      token: 'valido',
+    });
+    await send(teams.a.admin, 'put', `/projects/${slug()}/connections`, {
+      codeConnectionId: created.body.id,
+      trackerConnectionId: null,
+    });
+    await addService('api', 'acme/atlas-server');
+    expect(await reader.readDue()).toBe(0);
+    const reading = (await send(teams.a.member, 'get', `/projects/${slug()}/pipeline-notice`)).body
+      .reading;
+    expect(reading).toEqual({ available: false, services: [] });
+  });
+
+  it.each([
+    ['invalido', 'invalid_credential'],
+    ['sem-acesso', 'no_access'],
+    ['limite', 'rate_limited'],
+    ['fora-do-ar', 'unavailable'],
+  ])(
+    'falha "%s": guarda o motivo, não avança o ponto de leitura e não grava nada',
+    async (token, reason) => {
+      await connect(token);
+      const api = await addService('api', 'acme/atlas-server');
+      await prisma.service.update({
+        where: { id: api.id },
+        data: { deploysSyncedAt: new Date(START.getTime() - 10 * MINUTE) },
+      });
+
+      await reader.readDue();
+
+      expect(await stateOf(api.id)).toMatchObject({
+        deploysTriedAt: START,
+        deploysSyncedAt: new Date(START.getTime() - 10 * MINUTE),
+        deploysError: reason,
+        deploysClaimUntil: null,
+      });
+      expect(await observations()).toHaveLength(0);
+      const view = (await send(teams.a.member, 'get', `/projects/${slug()}/pipeline-notice`)).body;
+      expect(view.reading.services[0]).toMatchObject({ status: 'error', reason });
+      // Só os campos do contrato: nada do texto da plataforma nem da conexão.
+      expect(Object.keys(view.reading.services[0]).sort()).toEqual([
+        'name',
+        'readAt',
+        'reason',
+        'repository',
+        'serviceId',
+        'status',
+      ]);
+    },
+  );
+
+  it('uma falha num serviço não impede a leitura dos outros', async () => {
+    await connect();
+    await addService('api', 'acme/atlas-server', 0);
+    const ui = await addService('ui', 'acme/atlas-ui', 1);
+    fakeDeployments.byRepository['acme/atlas-ui'] = [deploy(7)];
+    const original = fakeProviders[0]!.adapter as {
+      listDeployments: (...args: never[]) => Promise<DeploymentInfo[]>;
+    };
+    const real = original.listDeployments;
+    original.listDeployments = async (...args) => {
+      if ((args as unknown as [unknown, string])[1] === 'acme/atlas-server')
+        throw new Error('boom');
+      return real(...args);
+    };
+    try {
+      await reader.readDue();
+    } finally {
+      original.listDeployments = real;
+    }
+    expect((await observations()).map((row) => row.serviceId)).toEqual([ui.id]);
+    const view = deployReadingSchema.parse(
+      (await send(teams.a.member, 'get', `/projects/${slug()}/pipeline-notice`)).body.reading,
+    );
+    expect(view.services.map((service) => service.status)).toEqual(['error', 'ok']);
+  });
+
+  it('duas leituras ao mesmo tempo não leem o mesmo serviço duas vezes (reserva no banco)', async () => {
+    await connect();
+    await addService('api', 'acme/atlas-server');
+    fakeDeployments.byRepository['acme/atlas-server'] = [deploy(1)];
+    const [first, second] = await Promise.all([reader.readDue(), reader.readDue()]);
+    expect(first + second).toBe(1);
+    expect(fakeDeployments.calls).toHaveLength(1);
+  });
+
+  it('serviço reservado por outra instância é pulado, até a reserva vencer', async () => {
+    await connect();
+    const api = await addService('api', 'acme/atlas-server');
+    await prisma.service.update({
+      where: { id: api.id },
+      data: { deploysClaimUntil: new Date(START.getTime() + 2 * MINUTE) },
+    });
+    expect(await reader.readDue()).toBe(0);
+    advance(3 * MINUTE);
+    expect(await reader.readDue()).toBe(1);
+  });
+
+  describe('o mesmo deploy contado pelo aviso do pipeline e pela plataforma', () => {
+    async function ingestToken(): Promise<string> {
+      const res = await send(teams.a.admin, 'post', `/projects/${slug()}/pipeline-notice/token`);
+      return ingestTokenCreatedSchema.parse(res.body).token;
+    }
+    const notify = (token: string) =>
+      request(app.getHttpServer())
+        .post('/ingest/deploys')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ environment: 'LYRA', service: 'api', branch: 'feat/ACME-12-login', commit: SHA });
+
+    it('o aviso que já chegou vale: a leitura não repete', async () => {
+      await connect();
+      await addEnvironment('lyra');
+      await addService('api', 'acme/atlas-server');
+      expect((await notify(await ingestToken())).status).toBe(202);
+      fakeDeployments.byRepository['acme/atlas-server'] = [
+        deploy(1),
+        deploy(2, { environment: 'hydra' }),
+      ];
+
+      await reader.readDue();
+
+      const saved = await observations();
+      expect(saved.map((row) => [row.source, row.environmentName])).toEqual(
+        expect.arrayContaining([
+          ['pipeline', 'LYRA'],
+          ['code', 'hydra'],
+        ]),
+      );
+      expect(saved).toHaveLength(2);
+    });
+
+    it('commit abreviado no aviso casa com o commit inteiro da plataforma, em qualquer ordem', async () => {
+      await connect();
+      await addEnvironment('lyra');
+      await addService('api', 'acme/atlas-server');
+      const token = await ingestToken();
+      const notifyShort = () =>
+        request(app.getHttpServer())
+          .post('/ingest/deploys')
+          .set('Authorization', `Bearer ${token}`)
+          .send({
+            environment: 'lyra',
+            service: 'api',
+            branch: 'feat/ACME-12-login',
+            commit: SHA.slice(0, 7),
+          });
+      fakeDeployments.byRepository['acme/atlas-server'] = [deploy(1)];
+
+      // Aviso primeiro, leitura depois.
+      expect((await notifyShort()).status).toBe(202);
+      await reader.readDue();
+      expect((await observations()).map((row) => row.source)).toEqual(['pipeline']);
+
+      // Leitura primeiro, aviso depois.
+      await prisma.deployObservation.deleteMany();
+      await prisma.service.updateMany({ data: { deploysTriedAt: null } });
+      await reader.readDue();
+      expect((await observations()).map((row) => row.source)).toEqual(['code']);
+      expect((await notifyShort()).status).toBe(202);
+      expect((await observations()).map((row) => row.source)).toEqual(['pipeline']);
+    });
+
+    it('o aviso que chega depois substitui a leitura', async () => {
+      await connect();
+      await addEnvironment('lyra');
+      await addService('api', 'acme/atlas-server');
+      fakeDeployments.byRepository['acme/atlas-server'] = [deploy(1)];
+      await reader.readDue();
+      expect(await observations()).toHaveLength(1);
+
+      expect((await notify(await ingestToken())).status).toBe(202);
+
+      const saved = await observations();
+      expect(saved).toHaveLength(1);
+      expect(saved[0]).toMatchObject({ source: 'pipeline' });
+    });
+  });
+
+  describe('"Atualizar agora"', () => {
+    const refresh = (person: { supabaseId: string }, project = slug()) =>
+      send(person, 'post', `/projects/${project}/deploy-reading/refresh`);
+
+    it('o admin lê já, e a resposta é o estado da leitura', async () => {
+      await connect();
+      await addService('api', 'acme/atlas-server');
+      fakeDeployments.byRepository['acme/atlas-server'] = [deploy(1)];
+
+      const res = await refresh(teams.a.admin);
+
+      expect(res.status).toBe(200);
+      expect(deployReadingSchema.parse(res.body).services).toEqual([
+        expect.objectContaining({
+          name: 'api',
+          status: 'ok',
+          reason: null,
+          readAt: START.toISOString(),
+        }),
+      ]);
+      expect(await observations()).toHaveLength(1);
+    });
+
+    it('lê todos os serviços do projeto, mesmo muitos, em levas', async () => {
+      await connect();
+      for (let i = 0; i < 8; i += 1) await addService(`svc-${i}`, `acme/repo-${i}`, i);
+      const res = await refresh(teams.a.admin);
+      expect(res.status).toBe(200);
+      const { services } = deployReadingSchema.parse(res.body);
+      expect(services.every((service) => service.status === 'ok')).toBe(true);
+      expect(fakeDeployments.calls).toHaveLength(8);
+    });
+
+    it('não consulta de novo um serviço lido há menos de 30 segundos', async () => {
+      await connect();
+      await addService('api', 'acme/atlas-server');
+      await refresh(teams.a.admin);
+      advance(10_000);
+      await refresh(teams.a.admin);
+      expect(fakeDeployments.calls).toHaveLength(1);
+      advance(25_000);
+      await refresh(teams.a.admin);
+      expect(fakeDeployments.calls).toHaveLength(2);
+    });
+
+    it('membro não pode (403), e projeto de outra equipe não existe (404)', async () => {
+      await connect();
+      await addService('api', 'acme/atlas-server');
+      expect((await refresh(teams.a.member)).status).toBe(403);
+      const other = await refresh(teams.b.admin, slug());
+      expect(other.status).toBe(404);
+      expect(apiErrorSchema.parse(other.body).code).toBe('NOT_FOUND');
+      expect(fakeDeployments.calls).toHaveLength(0);
+    });
+  });
+
+  it('a tela recebe a leitura e a fonte de cada observação; serviço novo aparece como pendente', async () => {
+    await connect();
+    await addService('api', 'acme/atlas-server', 0);
+    await addService('ui', 'acme/atlas-ui', 1);
+    fakeDeployments.byRepository['acme/atlas-server'] = [deploy(1)];
+    await prisma.service.updateMany({
+      where: { name: 'ui' },
+      data: { deploysClaimUntil: new Date(START.getTime() + MINUTE) },
+    });
+    await reader.readDue();
+
+    const res = await send(teams.a.member, 'get', `/projects/${slug()}/pipeline-notice`);
+    const view = pipelineNoticeViewSchema.parse(res.body);
+    expect(view.observations.map((item) => item.source)).toEqual(['code']);
+    expect(view.reading.available).toBe(true);
+    expect(view.reading.services.map((service) => [service.name, service.status])).toEqual([
+      ['api', 'ok'],
+      ['ui', 'pending'],
+    ]);
+  });
+
+  it('trocar o repositório no meio de uma leitura não desfaz o recomeço', async () => {
+    await connect();
+    const api = await addService('api', 'acme/atlas-server');
+    fakeDeployments.byRepository['acme/atlas-server'] = [deploy(1)];
+    fakeDeployments.duringRead = async () => {
+      const edited = await send(teams.a.admin, 'patch', `/projects/${slug()}/services/${api.id}`, {
+        name: 'api',
+        baseBranch: 'main',
+        repositoryExternalId: 'acme/atlas-novo',
+        repositoryUrl: null,
+      });
+      expect(edited.status).toBe(200);
+    };
+
+    await reader.readDue();
+
+    // A leitura do repositório antigo não grava o estado do novo; a reserva é liberada.
+    expect(await stateOf(api.id)).toMatchObject({
+      repositoryExternalId: 'acme/atlas-novo',
+      deploysTriedAt: null,
+      deploysSyncedAt: null,
+      deploysClaimUntil: null,
+    });
+  });
+
+  it('trocar o repositório do serviço recomeça a leitura dele', async () => {
+    await connect();
+    const api = await addService('api', 'acme/atlas-server');
+    await reader.readDue();
+    expect((await stateOf(api.id)).deploysSyncedAt).not.toBeNull();
+
+    const edited = await send(teams.a.admin, 'patch', `/projects/${slug()}/services/${api.id}`, {
+      name: 'api',
+      baseBranch: 'main',
+      repositoryExternalId: 'acme/atlas-novo',
+      repositoryUrl: null,
+    });
+    expect(edited.status).toBe(200);
+    expect(await stateOf(api.id)).toMatchObject({
+      deploysTriedAt: null,
+      deploysSyncedAt: null,
+      deploysError: null,
+    });
+
+    // Editar sem mudar o repositório não apaga o ponto de leitura.
+    advance(MINUTE);
+    await reader.readDue();
+    const kept = (await stateOf(api.id)).deploysSyncedAt;
+    await send(teams.a.admin, 'patch', `/projects/${slug()}/services/${api.id}`, {
+      name: 'api renomeada',
+      baseBranch: 'main',
+      repositoryExternalId: 'acme/atlas-novo',
+      repositoryUrl: null,
+    });
+    expect((await stateOf(api.id)).deploysSyncedAt).toEqual(kept);
+  });
+});

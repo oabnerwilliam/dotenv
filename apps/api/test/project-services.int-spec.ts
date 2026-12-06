@@ -248,7 +248,16 @@ describe('serviços do projeto', () => {
       order: 3,
     };
     expect(response.body).toEqual(expected);
-    await expect(rows()).resolves.toEqual([{ ...expected, projectId: teams.a.project.id }]);
+    await expect(rows()).resolves.toEqual([
+      {
+        ...expected,
+        projectId: teams.a.project.id,
+        deploysTriedAt: null,
+        deploysSyncedAt: null,
+        deploysError: null,
+        deploysClaimUntil: null,
+      },
+    ]);
   });
 
   describe('limite', () => {

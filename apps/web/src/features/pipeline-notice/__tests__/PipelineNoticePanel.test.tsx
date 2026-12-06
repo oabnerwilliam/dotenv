@@ -37,7 +37,7 @@ describe('painel Aviso do pipeline', () => {
     expect(area.getByText(/Nenhum token gerado/)).toBeInTheDocument();
     expect(area.getByRole('button', { name: 'Gerar token' })).toBeEnabled();
     expect(area.queryByRole('button', { name: 'Gerar de novo' })).not.toBeInTheDocument();
-    expect(area.getByText(/Nenhum aviso recebido ainda/)).toBeInTheDocument();
+    expect(area.getByText(/Nenhum deploy registrado ainda/)).toBeInTheDocument();
     expect(area.getByRole('radio', { name: 'Plataforma A' })).toBeChecked();
   });
 
@@ -57,7 +57,7 @@ describe('painel Aviso do pipeline', () => {
     await openPage();
 
     const items = await within(panel()).findAllByRole('listitem');
-    const list = within(panel()).getByRole('list', { name: 'Avisos recentes' });
+    const list = within(panel()).getByRole('list', { name: 'Deploys recentes' });
     expect(items).toHaveLength(2);
     expect(list).toBe(items[0]?.closest('ul'));
     expect(within(items[0]!).getByText('feat/ABC-12-frete')).toBeInTheDocument();
@@ -250,6 +250,7 @@ describe('painel Aviso do pipeline', () => {
             token: HAS_TOKEN,
             endpoint: 'https://api.acme.example/ingest/deploys',
             observations: [],
+            reading: { available: false, services: [] },
             snippets: [],
           });
         }),
@@ -271,6 +272,7 @@ describe('painel Aviso do pipeline', () => {
                 token: HAS_TOKEN,
                 endpoint: 'https://api.acme.example/ingest/deploys',
                 observations: [],
+                reading: { available: false, services: [] },
                 snippets: [],
               }),
         ),

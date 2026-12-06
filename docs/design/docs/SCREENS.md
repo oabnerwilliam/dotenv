@@ -700,3 +700,18 @@ Painel novo no fim de Configurações, depois de "Regras". Só reusa tokens e co
 - **Copiar token:** o valor aparece uma vez; "Copiar token" confirma com "Copiado.". O token não é guardado no navegador além do estado da tela.
 - **Foco:** ao gerar, o foco vai para a caixa do token novo; ao confirmar a troca, o modal fecha e o foco segue para ela também; ao cancelar, volta ao botão "Gerar de novo".
 - **375px:** tudo em coluna; endereço e token quebram linha; os trechos rolam na horizontal.
+
+## Leitura do código (fase 2, história 07)
+
+Painel novo logo abaixo de "Aviso do pipeline". Só reusa tokens e componentes existentes (`Panel`, `Button`, `Tag`, `Banner`). Usa a mesma consulta do aviso: carregando e erro ficam com aquele painel, e este só aparece quando há dados.
+
+| Estado | Artboard | O que mostra |
+|---|---|---|
+| Com conexão | `App-Config-Leitura` | Um parágrafo explicando a leitura, a lista de serviços (nome, repositório em mono, `Tag` de estado, hora relativa) e o botão primário "Atualizar agora" |
+| Membro | `App-Config-Leitura-Somente-Leitura` | A mesma lista, sem o botão; nota "Só administradores atualizam a leitura na hora. Ela também roda sozinha." |
+| Sem conexão com leitura | `App-Config-Leitura-Indisponivel` | Só o texto que diz o que fazer (escolher a conexão no painel Projeto e informar o repositório de cada serviço); sem lista nem botão |
+
+- **Estado de cada serviço** (sempre em texto, nunca só por cor): `Lido`, `Falhou` (com o motivo logo abaixo: token recusado, sem acesso ao repositório, limite de requisições ou plataforma fora do ar) e `Aguardando a primeira leitura`.
+- **Atualizar agora:** o botão vira "Atualizando…" e fica desativado durante o pedido (clique duplo envia um só); ao terminar, a região `status` diz "Leitura atualizada."; se falhar, uma `Banner` com a mensagem da API.
+- **Deploys recentes** (no painel do aviso, que trocou o nome "Avisos recentes"): cada linha ganha uma `Tag` de origem, "Aviso do pipeline" ou "Lido da plataforma".
+- **375px:** tudo em coluna; a hora desce para a linha de baixo.

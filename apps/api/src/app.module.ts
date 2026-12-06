@@ -10,6 +10,7 @@ import { ErrorFilter } from './common/error.filter';
 import { RateLimitGuard } from './common/rate-limit.guard';
 import { ENV, type Env } from './config/env';
 import { EnvModule } from './config/env.module';
+import { DeployReaderModule } from './deploy-reader/deploy-reader.module';
 import { EnvironmentsModule } from './environments/environments.module';
 import { EventsModule } from './events/events.module';
 import { HealthModule } from './health/health.module';
@@ -43,6 +44,7 @@ import { TeamModule } from './team/team.module';
     ProjectServicesModule,
     EnvironmentsModule,
     RulesModule,
+    DeployReaderModule,
     PipelineNoticeModule,
     BoardModule,
   ],

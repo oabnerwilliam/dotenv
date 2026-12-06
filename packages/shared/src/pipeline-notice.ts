@@ -92,6 +92,9 @@ export const ingestTokenCreatedSchema = z.object({
 });
 export type IngestTokenCreated = z.infer<typeof ingestTokenCreatedSchema>;
 
+export const observationSourceSchema = z.enum(['pipeline', 'code']);
+export type ObservationSource = z.infer<typeof observationSourceSchema>;
+
 // Um aviso recebido, como a tela o mostra. Ambiente e serviço são o que o pipeline mandou.
 export const deployObservationSchema = z.object({
   id: z.string(),
@@ -103,8 +106,36 @@ export const deployObservationSchema = z.object({
   commit: z.string().nullable(),
   environmentMatched: z.boolean(),
   serviceMatched: z.boolean(),
+  // Quem contou o deploy: o aviso do pipeline ou a leitura direta da plataforma de código.
+  source: observationSourceSchema,
 });
 export type DeployObservation = z.infer<typeof deployObservationSchema>;
+
+// Por que a última leitura de um serviço falhou: o mesmo vocabulário do estado da conexão.
+export const deployReadingReasonSchema = z.enum([
+  'invalid_credential',
+  'no_access',
+  'rate_limited',
+  'unavailable',
+]);
+export type DeployReadingReason = z.infer<typeof deployReadingReasonSchema>;
+
+// A leitura direta da plataforma de código, por serviço. `pending`: ainda não foi lida.
+// `available` é falso quando o projeto não tem conexão de código com leitura de deploys.
+export const deployReadingSchema = z.object({
+  available: z.boolean(),
+  services: z.array(
+    z.object({
+      serviceId: z.string(),
+      name: z.string(),
+      repository: z.string(),
+      status: z.enum(['pending', 'ok', 'error']),
+      reason: deployReadingReasonSchema.nullable(),
+      readAt: z.string().nullable(),
+    }),
+  ),
+});
+export type DeployReading = z.infer<typeof deployReadingSchema>;
 
 // Um trecho pronto para colar no pipeline. O rótulo ("nome da plataforma de pipeline") vem da API.
 export const pipelineSnippetSchema = z.object({
@@ -121,6 +152,7 @@ export const pipelineNoticeViewSchema = z.object({
   // O endereço que o pipeline chama.
   endpoint: z.string(),
   observations: z.array(deployObservationSchema),
+  reading: deployReadingSchema,
   snippets: z.array(pipelineSnippetSchema),
 });
 export type PipelineNoticeView = z.infer<typeof pipelineNoticeViewSchema>;

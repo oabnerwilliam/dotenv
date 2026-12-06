@@ -1,16 +1,13 @@
 import { createHash } from 'node:crypto';
-import {
-  type DeployNotice,
-  type DeployNoticeResult,
-  deployNoticeSchema,
-  OBSERVATIONS_PER_PROJECT,
-} from '@env/shared';
+import { type DeployNotice, type DeployNoticeResult, deployNoticeSchema } from '@env/shared';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { AppError } from '../common/app-error';
 import { CLOCK, type Clock } from '../common/clock';
 import { ZodValidationPipe } from '../common/zod.pipe';
+import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { hashIngestToken, readBearerToken } from './ingest-token';
+import { environmentCandidates, onlyMatch, pruneObservations } from './observations';
 
 const validateNotice = new ZodValidationPipe(deployNoticeSchema);
 
@@ -19,12 +16,6 @@ const validateNotice = new ZodValidationPipe(deployNoticeSchema);
 const unauthorized = () => new AppError('UNAUTHENTICATED', 'Token de ingestão inválido.');
 
 const MINUTE_MS = 60_000;
-
-/** Um cadastro que pode ser o alvo do aviso, com os textos que o identificam. */
-interface Candidate {
-  id: string;
-  names: (string | null)[];
-}
 
 // Recebe os avisos do pipeline. A rota é pública: quem autentica é o token. O token só escreve
 // observações: nada aqui muda um ambiente. O log traz só ids.
@@ -87,18 +78,9 @@ export class IngestService {
         ],
         skipDuplicates: true,
       });
-      // Um token vazado não pode encher o banco: o projeto guarda só as mais recentes.
-      const stale = await tx.deployObservation.findMany({
-        where: { projectId },
-        orderBy: [{ receivedAt: 'desc' }, { id: 'desc' }],
-        skip: OBSERVATIONS_PER_PROJECT,
-        select: { id: true },
-      });
-      if (stale.length > 0) {
-        await tx.deployObservation.deleteMany({
-          where: { projectId, id: { in: stale.map((row) => row.id) } },
-        });
-      }
+      await pruneObservations(tx, projectId);
+      // O aviso é explícito: vale mais que a leitura da plataforma do mesmo deploy.
+      await removeCodeTwins(tx, projectId, serviceId, notice);
       // Reconfere o token na própria gravação: se foi trocado desde a conferência, nenhuma linha
       // tem mais este hash e o aviso é recusado (o erro desfaz a observação). Sem isto, o token
       // antigo ainda gravaria e o "usado" iria para o token novo.
@@ -127,14 +109,7 @@ export class IngestService {
   // O ambiente ativo do projeto que o pipeline chama pelo nome enviado: pelo campo "ambiente no
   // pipeline" ou, sem ele, pelo nome. Nenhum ou mais de um: sem correspondência (não se adivinha).
   private async matchEnvironment(projectId: string, sent: string): Promise<string | null> {
-    const rows = await this.prisma.environment.findMany({
-      where: { projectId, archivedAt: null },
-      select: { id: true, name: true, pipelineEnvironment: true },
-    });
-    return onlyMatch(
-      sent,
-      rows.map((row) => ({ id: row.id, names: [row.pipelineEnvironment ?? row.name] })),
-    );
+    return onlyMatch(sent, await environmentCandidates(this.prisma, projectId));
   }
 
   // O serviço do projeto cujo nome ou repositório é o enviado.
@@ -148,16 +123,6 @@ export class IngestService {
       rows.map((row) => ({ id: row.id, names: [row.name, row.repositoryExternalId] })),
     );
   }
-}
-
-// Comparar sem diferenciar maiúsculas, em JavaScript: poucos cadastros por projeto (o limite de
-// ambientes é 50), e o `ILIKE` do banco trataria `_` e `%` do nome como curinga.
-function onlyMatch(sent: string, candidates: Candidate[]): string | null {
-  const wanted = sent.toLowerCase();
-  const found = candidates.filter((candidate) =>
-    candidate.names.some((name) => name?.toLowerCase() === wanted),
-  );
-  return found.length === 1 ? (found[0]?.id ?? null) : null;
 }
 
 // Sem hora enviada, vale o minuto do recebimento: uma nova tentativa do pipeline logo depois
@@ -178,4 +143,25 @@ function dedupeKeyOf(projectId: string, notice: DeployNotice, deployedAt: Date):
     deployedAt.toISOString(),
   ];
   return createHash('sha256').update(parts.join('\u0000')).digest('hex');
+}
+
+// Quando o aviso chega depois de a plataforma já ter contado o mesmo deploy (mesmo serviço,
+// ambiente e commit), o aviso fica e a leitura repetida sai: vale uma observação só (spec §5.3).
+async function removeCodeTwins(
+  tx: Prisma.TransactionClient,
+  projectId: string,
+  serviceId: string | null,
+  notice: DeployNotice,
+): Promise<void> {
+  if (!serviceId || !notice.commit) return;
+  await tx.deployObservation.deleteMany({
+    where: {
+      projectId,
+      serviceId,
+      source: 'code',
+      // A plataforma devolve o commit inteiro; o aviso pode trazê-lo abreviado.
+      commit: { startsWith: notice.commit },
+      environmentName: { equals: notice.environment, mode: 'insensitive' },
+    },
+  });
 }

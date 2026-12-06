@@ -46,6 +46,8 @@ export default defineConfig({
         AUTH_TEST_MODE: 'true',
         // Alto: a suíte inteira sai do mesmo IP.
         RATE_LIMIT_PER_MINUTE: '10000',
+        // Sem leitura automática de deploys: nenhum teste fala com uma plataforma de verdade.
+        CODE_SYNC_INTERVAL_SECONDS: '0',
       },
     },
     {

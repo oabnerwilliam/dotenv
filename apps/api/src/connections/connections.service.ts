@@ -9,7 +9,13 @@ import {
 } from '@env/shared';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ProviderRegistry } from '../adapters/registry';
-import { isCodeProvider, ProviderError, type ProviderEntry } from '../adapters/types';
+import {
+  type CodeProvider,
+  isCodeProvider,
+  type ProviderConnection,
+  ProviderError,
+  type ProviderEntry,
+} from '../adapters/types';
 import { assertStillAdmin } from '../auth/assert-still-admin';
 import type { Member as Actor } from '../auth/request';
 import { AppError } from '../common/app-error';
@@ -321,6 +327,28 @@ export class ConnectionsService {
       value,
     });
     return value;
+  }
+
+  /**
+   * O adaptador de código de uma conexão e a credencial já aberta, para leituras em segundo
+   * plano (sem quem as pediu na tela). Sempre pela equipe dona. Quem chama não repassa o token.
+   */
+  async openCodeProvider(
+    teamId: string,
+    id: string,
+  ): Promise<{ adapter: CodeProvider; connection: ProviderConnection }> {
+    assertId(id);
+    const row = await this.prisma.connection.findFirst({
+      where: { id, teamId, kind: 'code' },
+      select: { provider: true, baseUrl: true, credentialCipher: true },
+    });
+    if (!row) throw connectionNotFound();
+    const adapter = this.providers.get(row.provider, 'code')?.adapter;
+    if (!isCodeProvider(adapter)) {
+      throw new AppError('CONFLICT', 'Esta plataforma ainda não tem leitura disponível.');
+    }
+    const token = this.openToken(row.credentialCipher, id);
+    return { adapter, connection: { baseUrl: row.baseUrl, token } };
   }
 
   private async findOwned(teamId: string, id: string): Promise<Row> {

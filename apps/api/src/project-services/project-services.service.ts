@@ -72,12 +72,17 @@ export class ProjectServicesService {
     assertId(id);
 
     return this.write(teamId, slug, async (tx, projectId) => {
-      await findService(tx, projectId, id);
+      const current = await findService(tx, projectId, id);
       await assertNameFree(tx, projectId, input.name, id);
 
+      // Outro repositório começa a leitura de deploys do zero: o ponto onde o anterior parou não
+      // vale para ele.
+      const otherRepository = current.repositoryExternalId !== (input.repositoryExternalId ?? null);
       const [updated] = await tx.service.updateManyAndReturn({
         where: { id, projectId },
-        data: input,
+        data: otherRepository
+          ? { ...input, deploysTriedAt: null, deploysSyncedAt: null, deploysError: null }
+          : input,
         select: RESPONSE_FIELDS,
       });
       if (!updated) throw serviceNotFound();
