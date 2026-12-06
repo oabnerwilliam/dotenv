@@ -655,7 +655,7 @@ A tela **não cita marca**: o tipo aparece como "Código" ou "Tarefas" e a plata
 
 ### Comportamento
 - Estado da conexão sempre por texto + ponto de cor: "Conectada", "Ainda não testada", "Token inválido", "Sem acesso", "Limite atingido". O ponto leva `data-state`.
-- "Testar" fica desativado com a dica "em breve" até existir o adaptador da plataforma (histórias 04 e 05).
+- "Testar" funciona nas plataformas com adaptador (a API informa `canTest`): enquanto testa, o botão diz "Testando…" e não aceita outro clique; o novo estado entra na linha e um aviso só para leitor de tela o anuncia. Se a plataforma não responde, a linha mostra o motivo (alerta) e mantém o estado anterior. Nas plataformas sem adaptador, continua desativado com a dica "em breve".
 - Campos: tipo, plataforma (a lista vem da API), nome (único na equipe), endereço base opcional (só `https`) e token (campo de senha, nunca preenchido na edição).
 
 ## Projeto e serviço usam as conexões (fase 2, história 03)
@@ -669,6 +669,18 @@ A tela **não cita marca**: o tipo aparece como "Código" ou "Tarefas" e a plata
 | Remover conexão em uso | `App-Conexao-Remover-Em-Uso` | O modal de remoção mostra, depois de confirmar, o recado da API com os projetos que a usam; a conexão fica |
 
 O nome da plataforma nunca é escrito na tela: vem do registro de provedores.
+
+## Repositórios da conexão (fase 2, história 06)
+
+Só reusa componentes e tokens existentes (`Select`, `Field`, aviso em texto com ícone).
+
+| Tela | Artboard | O que muda |
+|---|---|---|
+| Serviço, com a lista | `App-Config-Servico-Repositorio-Lista` | Acima do caminho, o seletor "Escolher da conexão" (mono) com os repositórios da conexão de código. Escolher **preenche o caminho e o endereço**, que seguem editáveis; digitar à mão continua possível. O seletor nunca guarda a escolha: é um atalho |
+| Serviço, lista indisponível | `App-Config-Servico-Repositorio-Lista-Falha` | Sem o seletor, uma nota "Não foi possível ler a lista da conexão agora. Digite o caminho do repositório." (plataforma fora do ar, token recusado, limite). Lista cortada em 500: "Há mais repositórios do que os listados…" |
+| Painel de serviços | `App-Config-Servicos-Conferir` | Na linha do serviço, abaixo do caminho: ícone de alerta + "Não encontrado na conexão. Confira o caminho." Só aparece quando a plataforma listou **todos** os repositórios e o caminho salvo não está entre eles. Status nunca só por cor |
+
+Sem conexão de código no projeto, nada disso aparece (os campos seguem só de leitura, como antes).
 
 ## Aviso do pipeline (fase 2, história 05)
 
