@@ -1,6 +1,7 @@
 // O aviso do pipeline fictício e uma API de mentira para os testes de tela.
 import type {
   DeployObservation,
+  DeployReading,
   IngestTokenState,
   PipelineNoticeView,
   PipelineSnippet,
@@ -50,6 +51,7 @@ export const OBSERVATIONS: DeployObservation[] = [
     commit: null,
     environmentMatched: true,
     serviceMatched: true,
+    source: 'pipeline',
   },
   {
     id: 'o2',
@@ -61,8 +63,41 @@ export const OBSERVATIONS: DeployObservation[] = [
     commit: 'abc1234',
     environmentMatched: false,
     serviceMatched: true,
+    source: 'code',
   },
 ];
+
+// A leitura da plataforma de código: sem conexão, e com três serviços em estados diferentes.
+export const READING_OFF: DeployReading = { available: false, services: [] };
+export const READING: DeployReading = {
+  available: true,
+  services: [
+    {
+      serviceId: 's1',
+      name: 'api',
+      repository: 'acme/atlas-server',
+      status: 'ok',
+      reason: null,
+      readAt: '2026-12-06T11:55:00.000Z',
+    },
+    {
+      serviceId: 's2',
+      name: 'ui',
+      repository: 'acme/atlas-ui',
+      status: 'error',
+      reason: 'rate_limited',
+      readAt: '2026-12-06T11:50:00.000Z',
+    },
+    {
+      serviceId: 's3',
+      name: 'docs',
+      repository: 'acme/atlas-docs',
+      status: 'pending',
+      reason: null,
+      readAt: null,
+    },
+  ],
+};
 
 export const NEW_TOKEN = `envp_${'N'.repeat(43)}`;
 
@@ -74,15 +109,30 @@ export function noticeBackend(initial: Notice = {}) {
     token: NO_TOKEN,
     endpoint: ENDPOINT,
     observations: [],
+    reading: READING_OFF,
     snippets: SNIPPETS,
     ...initial,
   };
-  const calls = { generate: 0, reads: 0 };
+  const calls = { generate: 0, reads: 0, refresh: 0 };
+  // O que "Atualizar agora" faz: troca a leitura por esta (ou recusa, se for um erro).
+  const refresh: { next: DeployReading | null; fail: boolean } = { next: null, fail: false };
 
   server.use(
     http.get(NOTICE_URL, () => {
       calls.reads += 1;
       return HttpResponse.json(data);
+    }),
+    http.post('http://localhost:3333/projects/:project/deploy-reading/refresh', async () => {
+      calls.refresh += 1;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      if (refresh.fail) {
+        return HttpResponse.json(
+          { code: 'CONFLICT', message: 'Não foi possível atualizar agora.' },
+          { status: 409 },
+        );
+      }
+      if (refresh.next) data.reading = refresh.next;
+      return HttpResponse.json(data.reading);
     }),
     http.post(`${NOTICE_URL}/token`, () => {
       calls.generate += 1;
@@ -95,5 +145,5 @@ export function noticeBackend(initial: Notice = {}) {
       return HttpResponse.json({ token: NEW_TOKEN, state: data.token });
     }),
   );
-  return { calls, data };
+  return { calls, data, refresh };
 }

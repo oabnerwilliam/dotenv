@@ -21,6 +21,7 @@ test.beforeEach(async () => {
 const heading = (page: Page, name: string) => page.getByRole('heading', { level: 1, name });
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const panel = (page: Page) => page.getByRole('region', { name: 'Aviso do pipeline' });
+const readingPanel = (page: Page) => page.getByRole('region', { name: 'Leitura do código' });
 
 async function createTeam(page: Page) {
   await loginAs(page, OWNER);
@@ -55,7 +56,7 @@ test('admin gera o token, o pipeline avisa um deploy e o aviso aparece', async (
   await createTeam(page);
   await openPanel(page);
   await expect(panel(page).getByText(/Nenhum token gerado/)).toBeVisible();
-  await expect(panel(page).getByText(/Nenhum aviso recebido ainda/)).toBeVisible();
+  await expect(panel(page).getByText(/Nenhum deploy registrado ainda/)).toBeVisible();
   await expectAccessibleScreen(page, 'aviso do pipeline, sem token');
 
   const token = await generateToken(page);
@@ -91,7 +92,7 @@ test('admin gera o token, o pipeline avisa um deploy e o aviso aparece', async (
   await expect(panel(page)).toBeVisible();
   await expect(page.locator('body')).not.toContainText(token);
   await expect(panel(page).getByText(`${token.slice(0, 9)}…`)).toBeVisible();
-  const list = panel(page).getByRole('list', { name: 'Avisos recentes' });
+  const list = panel(page).getByRole('list', { name: 'Deploys recentes' });
   await expect(list).toContainText('feat/ABC-12-frete');
   await expect(list).toContainText('Ambiente sem correspondência');
   await expect(list).toContainText('Serviço sem correspondência');
@@ -148,6 +149,24 @@ test('a tela cabe em desktop e em 375px, com alvos de 44px', async ({ page }) =>
     await expectTargetSizes(panel(page), `aviso do pipeline, ${name}`);
     await panel(page).screenshot({
       path: `test-results/homologacao/aviso-do-pipeline-${name}.png`,
+    });
+  }
+});
+
+test('sem conexão de código, a leitura do código explica o que fazer, em desktop e em 375px', async ({
+  page,
+}) => {
+  await createTeam(page);
+  for (const { name, size } of VIEWPORTS) {
+    await page.setViewportSize(size);
+    await openPanel(page);
+    await expect(readingPanel(page)).toBeVisible();
+    await expect(readingPanel(page).getByText(/ainda não lê os deploys/)).toBeVisible();
+    await expect(button(page, 'Atualizar agora')).toHaveCount(0);
+    await expectAccessibleScreen(page, `leitura do código, ${name}`);
+    await expectNoHorizontalScroll(page, `leitura do código, ${name}`);
+    await readingPanel(page).screenshot({
+      path: `test-results/homologacao/leitura-do-codigo-${name}.png`,
     });
   }
 });

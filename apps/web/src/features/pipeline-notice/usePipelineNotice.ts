@@ -1,5 +1,6 @@
 // O aviso do pipeline do projeto: o estado do token, os últimos avisos e os trechos.
 import {
+  deployReadingSchema,
   ingestTokenCreatedSchema,
   pipelineNoticeViewSchema,
   type IngestTokenCreated,
@@ -64,6 +65,33 @@ export function useGenerateToken(done: (created: IngestTokenCreated) => void) {
         data ? { ...data, token: created.state } : data,
       );
       done({ token: created.token, state: created.state });
+      void queryClient.invalidateQueries({ queryKey });
+    },
+    onError: (error) => {
+      if (isNotFound(error)) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.projects(userId) });
+      }
+    },
+  });
+}
+
+/**
+ * "Atualizar agora": lê já os deploys do projeto na plataforma de código. A resposta é o estado
+ * novo da leitura; as observações novas chegam na consulta, refeita em seguida.
+ */
+export function useRefreshReading() {
+  const { userId, queryKey, queryClient } = useNoticeCache();
+  const { slug } = useProject();
+  return useMutation({
+    mutationFn: () =>
+      apiFetch(`/projects/${slug}/deploy-reading/refresh`, deployReadingSchema, { method: 'POST' }),
+    // Sem rede o envio deve falhar na hora, não ficar em pausa.
+    networkMode: 'always',
+    onSuccess: async (reading) => {
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<PipelineNoticeView>(queryKey, (data) =>
+        data ? { ...data, reading } : data,
+      );
       void queryClient.invalidateQueries({ queryKey });
     },
     onError: (error) => {

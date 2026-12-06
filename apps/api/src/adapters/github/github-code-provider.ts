@@ -17,7 +17,8 @@ const PAGE_SIZE = 100;
 // inteira não fazer a API esperar dezenas de chamadas.
 const MAX_PAGES = 5;
 // Deploys: páginas de 50, no máximo 3, e no máximo 30 por chamada (cada um custa uma consulta de
-// status). Os mais novos vêm primeiro, então o que sobra é lido na próxima rodada.
+// status). Os mais novos vêm primeiro: numa rajada de mais de 30 deploys entre duas leituras,
+// os mais antigos da rajada ficam sem ser lidos (limite conhecido, registrado nas pendências).
 const DEPLOYMENTS_PAGE_SIZE = 50;
 const DEPLOYMENTS_MAX_PAGES = 3;
 const DEPLOYMENTS_MAX = 30;

@@ -79,8 +79,8 @@ function NoticeBody({
     <>
       <p className="text-sm leading-normal text-fg-soft">
         O pipeline da empresa chama o endereço abaixo no fim de cada deploy para avisar qual branch
-        de qual serviço foi para qual ambiente. O .env só recebe o aviso: não lê nem altera nada no
-        pipeline.
+        de qual serviço foi para qual ambiente. O aviso é a forma mais direta: diz o ambiente
+        explicitamente. O .env só o recebe: não altera nada no pipeline.
       </p>
 
       {created && <NewToken created={created} boxRef={tokenBox} />}

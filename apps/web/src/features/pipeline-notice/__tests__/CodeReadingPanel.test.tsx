@@ -1,0 +1,108 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ATLAS, projectsBackend } from '../../../test/projects';
+import {
+  HAS_TOKEN,
+  noticeBackend,
+  OBSERVATIONS,
+  READING,
+  READING_OFF,
+} from '../../../test/pipelineNotice';
+import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
+import { seedSession } from '../../../test/session';
+
+async function openPage(role: 'admin' | 'member' = 'admin') {
+  seedSession();
+  meAnswers({ ...MEMBER, role });
+  projectsBackend([ATLAS]);
+  const app = renderApp('/p/atlas/configuracoes');
+  await screen.findByRole('heading', { level: 1, name: 'Configurações' });
+  return app;
+}
+
+const panel = () => screen.findByRole('region', { name: 'Leitura do código' });
+
+describe('painel Leitura do código', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('sem conexão com leitura: explica o que fazer e não oferece o botão', async () => {
+    noticeBackend({ reading: READING_OFF });
+    await openPage();
+
+    const area = within(await panel());
+    expect(area.getByText(/ainda não lê os deploys/)).toBeInTheDocument();
+    expect(area.queryByRole('button', { name: 'Atualizar agora' })).not.toBeInTheDocument();
+  });
+
+  it('cada serviço diz, em texto, se foi lido, se falhou (e por quê) ou se espera a primeira leitura', async () => {
+    noticeBackend({ reading: READING });
+    await openPage();
+
+    const items = within(await panel()).getAllByRole('listitem');
+    expect(items).toHaveLength(3);
+    expect(within(items[0]!).getByText('acme/atlas-server')).toBeInTheDocument();
+    expect(within(items[0]!).getByText('Lido')).toBeInTheDocument();
+    expect(within(items[1]!).getByText('Falhou')).toBeInTheDocument();
+    expect(
+      within(items[1]!).getByText('A plataforma atingiu o limite de requisições.'),
+    ).toBeInTheDocument();
+    expect(within(items[2]!).getByText('Aguardando a primeira leitura')).toBeInTheDocument();
+  });
+
+  it('admin atualiza agora: o botão trava durante o pedido, e a tela mostra o novo estado', async () => {
+    const backend = noticeBackend({ reading: READING });
+    backend.refresh.next = {
+      available: true,
+      services: READING.services.map((service) => ({
+        ...service,
+        status: 'ok',
+        reason: null,
+        readAt: '2026-12-06T12:00:00.000Z',
+      })),
+    };
+    const { user } = await openPage();
+
+    const button = within(await panel()).getByRole('button', { name: 'Atualizar agora' });
+    await user.dblClick(button);
+
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole('region', { name: 'Leitura do código' })).getAllByText('Lido'),
+      ).toHaveLength(3),
+    );
+    // Clique duplo: um pedido só.
+    expect(backend.calls.refresh).toBe(1);
+    expect(within(await panel()).getByText('Leitura atualizada.')).toBeInTheDocument();
+  });
+
+  it('falha ao atualizar: avisa com a mensagem da API e libera o botão', async () => {
+    const backend = noticeBackend({ reading: READING });
+    backend.refresh.fail = true;
+    const { user } = await openPage();
+
+    await user.click(within(await panel()).getByRole('button', { name: 'Atualizar agora' }));
+
+    expect(await screen.findByText('Não foi possível atualizar agora.')).toBeInTheDocument();
+    expect(within(await panel()).getByRole('button', { name: 'Atualizar agora' })).toBeEnabled();
+  });
+
+  it('membro vê o estado, mas não o botão', async () => {
+    noticeBackend({ reading: READING });
+    await openPage('member');
+
+    const area = within(await panel());
+    expect(area.getAllByRole('listitem')).toHaveLength(3);
+    expect(area.queryByRole('button', { name: 'Atualizar agora' })).not.toBeInTheDocument();
+    expect(area.getByText(/Só administradores atualizam/)).toBeInTheDocument();
+  });
+
+  it('nos deploys recentes, cada linha diz de onde veio', async () => {
+    noticeBackend({ token: HAS_TOKEN, observations: OBSERVATIONS, reading: READING });
+    await openPage();
+
+    const list = await screen.findByRole('list', { name: 'Deploys recentes' });
+    const items = within(list).getAllByRole('listitem');
+    expect(within(items[0]!).getByText('Aviso do pipeline')).toBeInTheDocument();
+    expect(within(items[1]!).getByText('Lido da plataforma')).toBeInTheDocument();
+  });
+});

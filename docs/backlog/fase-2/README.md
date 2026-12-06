@@ -14,4 +14,5 @@ Roteiro: [2026-12-04-env-fase2.md](../../superpowers/plans/2026-12-04-env-fase2.
 | 04 Consistência de branches com base neutra | concluída |
 | 05 Aviso do pipeline | concluída |
 | 06 Adaptador GitHub (conexão e listas) | concluída |
-| 07+ Leitura de deploys, adaptador de tarefas, regras, importação, sync | ver §9 da spec; renumerar ao planejar |
+| 07 Leitura de deploys do GitHub (consulta periódica) | em revisão |
+| 08+ Adaptador de tarefas, regras, importação, sync | ver §9 da spec; renumerar ao planejar |
