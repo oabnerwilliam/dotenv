@@ -14,5 +14,7 @@ export const queryKeys = {
   rules: (userId: string | null, slug: string) => ['rules', userId, slug] as const,
   projectConnections: (userId: string | null, slug: string) =>
     ['project-connections', userId, slug] as const,
+  pipelineNotice: (userId: string | null, slug: string) =>
+    ['pipeline-notice', userId, slug] as const,
   board: (userId: string | null, slug: string) => ['board', userId, slug] as const,
 };

@@ -61,9 +61,8 @@ describe('aviso do pipeline', () => {
 
   async function send(person: Person, method: 'get' | 'post', path: string) {
     const token = await auth.signToken({ claims: { sub: person.supabaseId } });
-    const response = await request(app.getHttpServer())
-      [method](path)
-      .set('Authorization', `Bearer ${token}`);
+    const agent = request(app.getHttpServer());
+    const response = await agent[method](path).set('Authorization', `Bearer ${token}`);
     bodies.push(response.text);
     return response;
   }
