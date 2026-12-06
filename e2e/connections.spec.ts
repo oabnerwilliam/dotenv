@@ -57,10 +57,11 @@ test('admin cadastra, edita e remove uma conexão; o token nunca aparece', async
   await expect(list).toContainText('Código da Acme');
   await expect(list).toContainText('Token salvo');
   await expect(list).toContainText('Ainda não testada');
-  await expect(page.getByRole('button', { name: 'Testar conexão Código da Acme' })).toHaveAttribute(
-    'aria-disabled',
-    'true',
-  );
+  // A primeira plataforma de código já tem adaptador: o botão está ativo. O clique não entra no
+  // e2e, porque chamaria a plataforma de verdade; a chamada é coberta nos testes da API.
+  const testButton = page.getByRole('button', { name: 'Testar conexão Código da Acme' });
+  await expect(testButton).toHaveText('Testar');
+  await expect(testButton).not.toHaveAttribute('aria-disabled', 'true');
   await expect(page.locator('body')).not.toContainText(TOKEN);
   await expectAccessibleScreen(page, 'conexões, com uma conexão');
 

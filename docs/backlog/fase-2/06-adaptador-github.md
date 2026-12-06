@@ -20,6 +20,7 @@ Hoje a conexão com o GitHub é só um cadastro: o token fica cifrado, mas nada 
 - **Testar o token** (`GET /user`): 200 = `ok`; 401 = `invalid_credential`; 403 com limite esgotado (`x-ratelimit-remaining: 0` ou `retry-after`) = `rate_limited`; outro 403/404 = `no_access`; 5xx ou rede = erro ("Não foi possível falar com a plataforma", como já é hoje).
 - **Listar repositórios** (`GET /user/repos`): até 5 páginas de 100 (500 repositórios), seguindo o cabeçalho `Link`; arquivados e desativados ficam de fora; a resposta diz se a lista está **completa**. O `externalId` é o `dono/nome` (`full_name`).
 - **Listar ambientes** (`GET /repos/{dono}/{nome}/environments`): o caminho é validado por expressão regular e cada parte é codificada; 404 (recurso indisponível no plano) vira lista vazia. **Só o método do adaptador, com teste; a rota e a tela chegam com a história de importação** (YAGNI).
+- **Teste de integração** com plataforma falsa (token escolhe a resposta) cobre a rota; o `safeFetch` foi conferido uma vez contra a API pública do GitHub (resposta `403` com `x-ratelimit-remaining: 0`, que é como o limite é sinalizado).
 - **Rota nova:** `GET /projects/:project/repositories` (qualquer membro), sempre pela conexão de código do projeto. Sem conexão, ou conexão sem adaptador, responde `CONFLICT` em português. Cache em memória de 60 s por conexão, para o painel de serviços não bater no GitHub a cada abertura.
 - **`ProviderInfo` ganha `canTest`** (a plataforma tem adaptador): a tela de Conexões ativa "Testar conexão" só onde existe teste.
 - **Aviso "conferir" (pendência da 03):** o painel de Serviços marca "Repositório não encontrado na conexão" quando a lista veio **completa** e não tem o `externalId` salvo. Lista incompleta ou erro: nada é marcado.
@@ -27,13 +28,13 @@ Hoje a conexão com o GitHub é só um cadastro: o token fica cifrado, mas nada 
 
 ## Critérios de aceite
 
-- [ ] Toda chamada externa passa pelo `safeFetch`: IP proibido, `http`, redirecionamento, corpo grande e tempo esgotado são recusados, sem expor o token.
-- [ ] "Testar conexão" funciona nas conexões GitHub e mostra o estado (conectada, token inválido, sem acesso, limite atingido); nas plataformas sem adaptador continua desativado.
-- [ ] O modal de serviço oferece a lista de repositórios da conexão do projeto; digitar continua possível; escolher preenche o caminho e o endereço.
-- [ ] O painel de Serviços marca "conferir" nos serviços cujo repositório não existe na conexão.
-- [ ] Sem conexão de código, ou com falha da plataforma, a tela segue funcionando (a integração nunca bloqueia a operação manual).
-- [ ] Nenhuma resposta, log ou erro traz o token; a varredura de neutralidade continua verde (marca só em `adapters/`).
-- [ ] Os cinco portões verdes.
+- [x] Toda chamada externa passa pelo `safeFetch`: IP proibido, `http`, redirecionamento, corpo grande e tempo esgotado são recusados, sem expor o token.
+- [x] "Testar conexão" funciona nas conexões GitHub e mostra o estado (conectada, token inválido, sem acesso, limite atingido); nas plataformas sem adaptador continua desativado.
+- [x] O modal de serviço oferece a lista de repositórios da conexão do projeto; digitar continua possível; escolher preenche o caminho e o endereço.
+- [x] O painel de Serviços marca "conferir" nos serviços cujo repositório não existe na conexão.
+- [x] Sem conexão de código, ou com falha da plataforma, a tela segue funcionando (a integração nunca bloqueia a operação manual).
+- [x] Nenhuma resposta, log ou erro traz o token; a varredura de neutralidade continua verde (marca só em `adapters/`).
+- [x] Os cinco portões verdes.
 
 ## Fora de escopo
 
@@ -48,5 +49,5 @@ Hoje a conexão com o GitHub é só um cadastro: o token fica cifrado, mas nada 
 4. **`shared`:** `canTest` em `providerInfoSchema`; `repositoryListSchema`.
 5. **API:** `GET /projects/:project/repositories` com cache; teste de integração (isolamento entre equipes, sem conexão, falha da plataforma, sem vazamento).
 6. **Web:** "Testar conexão" ativo; modal de serviço com lista; "conferir" nos serviços. Design primeiro (artboards).
-7. **e2e:** testar conexão e escolher repositório, com um GitHub falso local.
+7. **e2e:** o botão "Testar" aparece ativo na plataforma com adaptador (o clique não entra: um GitHub falso local não passa pela proteção contra SSRF, e a chamada real é coberta pelos testes da API e pela homologação manual).
 8. **Docs:** `pendencias.md`, README da fase, passo a passo de homologação no PR.
