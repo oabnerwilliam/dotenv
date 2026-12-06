@@ -10,7 +10,8 @@ import { useRescueFocus } from '../../lib/useRescueFocus';
 import { ConnectionModal } from './ConnectionModal';
 import { ConnectionsError, ConnectionsLoading, ConnectionsStale } from './ConnectionsStates';
 import { RemoveConnectionModal } from './RemoveConnectionModal';
-import { useConnections } from './useConnections';
+import { displayError } from '../../lib/mutations';
+import { useConnections, useProviders, useTestConnection } from './useConnections';
 
 /** O modal aberto, com a conexão como estava no momento do clique. */
 type Open = { kind: 'create' } | { kind: 'edit' | 'remove'; connection: ConnectionView };
@@ -130,6 +131,10 @@ type RowProps = {
 
 function Row({ connection, manage }: RowProps) {
   const { name, kind, providerName, baseUrl, state, lastCheckedAt } = connection;
+  const test = useTestConnection(connection.id);
+  // Sem a lista de plataformas (ainda carregando ou com erro), o teste fica indisponível.
+  const providers = useProviders();
+  const canTest = providers.data?.find((p) => p.id === connection.provider)?.canTest === true;
 
   return (
     <li className="flex min-h-[52px] flex-wrap items-center gap-x-4 gap-y-2 border-t border-line-subtle py-3 last:pb-0">
@@ -158,18 +163,31 @@ function Row({ connection, manage }: RowProps) {
         <span aria-hidden="true" className={cn('size-2 rounded-full', DOT[state])} />
         {CONNECTION_STATE_LABEL[state]}
       </span>
+      {test.error && (
+        <p role="alert" className="basis-full text-[13px] wrap-anywhere text-uso">
+          {displayError(test.error).message}
+        </p>
+      )}
+      {test.data && (
+        <p role="status" className="sr-only">
+          {name}: {CONNECTION_STATE_LABEL[test.data.state]}.
+        </p>
+      )}
       {manage && (
         <div className="flex w-full flex-wrap gap-2 md:w-auto md:justify-end">
-          {/* Só `aria-disabled`: continua focável e explica. O teste real vem com a plataforma. */}
+          {/* Só `aria-disabled`: continua focável e explica. */}
           <Button
             variant="ghost"
             size="sm"
-            aria-disabled="true"
+            aria-disabled={!canTest || test.isPending ? 'true' : undefined}
             aria-label={`Testar conexão ${name}`}
-            title="Em breve"
+            title={canTest ? undefined : 'Em breve'}
             className="flex-auto md:flex-none"
+            onClick={() => {
+              if (canTest && !test.isPending) test.mutate();
+            }}
           >
-            Testar (em breve)
+            {!canTest ? 'Testar (em breve)' : test.isPending ? 'Testando…' : 'Testar'}
           </Button>
           <Button
             variant="ghost"
