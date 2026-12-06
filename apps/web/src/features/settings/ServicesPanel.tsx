@@ -1,5 +1,5 @@
 import { SERVICE_LIMIT, type Service } from '@env/shared';
-import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Trash2, TriangleAlert } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Banner } from '../../components/ui/Banner';
 import { Button } from '../../components/ui/Button';
@@ -11,6 +11,7 @@ import { AddButton, EmptyList, OptionalData, ROW_CLASS, Values } from './RecordL
 import { RemoveServiceModal } from './RemoveServiceModal';
 import { ServiceModal } from './ServiceModal';
 import { PanelStates } from './SettingsStates';
+import { useRepositories } from './useRepositories';
 import { useOrderServices, useServices } from './useServices';
 
 // As classes são escritas por inteiro: o Tailwind só gera o que encontra no código. As colunas
@@ -38,6 +39,12 @@ export function ServicesPanel() {
   // Uma referência, e não `order.isPending`: vale já no segundo clique, antes de a tela mudar.
   const locked = useRef(false);
   const { data } = query;
+  const repos = useRepositories();
+  // Só aponta quando a plataforma listou todos. Compara sem maiúsculas (a plataforma não as distingue); o dado exibido não muda.
+  const known =
+    repos.loaded && repos.complete
+      ? new Set(repos.repositories.map((r) => r.externalId.toLowerCase()))
+      : null;
 
   function move(list: Service[], from: number, step: Step) {
     const to = from + step;
@@ -84,6 +91,11 @@ export function ServicesPanel() {
                           <Row
                             key={service.id}
                             service={service}
+                            missing={
+                              !!known &&
+                              service.repositoryExternalId !== null &&
+                              !known.has(service.repositoryExternalId.toLowerCase())
+                            }
                             position={index + 1}
                             first={index === 0}
                             last={index === data.length - 1}
@@ -135,6 +147,8 @@ export function ServicesPanel() {
 
 type RowProps = {
   service: Service;
+  /** O repositório não está na conexão de código do projeto. */
+  missing: boolean;
   position: number;
   first: boolean;
   last: boolean;
@@ -145,7 +159,17 @@ type RowProps = {
   onRemove: () => void;
 };
 
-function Row({ service, position, first, last, sending, onMove, onEdit, onRemove }: RowProps) {
+function Row({
+  service,
+  missing,
+  position,
+  first,
+  last,
+  sending,
+  onMove,
+  onEdit,
+  onRemove,
+}: RowProps) {
   const { name, repositoryExternalId, baseBranch } = service;
 
   return (
@@ -159,7 +183,25 @@ function Row({ service, position, first, last, sending, onMove, onEdit, onRemove
         contents="@3xl:contents"
         labelClass="@3xl:sr-only"
         items={[
-          { label: 'Repositório', content: <OptionalData value={repositoryExternalId} /> },
+          {
+            label: 'Repositório',
+            content: (
+              <>
+                <OptionalData value={repositoryExternalId} />
+                {missing && (
+                  <span className="mt-1 flex items-center gap-1.5 text-[13px] text-bloqueado">
+                    <TriangleAlert
+                      aria-hidden="true"
+                      size={14}
+                      strokeWidth={1.8}
+                      className="shrink-0"
+                    />
+                    Fora da lista da conexão. Confira o caminho.
+                  </span>
+                )}
+              </>
+            ),
+          },
           { label: 'Branch base', content: <OptionalData value={baseBranch} /> },
         ]}
       />

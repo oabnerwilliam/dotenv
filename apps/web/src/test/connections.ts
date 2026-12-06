@@ -14,6 +14,7 @@ export const PROVIDERS: ProviderInfo[] = [
     acceptsBaseUrl: true,
     requiresBaseUrl: false,
     defaultTicketRegex: null,
+    canTest: true,
   },
   {
     id: 'plataforma_b',
@@ -22,6 +23,7 @@ export const PROVIDERS: ProviderInfo[] = [
     acceptsBaseUrl: true,
     requiresBaseUrl: true,
     defaultTicketRegex: String.raw`[A-Z]+-\d+`,
+    canTest: false,
   },
   {
     id: 'plataforma_c',
@@ -30,6 +32,7 @@ export const PROVIDERS: ProviderInfo[] = [
     acceptsBaseUrl: false,
     requiresBaseUrl: false,
     defaultTicketRegex: null,
+    canTest: false,
   },
 ];
 
@@ -69,6 +72,11 @@ export function connectionsBackend(initial: ConnectionView[] = [CODIGO, INTERNA,
   let data = initial;
   const writes: { method: string; path: string; body: Record<string, unknown> | null }[] = [];
   const reads = { count: 0 };
+  // O que "Testar" devolve: um estado, ou uma falha (a plataforma não respondeu).
+  const testOutcome: { state: ConnectionView['state']; failure: string | null } = {
+    state: 'ok',
+    failure: null,
+  };
 
   async function record(request: Request) {
     const text = await request.text();
@@ -117,6 +125,29 @@ export function connectionsBackend(initial: ConnectionView[] = [CODIGO, INTERNA,
       data = data.map((c) => (c.id === changed.id ? changed : c));
       return HttpResponse.json(changed);
     }),
+    http.post(`${CONNECTIONS_URL}/:id/test`, async ({ request, params }) => {
+      await record(request);
+      const current = data.find((c) => c.id === params.id);
+      if (!current) {
+        return HttpResponse.json(
+          { code: 'NOT_FOUND', message: 'Conexão não encontrada.' },
+          { status: 404 },
+        );
+      }
+      if (testOutcome.failure) {
+        return HttpResponse.json(
+          { code: 'CONFLICT', message: testOutcome.failure },
+          { status: 409 },
+        );
+      }
+      const tested: ConnectionView = {
+        ...current,
+        state: testOutcome.state,
+        lastCheckedAt: '2026-12-06T15:00:00.000Z',
+      };
+      data = data.map((c) => (c.id === tested.id ? tested : c));
+      return HttpResponse.json(tested);
+    }),
     http.delete(`${CONNECTIONS_URL}/:id`, async ({ request, params }) => {
       await record(request);
       const gone = data.find((c) => c.id === params.id);
@@ -131,5 +162,5 @@ export function connectionsBackend(initial: ConnectionView[] = [CODIGO, INTERNA,
     }),
   );
 
-  return { writes, reads, current: () => data };
+  return { writes, reads, testOutcome, current: () => data };
 }

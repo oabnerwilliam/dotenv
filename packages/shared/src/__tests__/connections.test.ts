@@ -10,6 +10,7 @@ import {
   connectionUpdateSchema,
   connectionViewSchema,
   providerListSchema,
+  repositoryListSchema,
 } from '../index';
 
 const create = {
@@ -143,6 +144,7 @@ describe('conexão: respostas', () => {
           acceptsBaseUrl: true,
           requiresBaseUrl: false,
           defaultTicketRegex: null,
+          canTest: true,
         },
         {
           id: 'plataforma_b',
@@ -151,9 +153,39 @@ describe('conexão: respostas', () => {
           acceptsBaseUrl: true,
           requiresBaseUrl: true,
           defaultTicketRegex: String.raw`[A-Z]+-\d+`,
+          canTest: false,
         },
       ]),
     ).toHaveLength(2);
+  });
+
+  it('a plataforma diz se tem teste; sem o campo, a resposta é recusada', () => {
+    const base = {
+      id: 'plataforma_a',
+      kind: 'code',
+      displayName: 'Plataforma A',
+      acceptsBaseUrl: true,
+      requiresBaseUrl: false,
+      defaultTicketRegex: null,
+    };
+    expect(providerListSchema.safeParse([base]).success).toBe(false);
+    expect(providerListSchema.safeParse([{ ...base, canTest: false }]).success).toBe(true);
+  });
+
+  it('lista de repositórios: caminho, nome, endereço, branch padrão e se está completa', () => {
+    const list = {
+      repositories: [
+        {
+          externalId: 'acme/atlas-ui',
+          name: 'atlas-ui',
+          url: 'https://git.acme.example/acme/atlas-ui',
+          defaultBranch: 'main',
+        },
+      ],
+      complete: true,
+    };
+    expect(repositoryListSchema.parse(list)).toEqual(list);
+    expect(repositoryListSchema.safeParse({ repositories: [] }).success).toBe(false);
   });
 
   it('todo estado e tipo tem rótulo em português', () => {

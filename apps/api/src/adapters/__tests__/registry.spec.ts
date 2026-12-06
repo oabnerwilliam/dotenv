@@ -1,5 +1,5 @@
 import { providerListSchema, validateTicketRegex } from '@env/shared';
-import { ProviderRegistry } from '../registry';
+import { createProviders, ProviderRegistry } from '../registry';
 
 describe('ProviderRegistry', () => {
   const registry = new ProviderRegistry();
@@ -28,7 +28,14 @@ describe('ProviderRegistry', () => {
     expect(validateTicketRegex(pattern ?? '')).toBeNull();
   });
 
-  it('as plataformas ainda não têm adaptador (o teste de conexão fica indisponível)', () => {
-    expect(registry.list().every((p) => registry.get(p.id)?.adapter === undefined)).toBe(true);
+  it('sem o safeFetch não há adaptador; com ele, só o GitHub testa a conexão', () => {
+    expect(registry.list().every((p) => !p.canTest)).toBe(true);
+    const wired = new ProviderRegistry(
+      createProviders(async () => ({ status: 200, headers: {}, body: '' })),
+    );
+    expect(wired.list().map((p) => [p.id, p.canTest])).toEqual([
+      ['github', true],
+      ['jira', false],
+    ]);
   });
 });

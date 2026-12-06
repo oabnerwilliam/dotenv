@@ -12,5 +12,6 @@ import { BASE_URL_RESOLVER, ConnectionsService } from './connections.service';
     // Trocável nos testes de integração: nada de DNS de verdade.
     { provide: BASE_URL_RESOLVER, useValue: defaultResolver },
   ],
+  exports: [ConnectionsService],
 })
 export class ConnectionsModule {}

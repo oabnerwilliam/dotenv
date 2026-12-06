@@ -56,6 +56,8 @@ export function useSaveProjectConnections() {
       await queryClient.cancelQueries({ queryKey });
       queryClient.setQueryData<ProjectConnections>(queryKey, saved);
       void queryClient.invalidateQueries({ queryKey });
+      // A lista de repositórios é da conexão de código escolhida.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.repositories(userId, slug) });
       // As regras trazem o padrão sugerido pela conexão de tarefas.
       void queryClient.invalidateQueries({ queryKey: queryKeys.rules(userId, slug) });
     },

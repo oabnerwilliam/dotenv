@@ -5,10 +5,11 @@ import {
   type ConnectionUpdate,
   type ConnectionView,
   type ProviderInfo,
+  type RepositoryList,
 } from '@env/shared';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ProviderRegistry } from '../adapters/registry';
-import type { ProviderEntry } from '../adapters/types';
+import { isCodeProvider, ProviderError, type ProviderEntry } from '../adapters/types';
 import { assertStillAdmin } from '../auth/assert-still-admin';
 import type { Member as Actor } from '../auth/request';
 import { AppError } from '../common/app-error';
@@ -36,6 +37,25 @@ type Row = Prisma.ConnectionGetPayload<{ select: typeof VIEW_FIELDS }>;
 
 const NAME_TAKEN = 'Já existe uma conexão com este nome.';
 const TEST_TIMEOUT_MS = 15_000;
+// A lista de repositórios muda pouco e o painel de serviços a pede a cada abertura: guardá-la por
+// um minuto poupa a plataforma (e o limite de requisições da equipe).
+const REPOSITORIES_TTL_MS = 60_000;
+const CACHE_MAX = 200;
+
+const PROVIDER_REASON_MESSAGE: Record<ProviderError['reason'], string> = {
+  ok: 'Não foi possível ler os repositórios.',
+  invalid_credential: 'A plataforma recusou o token. Edite a conexão e cole um token válido.',
+  no_access: 'O token não tem acesso à lista de repositórios.',
+  rate_limited: 'A plataforma atingiu o limite de requisições. Tente de novo em alguns minutos.',
+  unavailable: 'Não foi possível falar com a plataforma. Confira a conexão e tente de novo.',
+};
+
+interface CachedRepositories {
+  // Muda quando o token ou o endereço mudam: aí a lista guardada não vale mais.
+  fingerprint: string;
+  expiresAt: number;
+  value: RepositoryList;
+}
 
 // Toda consulta daqui filtra pela equipe de quem chama: é a barreira entre as equipes. O log traz
 // só ids: nunca o token, o endereço nem o corpo da requisição.
@@ -43,6 +63,7 @@ const TEST_TIMEOUT_MS = 15_000;
 export class ConnectionsService {
   private readonly logger = new Logger(ConnectionsService.name);
   private readonly keys: KeyRing;
+  private readonly repositoriesCache = new Map<string, CachedRepositories>();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -216,17 +237,7 @@ export class ConnectionsService {
       );
     }
 
-    let token: string;
-    try {
-      token = decryptToken(connection.credentialCipher, this.keys, id);
-    } catch {
-      // Chave perdida ou trocada sem a antiga: o problema é nosso, não da plataforma.
-      this.logger.warn(`Não foi possível abrir a credencial da conexão ${id}.`);
-      throw new AppError(
-        'CONFLICT',
-        'Não foi possível abrir o token salvo. Edite a conexão e cole o token de novo.',
-      );
-    }
+    const token = this.openToken(connection.credentialCipher, id);
 
     let state;
     try {
@@ -254,6 +265,62 @@ export class ConnectionsService {
         select: VIEW_FIELDS,
       }),
     );
+  }
+
+  // Chave perdida ou trocada sem a antiga: o problema é nosso, não da plataforma.
+  private openToken(cipher: string, id: string): string {
+    try {
+      return decryptToken(cipher, this.keys, id);
+    } catch {
+      this.logger.warn(`Não foi possível abrir a credencial da conexão ${id}.`);
+      throw new AppError(
+        'CONFLICT',
+        'Não foi possível abrir o token salvo. Edite a conexão e cole o token de novo.',
+      );
+    }
+  }
+
+  /** Os repositórios que a conexão de código enxerga, pela plataforma e com cache curto. */
+  async listRepositories(teamId: string, id: string): Promise<RepositoryList> {
+    assertId(id);
+    const connection = await this.prisma.connection.findFirst({
+      where: { id, teamId, kind: 'code' },
+      select: { provider: true, baseUrl: true, credentialCipher: true },
+    });
+    if (!connection) throw connectionNotFound();
+
+    const adapter = this.providers.get(connection.provider, 'code')?.adapter;
+    if (!isCodeProvider(adapter)) {
+      throw new AppError(
+        'CONFLICT',
+        'A lista de repositórios desta plataforma ainda não está disponível.',
+      );
+    }
+
+    const fingerprint = `${connection.credentialCipher}|${connection.baseUrl ?? ''}`;
+    const hit = this.repositoriesCache.get(id);
+    if (hit && hit.fingerprint === fingerprint && hit.expiresAt > Date.now()) return hit.value;
+
+    const token = this.openToken(connection.credentialCipher, id);
+    let value: RepositoryList;
+    try {
+      value = await withTimeout(
+        adapter.listRepositories({ baseUrl: connection.baseUrl, token }),
+        TEST_TIMEOUT_MS,
+      );
+    } catch (error) {
+      // Só o tipo do erro vai para o log: a mensagem de uma plataforma poderia citar o token.
+      this.logger.warn(`Falha ao listar repositórios da conexão ${id}: ${(error as Error).name}.`);
+      const reason = error instanceof ProviderError ? error.reason : 'unavailable';
+      throw new AppError('CONFLICT', PROVIDER_REASON_MESSAGE[reason]);
+    }
+    if (this.repositoriesCache.size >= CACHE_MAX) this.repositoriesCache.clear();
+    this.repositoriesCache.set(id, {
+      fingerprint,
+      expiresAt: Date.now() + REPOSITORIES_TTL_MS,
+      value,
+    });
+    return value;
   }
 
   private async findOwned(teamId: string, id: string): Promise<Row> {

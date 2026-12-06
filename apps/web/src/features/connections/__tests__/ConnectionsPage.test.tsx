@@ -27,6 +27,92 @@ async function choose(app: Awaited<ReturnType<typeof openPage>>, label: string, 
   await app.user.click(await screen.findByRole('option', { name: option }));
 }
 
+describe('ConnectionsPage: testar a conexão', () => {
+  const testButton = (name: string) =>
+    screen.findByRole('button', { name: `Testar conexão ${name}` });
+
+  it('plataforma com adaptador: testa, mostra o novo estado e avisa o leitor de tela', async () => {
+    const backend = connectionsBackend();
+    backend.testOutcome.state = 'rate_limited';
+    const app = await openPage();
+    const row = rows(await list())[1]!; // Código interno, com token inválido
+
+    expect(within(row).getByText('Token inválido')).toBeInTheDocument();
+    const button = await testButton('Código interno');
+    expect(button).not.toHaveAttribute('aria-disabled');
+    await app.user.click(button);
+
+    expect(await within(row).findByText('Limite atingido')).toBeInTheDocument();
+    expect(within(row).queryByText('Token inválido')).not.toBeInTheDocument();
+    expect(backend.writes.at(-1)).toMatchObject({ method: 'POST', path: '/connections/c3/test' });
+    expect(await within(row).findByRole('status')).toHaveTextContent(
+      'Código interno: Limite atingido.',
+    );
+  });
+
+  it('enquanto testa, o botão avisa e não aceita outro clique', async () => {
+    const backend = connectionsBackend();
+    let release!: () => void;
+    let calls = 0;
+    server.use(
+      http.post(`${CONNECTIONS_URL}/:id/test`, async () => {
+        calls += 1;
+        await new Promise<void>((resolve) => (release = resolve));
+        return HttpResponse.json({ ...backend.current()[0]!, state: 'ok' });
+      }),
+    );
+    const app = await openPage();
+    await list();
+
+    await app.user.click(await testButton('Código da Acme'));
+    const busy = await testButton('Código da Acme');
+    await waitFor(() => expect(busy).toHaveTextContent('Testando…'));
+    expect(busy).toHaveAttribute('aria-disabled', 'true');
+    await app.user.click(busy);
+    release();
+    await waitFor(() => expect(busy).toHaveTextContent('Testar'));
+    expect(busy).not.toHaveAttribute('aria-disabled');
+    expect(calls).toBe(1);
+  });
+
+  it('a plataforma não respondeu: mostra o motivo na linha e mantém o estado anterior', async () => {
+    const backend = connectionsBackend();
+    backend.testOutcome.failure =
+      'Não foi possível falar com a plataforma. Confira a conexão e tente de novo.';
+    const app = await openPage();
+    const row = rows(await list())[0]!;
+
+    await app.user.click(await testButton('Código da Acme'));
+
+    expect(await within(row).findByRole('alert')).toHaveTextContent(
+      'Não foi possível falar com a plataforma.',
+    );
+    expect(within(row).getByText('Conectada')).toBeInTheDocument();
+    // Tentar de novo limpa o aviso.
+    backend.testOutcome.failure = null;
+    await app.user.click(await testButton('Código da Acme'));
+    await waitFor(() => expect(within(row).queryByRole('alert')).not.toBeInTheDocument());
+  });
+
+  it('conexão removida por outra pessoa durante o teste: a lista se atualiza', async () => {
+    const backend = connectionsBackend();
+    const app = await openPage();
+    const row = rows(await list())[0]!;
+    server.use(
+      http.post(`${CONNECTIONS_URL}/:id/test`, () =>
+        HttpResponse.json(
+          { code: 'NOT_FOUND', message: 'Conexão não encontrada.' },
+          { status: 404 },
+        ),
+      ),
+    );
+    const before = backend.reads.count;
+    await app.user.click(await testButton('Código da Acme'));
+    expect(await within(row).findByRole('alert')).toHaveTextContent('Conexão não encontrada.');
+    await waitFor(() => expect(backend.reads.count).toBeGreaterThan(before));
+  });
+});
+
 describe('ConnectionsPage: lista', () => {
   it('mostra nome, tipo, plataforma e estado de cada conexão, sem nenhum token', async () => {
     connectionsBackend();
@@ -54,13 +140,14 @@ describe('ConnectionsPage: lista', () => {
     expect(screen.queryByRole('button', { name: /Editar|Remover|Testar/ })).not.toBeInTheDocument();
   });
 
-  it('admin vê "Testar" desativado, com a dica de que vem em breve', async () => {
+  it('plataforma sem adaptador: "Testar" fica desativado, com a dica de que vem em breve', async () => {
     connectionsBackend();
     await openPage();
     await list();
 
-    const test = screen.getByRole('button', { name: 'Testar conexão Código da Acme' });
+    const test = screen.getByRole('button', { name: 'Testar conexão Tarefas do Atlas' });
     expect(test).toHaveAttribute('aria-disabled', 'true');
+    expect(test).toHaveTextContent('Testar (em breve)');
   });
 
   it('sem conexões, explica e oferece criar', async () => {

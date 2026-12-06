@@ -4,6 +4,7 @@ import {
   type Environment,
   type ProjectConnectionRef,
   type ProjectConnections,
+  type RepositoryList,
   type EnvironmentInput,
   type Rules,
   type Service,
@@ -19,6 +20,20 @@ export const SERVICES_URL = `${BASE_URL}/services`;
 export const ENVIRONMENTS_URL = `${BASE_URL}/environments`;
 export const RULES_URL = `${BASE_URL}/rules`;
 export const PROJECT_CONNECTIONS_URL = `${BASE_URL}/connections`;
+export const REPOSITORIES_URL = `${BASE_URL}/repositories`;
+
+const repository = (name: string) => ({
+  externalId: `acme/${name}`,
+  name,
+  url: `https://git.acme.example/acme/${name}`,
+  defaultBranch: 'main',
+});
+
+/** Os repositórios que a conexão de código fictícia enxerga. */
+export const REPOSITORIES: RepositoryList = {
+  repositories: [repository('atlas-ui'), repository('atlas-server'), repository('atlas-batch')],
+  complete: true,
+};
 
 /** As regras de um projeto recém-criado. */
 export const DEFAULT_RULES: Rules = {
@@ -83,6 +98,8 @@ type Settings = {
   suggestedTicketRegex?: string | null;
   /** As conexões escolhidas pelo projeto; por padrão, só a de código. */
   connections?: ProjectConnections;
+  /** O que a plataforma lista; `null`: ela não respondeu (a API devolve conflito). */
+  repositories?: RepositoryList | null;
 };
 
 // A mesma ordem da API: por nome, nas regras do português.
@@ -99,10 +116,11 @@ export function settingsBackend(initial: Settings = {}) {
     rules: DEFAULT_RULES,
     suggestedTicketRegex: null,
     connections: { code: CODE_CONNECTION, tracker: null },
+    repositories: REPOSITORIES,
     ...initial,
   };
   const writes: { method: string; path: string; body: unknown }[] = [];
-  const reads = { rules: 0 };
+  const reads = { rules: 0, repositories: 0 };
   const noService = () => notFound('Serviço não encontrado.');
   const noEnvironment = () => notFound('Ambiente não encontrado.');
 
@@ -180,6 +198,16 @@ export function settingsBackend(initial: Settings = {}) {
       return HttpResponse.json({ ...data.rules, suggestedTicketRegex: data.suggestedTicketRegex });
     }),
     http.get(PROJECT_CONNECTIONS_URL, () => HttpResponse.json(data.connections)),
+    http.get(REPOSITORIES_URL, () => {
+      reads.repositories += 1;
+      if (!data.repositories) {
+        return HttpResponse.json(
+          { code: 'CONFLICT', message: 'A plataforma atingiu o limite de requisições.' },
+          { status: 409 },
+        );
+      }
+      return HttpResponse.json(data.repositories);
+    }),
   );
 
   return {

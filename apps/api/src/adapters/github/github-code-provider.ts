@@ -1,0 +1,150 @@
+// Adaptador de código do GitHub (e do GitHub Enterprise Server). Só lê: nenhuma chamada escreve.
+// Marca só aqui e no registro de provedores. Toda chamada passa pelo `safeFetch`.
+import type { RepositoryRef } from '@env/shared';
+import type { SafeFetch, SafeResponse } from '../../common/safe-fetch';
+import {
+  type CodeProvider,
+  type CredentialCheck,
+  ProviderError,
+  type ProviderConnection,
+  type RepositoryList,
+} from '../types';
+
+const PUBLIC_API = 'https://api.github.com';
+const PAGE_SIZE = 100;
+// 5 páginas de 100: o bastante para uma equipe, e um teto para um token que enxerga a organização
+// inteira não fazer a API esperar dezenas de chamadas.
+const MAX_PAGES = 5;
+
+// `dono/nome`. Os mesmos caracteres que o GitHub aceita; o que não bater nunca vai para um caminho.
+const REPOSITORY_PATH = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+
+// O caminho de um repositório: o formato certo e nenhuma parte `.` ou `..` (a URL a normalizaria
+// e a chamada iria para outro lugar).
+const isRepositoryPath = (path: string) =>
+  REPOSITORY_PATH.test(path) && path.split('/').every((part) => part !== '.' && part !== '..');
+
+// Os cabeçalhos que o GitHub pede: sem `User-Agent` ele recusa a chamada.
+const headersFor = (token: string): Record<string, string> => ({
+  Authorization: `Bearer ${token}`,
+  Accept: 'application/vnd.github+json',
+  'X-GitHub-Api-Version': '2022-11-28',
+  'User-Agent': 'dotenv-env',
+});
+
+// O GitHub público tem endereço fixo; o GitHub Enterprise Server atende em `<endereço>/api/v3`.
+function apiBase(baseUrl: string | null): string {
+  if (!baseUrl) return PUBLIC_API;
+  const clean = baseUrl.replace(/\/+$/, '');
+  return clean.endsWith('/api/v3') ? clean : `${clean}/api/v3`;
+}
+
+// 403 ou 429 com o limite esgotado (ou com pedido de espera) é limite de requisições, não falta
+// de permissão.
+const isRateLimited = ({ status, headers }: SafeResponse) =>
+  status === 429 ||
+  (status === 403 && (headers['x-ratelimit-remaining'] === '0' || 'retry-after' in headers));
+
+// O que um status diz sobre a credencial. `null`: o GitHub respondeu algo que não esperamos.
+function statusReason(response: SafeResponse): CredentialCheck | null {
+  if (response.status === 401) return 'invalid_credential';
+  if (isRateLimited(response)) return 'rate_limited';
+  if (response.status === 403 || response.status === 404) return 'no_access';
+  return null;
+}
+
+function parseJson(response: SafeResponse): unknown {
+  try {
+    return JSON.parse(response.body);
+  } catch {
+    throw new ProviderError('unavailable');
+  }
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+function toRepository(item: unknown): RepositoryRef | null {
+  if (!isRecord(item) || item.archived === true || item.disabled === true) return null;
+  const { full_name: fullName, html_url: url, default_branch: defaultBranch } = item;
+  if (
+    typeof fullName !== 'string' ||
+    !isRepositoryPath(fullName) ||
+    typeof url !== 'string' ||
+    !url.startsWith('https://') ||
+    typeof defaultBranch !== 'string' ||
+    defaultBranch === ''
+  ) {
+    return null;
+  }
+  return { externalId: fullName, name: fullName.split('/')[1]!, url, defaultBranch };
+}
+
+export class GitHubCodeProvider implements CodeProvider {
+  constructor(private readonly safeFetch: SafeFetch) {}
+
+  private get(connection: ProviderConnection, path: string): Promise<SafeResponse> {
+    return this.safeFetch(apiBase(connection.baseUrl) + path, {
+      headers: headersFor(connection.token),
+    });
+  }
+
+  async validateCredential(connection: ProviderConnection): Promise<CredentialCheck> {
+    const response = await this.get(connection, '/user');
+    if (response.status === 200) return 'ok';
+    const reason = statusReason(response);
+    // Outro status (erro do GitHub, resposta estranha): não é um veredito sobre o token.
+    if (!reason) throw new ProviderError('unavailable');
+    return reason;
+  }
+
+  async listRepositories(connection: ProviderConnection): Promise<RepositoryList> {
+    const repositories: RepositoryRef[] = [];
+    let complete = false;
+
+    for (let page = 1; page <= MAX_PAGES; page += 1) {
+      const query = new URLSearchParams({
+        per_page: String(PAGE_SIZE),
+        sort: 'full_name',
+        affiliation: 'owner,collaborator,organization_member',
+        page: String(page),
+      });
+      const response = await this.get(connection, `/user/repos?${query}`);
+      if (response.status !== 200) throw new ProviderError(statusReason(response) ?? 'unavailable');
+
+      const body = parseJson(response);
+      if (!Array.isArray(body)) throw new ProviderError('unavailable');
+      for (const item of body) {
+        const repository = toRepository(item);
+        if (repository) repositories.push(repository);
+      }
+      // O cabeçalho `Link` traz `rel="next"` enquanto houver mais páginas.
+      if (!/rel="next"/.test(response.headers.link ?? '')) {
+        complete = true;
+        break;
+      }
+    }
+    return { repositories, complete };
+  }
+
+  async listEnvironments(connection: ProviderConnection, repository: string): Promise<string[]> {
+    // O caminho entra na URL: só o formato `dono/nome` passa, e cada parte é codificada.
+    if (!isRepositoryPath(repository)) throw new ProviderError('unavailable');
+    const [owner, name] = repository.split('/').map(encodeURIComponent) as [string, string];
+
+    const response = await this.get(
+      connection,
+      `/repos/${owner}/${name}/environments?per_page=${PAGE_SIZE}`,
+    );
+    // 404 também é "este plano ou repositório não tem ambientes": sem ambientes para listar.
+    if (response.status === 404) return [];
+    if (response.status !== 200) throw new ProviderError(statusReason(response) ?? 'unavailable');
+
+    const body = parseJson(response);
+    if (!isRecord(body) || !Array.isArray(body.environments))
+      throw new ProviderError('unavailable');
+    return body.environments.flatMap((item: unknown) =>
+      isRecord(item) && typeof item.name === 'string' && item.name !== '' ? [item.name] : [],
+    );
+  }
+}

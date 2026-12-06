@@ -100,3 +100,21 @@ export function useRemoveConnection(id: string, done: () => void) {
     },
   });
 }
+
+/** Pede à API que teste o token na plataforma. A resposta traz o novo estado, que entra na lista. */
+export function useTestConnection(id: string) {
+  const cache = useConnectionsCache();
+  return useMutation({
+    mutationFn: () => apiFetch(`/connections/${id}/test`, connectionViewSchema, { method: 'POST' }),
+    networkMode: 'always',
+    onSuccess: async (tested) => {
+      await cache.write((list) =>
+        list.map((connection) => (connection.id === tested.id ? tested : connection)),
+      );
+      cache.refresh();
+    },
+    onError: (error) => {
+      if (isGone(error)) cache.refresh();
+    },
+  });
+}
