@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { ZodType } from 'zod';
 import {
+  deployObservationSchema,
+  deployReadingSchema,
   deployNoticeResultSchema,
   deployNoticeSchema,
   INGEST_TOKEN_PATTERN,
@@ -114,8 +116,30 @@ describe('respostas', () => {
           commit: null,
           environmentMatched: true,
           serviceMatched: false,
+          source: 'code',
         },
       ],
+      reading: {
+        available: true,
+        services: [
+          {
+            serviceId: 's1',
+            name: 'api',
+            repository: 'acme/atlas-server',
+            status: 'error',
+            reason: 'rate_limited',
+            readAt: '2026-12-06T10:00:00.000Z',
+          },
+          {
+            serviceId: 's2',
+            name: 'ui',
+            repository: 'acme/atlas-ui',
+            status: 'pending',
+            reason: null,
+            readAt: null,
+          },
+        ],
+      },
       snippets: [{ id: 'a', label: 'Plataforma A', language: 'yaml', code: 'curl ...' }],
     };
     expect(pipelineNoticeViewSchema.parse(view)).toEqual(view);
@@ -125,6 +149,24 @@ describe('respostas', () => {
         token: { exists: false, prefix: null, createdAt: null, lastUsedAt: null },
       }).token.exists,
     ).toBe(false);
+  });
+
+  it('a leitura recusa um motivo que não existe e uma fonte desconhecida', () => {
+    const reading = {
+      available: true,
+      services: [
+        {
+          serviceId: 's',
+          name: 'api',
+          repository: 'a/b',
+          status: 'error',
+          reason: 'inventado',
+          readAt: null,
+        },
+      ],
+    };
+    expect(deployReadingSchema.safeParse(reading).success).toBe(false);
+    expect(deployObservationSchema.shape.source.safeParse('manual').success).toBe(false);
   });
 
   it('o token novo aparece só na criação', () => {

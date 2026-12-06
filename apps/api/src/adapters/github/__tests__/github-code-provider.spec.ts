@@ -264,3 +264,146 @@ describe('listar ambientes de um repositório', () => {
     },
   );
 });
+
+describe('listar deploys de um repositório', () => {
+  const SINCE = new Date('2026-12-01T00:00:00Z');
+  const deployment = (id: number, extra: object = {}) => ({
+    id,
+    ref: 'feat/ACME-12-login',
+    sha: 'a'.repeat(40),
+    environment: 'lyra',
+    created_at: '2026-12-05T10:00:00Z',
+    ...extra,
+  });
+  const status = (state: string, createdAt = '2026-12-05T10:02:00Z') => [
+    { state, created_at: createdAt },
+  ];
+
+  // Um GitHub falso com a lista de deploys e os status de cada um.
+  function withDeployments(list: unknown[], statuses: Record<number, unknown[]> = {}) {
+    return fakeGitHub((url) => {
+      const match = /\/deployments\/(\d+)\/statuses/.exec(url);
+      if (match) return json(statuses[Number(match[1])] ?? status('success'));
+      return json(list);
+    });
+  }
+
+  it('traz ambiente, branch, commit e a hora em que o deploy deu certo', async () => {
+    const { provider, calls } = withDeployments([deployment(1)]);
+    expect(await provider.listDeployments(CONNECTION, 'acme/atlas-ui', SINCE)).toEqual([
+      {
+        externalId: '1',
+        environment: 'lyra',
+        branch: 'feat/ACME-12-login',
+        commit: 'a'.repeat(40),
+        deployedAt: '2026-12-05T10:02:00.000Z',
+      },
+    ]);
+    expect(calls[0]!.url).toBe(
+      'https://api.github.com/repos/acme/atlas-ui/deployments?per_page=50',
+    );
+    expect(calls[1]!.url).toBe(
+      'https://api.github.com/repos/acme/atlas-ui/deployments/1/statuses?per_page=1',
+    );
+  });
+
+  it('só conta deploy que deu certo (o status mais recente decide)', async () => {
+    const { provider } = withDeployments([deployment(1), deployment(2), deployment(3)], {
+      1: status('failure'),
+      2: status('in_progress'),
+      3: [],
+    });
+    expect(await provider.listDeployments(CONNECTION, 'acme/atlas-ui', SINCE)).toEqual([]);
+  });
+
+  it('ignora deploys criados antes do corte e para de paginar neles', async () => {
+    const { provider, calls } = withDeployments([
+      deployment(1),
+      deployment(2, { created_at: '2026-11-20T10:00:00Z' }),
+    ]);
+    const found = await provider.listDeployments(CONNECTION, 'acme/atlas-ui', SINCE);
+    expect(found.map((item) => item.externalId)).toEqual(['1']);
+    expect(calls.filter((call) => call.url.includes('/deployments?'))).toHaveLength(1);
+  });
+
+  it('segue a próxima página enquanto os deploys forem recentes', async () => {
+    const page1 = Array.from({ length: 2 }, (_, i) => deployment(10 + i));
+    const { provider, calls } = fakeGitHub((url) => {
+      if (url.includes('/statuses')) return json(status('success'));
+      if (url.includes('page=2')) return json([deployment(30)]);
+      return json(page1, { link: '<https://api.github.com/x?page=2>; rel="next"' });
+    });
+    const found = await provider.listDeployments(CONNECTION, 'acme/atlas-ui', SINCE);
+    expect(found.map((item) => item.externalId)).toEqual(['10', '11', '30']);
+    expect(calls.some((call) => call.url.includes('page=2'))).toBe(true);
+  });
+
+  it('descarta deploy cuja ref é um commit (a branch não é conhecida) e itens malformados', async () => {
+    const { provider } = withDeployments([
+      deployment(1, { ref: 'a'.repeat(40) }),
+      deployment(2, { ref: 'aaaaaaa' }),
+      deployment(3, { environment: '' }),
+      { id: 4 },
+      'texto',
+      deployment(5, { ref: 'main' }),
+    ]);
+    const found = await provider.listDeployments(CONNECTION, 'acme/atlas-ui', SINCE);
+    expect(found.map((item) => item.externalId)).toEqual(['5']);
+  });
+
+  it('um deploy sem permissão de ver os status não derruba os outros', async () => {
+    const { provider } = fakeGitHub((url) => {
+      if (url.includes('/deployments/1/statuses')) return { status: 404 };
+      if (url.includes('/statuses')) return json(status('success'));
+      return json([deployment(1), deployment(2)]);
+    });
+    const found = await provider.listDeployments(CONNECTION, 'acme/atlas-ui', SINCE);
+    expect(found.map((item) => item.externalId)).toEqual(['2']);
+  });
+
+  it('404 na lista: repositório sem deploys ou sem acesso, lista vazia', async () => {
+    const { provider } = fakeGitHub(() => ({ status: 404 }));
+    expect(await provider.listDeployments(CONNECTION, 'acme/atlas-ui', SINCE)).toEqual([]);
+  });
+
+  it('401 e limite de requisições viram erro com o motivo, sem citar o token', async () => {
+    await expect(
+      fakeGitHub(() => ({ status: 401, body: TOKEN })).provider.listDeployments(
+        CONNECTION,
+        'acme/atlas-ui',
+        SINCE,
+      ),
+    ).rejects.toMatchObject({ reason: 'invalid_credential' });
+    const error = await fakeGitHub(() => ({
+      status: 403,
+      headers: { 'x-ratelimit-remaining': '0' },
+    }))
+      .provider.listDeployments(CONNECTION, 'acme/atlas-ui', SINCE)
+      .catch((caught: Error) => caught);
+    expect(error).toMatchObject({ reason: 'rate_limited' });
+    expect(String(error)).not.toContain(TOKEN);
+  });
+
+  it('resposta que não é uma lista vira erro', async () => {
+    const { provider } = fakeGitHub(() => json({ message: 'ok' }));
+    await expect(
+      provider.listDeployments(CONNECTION, 'acme/atlas-ui', SINCE),
+    ).rejects.toMatchObject({ reason: 'unavailable' });
+  });
+
+  it('limita quantos deploys consulta por vez', async () => {
+    const many = Array.from({ length: 80 }, (_, i) => deployment(i + 1));
+    const { provider, calls } = withDeployments(many);
+    const found = await provider.listDeployments(CONNECTION, 'acme/atlas-ui', SINCE);
+    expect(found).toHaveLength(30);
+    expect(calls.filter((call) => call.url.includes('/statuses'))).toHaveLength(30);
+  });
+
+  it.each(['../x', 'acme', 'acme/atlas?x=1'])('recusa o caminho %s sem chamar', async (path) => {
+    const { provider, calls } = withDeployments([]);
+    await expect(provider.listDeployments(CONNECTION, path, SINCE)).rejects.toMatchObject({
+      reason: 'unavailable',
+    });
+    expect(calls).toHaveLength(0);
+  });
+});

@@ -5,6 +5,7 @@ import type { SafeFetch, SafeResponse } from '../../common/safe-fetch';
 import {
   type CodeProvider,
   type CredentialCheck,
+  type DeploymentInfo,
   ProviderError,
   type ProviderConnection,
   type RepositoryList,
@@ -15,6 +16,12 @@ const PAGE_SIZE = 100;
 // 5 páginas de 100: o bastante para uma equipe, e um teto para um token que enxerga a organização
 // inteira não fazer a API esperar dezenas de chamadas.
 const MAX_PAGES = 5;
+// Deploys: páginas de 50, no máximo 3, e no máximo 30 por chamada (cada um custa uma consulta de
+// status). Os mais novos vêm primeiro, então o que sobra é lido na próxima rodada.
+const DEPLOYMENTS_PAGE_SIZE = 50;
+const DEPLOYMENTS_MAX_PAGES = 3;
+const DEPLOYMENTS_MAX = 30;
+const SHA_PATTERN = /^[0-9a-f]{7,64}$/i;
 
 // `dono/nome`. Os mesmos caracteres que o GitHub aceita; o que não bater nunca vai para um caminho.
 const REPOSITORY_PATH = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
@@ -78,6 +85,20 @@ function toRepository(item: unknown): RepositoryRef | null {
     return null;
   }
   return { externalId: fullName, name: fullName.split('/')[1]!, url, defaultBranch };
+}
+
+// Um deploy da lista, se tiver o que precisamos. Quando a `ref` é um commit (e não uma branch), a
+// branch não é conhecida e o deploy fica de fora: uma sigla de commit no lugar da branch
+// enganaria a consistência. A hora ainda não vem daqui: é a do status de sucesso.
+function toDeployment(item: unknown): Omit<DeploymentInfo, 'deployedAt'> | null {
+  if (!isRecord(item)) return null;
+  const { id, ref, sha, environment } = item;
+  if (typeof id !== 'number' || !Number.isSafeInteger(id)) return null;
+  if (typeof ref !== 'string' || ref === '' || typeof sha !== 'string' || !SHA_PATTERN.test(sha))
+    return null;
+  if (typeof environment !== 'string' || environment === '') return null;
+  if (SHA_PATTERN.test(ref) && sha.toLowerCase().startsWith(ref.toLowerCase())) return null;
+  return { externalId: String(id), environment, branch: ref, commit: sha.toLowerCase() };
 }
 
 export class GitHubCodeProvider implements CodeProvider {
@@ -146,5 +167,60 @@ export class GitHubCodeProvider implements CodeProvider {
     return body.environments.flatMap((item: unknown) =>
       isRecord(item) && typeof item.name === 'string' && item.name !== '' ? [item.name] : [],
     );
+  }
+
+  async listDeployments(
+    connection: ProviderConnection,
+    repository: string,
+    since: Date,
+  ): Promise<DeploymentInfo[]> {
+    if (!isRepositoryPath(repository)) throw new ProviderError('unavailable');
+    const [owner, name] = repository.split('/').map(encodeURIComponent) as [string, string];
+    const base = `/repos/${owner}/${name}/deployments`;
+
+    // Os mais novos vêm primeiro: a leitura para quando aparece um anterior ao corte.
+    const recent: Omit<DeploymentInfo, 'deployedAt'>[] = [];
+    let reachedCutoff = false;
+    for (let page = 1; page <= DEPLOYMENTS_MAX_PAGES && !reachedCutoff; page += 1) {
+      const query = `per_page=${DEPLOYMENTS_PAGE_SIZE}${page > 1 ? `&page=${page}` : ''}`;
+      const response = await this.get(connection, `${base}?${query}`);
+      // 404: repositório sem deploys visíveis para este token.
+      if (response.status === 404) return [];
+      if (response.status !== 200) throw new ProviderError(statusReason(response) ?? 'unavailable');
+      const body = parseJson(response);
+      if (!Array.isArray(body)) throw new ProviderError('unavailable');
+
+      for (const item of body) {
+        const created = isRecord(item) ? Date.parse(String(item.created_at)) : Number.NaN;
+        if (!Number.isNaN(created) && created < since.getTime()) {
+          reachedCutoff = true;
+          break;
+        }
+        const deployment = toDeployment(item);
+        if (deployment) recent.push(deployment);
+      }
+      if (!/rel="next"/.test(response.headers.link ?? '')) break;
+    }
+
+    const found: DeploymentInfo[] = [];
+    for (const deployment of recent.slice(0, DEPLOYMENTS_MAX)) {
+      const deployedAt = await this.successTime(connection, `${base}/${deployment.externalId}`);
+      if (deployedAt) found.push({ ...deployment, deployedAt });
+    }
+    return found;
+  }
+
+  // A hora do status mais recente do deploy, se ele for de sucesso; `null` nos demais casos.
+  private async successTime(connection: ProviderConnection, path: string): Promise<string | null> {
+    const response = await this.get(connection, `${path}/statuses?per_page=1`);
+    // Sem permissão para ver este deploy: ele fica de fora e os outros seguem.
+    if (response.status === 404) return null;
+    if (response.status !== 200) throw new ProviderError(statusReason(response) ?? 'unavailable');
+    const body = parseJson(response);
+    if (!Array.isArray(body)) throw new ProviderError('unavailable');
+    const latest: unknown = body[0];
+    if (!isRecord(latest) || latest.state !== 'success') return null;
+    const time = typeof latest.created_at === 'string' ? Date.parse(latest.created_at) : Number.NaN;
+    return Number.isNaN(time) ? null : new Date(time).toISOString();
   }
 }

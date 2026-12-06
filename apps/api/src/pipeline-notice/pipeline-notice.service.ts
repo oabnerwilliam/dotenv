@@ -7,6 +7,7 @@ import {
 } from '@env/shared';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { buildPipelineSnippets } from '../adapters/pipeline-snippets';
+import { DeployReaderService } from '../deploy-reader/deploy-reader.service';
 import { assertStillAdmin } from '../auth/assert-still-admin';
 import type { Member as Actor } from '../auth/request';
 import { CLOCK, type Clock } from '../common/clock';
@@ -35,6 +36,7 @@ const OBSERVATION_FIELDS = {
   commit: true,
   environmentId: true,
   serviceId: true,
+  source: true,
 } satisfies Prisma.DeployObservationSelect;
 
 type TokenRow = Prisma.IngestTokenGetPayload<{ select: typeof TOKEN_FIELDS }>;
@@ -55,6 +57,7 @@ export class PipelineNoticeService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly projects: ProjectsService,
+    private readonly reader: DeployReaderService,
     @Inject(ENV) private readonly env: Env,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
@@ -62,7 +65,7 @@ export class PipelineNoticeService {
   /** O estado do token, os últimos avisos e os trechos do projeto. Qualquer membro vê. */
   async get(teamId: string, slug: string, origin: RequestOrigin): Promise<PipelineNoticeView> {
     const project = await this.projects.findOwned(teamId, slug);
-    const [token, observations] = await Promise.all([
+    const [token, observations, reading] = await Promise.all([
       this.prisma.ingestToken.findFirst({
         where: { projectId: project.id, teamId },
         select: TOKEN_FIELDS,
@@ -73,12 +76,14 @@ export class PipelineNoticeService {
         take: OBSERVATIONS_SHOWN,
         select: OBSERVATION_FIELDS,
       }),
+      this.reader.view(teamId, project.id),
     ]);
     const endpoint = this.endpoint(origin);
     return {
       token: toState(token),
       endpoint,
       observations: observations.map(toObservation),
+      reading,
       snippets: buildPipelineSnippets(endpoint),
     };
   }
@@ -142,5 +147,7 @@ function toObservation(row: ObservationRow): DeployObservation {
     commit: row.commit,
     environmentMatched: row.environmentId !== null,
     serviceMatched: row.serviceId !== null,
+    // `Origin` tem mais valores (manual, tracker): só estes dois chegam a observações.
+    source: row.source === 'code' ? 'code' : 'pipeline',
   };
 }

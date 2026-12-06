@@ -2,6 +2,7 @@
 // citar marca.
 import {
   type CredentialCheck,
+  type DeploymentInfo,
   ProviderError,
   type ProviderEntry,
   type RepositoryList,
@@ -42,6 +43,14 @@ export function fakeRepositories(token: string): RepositoryList {
   throw reason ? new ProviderError(reason as never) : new Error('plataforma fora do ar ' + token);
 }
 
+// Os deploys que a plataforma falsa devolve, por repositório, e as consultas feitas. O token
+// escolhe a falha: `invalido`, `sem-acesso` e `limite` recusam; outro token que não seja `valido`
+// lança, como uma plataforma fora do ar.
+export const fakeDeployments = {
+  byRepository: {} as Record<string, DeploymentInfo[]>,
+  calls: [] as { repository: string; since: Date }[],
+};
+
 export const fakeProviders: ProviderEntry[] = [
   {
     meta: {
@@ -63,6 +72,11 @@ export const fakeProviders: ProviderEntry[] = [
         return fakeRepositories(token);
       },
       listEnvironments: async () => [],
+      listDeployments: async ({ token }, repository, since) => {
+        fakeDeployments.calls.push({ repository, since });
+        if (token !== 'valido') fakeRepositories(token);
+        return fakeDeployments.byRepository[repository] ?? [];
+      },
     },
   },
   {

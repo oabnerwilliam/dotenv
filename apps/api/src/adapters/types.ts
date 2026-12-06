@@ -38,10 +38,27 @@ export interface RepositoryList {
   complete: boolean;
 }
 
+// Um deploy que deu certo, como a plataforma o conta. `externalId` é o número dele na plataforma
+// (serve de chave contra repetição); `environment` é o nome do ambiente como o pipeline o chama.
+export interface DeploymentInfo {
+  externalId: string;
+  environment: string;
+  branch: string;
+  commit: string;
+  deployedAt: string;
+}
+
 export interface CodeProvider extends ProviderAdapter {
   listRepositories(connection: ProviderConnection): Promise<RepositoryList>;
   // Os nomes dos ambientes de um repositório, como a plataforma os chama. Lança `ProviderError`.
   listEnvironments(connection: ProviderConnection, repository: string): Promise<string[]>;
+  // Os deploys bem-sucedidos de um repositório criados a partir de `since`, dos mais novos para os
+  // mais antigos, num número limitado por chamada. Lança `ProviderError`.
+  listDeployments(
+    connection: ProviderConnection,
+    repository: string,
+    since: Date,
+  ): Promise<DeploymentInfo[]>;
 }
 export type TrackerProvider = ProviderAdapter;
 

@@ -4,7 +4,7 @@
 import type { ConnectionKind, ProviderInfo } from '@env/shared';
 import type { SafeFetch } from '../common/safe-fetch';
 import { GitHubCodeProvider } from './github/github-code-provider';
-import type { ProviderEntry } from './types';
+import { isCodeProvider, type ProviderEntry } from './types';
 
 // Sem o `safeFetch` não há adaptador: só o cadastro. Os testes unitários usam este.
 export const DEFAULT_PROVIDERS: ProviderEntry[] = createProviders();
@@ -45,6 +45,13 @@ export class ProviderRegistry {
 
   list(): ProviderInfo[] {
     return this.entries.map((entry) => ({ ...entry.meta, canTest: !!entry.adapter }));
+  }
+
+  // As plataformas de código que já têm adaptador: só nelas há o que ler.
+  readableCodeProviderIds(): string[] {
+    return this.entries
+      .filter((entry) => entry.meta.kind === 'code' && isCodeProvider(entry.adapter))
+      .map((entry) => entry.meta.id);
   }
 
   get(id: string, kind?: ConnectionKind): ProviderEntry | undefined {
