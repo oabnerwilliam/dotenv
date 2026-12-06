@@ -159,7 +159,8 @@ async function removeCodeTwins(
       projectId,
       serviceId,
       source: 'code',
-      commit: notice.commit,
+      // A plataforma devolve o commit inteiro; o aviso pode trazê-lo abreviado.
+      commit: { startsWith: notice.commit },
       environmentName: { equals: notice.environment, mode: 'insensitive' },
     },
   });

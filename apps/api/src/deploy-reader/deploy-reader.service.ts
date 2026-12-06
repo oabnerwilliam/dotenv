@@ -29,6 +29,8 @@ const MIN_GAP_MS = 30_000;
 const READ_TIMEOUT_MS = 90_000;
 // Quantos serviços uma rodada do agendador lê.
 export const READ_BATCH = 10;
+// "Atualizar agora" lê este tanto de serviços ao mesmo tempo.
+const REFRESH_CONCURRENCY = 3;
 
 const REASONS: readonly DeployReadingReason[] = [
   'invalid_credential',
@@ -140,7 +142,12 @@ export class DeployReaderService {
       },
       select: SERVICE_FIELDS,
     });
-    await Promise.all(services.map((service) => this.readOne(service)));
+    // Em levas: um projeto com muitos serviços não dispara tudo de uma vez contra um token só.
+    for (let from = 0; from < services.length; from += REFRESH_CONCURRENCY) {
+      await Promise.all(
+        services.slice(from, from + REFRESH_CONCURRENCY).map((service) => this.readOne(service)),
+      );
+    }
     return this.view(teamId, project.id);
   }
 
@@ -161,12 +168,13 @@ export class DeployReaderService {
   // instância o reservou antes.
   private async readOne(service: ServiceToRead): Promise<boolean> {
     const now = this.clock.now();
+    const claim = new Date(now.getTime() + CLAIM_MS);
     const { count } = await this.prisma.service.updateMany({
       where: {
         id: service.id,
         OR: [{ deploysClaimUntil: null }, { deploysClaimUntil: { lt: now } }],
       },
-      data: { deploysClaimUntil: new Date(now.getTime() + CLAIM_MS) },
+      data: { deploysClaimUntil: claim },
     });
     if (count === 0) return false;
 
@@ -181,8 +189,14 @@ export class DeployReaderService {
     }
     // Sempre libera a reserva e registra a tentativa; só uma leitura que deu certo avança o ponto
     // de onde a próxima continua.
-    await this.prisma.service.updateMany({
-      where: { id: service.id },
+    // Só grava se a reserva ainda é desta leitura e o repositório continua o mesmo: se alguém
+    // trocou o repositório no meio (o estado foi zerado), este resultado não vale para o novo.
+    const saved = await this.prisma.service.updateMany({
+      where: {
+        id: service.id,
+        deploysClaimUntil: claim,
+        repositoryExternalId: service.repositoryExternalId,
+      },
       data: {
         deploysTriedAt: now,
         deploysError: error,
@@ -190,6 +204,13 @@ export class DeployReaderService {
         ...(error ? {} : { deploysSyncedAt: now }),
       },
     });
+    // Repositório trocado: só solta a reserva, para o novo ser lido na próxima rodada.
+    if (saved.count === 0) {
+      await this.prisma.service.updateMany({
+        where: { id: service.id, deploysClaimUntil: claim },
+        data: { deploysClaimUntil: null },
+      });
+    }
     return true;
   }
 
@@ -224,24 +245,21 @@ export class DeployReaderService {
     const candidates = await environmentCandidates(this.prisma, projectId);
     // O aviso do pipeline é explícito e vale mais: se ele já contou o mesmo deploy (mesmo
     // ambiente e commit neste serviço), a leitura não repete.
+    // O aviso pode trazer o commit abreviado (7 a 64 caracteres); a plataforma devolve o inteiro.
     const told = await this.prisma.deployObservation.findMany({
-      where: {
-        projectId,
-        serviceId: service.id,
-        source: 'pipeline',
-        commit: { in: deployments.map((deployment) => deployment.commit) },
-      },
+      where: { projectId, serviceId: service.id, source: 'pipeline', commit: { not: null } },
       select: { commit: true, environmentName: true },
     });
-    const alreadyTold = new Set(
-      told.map((row) => `${row.commit}|${row.environmentName.toLowerCase()}`),
-    );
+    const isTold = (deployment: DeploymentInfo) =>
+      told.some(
+        (row) =>
+          !!row.commit &&
+          deployment.commit.startsWith(row.commit) &&
+          row.environmentName.toLowerCase() === deployment.environment.toLowerCase(),
+      );
 
     const data = deployments
-      .filter(
-        (deployment) =>
-          !alreadyTold.has(`${deployment.commit}|${deployment.environment.toLowerCase()}`),
-      )
+      .filter((deployment) => !isTold(deployment))
       .map((deployment) => ({
         teamId,
         projectId,

@@ -49,6 +49,8 @@ export function fakeRepositories(token: string): RepositoryList {
 export const fakeDeployments = {
   byRepository: {} as Record<string, DeploymentInfo[]>,
   calls: [] as { repository: string; since: Date }[],
+  // Roda no meio da consulta: simula algo que acontece enquanto a leitura está em andamento.
+  duringRead: null as (() => Promise<void>) | null,
 };
 
 export const fakeProviders: ProviderEntry[] = [
@@ -74,6 +76,7 @@ export const fakeProviders: ProviderEntry[] = [
       listEnvironments: async () => [],
       listDeployments: async ({ token }, repository, since) => {
         fakeDeployments.calls.push({ repository, since });
+        await fakeDeployments.duringRead?.();
         if (token !== 'valido') fakeRepositories(token);
         return fakeDeployments.byRepository[repository] ?? [];
       },

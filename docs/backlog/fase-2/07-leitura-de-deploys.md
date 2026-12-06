@@ -1,6 +1,6 @@
 # 07 — Leitura de deploys do GitHub (consulta periódica)
 
-**Estado:** em revisão · **Depende de:** 05, 06 · **Spec:** fase 2, §5.3 (leitura nativa), §5.1 (porta de código), §7, §11 · **Tela:** nova (painel "Leitura do código") e alterada (lista de deploys recentes)
+**Estado:** concluída · **Depende de:** 05, 06 · **Spec:** fase 2, §5.3 (leitura nativa), §5.1 (porta de código), §7, §11 · **Tela:** nova (painel "Leitura do código") e alterada (lista de deploys recentes)
 
 Como admin, quero que o .env pergunte ao GitHub quais deploys cada serviço recebeu, para ver a atividade dos ambientes sem editar o pipeline.
 
@@ -39,6 +39,18 @@ A API passa a ler, de tempos em tempos, os deploys bem-sucedidos de cada serviç
 - [x] Nenhuma mudança no board, no status nem no histórico dos ambientes.
 - [x] A varredura de neutralidade continua verde.
 - [x] Os cinco portões verdes.
+
+## Pareceres da revisão (2026-12-06)
+
+Parecer do revisor: **APROVADO**, sem bloqueantes. Destino de cada sugestão:
+
+| Sugestão | Destino |
+|---|---|
+| Commit abreviado no aviso não casava com o commit inteiro da plataforma | **Corrigido no PR** (casa por prefixo, nos dois sentidos; teste de integração) |
+| "Atualizar agora" sem teto de concorrência | **Corrigido no PR** (levas de 3 serviços; teste com 8 serviços) |
+| Liberar a reserva sem conferir de quem é nem o repositório | **Corrigido no PR** (a gravação confere a reserva e o repositório; teste da troca no meio da leitura) |
+| O tempo limite não cancela a chamada; conferência do aviso e gravação em passos separados; relógio de cada instância; 401/403 num status derruba a leitura; deploy longo fora da janela | **Registrado** em `docs/backlog/pendencias.md`, com a história que vai tocar o código |
+| Limite de 30 deploys por rajada; poda compartilhada com os avisos | **Registrado** (já estavam nas pendências desta história) |
 
 ## Fora de escopo
 

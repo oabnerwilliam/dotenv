@@ -75,6 +75,7 @@ describe('leitura de deploys da plataforma de código', () => {
     now = START;
     fakeDeployments.byRepository = {};
     fakeDeployments.calls = [];
+    fakeDeployments.duringRead = null;
   });
 
   afterAll(async () => {
@@ -328,6 +329,37 @@ describe('leitura de deploys da plataforma de código', () => {
       expect(saved).toHaveLength(2);
     });
 
+    it('commit abreviado no aviso casa com o commit inteiro da plataforma, em qualquer ordem', async () => {
+      await connect();
+      await addEnvironment('lyra');
+      await addService('api', 'acme/atlas-server');
+      const token = await ingestToken();
+      const notifyShort = () =>
+        request(app.getHttpServer())
+          .post('/ingest/deploys')
+          .set('Authorization', `Bearer ${token}`)
+          .send({
+            environment: 'lyra',
+            service: 'api',
+            branch: 'feat/ACME-12-login',
+            commit: SHA.slice(0, 7),
+          });
+      fakeDeployments.byRepository['acme/atlas-server'] = [deploy(1)];
+
+      // Aviso primeiro, leitura depois.
+      expect((await notifyShort()).status).toBe(202);
+      await reader.readDue();
+      expect((await observations()).map((row) => row.source)).toEqual(['pipeline']);
+
+      // Leitura primeiro, aviso depois.
+      await prisma.deployObservation.deleteMany();
+      await prisma.service.updateMany({ data: { deploysTriedAt: null } });
+      await reader.readDue();
+      expect((await observations()).map((row) => row.source)).toEqual(['code']);
+      expect((await notifyShort()).status).toBe(202);
+      expect((await observations()).map((row) => row.source)).toEqual(['pipeline']);
+    });
+
     it('o aviso que chega depois substitui a leitura', async () => {
       await connect();
       await addEnvironment('lyra');
@@ -365,6 +397,16 @@ describe('leitura de deploys da plataforma de código', () => {
         }),
       ]);
       expect(await observations()).toHaveLength(1);
+    });
+
+    it('lê todos os serviços do projeto, mesmo muitos, em levas', async () => {
+      await connect();
+      for (let i = 0; i < 8; i += 1) await addService(`svc-${i}`, `acme/repo-${i}`, i);
+      const res = await refresh(teams.a.admin);
+      expect(res.status).toBe(200);
+      const { services } = deployReadingSchema.parse(res.body);
+      expect(services.every((service) => service.status === 'ok')).toBe(true);
+      expect(fakeDeployments.calls).toHaveLength(8);
     });
 
     it('não consulta de novo um serviço lido há menos de 30 segundos', async () => {
@@ -409,6 +451,31 @@ describe('leitura de deploys da plataforma de código', () => {
       ['api', 'ok'],
       ['ui', 'pending'],
     ]);
+  });
+
+  it('trocar o repositório no meio de uma leitura não desfaz o recomeço', async () => {
+    await connect();
+    const api = await addService('api', 'acme/atlas-server');
+    fakeDeployments.byRepository['acme/atlas-server'] = [deploy(1)];
+    fakeDeployments.duringRead = async () => {
+      const edited = await send(teams.a.admin, 'patch', `/projects/${slug()}/services/${api.id}`, {
+        name: 'api',
+        baseBranch: 'main',
+        repositoryExternalId: 'acme/atlas-novo',
+        repositoryUrl: null,
+      });
+      expect(edited.status).toBe(200);
+    };
+
+    await reader.readDue();
+
+    // A leitura do repositório antigo não grava o estado do novo; a reserva é liberada.
+    expect(await stateOf(api.id)).toMatchObject({
+      repositoryExternalId: 'acme/atlas-novo',
+      deploysTriedAt: null,
+      deploysSyncedAt: null,
+      deploysClaimUntil: null,
+    });
   });
 
   it('trocar o repositório do serviço recomeça a leitura dele', async () => {
