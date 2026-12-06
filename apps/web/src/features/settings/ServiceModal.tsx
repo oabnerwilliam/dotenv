@@ -4,9 +4,11 @@ import type { RefObject } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { Field } from '../../components/ui/Field';
+import { Select } from '../../components/ui/Select';
 import { useModalClose } from '../../components/ui/useModalClose';
 import { FormModal, useModalSubmit } from './FormModal';
 import { useProjectConnections } from '../projects/useProjectConnections';
+import { useRepositories } from './useRepositories';
 import { useSaveService } from './useServices';
 
 /** O que está digitado, antes de o schema aparar os textos e trocar o vazio por `null`. */
@@ -42,7 +44,8 @@ export function ServiceModal({ service, sectionHeading, onClose }: ServiceModalP
       baseBranch: service?.baseBranch ?? 'main',
     },
   });
-  const { register, setFocus } = form;
+  const { register, setFocus, setValue } = form;
+  const repos = useRepositories();
   const { errors } = form.formState;
   const save = useSaveService(service?.id, () => close.succeed(false));
   const submit = useModalSubmit(form, save, [
@@ -74,6 +77,32 @@ export function ServiceModal({ service, sectionHeading, onClose }: ServiceModalP
         error={errors.name?.message}
         {...register('name')}
       />
+      {repos.repositories.length > 0 && !noCodeConnection && (
+        <Select
+          mono
+          label="Escolher da conexão"
+          // Sempre sem valor: é um atalho que preenche os campos abaixo, que seguem editáveis.
+          value=""
+          placeholder="Escolha um repositório da conexão"
+          options={repos.repositories.map(({ externalId }) => ({
+            value: externalId,
+            label: externalId,
+          }))}
+          onValueChange={(externalId) => {
+            const chosen = repos.repositories.find((item) => item.externalId === externalId);
+            if (!chosen) return;
+            setValue('repositoryExternalId', chosen.externalId, { shouldDirty: true });
+            setValue('repositoryUrl', chosen.url, { shouldDirty: true });
+          }}
+        />
+      )}
+      {!noCodeConnection && (repos.failed || (repos.loaded && !repos.complete)) && (
+        <p role="note" className="text-[13px] text-fg-muted">
+          {repos.failed
+            ? 'Não foi possível ler a lista da conexão agora. Digite o caminho do repositório.'
+            : 'Há mais repositórios do que os listados. Se não achar o seu, digite o caminho.'}
+        </p>
+      )}
       <Field
         {...DATA_FIELD}
         label="Caminho do repositório (opcional)"

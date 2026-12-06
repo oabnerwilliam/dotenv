@@ -6,7 +6,14 @@ import { ATLAS, projectsBackend } from '../../../test/projects';
 import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
 import { server } from '../../../test/server';
 import { seedSession } from '../../../test/session';
-import { BATCH, SERVER, SERVICES_URL, settingsBackend, UI } from '../../../test/settings';
+import {
+  BATCH,
+  REPOSITORIES,
+  SERVER,
+  SERVICES_URL,
+  settingsBackend,
+  UI,
+} from '../../../test/settings';
 
 const LIMIT_MESSAGE = 'Um projeto pode ter no máximo 50 serviços.';
 
@@ -19,8 +26,11 @@ const rows = () => within(list()).getAllByRole('listitem');
 // A primeira célula é a posição; a segunda, o nome.
 const rowNames = () => rows().map((row) => row.children[1]?.textContent);
 
-async function openPanel(services: Service[] = [UI, SERVER, BATCH]) {
-  const backend = settingsBackend({ services });
+async function openPanel(
+  services: Service[] = [UI, SERVER, BATCH],
+  extra: Parameters<typeof settingsBackend>[0] = {},
+) {
+  const backend = settingsBackend({ services, ...extra });
   seedSession();
   meAnswers(MEMBER);
   projectsBackend([ATLAS]);
@@ -90,6 +100,99 @@ const isOff = (name: string) => {
   expect(button(name)).toBeEnabled();
 };
 const isOn = (name: string) => expect(button(name)).toHaveAttribute('aria-disabled', 'false');
+
+describe('ServicesPanel: repositórios da conexão', () => {
+  const picker = (dialog: HTMLElement) =>
+    within(dialog).findByRole('combobox', { name: 'Escolher da conexão' });
+
+  it('escolher um repositório da lista preenche o caminho e o endereço', async () => {
+    const app = await openPanel([UI]);
+    const form = await openNew(app);
+    await app.user.type(form.name, 'batch');
+    await app.user.click(await picker(form.dialog));
+    await app.user.click(await screen.findByRole('option', { name: 'acme/atlas-batch' }));
+
+    expect(form.repository).toHaveValue('acme/atlas-batch');
+    expect(
+      within(form.dialog).getByRole('textbox', { name: 'Endereço do repositório (opcional)' }),
+    ).toHaveValue('https://git.acme.example/acme/atlas-batch');
+
+    await app.user.click(form.submit);
+    await waitFor(() => expect(app.backend.writes).toHaveLength(1));
+    expect(app.backend.writes[0]!.body).toMatchObject({
+      name: 'batch',
+      repositoryExternalId: 'acme/atlas-batch',
+      repositoryUrl: 'https://git.acme.example/acme/atlas-batch',
+    });
+  });
+
+  it('digitar o caminho continua possível, com a lista à mão', async () => {
+    const app = await openPanel([UI]);
+    const form = await openNew(app);
+    await picker(form.dialog);
+    await app.user.type(form.name, 'x');
+    await app.user.type(form.repository, 'acme/outro');
+    expect(form.repository).toHaveValue('acme/outro');
+  });
+
+  it('lista incompleta: avisa que há mais repositórios do que os mostrados', async () => {
+    const app = await openPanel([UI], {
+      repositories: { ...REPOSITORIES, complete: false },
+    });
+    const form = await openNew(app);
+    expect(await within(form.dialog).findByText(/Há mais repositórios/)).toBeInTheDocument();
+  });
+
+  it('a plataforma não respondeu: explica e deixa digitar', async () => {
+    const app = await openPanel([UI], { repositories: null });
+    const form = await openNew(app);
+    expect(
+      await within(form.dialog).findByText(/Não foi possível ler a lista da conexão/),
+    ).toBeInTheDocument();
+    expect(
+      within(form.dialog).queryByRole('combobox', { name: 'Escolher da conexão' }),
+    ).not.toBeInTheDocument();
+    await app.user.type(form.repository, 'acme/qualquer');
+    expect(form.repository).toHaveValue('acme/qualquer');
+  });
+
+  it('sem conexão de código, nem pede a lista', async () => {
+    const backend = settingsBackend({ services: [UI], connections: { code: null, tracker: null } });
+    seedSession();
+    meAnswers(MEMBER);
+    projectsBackend([ATLAS]);
+    const app = renderApp('/p/atlas/configuracoes');
+    await screen.findByRole('button', { name: 'Novo serviço' });
+    await app.user.click(button('Novo serviço'));
+    const dialog = await screen.findByRole('dialog', { name: 'Novo serviço' });
+    expect(
+      within(dialog).queryByRole('combobox', { name: 'Escolher da conexão' }),
+    ).not.toBeInTheDocument();
+    expect(backend.reads.repositories).toBe(0);
+  });
+
+  it('marca "conferir" no serviço cujo repositório não está na lista completa', async () => {
+    const missing = { ...SERVER, repositoryExternalId: 'acme/sumiu' };
+    await openPanel([UI, missing, BATCH]);
+    await waitFor(() =>
+      expect(within(rows()[1]!).getByText(/Não encontrado na conexão/)).toBeVisible(),
+    );
+    expect(within(rows()[0]!).queryByText(/Não encontrado/)).not.toBeInTheDocument();
+    // Sem caminho informado, não há o que conferir.
+    expect(within(rows()[2]!).queryByText(/Não encontrado/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['incompleta', { ...REPOSITORIES, complete: false }],
+    ['com falha', null],
+  ])('não marca nada quando a lista veio %s', async (_name, repositories) => {
+    const missing = { ...SERVER, repositoryExternalId: 'acme/sumiu' };
+    const app = await openPanel([missing], { repositories });
+    await waitFor(() => expect(app.backend.reads.repositories).toBeGreaterThan(0));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(within(rows()[0]!).queryByText(/Não encontrado/)).not.toBeInTheDocument();
+  });
+});
 
 describe('ServicesPanel: repositório e conexão de código', () => {
   it('sem conexão de código no projeto, os campos do repositório só leem e explicam', async () => {
