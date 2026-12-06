@@ -4,6 +4,7 @@
 import type { ConnectionKind, ProviderInfo } from '@env/shared';
 import type { SafeFetch } from '../common/safe-fetch';
 import { GitHubCodeProvider } from './github/github-code-provider';
+import { JiraTrackerProvider } from './jira/jira-tracker-provider';
 import { isCodeProvider, type ProviderEntry } from './types';
 
 // Sem o `safeFetch` não há adaptador: só o cadastro. Os testes unitários usam este.
@@ -20,6 +21,7 @@ export function createProviders(safeFetch?: SafeFetch): ProviderEntry[] {
         acceptsBaseUrl: true, // instalações próprias
         requiresBaseUrl: false,
         defaultTicketRegex: null,
+        tokenHint: null,
       },
       adapter: safeFetch ? new GitHubCodeProvider(safeFetch) : undefined,
     },
@@ -31,7 +33,9 @@ export function createProviders(safeFetch?: SafeFetch): ProviderEntry[] {
         acceptsBaseUrl: true,
         requiresBaseUrl: true, // um site por empresa
         defaultTicketRegex: String.raw`[A-Z]+-\d+`,
+        tokenHint: 'Jira Cloud: informe o e-mail da conta e o token de API separados por dois-pontos, assim: email:token.',
       },
+      adapter: safeFetch ? new JiraTrackerProvider(safeFetch) : undefined,
     },
   ];
 }

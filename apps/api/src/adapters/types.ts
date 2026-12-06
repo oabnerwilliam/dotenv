@@ -1,9 +1,8 @@
 // As duas portas do núcleo para as plataformas (spec da fase 2, §5.1). Cada plataforma é um
 // adaptador que implementa a que lhe cabe; o núcleo nunca conhece o nome de uma marca.
 //
-// A porta de código já lê repositórios e ambientes (história 06). Ler deploys e pull requests
-// entra com a história seguinte, e a de tarefas com o primeiro adaptador de tarefas, quando os
-// formatos puderem ser conferidos contra uma plataforma de verdade, em vez de adivinhados aqui.
+// A porta de código lê repositórios, ambientes e deploys (histórias 06 e 07); a de tarefas busca e
+// lê tickets e lista os status (história 08). Webhooks entram com a história que os consumir.
 import type { ConnectionKind, ConnectionState, RepositoryRef } from '@env/shared';
 
 // O que um adaptador precisa para falar com a plataforma. O token já vem aberto (decifrado).
@@ -60,10 +59,34 @@ export interface CodeProvider extends ProviderAdapter {
     since: Date,
   ): Promise<DeploymentInfo[]>;
 }
-export type TrackerProvider = ProviderAdapter;
+// Um ticket como a plataforma de tarefas o conta. `status` é o nome exato que ela usa (spec §8);
+// `assignee` é nulo quando ninguém está com o ticket.
+export interface TicketInfo {
+  key: string;
+  title: string;
+  status: string;
+  assignee: string | null;
+  url: string;
+}
+
+export interface TrackerProvider extends ProviderAdapter {
+  // Tickets que combinam com o texto (uma chave ou palavras), os mais recentes primeiro, num número
+  // limitado. Texto vazio devolve lista vazia. Lança `ProviderError`.
+  searchTickets(connection: ProviderConnection, query: string): Promise<TicketInfo[]>;
+  // Um ticket pela chave; nulo quando não existe, não é visível ao token ou a chave não tem o
+  // formato da plataforma. Lança `ProviderError` nas demais falhas.
+  getTicket(connection: ProviderConnection, key: string): Promise<TicketInfo | null>;
+  // Os nomes exatos dos status do projeto, sem repetição, na ordem da plataforma. Lança
+  // `ProviderError`.
+  listStatuses(connection: ProviderConnection, projectKey: string): Promise<string[]>;
+}
 
 export const isCodeProvider = (adapter: ProviderAdapter | undefined): adapter is CodeProvider =>
   !!adapter && 'listRepositories' in adapter;
+
+export const isTrackerProvider = (
+  adapter: ProviderAdapter | undefined,
+): adapter is TrackerProvider => !!adapter && 'searchTickets' in adapter;
 
 // O que a tela e a API sabem de uma plataforma, com ou sem adaptador pronto.
 export interface ProviderMeta {
@@ -75,6 +98,9 @@ export interface ProviderMeta {
   // Padrão do código do ticket nesta plataforma de tarefas (a tela de Regras o sugere); nulo nas
   // de código.
   defaultTicketRegex: string | null;
+  // Como preencher o token nesta plataforma, quando não for só "cole o token" (por exemplo, um
+  // formato composto). A tela mostra o texto no cadastro da conexão; nulo = sem orientação extra.
+  tokenHint: string | null;
 }
 
 export interface ProviderEntry {

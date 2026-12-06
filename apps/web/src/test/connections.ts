@@ -14,6 +14,7 @@ export const PROVIDERS: ProviderInfo[] = [
     acceptsBaseUrl: true,
     requiresBaseUrl: false,
     defaultTicketRegex: null,
+    tokenHint: null,
     canTest: true,
   },
   {
@@ -23,6 +24,7 @@ export const PROVIDERS: ProviderInfo[] = [
     acceptsBaseUrl: true,
     requiresBaseUrl: true,
     defaultTicketRegex: String.raw`[A-Z]+-\d+`,
+    tokenHint: 'Formato: usuario:token.',
     canTest: false,
   },
   {
@@ -32,6 +34,7 @@ export const PROVIDERS: ProviderInfo[] = [
     acceptsBaseUrl: false,
     requiresBaseUrl: false,
     defaultTicketRegex: null,
+    tokenHint: null,
     canTest: false,
   },
 ];

@@ -62,6 +62,7 @@ export const fakeProviders: ProviderEntry[] = [
       acceptsBaseUrl: true,
       requiresBaseUrl: false,
       defaultTicketRegex: null,
+      tokenHint: null,
     },
     adapter: {
       validateCredential: async ({ token }) => {
@@ -90,9 +91,13 @@ export const fakeProviders: ProviderEntry[] = [
       acceptsBaseUrl: true,
       requiresBaseUrl: true,
       defaultTicketRegex: String.raw`TAREFA-\d+`,
+      tokenHint: 'Formato: usuario:token.',
     },
     adapter: {
       validateCredential: async ({ token }) => FAKE_CHECKS[token] ?? 'invalid_credential',
+      searchTickets: async () => [],
+      getTicket: async () => null,
+      listStatuses: async () => [],
     },
   },
   {
@@ -103,6 +108,7 @@ export const fakeProviders: ProviderEntry[] = [
       acceptsBaseUrl: false,
       requiresBaseUrl: false,
       defaultTicketRegex: null,
+      tokenHint: null,
     },
   },
 ];

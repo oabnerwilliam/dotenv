@@ -262,6 +262,21 @@ describe('ConnectionsPage: criar', () => {
     expect(form.getByLabelText('Endereço base')).toBeInTheDocument();
   });
 
+  it('mostra a orientação do token só nas plataformas que a trazem', async () => {
+    connectionsBackend([]);
+    const app = await openPage();
+    await screen.findByText(/Nenhuma conexão ainda/);
+    await openCreate(app);
+    const form = within(await dialog());
+
+    await choose(app, 'Plataforma', 'Plataforma A');
+    expect(form.queryByText(/Formato: usuario:token/)).not.toBeInTheDocument();
+
+    await choose(app, 'Tipo', 'Tarefas');
+    await choose(app, 'Plataforma', 'Plataforma B');
+    expect(form.getByText(/Formato: usuario:token/)).toBeInTheDocument();
+  });
+
   it('mostra no campo o erro que a API devolve e mantém o modal aberto', async () => {
     connectionsBackend([]);
     server.use(

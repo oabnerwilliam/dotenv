@@ -144,6 +144,7 @@ describe('conexão: respostas', () => {
           acceptsBaseUrl: true,
           requiresBaseUrl: false,
           defaultTicketRegex: null,
+          tokenHint: null,
           canTest: true,
         },
         {
@@ -153,6 +154,7 @@ describe('conexão: respostas', () => {
           acceptsBaseUrl: true,
           requiresBaseUrl: true,
           defaultTicketRegex: String.raw`[A-Z]+-\d+`,
+          tokenHint: null,
           canTest: false,
         },
       ]),
@@ -167,6 +169,7 @@ describe('conexão: respostas', () => {
       acceptsBaseUrl: true,
       requiresBaseUrl: false,
       defaultTicketRegex: null,
+      tokenHint: null,
     };
     expect(providerListSchema.safeParse([base]).success).toBe(false);
     expect(providerListSchema.safeParse([{ ...base, canTest: false }]).success).toBe(true);

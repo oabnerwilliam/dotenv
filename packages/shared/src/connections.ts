@@ -138,6 +138,8 @@ export const providerInfoSchema = z.object({
   // Padrão do código do ticket desta plataforma de tarefas (a tela de Regras o sugere). Nulo nas
   // plataformas de código.
   defaultTicketRegex: z.string().nullable(),
+  // Como preencher o token quando a plataforma pede um formato próprio; nulo = sem orientação extra.
+  tokenHint: z.string().nullable(),
   // A plataforma tem adaptador: "Testar conexão" e as listas funcionam.
   canTest: z.boolean(),
 });

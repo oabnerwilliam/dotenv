@@ -28,14 +28,14 @@ describe('ProviderRegistry', () => {
     expect(validateTicketRegex(pattern ?? '')).toBeNull();
   });
 
-  it('sem o safeFetch não há adaptador; com ele, só o GitHub testa a conexão', () => {
+  it('sem o safeFetch não há adaptador; com ele, GitHub e Jira testam a conexão', () => {
     expect(registry.list().every((p) => !p.canTest)).toBe(true);
     const wired = new ProviderRegistry(
       createProviders(async () => ({ status: 200, headers: {}, body: '' })),
     );
     expect(wired.list().map((p) => [p.id, p.canTest])).toEqual([
       ['github', true],
-      ['jira', false],
+      ['jira', true],
     ]);
   });
 });
