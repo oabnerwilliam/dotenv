@@ -33,7 +33,7 @@ export function createProviders(safeFetch?: SafeFetch): ProviderEntry[] {
         acceptsBaseUrl: true,
         requiresBaseUrl: true, // um site por empresa
         defaultTicketRegex: String.raw`[A-Z]+-\d+`,
-        tokenHint: 'Jira Cloud: informe o e-mail da conta e o token de API separados por dois-pontos, assim: email:token.',
+        tokenHint: 'Jira Cloud: informe o e-mail da conta e o token de API separados por dois-pontos (email:token). O token tem as permissões da conta.',
       },
       adapter: safeFetch ? new JiraTrackerProvider(safeFetch) : undefined,
     },

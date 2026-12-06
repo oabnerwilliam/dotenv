@@ -164,8 +164,8 @@ export function ConnectionModal({ connection, sectionHeading, onClose }: Connect
         label={connection ? 'Novo token (opcional)' : 'Token de acesso'}
         hint={
           connection
-            ? 'Deixe em branco para manter o token salvo.'
-            : `O token fica cifrado e nunca é mostrado depois. Use um com permissão somente de leitura.${tokenHint ? ` ${tokenHint}` : ''}`
+            ? `Deixe em branco para manter o token salvo.${tokenHint ? ` ${tokenHint}` : ''}`
+            : `O token fica cifrado e nunca é mostrado depois. Use um com permissão somente de leitura, quando a plataforma permitir.${tokenHint ? ` ${tokenHint}` : ''}`
         }
         error={errors.token?.message}
         {...register('token')}

@@ -39,6 +39,11 @@ describe('validar o token', () => {
     expect(await check(json({ accountId: 'x' }))).toBe('ok');
   });
 
+  it('200 que não é a resposta de /myself (site errado, página HTML): lança', async () => {
+    await expect(check(json({}))).rejects.toBeInstanceOf(ProviderError);
+    await expect(check({ body: '<html>' })).rejects.toBeInstanceOf(ProviderError);
+  });
+
   it('401: token inválido; 429: limite; 403 e 404: sem acesso', async () => {
     expect(await check({ status: 401 })).toBe('invalid_credential');
     expect(await check({ status: 429 })).toBe('rate_limited');
@@ -58,6 +63,23 @@ describe('validar o token', () => {
     expect(calls).toHaveLength(0);
   });
 
+  it('token com e-mail vazio ou sem segredo também é inválido', async () => {
+    const { provider, calls } = fakeJira(() => json({ accountId: 'x' }));
+    for (const token of [':segredo', 'alex@acme.example:']) {
+      expect(await provider.validateCredential({ ...CONNECTION, token })).toBe('invalid_credential');
+    }
+    expect(calls).toHaveLength(0);
+  });
+
+  it('caminho, consulta e âncora do endereço cadastrado não entram na chamada', async () => {
+    const { provider, calls } = fakeJira(() => json({ accountId: 'x' }));
+    await provider.validateCredential({
+      ...CONNECTION,
+      baseUrl: 'https://acme.atlassian.net/wiki/?x=1#y',
+    });
+    expect(calls[0]!.url).toBe('https://acme.atlassian.net/rest/api/3/myself');
+  });
+
   it('sem endereço base não há site para chamar', async () => {
     const { provider, calls } = fakeJira(() => json({}));
     await expect(provider.validateCredential({ ...CONNECTION, baseUrl: null })).rejects.toThrow(
@@ -67,7 +89,7 @@ describe('validar o token', () => {
   });
 
   it('chama /myself no site, com Basic em base64 e sem barra dupla', async () => {
-    const { provider, calls } = fakeJira(() => json({}));
+    const { provider, calls } = fakeJira(() => json({ accountId: 'x' }));
     await provider.validateCredential(CONNECTION);
     expect(calls[0]!.url).toBe('https://acme.atlassian.net/rest/api/3/myself');
     expect(calls[0]!.headers.Authorization).toBe(
@@ -112,6 +134,19 @@ describe('buscar tickets', () => {
     expect(new URL(calls[0]!.url).searchParams.get('jql')).toBe(
       'issuekey = "ACME-12" ORDER BY updated DESC',
     );
+  });
+
+  it('quebras de linha e tabulações viram espaço', async () => {
+    const { provider, calls } = fakeJira(() => json({ issues: [] }));
+    await provider.searchTickets(CONNECTION, 'a\nb\tc');
+    expect(new URL(calls[0]!.url).searchParams.get('jql')).toBe(
+      'text ~ "a b c" ORDER BY updated DESC',
+    );
+  });
+
+  it('400 (sintaxe recusada pelo Jira): sem resultados, não "indisponível"', async () => {
+    const { provider } = fakeJira(() => ({ status: 400 }));
+    expect(await provider.searchTickets(CONNECTION, 'foo*')).toEqual([]);
   });
 
   it('texto vazio não chama a plataforma', async () => {

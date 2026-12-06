@@ -22,10 +22,15 @@ const PROJECT_KEY = /^[A-Za-z][A-Za-z0-9_]*$/;
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-// O endereço do site, sem barras no fim. Sem ele não há para onde chamar.
+// O endereço do site (só `https://host`): o Jira Cloud não tem caminho, então caminho, consulta e
+// âncora que sobrarem no cadastro não entram na chamada. Sem endereço não há para onde chamar.
 function siteOf(connection: ProviderConnection): string {
   if (!connection.baseUrl) throw new ProviderError('unavailable');
-  return connection.baseUrl.replace(/\/+$/, '');
+  try {
+    return new URL(connection.baseUrl).origin;
+  } catch {
+    throw new ProviderError('unavailable');
+  }
 }
 
 // O que um status diz sobre a credencial. `null`: o Jira respondeu algo que não esperamos.
@@ -92,7 +97,14 @@ export class JiraTrackerProvider implements TrackerProvider {
       if (error instanceof ProviderError && error.reason === 'invalid_credential') return error.reason;
       throw error;
     }
-    if (response.status === 200) return 'ok';
+    if (response.status === 200) {
+      // Um site errado pode responder 200 com uma página: só vale a resposta de `/myself`.
+      const body = parseJson(response);
+      if (!isRecord(body) || typeof body.accountId !== 'string') {
+        throw new ProviderError('unavailable');
+      }
+      return 'ok';
+    }
     // Outro status (erro do Jira, resposta estranha): não é um veredito sobre o token.
     const reason = statusReason(response.status);
     if (!reason) throw new ProviderError('unavailable');
@@ -100,7 +112,8 @@ export class JiraTrackerProvider implements TrackerProvider {
   }
 
   async searchTickets(connection: ProviderConnection, query: string): Promise<TicketInfo[]> {
-    const text = query.trim();
+    // Quebras de linha e tabulações viram espaço: a busca é de uma linha só.
+    const text = query.replace(/\s+/g, ' ').trim();
     if (text === '') return [];
     const site = siteOf(connection);
     const condition = ISSUE_KEY.test(text)
@@ -112,6 +125,8 @@ export class JiraTrackerProvider implements TrackerProvider {
       fields: FIELDS,
     });
     const response = await this.get(connection, `/search/jql?${params}`);
+    // 400: o Jira recusou a sintaxe do texto (curingas e operadores soltos); sem resultados.
+    if (response.status === 400) return [];
     if (response.status !== 200) throw new ProviderError(statusReason(response.status) ?? 'unavailable');
     const body = parseJson(response);
     if (!isRecord(body) || !Array.isArray(body.issues)) throw new ProviderError('unavailable');

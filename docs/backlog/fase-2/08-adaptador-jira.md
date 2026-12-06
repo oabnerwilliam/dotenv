@@ -1,6 +1,6 @@
 # 08 — Adaptador Jira (tarefas)
 
-**Estado:** em andamento · **Depende de:** 02, 03, 06 · **Spec:** fase 2, §5.1 (porta de tarefas), §5.2, §8 (status com o nome exato), §11 (token, SSRF, falha de plataforma) · **Tela:** alterada (Conexões: dica do token; "Testar conexão" passa a funcionar no Jira)
+**Estado:** concluída · **Depende de:** 02, 03, 06 · **Spec:** fase 2, §5.1 (porta de tarefas), §5.2, §8 (status com o nome exato), §11 (token, SSRF, falha de plataforma) · **Tela:** alterada (Conexões: dica do token; "Testar conexão" passa a funcionar no Jira)
 
 Como admin, quero que o .env fale de verdade com o Jira (só lendo), para testar se o token funciona e, nas histórias seguintes, buscar tickets e listar os status em vez de digitá-los.
 
@@ -26,11 +26,11 @@ Cria o segundo **adaptador real**, o primeiro de tarefas (`TrackerProvider`): va
 
 ## Critérios de aceite
 
-- [ ] Toda chamada passa pelo `safeFetch`; o token nunca aparece em erro, log ou resposta.
-- [ ] "Testar conexão" funciona nas conexões Jira e mostra o estado; o modal de conexão mostra a dica `e-mail:token`.
-- [ ] Buscar, ler ticket e listar status têm testes com o Jira falso, incluindo caminho malicioso, aspas na busca e resposta estranha.
-- [ ] A varredura de neutralidade continua verde (marca só em `adapters/`).
-- [ ] Os cinco portões verdes.
+- [x] Toda chamada passa pelo `safeFetch`; o token nunca aparece em erro, log ou resposta.
+- [x] "Testar conexão" funciona nas conexões Jira e mostra o estado; o modal de conexão mostra a dica `e-mail:token`.
+- [x] Buscar, ler ticket e listar status têm testes com o Jira falso, incluindo caminho malicioso, aspas na busca e resposta estranha.
+- [x] A varredura de neutralidade continua verde (marca só em `adapters/`).
+- [x] Os cinco portões verdes.
 
 ## Fora de escopo
 
@@ -44,3 +44,16 @@ Rotas e telas de busca, regras, sync, webhooks, Jira Data Center, conferência c
 4. **Web:** dica do token vinda do registro.
 5. **Integração:** o Jira falso de `fake-providers` já cobre a rota "Testar"; conferir que nada quebra.
 6. **Docs:** `pendencias.md`, README da fase.
+
+## Parecer do revisor (2026-12-06)
+
+Veredito: APROVADO (nenhum bloqueante).
+
+| # | Achado | Destino |
+|---|---|---|
+| 1 | Texto de busca com sintaxe que o Jira recusa (400) aparecia como "indisponível"; quebras de linha sem teste | Corrigido: 400 vira lista vazia, quebras viram espaço; testes |
+| 2 | Endereço cadastrado com caminho, consulta ou âncora quebrava a URL; `/myself` com 200 de página errada passava como `ok` | Corrigido: só a origem do endereço é usada; `/myself` precisa trazer `accountId`; testes |
+| 3 | Dica do token sumia ao editar a conexão; "somente leitura" não vale para o token do Jira | Corrigido: dica nos dois modos; texto ajustado |
+| 4 | Token com e-mail vazio ou sem segredo sem teste | Corrigido: testes |
+| 5 | `listStatuses` lança para chave inválida e `getTicket` devolve nulo, sem documentação | Corrigido: comentário na porta |
+| 6 | `isTrackerProvider` ainda sem uso | Descartado: pequeno, a próxima história o consome |

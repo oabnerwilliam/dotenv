@@ -77,7 +77,7 @@ export interface TrackerProvider extends ProviderAdapter {
   // formato da plataforma. Lança `ProviderError` nas demais falhas.
   getTicket(connection: ProviderConnection, key: string): Promise<TicketInfo | null>;
   // Os nomes exatos dos status do projeto, sem repetição, na ordem da plataforma. Lança
-  // `ProviderError`.
+  // `ProviderError`, também para uma chave de projeto fora do formato.
   listStatuses(connection: ProviderConnection, projectKey: string): Promise<string[]>;
 }
 
