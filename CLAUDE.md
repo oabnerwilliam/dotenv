@@ -16,7 +16,7 @@ A **sessão principal** planeja e implementa. Há um único subagente, o `reviso
 2. **Design.** Se a história tiver tela nova ou alterada, ler `docs/design/` e adaptar ou criar o HTML da tela em `docs/design/screens/` (estados vazio, carregando, erro, desativado e foco; desktop e 375px; só tokens existentes). Mudança visual grande volta para o usuário aprovar.
 3. **Branch.** Atualizar a `main` e criar `feat/NN-slug` (ou `fix/`, `chore/`).
 4. **Implementar na sessão principal**, uma tarefa por vez, com TDD, commits pequenos e testes rodando a cada passo. Primeiro o contrato em `packages/shared`, depois API e interface. Ver "Como implementar".
-5. **Conferir.** Rodar os portões, um por vez. Com UI, usar o app no navegador (Playwright), em desktop e 375px, só com teclado, tentando quebrar: texto longo, lista vazia, clique duplo, recarregar no meio, link direto; screenshots em `test-results/homologacao/`.
+5. **Conferir.** Rodar `pnpm gates` (ver "Portões"). Com UI, usar o app no navegador (Playwright), em desktop e 375px, só com teclado, tentando quebrar: texto longo, lista vazia, clique duplo, recarregar no meio, link direto; screenshots em `test-results/homologacao/`.
 6. **Revisar.** Chamar o `revisor` com a história e o diff. Corrigir o que for relevante e resumir ao usuário o que foi aceito e o que foi ignorado, com o motivo. Bloqueante ou importante: corrigir numa leva só e chamar o revisor de novo. Cada sugestão recebe um destino (ver "Destino das sugestões").
 7. **Entregar.** Com tudo aprovado e as sugestões destinadas: push, PR com um comentário de pareceres, marcar a história como concluída e merge com squash.
 
@@ -89,7 +89,15 @@ O plano escrito em cada história, aprovado pelo usuário, autoriza implementá-
 
 Nunca fazer merge com portão vermelho, teste pulado ou parecer REPROVADO.
 
-## Portões (todos verdes antes do merge)
+## Portões
+
+**Local, antes do push:** `pnpm gates [--all] [e2e/<spec>.spec.ts ...]` (`scripts/gates-changed.mjs`). Lê o diff contra `origin/main` e roda:
+- `lint`, `typecheck` e `build`, sempre completos;
+- testes de unidade e integração só dos módulos afetados (`jest --changedSince`, `vitest --changed`); se mudou `packages/shared`, lockfile, `package.json`, configs, Prisma ou Supabase, roda tudo;
+- e2e só dos specs passados na linha de comando (mais `health`); sem specs, fica para o CI. Passe os specs da área que a história tocou.
+- `--all` roda tudo, como o CI. Usar na dúvida (migração, dependência, mudança transversal).
+
+**CI, portão final:** depois do push, `gh pr checks --watch`; se falhar, `gh run view --log-failed`. O CI roda tudo, em ~10 min:
 
 ```
 pnpm lint
@@ -98,7 +106,7 @@ pnpm test
 pnpm test:e2e
 pnpm build
 ```
-Passam a existir na história 01.
+Nunca fazer merge com o CI vermelho.
 
 ## Regras do projeto
 
