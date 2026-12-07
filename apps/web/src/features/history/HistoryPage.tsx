@@ -12,7 +12,6 @@ import { useProject } from '../projects/ProjectScope';
 import { groupByDay } from './groupByDay';
 import { HistoryFilters } from './HistoryFilters';
 import { HistoryRow, ROW_GRID } from './HistoryRow';
-import { PERIODO_LABEL } from './periodo';
 import { useHistory } from './useHistory';
 
 /** O histórico do projeto, em `/p/:projeto/historico`. */
@@ -30,7 +29,6 @@ export function HistoryPage() {
       <Body
         history={history}
         filtered={filtered}
-        period={PERIODO_LABEL[filters.periodo]}
         slug={slug}
         onClear={() => void setFilters({ ambiente: null, tipo: null })}
       />
@@ -41,12 +39,11 @@ export function HistoryPage() {
 type BodyProps = {
   history: ReturnType<typeof useHistory>;
   filtered: boolean;
-  period: string;
   slug: string;
   onClear: () => void;
 };
 
-function Body({ history, filtered, period, slug, onClear }: BodyProps) {
+function Body({ history, filtered, slug, onClear }: BodyProps) {
   const { events, isPending, failedToLoad, isFetching } = history;
 
   if (failedToLoad) {
@@ -73,8 +70,8 @@ function Body({ history, filtered, period, slug, onClear }: BodyProps) {
           </Button>
         }
       >
-        Não houve eventos com o ambiente e o tipo escolhidos em {period.toLowerCase()}. Tente outro
-        período ou limpe os filtros.
+        Nada corresponde aos filtros escolhidos neste período. Tente outro período ou limpe os
+        filtros.
       </EmptyState>
     ) : (
       <EmptyState command={`env log --project=${slug}`} title="Nenhum evento no período">

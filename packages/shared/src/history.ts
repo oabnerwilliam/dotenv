@@ -14,7 +14,7 @@ export const eventQuerySchema = z.object({
   type: eventTypeSchema.optional(),
   // Só eventos desta hora em diante.
   from: z.iso.datetime().optional(),
-  // Opaco: só a API o monta e o lê (`apps/api/src/events/cursor.ts`).
+  // Opaco: só a API o monta e o lê (`apps/api/src/history/cursor.ts`).
   cursor: z.string().min(1).max(200).optional(),
   limit: z.coerce.number().int().min(1).max(HISTORY_PAGE_MAX).default(HISTORY_PAGE_SIZE),
 });
