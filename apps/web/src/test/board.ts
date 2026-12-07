@@ -130,7 +130,7 @@ export const BOARD_HOMOLOG: EnvironmentView = {
   block: {
     id: 'b1',
     by: { userId: 'u3', name: 'Bruno M.', avatarUrl: null },
-    reason: 'Migração de banco',
+    reason: 'db_migration',
     description: 'Migração de banco em andamento.',
     forecast: '2026-11-29T18:00:00.000Z',
     createdAt: '2026-11-29T10:00:00.000Z',
