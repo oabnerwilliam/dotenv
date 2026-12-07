@@ -59,6 +59,25 @@ export function EnvironmentDrawer({
   const mayRelease = Boolean(
     member && canRelease(environment, { userId: member.user.id, role: member.role }),
   );
+
+  // O modal da ação só abre se a ação vale agora. Um link direto (`?acao=liberar`) de quem não
+  // pode liberar, ou de um ambiente que já mudou, não abre o modal: avisa que mudou. Depois de
+  // aberto, o modal fica mesmo que o ambiente mude: quem decide é a API (`STATE_CHANGED`).
+  const allowed =
+    action === 'reservar' ? status === 'livre' : action === 'liberar' ? mayRelease : true;
+  const [accepted, setAccepted] = useState<typeof action>(null);
+  if (action && allowed && accepted !== action) setAccepted(action);
+  if (!action && accepted) setAccepted(null);
+  const showAction = action !== null && (allowed || accepted === action);
+  // Sem `/me` carregado ainda não dá para saber se pode liberar: espera.
+  const refused =
+    action !== null &&
+    !allowed &&
+    accepted !== action &&
+    (action !== 'liberar' || member !== undefined);
+  useEffect(() => {
+    if (refused) onChanged();
+  }, [refused, onChanged]);
   const closeButton = useRef<HTMLButtonElement>(null);
   // "Tentar de novo" deu certo e a faixa sumiu com o foco nela.
   const rescueRetry = useRescueFocus(() => closeButton.current);
@@ -239,7 +258,7 @@ export function EnvironmentDrawer({
           }}
         />
       )}
-      {action === 'reservar' && (
+      {showAction && action === 'reservar' && (
         <ReserveModal
           environment={environment}
           sectionHeading={closeButton}
@@ -247,7 +266,7 @@ export function EnvironmentDrawer({
           onChanged={onChanged}
         />
       )}
-      {action === 'liberar' && (
+      {showAction && action === 'liberar' && (
         <ReleaseModal
           environment={environment}
           sectionHeading={closeButton}

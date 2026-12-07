@@ -155,6 +155,27 @@ describe('reservar', () => {
   });
 });
 
+describe('link direto sem a ação valer', () => {
+  it('?acao=liberar de quem não pode liberar não abre o modal e avisa', async () => {
+    actionsBackend([TEMP]);
+    openAt('/p/atlas/ambientes/temp?acao=liberar', { ...MEMBER, role: 'member' });
+
+    await screen.findByRole('dialog', { name: 'Ambiente Temp' });
+    await waitFor(() =>
+      expect(screen.getByText('O ambiente mudou enquanto você decidia.')).toBeInTheDocument(),
+    );
+    expect(screen.queryByRole('dialog', { name: 'Liberar Temp' })).toBeNull();
+  });
+
+  it('?acao=reservar num ambiente já reservado não abre o modal', async () => {
+    actionsBackend([TEMP]);
+    openAt('/p/atlas/ambientes/temp?acao=reservar');
+
+    await screen.findByRole('dialog', { name: 'Ambiente Temp' });
+    expect(screen.queryByRole('dialog', { name: 'Reservar Temp' })).toBeNull();
+  });
+});
+
 describe('liberar', () => {
   it('admin libera a reserva de outra pessoa e o modal diz de quem é', async () => {
     const api = actionsBackend([TEMP]);

@@ -107,6 +107,7 @@ export function BoardPage() {
   }, [missing, navigate, slug, search]);
 
   function closeDrawer() {
+    setChangedNotice('');
     // Aberto por um card, a entrada anterior é o board. Por link direto, não há para onde voltar
     // dentro do app.
     if ((state as typeof FROM_CARD | null)?.fromCard) void navigate(-1);

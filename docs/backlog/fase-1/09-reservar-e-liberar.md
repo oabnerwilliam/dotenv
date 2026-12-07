@@ -42,7 +42,7 @@ canRelease(env: EnvironmentView, member: { userId: string; role: Role }): boolea
 **Modelo:** `Reservation(id, environmentId, userId, expiresAt?, note?, createdAt, endedAt?, endedById?, endReason 'released'|'expired'?)` com índice único parcial `(environment_id) WHERE ended_at IS NULL`.
 **Produz:** `ExpirationService.expireDue({ projectId, environmentId? }): Promise<void>`: uma transação por reserva, com `updateMany where {id, endedAt: null, expiresAt <= now}`; só quem de fato atualizou limpa ticket, Dev e QA, põe `usage free`, incrementa `version` e grava `expired` com `occurredAt = expiresAt` e `dedupeKey expire:<id>`.
 - [x] int-spec com `Clock` falso: vence no instante exato; chamadas concorrentes geram um evento; limpa os campos e mantém as branches.
-- [x] Chamar `expireDue` no board, na lista de ambientes e antes de editar, reservar, liberar e arquivar.
+- [x] Chamar `expireDue` no board e antes de editar, reservar, liberar e arquivar (a lista de ambientes não devolve status, então não precisa).
 - [x] Commit `feat(api): expiração de reservas`.
 
 ### Tarefa 3 — Reservar e liberar [back]
