@@ -14,19 +14,19 @@ A action `oabnerwilliam/dotenv-actions/notify-deploy` saiu na **v2** (2026-12-07
 ## Plano de implementação
 
 ### Tarefa 1 — Trecho com a base e `@v2` [back]
-- [ ] `apps/api/src/adapters/__tests__/pipeline-snippets.spec.ts` (deve falhar antes): `buildPipelineSnippets(endpoint, base)`; o trecho do GitHub é o bloco inteiro com `uses: ...notify-deploy@v2` e `url: '<base>'` (sem `/ingest/deploys`); nenhum `curl`, `jq` nem token; base estranha (`$(x)`, `#`, `: `, aspa simples) entre aspas YAML; os trechos de `curl` seguem com o endereço completo.
-- [ ] `apps/api/src/adapters/pipeline-snippets.ts`: assinatura `buildPipelineSnippets(endpoint: string, base: string)`; comentário no trecho dizendo que, com `ENV_API_URL` definida no workflow, o `url:` pode sair.
-- [ ] `apps/api/src/pipeline-notice/pipeline-notice.service.ts`: separar `base` (de `PUBLIC_API_URL` ou da requisição) de `endpoint` (`base + INGEST_PATH`) e passar os dois ao gerador. O contrato `PipelineNoticeView` não muda.
-- [ ] `apps/api/test/pipeline-notice.int-spec.ts`: o trecho do GitHub contém a base; os demais, o endereço completo.
-- [ ] Commit `feat(api): trecho do GitHub Actions usa a action v2 com a base do .env`.
+- [x] `apps/api/src/adapters/__tests__/pipeline-snippets.spec.ts` (deve falhar antes): `buildPipelineSnippets(endpoint, base)`; o trecho do GitHub é o bloco inteiro com `uses: ...notify-deploy@v2` e `url: '<base>'` (sem `/ingest/deploys`); nenhum `curl`, `jq` nem token; base estranha (`$(x)`, `#`, `: `, aspa simples) entre aspas YAML; os trechos de `curl` seguem com o endereço completo.
+- [x] `apps/api/src/adapters/pipeline-snippets.ts`: assinatura `buildPipelineSnippets(endpoint: string, base: string)`; comentário no trecho dizendo que, com `ENV_API_URL` definida no workflow, o `url:` pode sair.
+- [x] `apps/api/src/pipeline-notice/pipeline-notice.service.ts`: separar `base` (de `PUBLIC_API_URL` ou da requisição) de `endpoint` (`base + INGEST_PATH`) e passar os dois ao gerador. O contrato `PipelineNoticeView` não muda.
+- [x] `apps/api/test/pipeline-notice.int-spec.ts`: o trecho do GitHub contém a base; os demais, o endereço completo.
+- [x] Commit `feat(api): trecho do GitHub Actions usa a action v2 com a base do .env`.
 
 ### Tarefa 2 — e2e e documentos
-- [ ] `e2e/pipeline-notice.spec.ts`: o trecho mostrado primeiro (GitHub) contém a base, e não mais o endereço completo.
-- [ ] Nota na história `fase-2/05-aviso-do-pipeline.md`; ajustar a pendência do `http://` atrás de proxy em `pendencias.md` (a action v2 também recusa `http://` fora de localhost; a base vem de `PUBLIC_API_URL`).
+- [x] `e2e/pipeline-notice.spec.ts`: o trecho mostrado primeiro (GitHub) contém a base, e não mais o endereço completo.
+- [x] Nota na história `fase-2/05-aviso-do-pipeline.md`; ajustar a pendência do `http://` atrás de proxy em `pendencias.md` (a action v2 também recusa `http://` fora de localhost; a base vem de `PUBLIC_API_URL`).
 
 ### Tarefa 3 — Fechar
-- [ ] `pnpm gates --all` (a varredura de neutralidade e os demais testes de `packages/shared` leem arquivos da API; o recorte por diff não os enxerga).
-- [ ] Painel no navegador, desktop e 375px (containers `dotenv-api` e `dotenv-ui` parados para o e2e).
+- [x] `pnpm gates --all` (rodou lint, typecheck, shared, API, e2e e build; os testes do `web` estouraram a memória da máquina local, mesmo sozinhos, e ficam para o CI: o diff não toca `apps/web`). `pnpm gates --all` (a varredura de neutralidade e os demais testes de `packages/shared` leem arquivos da API; o recorte por diff não os enxerga).
+- [x] Painel no navegador, desktop e 375px (containers `dotenv-api` e `dotenv-ui` parados para o e2e).
 - [ ] Revisor, PR com comentário de pareceres, CI verde, merge com squash; marcar `**Estado:** concluída`.
 
 ## Fora do escopo
