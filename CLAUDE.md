@@ -93,8 +93,8 @@ Nunca fazer merge com portão vermelho, teste pulado ou parecer REPROVADO.
 
 **Local, antes do push:** `pnpm gates [--all] [e2e/<spec>.spec.ts ...]` (`scripts/gates-changed.mjs`). Lê o diff contra `origin/main` e roda:
 - `lint`, `typecheck` e `build`, sempre completos;
-- testes de unidade e integração só dos módulos afetados (`jest --changedSince`, `vitest --changed`); se mudou `packages/shared`, lockfile, `package.json`, configs, Prisma ou Supabase, roda tudo;
-- e2e só dos specs passados na linha de comando (mais `health`); sem specs, fica para o CI. Passe os specs da área que a história tocou.
+- testes de unidade e integração só dos módulos afetados (`jest --changedSince`, `vitest --changed`); roda tudo se mudou `packages/shared`, lockfile, `package.json`, qualquer `tsconfig*`, `*.config.*` ou `nest-cli.json`, Prisma, Supabase, `apps/api/test/support/` ou `apps/web/src/test/`;
+- e2e: os specs passados na linha de comando, os `e2e/*.spec.ts` alterados e o `health`; se mudou `e2e/support/`, `playwright.config.ts` ou `apps/api/test/support/`, roda todos. Sem nenhum spec, fica para o CI. Passe os specs da área que a história tocou (a API e o web não entram no grafo dos specs).
 - `--all` roda tudo, como o CI. Usar na dúvida (migração, dependência, mudança transversal).
 
 **CI, portão final:** depois do push, `gh pr checks --watch`; se falhar, `gh run view --log-failed`. O CI roda tudo, em ~10 min:

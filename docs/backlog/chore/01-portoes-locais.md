@@ -1,6 +1,6 @@
 # Chore 01 — Portões locais recortados
 
-**Estado:** a fazer · **Branch:** `chore/portoes-locais` · **Spec:** nenhuma (processo) · **Tela:** nenhuma
+**Estado:** concluída · **Branch:** `chore/portoes-locais` · **Spec:** nenhuma (processo) · **Tela:** nenhuma
 
 Como quem entrega histórias, quero rodar localmente só o que a mudança afeta e deixar o CI fazer o restante, para gastar menos tempo antes de subir o PR sem perder a garantia do merge.
 
@@ -35,3 +35,6 @@ O CI leva ~10 min: lint + typecheck ~35 s, `pnpm test` ~3 min, e2e ~5 min, build
 
 ## Fora de escopo
 Cache de build, paralelizar o CI, remover a execução duplicada do push na `main`.
+
+## Parecer do revisor (2026-12-06)
+Sem bloqueantes. Corrigidos no PR: specs de e2e alterados entram sozinhos; apoio do e2e (`e2e/support`, `playwright.config.ts`, `apps/api/test/support`) roda todos os e2e; configs em qualquer pasta (`tsconfig*`, `*.config.*`, `nest-cli.json`, `pnpm-workspace.yaml`, setup do web) rodam tudo; `git diff --no-renames`; queda para a `origin/main` local sem rede; barras `\` normalizadas e spec inexistente recusado. Fica registrado: o `vitest --changed` com `setupFiles` alterado é coberto pela regra de `apps/web/src/test/`.

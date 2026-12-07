@@ -69,3 +69,34 @@ test('lint, typecheck e build sempre completos', () => {
   const p = plan([]);
   assert.deepEqual([p.lint, p.typecheck, p.build], [true, true, true]);
 });
+
+test('config em qualquer pasta roda tudo', () => {
+  for (const file of [
+    'apps/api/tsconfig.json',
+    'apps/web/vite.config.ts',
+    'apps/api/nest-cli.json',
+    'apps/web/src/test/setup.ts',
+    'apps/api/test/support/auth.ts',
+    'pnpm-workspace.yaml',
+  ]) {
+    assert.equal(plan([file]).unit, 'all', file);
+  }
+});
+
+test('apoio do e2e muda: roda todos os e2e', () => {
+  for (const file of [
+    'e2e/support/db.ts',
+    'playwright.config.ts',
+    'apps/api/test/support/auth.ts',
+  ]) {
+    assert.equal(plan([file]).e2e, 'all', file);
+  }
+});
+
+test('spec de e2e alterado entra sozinho, com o health', () => {
+  assert.deepEqual(plan(['e2e/board.spec.ts']).e2e, ['e2e/board.spec.ts', 'e2e/health.spec.ts']);
+});
+
+test('arquivo movido para fora do shared ainda conta como shared (caminho antigo presente)', () => {
+  assert.equal(plan(['packages/shared/src/x.ts', 'apps/web/src/x.ts']).unit, 'all');
+});

@@ -1,28 +1,47 @@
 // Portões locais recortados pelo diff contra a `origin/main`. O CI continua sendo o portão final.
 // Uso: pnpm gates [--all] [e2e/<spec>.spec.ts ...]
 import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { planGates } from './lib/plan-gates.mjs';
 
 const BASE = 'origin/main';
 const args = process.argv.slice(2);
 const all = args.includes('--all');
-const e2eSpecs = args.filter((a) => a.endsWith('.spec.ts'));
+// O PowerShell completa com `\`; o Playwright trata o argumento como regex e quer `/`.
+const e2eSpecs = args.filter((a) => a.endsWith('.spec.ts')).map((a) => a.replaceAll('\\', '/'));
 const unknown = args.filter((a) => a !== '--all' && !a.endsWith('.spec.ts'));
 if (unknown.length > 0) fail(`Argumento desconhecido: ${unknown.join(' ')}`);
+const missing = e2eSpecs.filter((f) => !existsSync(f));
+if (missing.length > 0) fail(`Spec não encontrado: ${missing.join(' ')}`);
 
 const git = (...a) => spawnSync('git', a, { encoding: 'utf8' });
 
+// Sem rede, segue com a `origin/main` que já existe, avisando que ela pode estar velha.
 const fetched = git('fetch', '--quiet', 'origin', 'main');
-if (fetched.status !== 0) fail(`Não consegui atualizar ${BASE}: ${fetched.stderr.trim()}`);
+if (fetched.status !== 0) {
+  if (git('rev-parse', '--verify', '--quiet', BASE).status !== 0) {
+    fail(`Não consegui atualizar nem achar ${BASE}: ${fetched.stderr.trim()}`);
+  }
+  console.warn(`⚠ Não consegui atualizar ${BASE}; usando a cópia local, que pode estar velha.`);
+}
 
+// `--no-renames`: um arquivo movido aparece com o caminho antigo e o novo, e o recorte vê os dois.
 // Três pontos: o que a branch mudou desde que saiu da main. Mais o que ainda não foi commitado.
-const committed = git('diff', '--name-only', `${BASE}...HEAD`);
-const working = git('diff', '--name-only', 'HEAD');
-const untracked = git('ls-files', '--others', '--exclude-standard');
-if (committed.status !== 0) fail(`git diff falhou: ${committed.stderr.trim()}`);
+function changed(...gitArgs) {
+  const result = git(...gitArgs);
+  if (result.status !== 0) fail(`git ${gitArgs[0]} falhou: ${result.stderr.trim()}`);
+  return result.stdout;
+}
 const changedFiles = [
   ...new Set(
-    [committed.stdout, working.stdout, untracked.stdout].join('\n').split('\n').filter(Boolean),
+    [
+      changed('diff', '--name-only', '--no-renames', `${BASE}...HEAD`),
+      changed('diff', '--name-only', '--no-renames', 'HEAD'),
+      changed('ls-files', '--others', '--exclude-standard'),
+    ]
+      .join('\n')
+      .split('\n')
+      .filter(Boolean),
   ),
 ];
 
