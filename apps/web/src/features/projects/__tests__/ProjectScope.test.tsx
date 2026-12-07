@@ -2,6 +2,7 @@ import { act, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { queryKeys } from '../../../lib/queryKeys';
 import { boardBackend } from '../../../test/board';
+import { historyBackend } from '../../../test/history';
 import { membersBackend } from '../../../test/members';
 import {
   ATLAS,
@@ -12,10 +13,14 @@ import {
 } from '../../../test/projects';
 import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
 import { seedSession } from '../../../test/session';
+import { settingsBackend } from '../../../test/settings';
 
 function openAsMember(path: string) {
   seedSession();
   meAnswers(MEMBER);
+  // A tela de histórico busca os eventos e a lista de ambientes dos filtros.
+  historyBackend([]);
+  settingsBackend();
   return renderApp(path);
 }
 
@@ -33,17 +38,6 @@ describe('rotas de projeto', () => {
     expect(await heading(title)).toBeInTheDocument();
     expect(screen.getByText(breadcrumb)).toBeInTheDocument();
     if (command) expect(await screen.findByText(command)).toBeInTheDocument();
-  });
-
-  it('o histórico avisa que ainda está em construção', async () => {
-    openAsMember('/p/atlas/historico');
-
-    expect(
-      await screen.findByRole('heading', { level: 2, name: 'Histórico em construção' }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('main')).toHaveTextContent(
-      'Os eventos do projeto Atlas vão aparecer aqui.',
-    );
   });
 
   it.each(['/p/draco', '/p/draco/historico', '/p/draco/configuracoes'])(
