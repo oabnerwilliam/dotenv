@@ -59,6 +59,8 @@ export const fakeDeployments = {
 export const fakeEnvironments = {
   byRepository: {} as Record<string, string[]>,
   failing: new Set<string>(),
+  // Repositório em `slow` nunca responde: prova o tempo limite da leitura.
+  slow: new Set<string>(),
   calls: [] as string[],
   // Quantas consultas estão em andamento agora e o máximo visto: prova o teto de simultâneas.
   running: 0,
@@ -92,6 +94,7 @@ export const fakeProviders: ProviderEntry[] = [
         fakeEnvironments.running += 1;
         fakeEnvironments.peak = Math.max(fakeEnvironments.peak, fakeEnvironments.running);
         try {
+          if (fakeEnvironments.slow.has(repository)) await new Promise<never>(() => undefined);
           if (fakeEnvironments.delayMs) {
             await new Promise((resolve) => setTimeout(resolve, fakeEnvironments.delayMs));
           }
