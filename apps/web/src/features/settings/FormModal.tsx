@@ -57,7 +57,7 @@ type FormModalProps = {
   onOpenFocus: () => void;
   close: ReturnType<typeof useModalClose>;
   /** O título do painel: recebe o foco se o botão que abriu o modal sumir. */
-  sectionHeading: RefObject<HTMLHeadingElement | null>;
+  sectionHeading: RefObject<HTMLElement | null>;
   /** Os campos. */
   children: ReactNode;
 };

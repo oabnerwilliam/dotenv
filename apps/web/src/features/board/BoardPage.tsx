@@ -7,11 +7,14 @@ import {
 import { Info } from 'lucide-react';
 import { useQueryState } from 'nuqs';
 import { useEffect, useId, useRef, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { PageHeader } from '../../app/layout/PageHeader';
 import { EnvName } from '../../components/env/EnvName';
+import { buttonClass } from '../../components/ui/buttonClass';
+import { Prompt } from '../../components/ui/Button';
 import { useRescueFocus } from '../../lib/useRescueFocus';
 import { acaoParser, destaqueParser } from '../../lib/urlState';
+import { STATE_CHANGED_NOTICE } from '../actions/useEnvironmentAction';
 import { EnvironmentDrawer } from '../environment/EnvironmentDrawer';
 import { useProject } from '../projects/ProjectScope';
 import { EnvironmentModal } from '../settings/EnvironmentModal';
@@ -36,6 +39,13 @@ function withoutAcao(search: string): string {
   return text ? `?${text}` : '';
 }
 
+/** O endereço com `?acao=<ação>`, mantendo o resto (como o destaque). */
+function withAcao(search: string, acao: string): string {
+  const params = new URLSearchParams(search);
+  params.set('acao', acao);
+  return `?${params.toString()}`;
+}
+
 /** Os ambientes de uma coluna, na ordem da API (por nome). */
 const inStatus = (environments: EnvironmentView[], status: EnvStatus) =>
   environments.filter((environment) => environment.status === status);
@@ -50,6 +60,8 @@ export function BoardPage() {
   const [highlighted, setHighlighted] = useQueryState('destaque', destaqueParser);
   const [acao, setAcao] = useQueryState('acao', acaoParser);
   const [creating, setCreating] = useState(false);
+  // O aviso de que um ambiente mudou durante a decisão, para o leitor de tela e para a tela.
+  const [changedNotice, setChangedNotice] = useState('');
   // O nome do último ambiente criado pelo "Novo", para o leitor de tela.
   const [createdName, setCreatedName] = useState<string>();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -113,6 +125,7 @@ export function BoardPage() {
   function openCreate() {
     // Esvaziada, a linha volta a anunciar mesmo que o próximo nome repita o anterior.
     setCreatedName(undefined);
+    setChangedNotice('');
     setCreating(true);
   }
 
@@ -171,7 +184,26 @@ export function BoardPage() {
                     newBlockedBy={atLimit ? limitId : undefined}
                   >
                     {environments.map((env) => (
-                      <EnvCard key={env.id} env={env} />
+                      <EnvCard
+                        key={env.id}
+                        env={env}
+                        actions={
+                          env.status === 'livre' && (
+                            <Link
+                              to={{
+                                pathname: `ambientes/${env.slug}`,
+                                search: withAcao(search, 'reservar'),
+                              }}
+                              state={FROM_CARD}
+                              aria-label={`Reservar ${env.name}`}
+                              className={buttonClass({ variant: 'green', size: 'sm' })}
+                            >
+                              <Prompt />
+                              Reservar
+                            </Link>
+                          )
+                        }
+                      />
                     ))}
                   </EnvColumn>
                 );
@@ -182,12 +214,13 @@ export function BoardPage() {
       </div>
       {/* Existe em todos os estados do board, vazia: o anúncio chega mesmo que a tela tenha mudado
           durante a criação. Na tela, quem mostra o resultado é o card novo. */}
-      <p role="status" className="sr-only">
+      <p role="status" className={changedNotice ? 'px-1 text-[13.5px] text-fg-muted' : 'sr-only'}>
         {createdName !== undefined && (
           <>
             <EnvName name={createdName} size="inline" /> criado em Livres.
           </>
         )}
+        {changedNotice}
       </p>
       {/* Fora da caixa que observa o foco: o que acontece no drawer é com ele. */}
       {opened && (
@@ -199,6 +232,17 @@ export function BoardPage() {
           editing={editing}
           // `replace`: abrir e fechar o formulário não enche o histórico.
           onEditingChange={(open) => void setAcao(open ? 'editar' : null, { history: 'replace' })}
+          action={acao === 'reservar' || acao === 'liberar' ? acao : null}
+          onActionChange={(next) => {
+            setChangedNotice('');
+            void setAcao(next, { history: 'replace' });
+          }}
+          onChanged={() => {
+            void setAcao(null, { history: 'replace' });
+            // Esvaziado antes: o aviso repetido volta a ser anunciado.
+            setCreatedName(undefined);
+            setChangedNotice(STATE_CHANGED_NOTICE);
+          }}
           onReload={async () => {
             const { data: fresh } = await board.refetch();
             return fresh?.environments.find((environment) => environment.id === opened.id);
