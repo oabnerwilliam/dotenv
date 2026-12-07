@@ -13,6 +13,8 @@
     "db:migrate": "pnpm --filter @env/api exec prisma migrate dev && pnpm --filter @env/api run generate",
     "db:test:setup": "node scripts/db-test-setup.mjs",
     "lint": "eslint .",
+    "gates": "node scripts/gates-changed.mjs",
+    "gates:test": "node --test \"scripts/__tests__/*.test.mjs\"",
     "typecheck": "pnpm run codegen && tsc --noEmit -p tsconfig.e2e.json && pnpm -r run typecheck",
     "test": "pnpm run codegen && pnpm -r run test",
     "test:e2e": "pnpm run codegen && playwright test",
