@@ -3,12 +3,14 @@ import {
   deployReadingSchema,
   ingestTokenCreatedSchema,
   pipelineNoticeViewSchema,
+  type GenerateIngestToken,
   type IngestTokenCreated,
   type PipelineNoticeView,
 } from '@env/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiFetch, isNotFound } from '../../lib/api';
+import { ApiError, apiFetch, isNotFound } from '../../lib/api';
 import { useSession } from '../../lib/auth';
+import { withBody } from '../../lib/mutations';
 import { queryKeys } from '../../lib/queryKeys';
 import { useProject } from '../projects/ProjectScope';
 
@@ -47,14 +49,15 @@ export function usePipelineNotice() {
 }
 
 /**
- * Gera o token (ou troca o anterior). `done` recebe o valor, que a tela mostra uma vez. Ele não
- * entra na consulta; `gcTime: 0` apaga também o resultado da própria mutação assim que a tela a
- * larga.
+ * Gera o token (`replace: true` troca o anterior; sem ele, a API recusa se já existe). `done`
+ * recebe o valor, que a tela mostra uma vez. Ele não entra na consulta; `gcTime: 0` apaga também
+ * o resultado da própria mutação assim que a tela a larga.
  */
 export function useGenerateToken(done: (created: IngestTokenCreated) => void) {
   const { userId, queryKey, path, queryClient } = useNoticeCache();
   return useMutation({
-    mutationFn: () => apiFetch(path + '/token', ingestTokenCreatedSchema, { method: 'POST' }),
+    mutationFn: (request: GenerateIngestToken) =>
+      apiFetch(path + '/token', ingestTokenCreatedSchema, withBody('POST', request)),
     // Sem rede o envio deve falhar na hora, não ficar em pausa.
     networkMode: 'always',
     gcTime: 0,
@@ -70,6 +73,10 @@ export function useGenerateToken(done: (created: IngestTokenCreated) => void) {
     onError: (error) => {
       if (isNotFound(error)) {
         void queryClient.invalidateQueries({ queryKey: queryKeys.projects(userId) });
+      }
+      // Outro admin gerou o token antes: a tela refaz a consulta e passa a oferecer "Gerar de novo".
+      if (error instanceof ApiError && error.code === 'STATE_CHANGED') {
+        void queryClient.invalidateQueries({ queryKey });
       }
     },
   });

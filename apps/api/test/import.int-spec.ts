@@ -48,6 +48,7 @@ describe('importação de serviços e ambientes', () => {
     teams = await createTwoTeams(prisma);
     fakeEnvironments.byRepository = {};
     fakeEnvironments.failing.clear();
+    fakeEnvironments.slow.clear();
     fakeEnvironments.calls = [];
     fakeEnvironments.running = 0;
     fakeEnvironments.peak = 0;
@@ -247,6 +248,23 @@ describe('importação de serviços e ambientes', () => {
       expect(res.body.failed).toEqual(['server']);
       expect(res.body.environments.map((e: { name: string }) => e.name)).toEqual(['homolog']);
     });
+
+    // O tempo é o real (15 s): o fake responde só depois do limite, e a lista não pode esperar.
+    it('uma plataforma que não responde em 15 s vira `failed`, sem travar os outros serviços', async () => {
+      await connect();
+      await addService('ui', 'acme/atlas-ui', 0);
+      await addService('lenta', 'acme/atlas-lenta', 1);
+      fakeEnvironments.byRepository = { 'acme/atlas-ui': ['homolog'], 'acme/atlas-lenta': ['qa'] };
+      fakeEnvironments.slow.add('acme/atlas-lenta');
+
+      const started = Date.now();
+      const res = await send(teams.a.admin, 'get', `${base()}/environments`);
+      expect(res.status).toBe(200);
+      expect(Date.now() - started).toBeGreaterThanOrEqual(14_900);
+      expect(Date.now() - started).toBeLessThan(25_000);
+      expect(res.body.failed).toEqual(['lenta']);
+      expect(res.body.environments.map((e: { name: string }) => e.name)).toEqual(['homolog']);
+    }, 40_000);
 
     it('conta como ignorados os nomes que não servem de nome de ambiente', async () => {
       await connect();

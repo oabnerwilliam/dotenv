@@ -59,18 +59,20 @@ describe('aviso do pipeline', () => {
     }
   });
 
-  async function send(person: Person, method: 'get' | 'post', path: string) {
+  async function send(person: Person, method: 'get' | 'post', path: string, body?: object) {
     const token = await auth.signToken({ claims: { sub: person.supabaseId } });
     const agent = request(app.getHttpServer());
-    const response = await agent[method](path).set('Authorization', `Bearer ${token}`);
+    const call = agent[method](path).set('Authorization', `Bearer ${token}`);
+    const response = await (body ? call.send(body) : call);
     bodies.push(response.text);
     return response;
   }
 
   const view = (person: Person, slug: string) =>
     send(person, 'get', `/projects/${slug}/pipeline-notice`);
-  const generate = (person: Person, slug: string) =>
-    send(person, 'post', `/projects/${slug}/pipeline-notice/token`);
+  // Por padrão troca o token (`replace: true`); os testes da primeira geração mandam o corpo.
+  const generate = (person: Person, slug: string, body: object = { replace: true }) =>
+    send(person, 'post', `/projects/${slug}/pipeline-notice/token`, body);
 
   // Gera o token do projeto da equipe A como admin e o devolve.
   async function tokenOfA(): Promise<string> {
@@ -223,6 +225,39 @@ describe('aviso do pipeline', () => {
         (await generate(teams.a.admin, teams.a.project.slug)).body,
       ).state;
       expect(state.lastUsedAt).toBeNull();
+    });
+
+    it('sem `replace`, recusa se já existe token: o anterior continua valendo', async () => {
+      const first = await tokenOfA();
+      for (const body of [{}, { replace: false }]) {
+        const res = await generate(teams.a.admin, teams.a.project.slug, body);
+        expect(res.status).toBe(409);
+        expect(res.body.code).toBe('STATE_CHANGED');
+      }
+      expect((await notify(first)).status).toBe(202);
+    });
+
+    it('sem token, gerar sem `replace` cria o primeiro', async () => {
+      const res = await generate(teams.a.admin, teams.a.project.slug, {});
+      expect(res.status).toBe(200);
+      secrets.push(ingestTokenCreatedSchema.parse(res.body).token);
+    });
+
+    it('`replace` que não é booleano: 400', async () => {
+      const res = await generate(teams.a.admin, teams.a.project.slug, { replace: 'sim' });
+      expect(res.status).toBe(400);
+    });
+
+    it('duas primeiras gerações ao mesmo tempo: uma cria, a outra é recusada', async () => {
+      const [one, two] = await Promise.all([
+        generate(teams.a.admin, teams.a.project.slug, {}),
+        generate(teams.a.admin, teams.a.project.slug, {}),
+      ]);
+      expect([one.status, two.status].sort()).toEqual([200, 409]);
+      for (const res of [one, two]) {
+        if (res.status === 200) secrets.push(ingestTokenCreatedSchema.parse(res.body).token);
+      }
+      expect(await prisma.ingestToken.count({ where: { projectId: teams.a.project.id } })).toBe(1);
     });
 
     it('membro não gera; admin de outra equipe não gera no projeto alheio', async () => {

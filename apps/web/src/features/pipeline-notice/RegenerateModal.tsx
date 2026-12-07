@@ -30,7 +30,7 @@ export function RegenerateModal({ onGenerated, sectionHeading, onClose }: Regene
         label: 'Gerar novo token',
         variant: 'orange',
         icon: <KeyRound aria-hidden="true" size={16} strokeWidth={1.8} />,
-        run: (options) => generate.mutate(undefined, options),
+        run: (options) => generate.mutate({ replace: true }, options),
       }}
       request={generate}
       sendingText="Gerando o token…"

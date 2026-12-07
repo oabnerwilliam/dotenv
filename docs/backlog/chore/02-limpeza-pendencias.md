@@ -1,6 +1,6 @@
 # Chore 02 — Limpeza de pendências antes da fase 1 (história 09)
 
-**Estado:** a fazer · **Branch:** `chore/limpeza-pendencias` · **Depende de:** chore 01 · **Tela:** alterada (painel Aviso do pipeline)
+**Estado:** concluída · **Branch:** `chore/limpeza-pendencias` · **Depende de:** chore 01 · **Tela:** alterada (painel Aviso do pipeline)
 
 Pendências escolhidas pelo usuário em 2026-12-06 (A, B, C, D). A (`AbortSignal` no `safeFetch`) fica em `pendencias.md`.
 
@@ -15,11 +15,11 @@ Pendências escolhidas pelo usuário em 2026-12-06 (A, B, C, D). A (`AbortSignal
 - [ ] Commit `test(api): corrida entre escolher e remover a conexão do projeto`.
 
 ### Tarefa 3 — C: não trocar o token sem querer [shared, back, front]
-**Contrato (`packages/shared`):** `generateIngestTokenSchema = { replace: boolean }` (padrão `false`), exportado com o tipo. Código de erro novo `TOKEN_EXISTS` (409), no mesmo catálogo dos outros códigos.
-**API:** `PipelineNoticeService.generate(actor, slug, { replace })`: dentro da transação com `lockProject`, se já existe token e `replace` é falso → 409 `TOKEN_EXISTS`, sem tocar no token. Com `replace: true` mantém o comportamento atual (troca).
-**Front:** "Gerar token" envia `replace: false`; "Gerar de novo" (depois do modal de confirmação que já existe) envia `replace: true`. Em `TOKEN_EXISTS`: invalidar a consulta do painel e mostrar o estado atual com `role="status"`: "Outro admin já gerou o token. Mostrando o estado atual."
+**Contrato (`packages/shared`):** `generateIngestTokenSchema = { replace: boolean }` (padrão `false`), exportado com o tipo. Sem código de erro novo: usa `STATE_CHANGED` (409), que já existia.
+**API:** `PipelineNoticeService.generate(actor, slug, { replace })`: dentro da transação com `lockProject`, se já existe token e `replace` é falso → 409 `STATE_CHANGED`, sem tocar no token. Com `replace: true` mantém o comportamento atual (troca).
+**Front:** "Gerar token" envia `replace: false`; "Gerar de novo" (depois do modal de confirmação que já existe) envia `replace: true`. Em `STATE_CHANGED`: invalidar a consulta do painel e mostrar o estado atual com `role="status"`: "Outro admin já gerou o token. Mostrando o estado atual."
 - [ ] Teste do schema (`replace` ausente = `false`).
-- [ ] int-spec: gerar sem token → 200; gerar de novo sem `replace` → 409 `TOKEN_EXISTS` e o token anterior continua válido; com `replace: true` → 200 e o anterior deixa de valer; duas gerações simultâneas sem `replace` → exatamente uma 200; não-admin → 403; outra equipe → 404.
+- [ ] int-spec: gerar sem token → 200; gerar de novo sem `replace` → 409 `STATE_CHANGED` e o token anterior continua válido; com `replace: true` → 200 e o anterior deixa de valer; duas gerações simultâneas sem `replace` → exatamente uma 200; não-admin → 403; outra equipe → 404.
 - [ ] Teste do painel: "Gerar token" com 409 atualiza e avisa; "Gerar de novo" envia `replace: true`.
 - [ ] Atualizar `docs/backlog/fase-2/05-*.md` se citar a rota; revisar o e2e `pipeline-notice.spec.ts` (deve seguir verde).
 - [ ] Commit `fix: recusar gerar token do pipeline quando já existe`.
@@ -31,3 +31,6 @@ Pendências escolhidas pelo usuário em 2026-12-06 (A, B, C, D). A (`AbortSignal
 ### Tarefa 5 — Fechar
 - [ ] Remover as linhas A, B, C, D de `docs/backlog/pendencias.md` (linhas das origens "História 09 da fase 2 (revisão)", "História 03 da fase 2", "História 05 da fase 2" do token, "História 06 da fase 2" do foco).
 - [ ] Portões com `pnpm gates` (specs: `e2e/pipeline-notice.spec.ts`, `e2e/connections.spec.ts`), revisor, PR, CI verde, merge com squash.
+
+## Resultado
+A, B e C feitos como planejado. D: o foco já voltava ao seletor (sem bug); ficou o teste. Pendência E segue em `pendencias.md`.

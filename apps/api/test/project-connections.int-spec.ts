@@ -164,4 +164,32 @@ describe('conexões do projeto', () => {
     const res = await send(teams.a.admin, 'put', path(), { ...NONE, codeConnectionId: two.id });
     expect(res.body.code.name).toBe('Segunda');
   });
+
+  // A chave estrangeira decide a corrida: ou a escolha vence e a remoção é recusada (409), ou a
+  // remoção vence e a escolha não acha a conexão (404). Nunca sobra um projeto apontando para uma
+  // conexão que não existe, e nunca há erro do servidor.
+  it('escolher e remover a mesma conexão ao mesmo tempo nunca deixa o projeto sem destino', async () => {
+    const outcomes = new Set<string>();
+    for (let round = 0; round < 10; round += 1) {
+      const conn = await seed(teams.a, 'code', `Corrida ${round}`);
+      const [chosen, removed] = await Promise.all([
+        send(teams.a.admin, 'put', path(), { ...NONE, codeConnectionId: conn.id }),
+        send(teams.a.admin, 'delete', `/connections/${conn.id}`),
+      ]);
+      expect([200, 404]).toContain(chosen.status);
+      expect([200, 409]).toContain(removed.status);
+
+      const project = await prisma.project.findUniqueOrThrow({ where: { id: teams.a.project.id } });
+      const still = await prisma.connection.findUnique({ where: { id: conn.id } });
+      if (project.codeConnectionId === conn.id) expect(still).not.toBeNull();
+      else if (removed.status === 200) expect(still).toBeNull();
+      // Nunca uma escolha aceita com a conexão removida.
+      expect(chosen.status === 200 && removed.status === 200).toBe(false);
+      outcomes.add(`${chosen.status}/${removed.status}`);
+
+      await send(teams.a.admin, 'put', path(), NONE);
+    }
+    // Só combinações coerentes: escolha ok + remoção recusada, ou o inverso.
+    for (const outcome of outcomes) expect(['200/409', '404/200']).toContain(outcome);
+  });
 });

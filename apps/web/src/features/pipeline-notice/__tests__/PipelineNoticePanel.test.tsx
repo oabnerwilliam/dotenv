@@ -160,6 +160,7 @@ describe('painel Aviso do pipeline', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       await waitFor(() => expect(box).toHaveFocus());
       expect(backend.calls.generate).toBe(1);
+      expect(backend.calls.generateBodies).toEqual([{ replace: true }]);
     });
 
     it('falha ao gerar: o modal fica aberto com o erro e dá para tentar de novo', async () => {
@@ -194,6 +195,36 @@ describe('painel Aviso do pipeline', () => {
 
     expect(await within(panel()).findByText('Não foi possível gerar o token')).toBeInTheDocument();
     expect(button).toBeEnabled();
+    expect(screen.queryByRole('group', { name: 'Token gerado. Copie agora.' })).toBeNull();
+  });
+
+  it('o primeiro token é pedido sem trocar: `replace` falso', async () => {
+    const backend = noticeBackend();
+    const { user } = await openPage();
+    await user.click(await within(panel()).findByRole('button', { name: 'Gerar token' }));
+    await within(panel()).findByRole('group', { name: 'Token gerado. Copie agora.' });
+    expect(backend.calls.generateBodies).toEqual([{ replace: false }]);
+  });
+
+  it('outro admin gerou antes: a tela atualiza, avisa e passa a oferecer "Gerar de novo"', async () => {
+    const backend = noticeBackend();
+    server.use(
+      http.post(`${NOTICE_URL}/token`, () => {
+        // Entre abrir a tela e clicar, outro admin gerou o token.
+        backend.data.token = HAS_TOKEN;
+        return HttpResponse.json(
+          { code: 'STATE_CHANGED', message: 'Outro administrador já gerou o token.' },
+          { status: 409 },
+        );
+      }),
+    );
+    const { user } = await openPage();
+
+    await user.click(await within(panel()).findByRole('button', { name: 'Gerar token' }));
+
+    expect(await within(panel()).findByText('Outro administrador já gerou o token.')).toBeVisible();
+    expect(await within(panel()).findByRole('button', { name: 'Gerar de novo' })).toBeEnabled();
+    expect(within(panel()).queryByRole('button', { name: 'Gerar token' })).toBeNull();
     expect(screen.queryByRole('group', { name: 'Token gerado. Copie agora.' })).toBeNull();
   });
 
