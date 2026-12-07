@@ -1,6 +1,6 @@
 # Chore 03 — Trecho do GitHub Actions usa a action `notify-deploy`
 
-**Estado:** em andamento · **Branch:** `chore/03-action-aviso-pipeline` · **Depende de:** fase 2, história 05 · **Tela:** alterada (texto do trecho no painel Aviso do pipeline)
+**Estado:** concluída · **Branch:** `chore/03-action-aviso-pipeline` · **Depende de:** fase 2, história 05 · **Tela:** alterada (texto do trecho no painel Aviso do pipeline)
 
 Como admin que usa GitHub Actions, quero que o painel me mostre o trecho com a action pública `oabnerwilliam/dotenv-actions/notify-deploy@v1`, e não um bloco de `curl` + `jq`, para colar menos texto e receber as correções da action sem editar o pipeline.
 
@@ -29,10 +29,14 @@ Como admin que usa GitHub Actions, quero que o painel me mostre o trecho com a a
 ### Tarefa 3 — Fechar
 - [x] `pnpm gates` com `e2e/pipeline-notice.spec.ts`.
 - [x] Conferir o painel no navegador (desktop e 375px): trecho do GitHub com texto longo na linha do `url:` sem estourar a largura (rolagem no bloco de código), botão Copiar copia o trecho novo. Screenshots em `test-results/homologacao/`.
-- [ ] Revisor, PR com comentário de pareceres, CI verde, merge com squash.
-- [ ] Marcar `**Estado:** concluída`.
+- [x] Revisor, PR com comentário de pareceres, CI verde, merge com squash.
+- [x] Marcar `**Estado:** concluída`.
 
 ## Fora do escopo
 
 - Outras plataformas de pipeline (GitLab, Bitbucket, Azure) e publicação no Marketplace.
 - Mudar a API de ingestão ou o token.
+
+## Resultado
+
+Feito como planejado. O revisor aprovou na primeira passada (1 importante, 3 sugestões) e na segunda. O importante (endereço `http://` atrás de proxy faz a action recusar) ficou documentado em `.env.example` e `env.ts` e registrado em `pendencias.md` para a história 12. Descartado: em evento de pull request, `github.ref_name` vale `N/merge`; deploy em PR é caso raro e o comentário do trecho vale para push de branch ou tag.
