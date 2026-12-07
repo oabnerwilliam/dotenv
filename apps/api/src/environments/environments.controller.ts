@@ -1,4 +1,6 @@
 import {
+  type BlockInput,
+  blockSchema,
   type EditEnvironment,
   type Environment,
   type EnvironmentInput,
@@ -9,6 +11,8 @@ import {
   type ReserveInput,
   releaseSchema,
   reserveSchema,
+  type UnblockInput,
+  unblockSchema,
 } from '@env/shared';
 import { Body, Controller, Get, HttpCode, Param, Patch, Post } from '@nestjs/common';
 import { CurrentMember } from '../auth/decorators';
@@ -88,5 +92,27 @@ export class EnvironmentsController {
     @Body(new ZodValidationPipe(releaseSchema)) body: ReleaseInput,
   ): Promise<EnvironmentView> {
     return this.environments.release(member, project, env, body);
+  }
+
+  // Cria um bloqueio: 201 e o ambiente como ficou.
+  @Post(':env/block')
+  block(
+    @CurrentMember() member: Member,
+    @Param('project') project: string,
+    @Param('env') env: string,
+    @Body(new ZodValidationPipe(blockSchema)) body: BlockInput,
+  ): Promise<EnvironmentView> {
+    return this.environments.block(member, project, env, body);
+  }
+
+  @HttpCode(200)
+  @Post(':env/unblock')
+  unblock(
+    @CurrentMember() member: Member,
+    @Param('project') project: string,
+    @Param('env') env: string,
+    @Body(new ZodValidationPipe(unblockSchema)) body: UnblockInput,
+  ): Promise<EnvironmentView> {
+    return this.environments.unblock(member, project, env, body);
   }
 }

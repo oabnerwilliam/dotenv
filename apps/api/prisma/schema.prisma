@@ -135,6 +135,8 @@ model User {
   events            Event[]
   reservations      Reservation[] @relation("ReservationUser")
   endedReservations Reservation[] @relation("ReservationEndedBy")
+  blocks            Block[]       @relation("BlockUser")
+  endedBlocks       Block[]       @relation("BlockEndedBy")
 
   @@map("users")
 }
@@ -259,6 +261,7 @@ model Environment {
   events       Event[]
   observations DeployObservation[]
   reservations Reservation[]
+  blocks       Block[]
 
   @@map("environments")
 }
@@ -401,4 +404,35 @@ model DeployObservation {
 
   @@index([projectId, receivedAt, id])
   @@map("deploy_observations")
+}
+
+// Um bloqueio: o ambiente não pode ser usado, e a descrição diz por quê. No máximo um aberto por
+// ambiente (índice único parcial, escrito em SQL na migração). A previsão é só informativa.
+model Block {
+  id            String      @id @default(uuid()) @db.Uuid
+  environmentId String      @map("environment_id") @db.Uuid
+  userId        String      @map("user_id") @db.Uuid
+  reason        BlockReason
+  description   String
+  forecast      DateTime?   @db.Timestamptz(3)
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  endedAt       DateTime?   @map("ended_at") @db.Timestamptz(3)
+  endedById     String?     @map("ended_by_id") @db.Uuid
+
+  environment Environment @relation(fields: [environmentId], references: [id])
+  user        User        @relation("BlockUser", fields: [userId], references: [id])
+  endedBy     User?       @relation("BlockEndedBy", fields: [endedById], references: [id])
+
+  @@index([environmentId, createdAt])
+  @@map("blocks")
+}
+
+// Os mesmos valores do `blockReasonSchema` de `@env/shared`.
+enum BlockReason {
+  db_migration
+  broken_deploy
+  infra
+  other
+
+  @@map("block_reason")
 }
