@@ -40,6 +40,20 @@ export const eventDataSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('environment_created') }),
   z.object({ type: z.literal('environment_archived') }),
   z.object({ type: z.literal('edited'), changes: z.array(changeSchema) }),
+  z.object({
+    type: z.literal('reserved'),
+    expiresAt: z.iso.datetime().nullable(),
+    ticketKey: z.string().nullable(),
+    note: z.string().nullable(),
+  }),
+  // `kind`: o que foi liberado, a reserva ou o uso manual.
+  z.object({
+    type: z.literal('released'),
+    kind: z.enum(['reservation', 'usage']),
+    note: z.string().nullable(),
+  }),
+  // Quem tinha reservado, já que a expiração não tem autor.
+  z.object({ type: z.literal('expired'), reservedById: z.string(), reservedByName: z.string() }),
 ]);
 
 export type Change = z.infer<typeof changeSchema>;

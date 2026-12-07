@@ -11,6 +11,7 @@ export * from './import';
 export * from './members';
 export * from './pipeline-notice';
 export * from './projects';
+export * from './reservation';
 export * from './settings';
 export * from './status';
 export * from './team';
