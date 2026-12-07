@@ -40,6 +40,21 @@ describe('trechos do aviso do pipeline', () => {
 
   it('o GitHub Actions usa a action pública, sem curl, e o segredo do pipeline', () => {
     const code = snippets.find((snippet) => snippet.id === 'github_actions')?.code ?? '';
+    // O bloco inteiro, para as chaves ficarem sob `with:` e a indentação não mudar sem aviso.
+    expect(code).toBe(
+      [
+        '# No fim do job de deploy. Cadastre o segredo ENV_INGEST_TOKEN no repositório.',
+        '# A branch e o commit saem do próprio workflow.',
+        '- name: Avisar o .env',
+        '  if: success()',
+        '  uses: oabnerwilliam/dotenv-actions/notify-deploy@v1',
+        '  with:',
+        `    url: '${ENDPOINT}'`,
+        '    token: ${{ secrets.ENV_INGEST_TOKEN }}',
+        '    environment: NOME_DO_AMBIENTE',
+        '    service: NOME_DO_SERVICO',
+      ].join('\n'),
+    );
     expect(code).toContain('uses: oabnerwilliam/dotenv-actions/notify-deploy@v1');
     expect(code).toContain(`url: '${ENDPOINT}'`);
     expect(code).toContain('token: ${{ secrets.ENV_INGEST_TOKEN }}');
@@ -65,6 +80,12 @@ describe('aspa simples no endereço', () => {
     const snippets = buildPipelineSnippets("https://api.acme.example/a'b");
     const gitlab = snippets.find((snippet) => snippet.id === 'gitlab_ci');
     expect(gitlab?.code).toContain(String.raw`'https://api.acme.example/a'\''b'`);
+  });
+
+  it('no YAML do GitHub Actions, `#` e `: ` no endereço ficam dentro do texto entre aspas', () => {
+    const odd = 'https://api.acme.example/a: b #c';
+    const github = buildPipelineSnippets(odd).find((snippet) => snippet.id === 'github_actions');
+    expect(github?.code).toContain(`    url: '${odd}'`);
   });
 
   it('no YAML do GitHub Actions, a aspa simples é dobrada', () => {

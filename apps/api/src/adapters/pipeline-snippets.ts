@@ -45,6 +45,7 @@ export function buildPipelineSnippets(endpoint: string): PipelineSnippet[] {
       language: 'yaml',
       code: [
         '# No fim do job de deploy. Cadastre o segredo ENV_INGEST_TOKEN no repositório.',
+        '# A branch e o commit saem do próprio workflow.',
         '- name: Avisar o .env',
         '  if: success()',
         `  uses: ${GITHUB_ACTION}`,
