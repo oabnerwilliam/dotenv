@@ -130,9 +130,11 @@ model User {
   name       String
   avatarUrl  String? @map("avatar_url")
 
-  membership  Membership?
-  sentInvites Invite[]
-  events      Event[]
+  membership        Membership?
+  sentInvites       Invite[]
+  events            Event[]
+  reservations      Reservation[] @relation("ReservationUser")
+  endedReservations Reservation[] @relation("ReservationEndedBy")
 
   @@map("users")
 }
@@ -256,6 +258,7 @@ model Environment {
   services     EnvironmentService[]
   events       Event[]
   observations DeployObservation[]
+  reservations Reservation[]
 
   @@map("environments")
 }
@@ -274,6 +277,35 @@ model EnvironmentService {
   @@id([environmentId, serviceId])
   @@index([serviceId])
   @@map("environment_services")
+}
+
+// Uma reserva de ambiente. Aberta enquanto `endedAt` é vazio; um índice único parcial, escrito em
+// SQL na migração, aceita uma só aberta por ambiente. `expiresAt` vazio é "até liberar".
+model Reservation {
+  id            String                @id @default(uuid()) @db.Uuid
+  environmentId String                @map("environment_id") @db.Uuid
+  userId        String                @map("user_id") @db.Uuid
+  expiresAt     DateTime?             @map("expires_at") @db.Timestamptz(3)
+  note          String?
+  createdAt     DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  endedAt       DateTime?             @map("ended_at") @db.Timestamptz(3)
+  endedById     String?               @map("ended_by_id") @db.Uuid
+  endReason     ReservationEndReason? @map("end_reason")
+
+  environment Environment @relation(fields: [environmentId], references: [id])
+  user        User        @relation("ReservationUser", fields: [userId], references: [id])
+  endedBy     User?       @relation("ReservationEndedBy", fields: [endedById], references: [id])
+
+  @@index([environmentId, createdAt])
+  @@map("reservations")
+}
+
+// Como a reserva acabou: liberada por alguém ou vencida.
+enum ReservationEndReason {
+  released
+  expired
+
+  @@map("reservation_end_reason")
 }
 
 // Histórico. Quem grava é o `EventsService`.
