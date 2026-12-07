@@ -15,7 +15,7 @@ type UnblockButtonProps = {
 /** Desbloquear é um clique, sem modal: não há o que perguntar. */
 export function UnblockButton({ environment, onChanged, className }: UnblockButtonProps) {
   // Uma referência, e não a situação da mutação: vale já no segundo clique, antes de a tela
-  // mudar. Só a falha libera: no sucesso o botão some.
+  // mudar. Só a falha libera: no sucesso a resposta troca o ambiente no cache e o botão some.
   const locked = useRef(false);
   // O que não é "o ambiente mudou" (rede, servidor): a pessoa vê e pode tentar de novo.
   const [failure, setFailure] = useState<string | null>(null);

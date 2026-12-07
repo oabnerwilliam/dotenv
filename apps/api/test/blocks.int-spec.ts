@@ -209,7 +209,10 @@ describe('bloquear e desbloquear', () => {
         description: 'x',
       };
       await prisma.block.create({ data });
-      await expect(prisma.block.create({ data })).rejects.toThrow();
+      // O índice único parcial, e não uma chave estrangeira ou outro erro qualquer.
+      await expect(prisma.block.create({ data })).rejects.toThrow(
+        /blocks_one_open_per_environment|Unique constraint/,
+      );
     });
 
     it('outra equipe e ambiente inexistente: 404', async () => {
