@@ -298,7 +298,9 @@ describe('leitura de deploys da plataforma de código', () => {
 
   describe('o mesmo deploy contado pelo aviso do pipeline e pela plataforma', () => {
     async function ingestToken(): Promise<string> {
-      const res = await send(teams.a.admin, 'post', `/projects/${slug()}/pipeline-notice/token`);
+      const res = await send(teams.a.admin, 'post', `/projects/${slug()}/pipeline-notice/token`, {
+        replace: true,
+      });
       return ingestTokenCreatedSchema.parse(res.body).token;
     }
     const notify = (token: string) =>
