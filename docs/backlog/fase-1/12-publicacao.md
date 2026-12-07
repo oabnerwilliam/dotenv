@@ -1,6 +1,8 @@
 # 12 — Publicação
 
-**Estado:** a fazer · **Depende de:** 04, 11, 15, 16 e 21 · **Spec:** §11
+**Estado:** substituída pela hospedagem em VPS com Docker ([spec](../../superpowers/specs/2026-12-01-infra-vps-design.md)), a fazer depois da fase 2. Não será feita como está abaixo; o texto fica só para consulta. A fase 1 termina na história 11.
+
+**Estado original:** a fazer · **Depende de:** 04, 11, 15, 16 e 21 · **Spec:** §11
 
 Como dono do app, quero a fase 1 no ar para convidar colegas.
 

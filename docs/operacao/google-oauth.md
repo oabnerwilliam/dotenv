@@ -1,6 +1,6 @@
 # Login com Google (ambiente local)
 
-Guia para criar as credenciais do Google e ligá-las ao Supabase local. As credenciais de produção ficam para a história 12.
+Guia para criar as credenciais do Google e ligá-las ao Supabase local. As credenciais de produção ficam para as histórias da infra em VPS (spec `2026-12-01-infra-vps-design.md`).
 
 ## Como o login funciona
 

@@ -31,7 +31,7 @@ A action `oabnerwilliam/dotenv-actions/notify-deploy` saiu na **v2** (2026-12-07
 
 ## Fora do escopo
 
-- Endereço oficial embutido na action: não existe domínio até a história 12; quando existir, entra como último recurso.
+- Endereço oficial embutido na action: não existe domínio até a infra em VPS; quando existir, entra como último recurso.
 - Mudar a API de ingestão, o token ou os trechos das outras plataformas.
 
 ## Resultado
