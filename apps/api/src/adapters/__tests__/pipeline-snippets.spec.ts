@@ -49,8 +49,8 @@ describe('trechos do aviso do pipeline', () => {
       [
         '# No fim do job de deploy. Cadastre o segredo ENV_INGEST_TOKEN no repositório.',
         '# A branch e o commit saem do próprio workflow.',
-        '# Para não repetir o url: defina ENV_API_URL em env: do workflow (por exemplo, a partir de',
-        '# uma variável do repositório) e tire a linha url.',
+        '# Para não repetir o url, defina no env: do workflow (a variável do repositório não chega',
+        '# sozinha): ENV_API_URL: ${{ vars.ENV_API_URL }} e tire a linha url.',
         '- name: Avisar o .env',
         '  if: success()',
         '  uses: oabnerwilliam/dotenv-actions/notify-deploy@v2',
