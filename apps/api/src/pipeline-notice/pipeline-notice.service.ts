@@ -1,5 +1,6 @@
 import {
   type DeployObservation,
+  type GenerateIngestToken,
   type IngestTokenCreated,
   type IngestTokenState,
   OBSERVATIONS_SHOWN,
@@ -10,6 +11,7 @@ import { buildPipelineSnippets } from '../adapters/pipeline-snippets';
 import { DeployReaderService } from '../deploy-reader/deploy-reader.service';
 import { assertStillAdmin } from '../auth/assert-still-admin';
 import type { Member as Actor } from '../auth/request';
+import { AppError } from '../common/app-error';
 import { CLOCK, type Clock } from '../common/clock';
 import { lockProject } from '../common/lock-project';
 import { ENV, type Env } from '../config/env';
@@ -89,10 +91,15 @@ export class PipelineNoticeService {
   }
 
   /**
-   * Gera o token do projeto, ou troca o anterior, que deixa de valer na hora. O valor sai só
-   * aqui: o banco guarda o hash.
+   * Gera o token do projeto. Com `replace`, troca o anterior, que deixa de valer na hora; sem
+   * ele, recusa se já existe um (STATE_CHANGED), para a tela desatualizada de um admin não
+   * trocar o token que outro acabou de gerar. O valor sai só aqui: o banco guarda o hash.
    */
-  async generate(actor: Actor, slug: string): Promise<IngestTokenCreated> {
+  async generate(
+    actor: Actor,
+    slug: string,
+    { replace }: GenerateIngestToken,
+  ): Promise<IngestTokenCreated> {
     const project = await this.projects.findOwned(actor.teamId, slug);
     const fresh = generateIngestToken();
     const now = this.clock.now();
@@ -102,6 +109,18 @@ export class PipelineNoticeService {
       // meio do caminho vira "não encontrado". O papel de quem age é conferido com a trava.
       await lockProject(tx, actor.teamId, project.id);
       await assertStillAdmin(tx, actor);
+      if (!replace) {
+        const existing = await tx.ingestToken.findUnique({
+          where: { projectId: project.id },
+          select: { id: true },
+        });
+        if (existing) {
+          throw new AppError(
+            'STATE_CHANGED',
+            'Outro administrador já gerou o token deste projeto. A tela foi atualizada.',
+          );
+        }
+      }
       return tx.ingestToken.upsert({
         where: { projectId: project.id },
         create: {

@@ -68,11 +68,14 @@ function NoticeBody({
     if (locked.current) return;
     locked.current = true;
     // Só um erro libera a trava: com o token criado, o botão é trocado por "Gerar de novo".
-    first.mutate(undefined, {
-      onError: () => {
-        locked.current = false;
+    first.mutate(
+      { replace: false },
+      {
+        onError: () => {
+          locked.current = false;
+        },
       },
-    });
+    );
   }
 
   return (

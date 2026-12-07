@@ -85,6 +85,11 @@ export const ingestTokenStateSchema = z.object({
 });
 export type IngestTokenState = z.infer<typeof ingestTokenStateSchema>;
 
+// Pedido de gerar o token. Sem `replace`, a API recusa (409) se já existe um: assim quem tem a
+// tela desatualizada não troca, sem saber, o token que outro admin acabou de gerar.
+export const generateIngestTokenSchema = z.object({ replace: z.boolean().default(false) });
+export type GenerateIngestToken = z.infer<typeof generateIngestTokenSchema>;
+
 // Resposta de gerar (ou gerar de novo) o token.
 export const ingestTokenCreatedSchema = z.object({
   token: z.string(),

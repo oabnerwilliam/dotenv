@@ -113,7 +113,7 @@ export function noticeBackend(initial: Notice = {}) {
     snippets: SNIPPETS,
     ...initial,
   };
-  const calls = { generate: 0, reads: 0, refresh: 0 };
+  const calls = { generate: 0, reads: 0, refresh: 0, generateBodies: [] as unknown[] };
   // O que "Atualizar agora" faz: troca a leitura por esta (ou recusa, se for um erro).
   const refresh: { next: DeployReading | null; fail: boolean } = { next: null, fail: false };
 
@@ -134,8 +134,9 @@ export function noticeBackend(initial: Notice = {}) {
       if (refresh.next) data.reading = refresh.next;
       return HttpResponse.json(data.reading);
     }),
-    http.post(`${NOTICE_URL}/token`, () => {
+    http.post(`${NOTICE_URL}/token`, async ({ request }) => {
       calls.generate += 1;
+      calls.generateBodies.push(await request.json());
       data.token = {
         exists: true,
         prefix: NEW_TOKEN.slice(0, 9),

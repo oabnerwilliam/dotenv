@@ -6,6 +6,7 @@ import {
   deployNoticeResultSchema,
   deployNoticeSchema,
   INGEST_TOKEN_PATTERN,
+  generateIngestTokenSchema,
   ingestTokenCreatedSchema,
   pipelineNoticeViewSchema,
 } from '../index';
@@ -181,5 +182,11 @@ describe('respostas', () => {
     };
     expect(ingestTokenCreatedSchema.parse(created)).toEqual(created);
     expect(Object.keys(pipelineNoticeViewSchema.shape.token.shape)).not.toContain('token');
+  });
+
+  it('gerar token: `replace` é falso por padrão e só aceita booleano', () => {
+    expect(generateIngestTokenSchema.parse({})).toEqual({ replace: false });
+    expect(generateIngestTokenSchema.parse({ replace: true })).toEqual({ replace: true });
+    expect(generateIngestTokenSchema.safeParse({ replace: 'sim' }).success).toBe(false);
   });
 });
