@@ -3,8 +3,9 @@
 // de `neutralidade.test.ts` ignora esta pasta). A API os serve na tela de Configurações.
 //
 // Nenhum trecho traz o token. Todos citam o segredo `ENV_INGEST_TOKEN`, que o admin cadastra no
-// pipeline com o valor que o .env mostrou uma vez. O JSON sai do `jq`, que escapa aspas e barras:
-// uma branch com caracteres estranhos não quebra a chamada.
+// pipeline com o valor que o .env mostrou uma vez. O GitHub Actions usa a action pública
+// `notify-deploy`; as demais plataformas chamam o `curl`, e o JSON sai do `jq`, que escapa aspas e
+// barras: uma branch com caracteres estranhos não quebra a chamada.
 import type { PipelineSnippet } from '@env/shared';
 
 // Os valores que o admin troca. Maiúsculas e sublinhados para saltarem à vista.
@@ -15,7 +16,14 @@ const SERVICE = 'NOME_DO_SERVICO';
 // endereço (que a API não gera) fecharia e reabriria o texto.
 const quote = (value: string) => `'${value.replaceAll("'", String.raw`'\''`)}'`;
 
-// O comando em si, igual em todas as plataformas; só mudam as variáveis de branch e commit.
+// Texto YAML entre aspas simples: nada dentro é expandido, e a aspa simples se escreve dobrada.
+const yamlQuote = (value: string) => `'${value.replaceAll("'", "''")}'`;
+
+// A action pública do GitHub Actions (repositório `dotenv-actions`). A tag `v1` acompanha as
+// correções compatíveis.
+const GITHUB_ACTION = 'oabnerwilliam/dotenv-actions/notify-deploy@v1';
+
+// O comando do `curl`, igual nas plataformas sem action; só mudam as variáveis de branch e commit.
 function curlLines(endpoint: string, branch: string, commit: string, indent: string): string {
   // Cada linha termina em barra invertida: o comando continua na linha seguinte.
   const continued = ' \\';
@@ -39,10 +47,12 @@ export function buildPipelineSnippets(endpoint: string): PipelineSnippet[] {
         '# No fim do job de deploy. Cadastre o segredo ENV_INGEST_TOKEN no repositório.',
         '- name: Avisar o .env',
         '  if: success()',
-        '  env:',
-        '    ENV_INGEST_TOKEN: ${{ secrets.ENV_INGEST_TOKEN }}',
-        '  run: |',
-        curlLines(endpoint, '$GITHUB_REF_NAME', '$GITHUB_SHA', '    '),
+        `  uses: ${GITHUB_ACTION}`,
+        '  with:',
+        `    url: ${yamlQuote(endpoint)}`,
+        '    token: ${{ secrets.ENV_INGEST_TOKEN }}',
+        `    environment: ${ENVIRONMENT}`,
+        `    service: ${SERVICE}`,
       ].join('\n'),
     },
     {
