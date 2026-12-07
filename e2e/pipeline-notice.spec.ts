@@ -105,7 +105,9 @@ test('admin gera o token, o pipeline avisa um deploy e o aviso aparece', async (
   // Os trechos citam o segredo, nunca o token.
   const snippet = panel(page).locator('pre');
   await expect(snippet).toContainText('ENV_INGEST_TOKEN');
-  await expect(snippet).toContainText(INGEST_URL);
+  // O primeiro trecho usa a action pública, que leva só a base e acrescenta o caminho do aviso.
+  await expect(snippet).toContainText(`url: '${INGEST_URL.replace('/ingest/deploys', '')}'`);
+  await expect(snippet).toContainText('notify-deploy@v2');
   await expect(snippet).not.toContainText(token);
 });
 

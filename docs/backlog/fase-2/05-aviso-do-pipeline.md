@@ -66,3 +66,5 @@ Parecer do revisor: **APROVADO**, sem bloqueantes.
 ## Atualização (chore 03, 2026-12-07)
 
 O trecho "GitHub Actions" passou a usar a action pública `oabnerwilliam/dotenv-actions/notify-deploy@v1`, em vez de `curl` + `jq`. Os trechos de GitLab, Bitbucket e Azure seguem com `curl`. Ver `docs/backlog/chore/03-action-aviso-pipeline.md`.
+
+Depois (chore 04), o trecho passou a citar a **v2** da action: a entrada `url` leva só a **base** do .env (a action acrescenta `/ingest/deploys`), e `ENV_API_URL` no ambiente do workflow dispensa o `url:`. O GitHub não permite `vars` em action composite, então a variável do repositório só chega se o workflow a repassar. Ver `docs/backlog/chore/04-action-v2-base.md`.
