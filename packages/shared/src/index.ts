@@ -8,6 +8,7 @@ export * from './environment-edit';
 export * from './errors';
 export * from './events';
 export * from './health';
+export * from './history';
 export * from './import';
 export * from './members';
 export * from './pipeline-notice';

@@ -10,6 +10,7 @@ Na revisão de 2026-12-01, as anteriores viraram as histórias 18 a 21.
 
 | Origem | Pendência | Onde |
 |---|---|---|
+| História 11, 2026-12-07 | No histórico, o filtro por ambiente de um slug que existe como ativo e como arquivado mostra só os eventos do ativo (o plano manda assim). Se fizer falta, separar os dois no filtro. | Se uma equipe reclamar de eventos de um ambiente recriado com o mesmo nome |
 | História 09, 2026-12-07 | As telas `App-Reservar` e `App-Liberar` ainda têm o board antigo ao fundo; no app o modal abre por cima do drawer do ambiente. Redesenhar o fundo com o drawer (`App-Drawer-Reservado`). | Próxima história que mexer nelas (`App-Bloquear` já foi refeita assim, na 10: serve de modelo) |
 | História 09, 2026-12-07 | O teste `safe-fetch.spec.ts` ("timeoutMs" esperado 10000, recebido 9999) falhou uma vez numa rodada completa carregada e passou sozinho: depende de relógio. Torná-lo determinístico (relógio falso). | Próxima história que mexer no `safeFetch` |
 | História 08 da fase 2, 2026-12-06 | O adaptador do Jira foi escrito pela documentação da API v3 e testado só com respostas falsas: conferir ao vivo (`/myself`, `/search/jql`, `/issue`, `/project/{chave}/statuses`) num site Jira Cloud com projeto fictício e token do usuário. | Antes de a importação ou o sync dependerem do Jira; precisa de site e token do usuário |

@@ -113,7 +113,7 @@ Vale sobre o que as seções acima descrevem para busca, menu da equipe e menu l
 | Rota | Situação | Tela |
 |---|---|---|
 | `/p/:projeto` | board (ver "Board e drawer (fase 1)") | `App-Board` |
-| `/p/:projeto/historico` | marcador | `App-Projeto-Historico` |
+| `/p/:projeto/historico` | histórico (ver "Histórico (fase 1, história 11)") | `App-Historico` |
 | `/p/:projeto/configuracoes` | painel "Projeto" | `App-Projeto-Config` |
 | `/equipe/membros` | membros e convites, sem projeto atual (ver "Membros e convites (fase 1)") | `App-Equipe-Membros` |
 | `/` | membro sem projeto ativo | `App-Projetos-Vazio` |
@@ -192,7 +192,7 @@ Cabeçalho de página (`PageHeader`): caminho em mono e `h1`.
 | Página | Caminho | `h1` | Corpo |
 |---|---|---|---|
 | Board | `~/projetos/:projeto` | Board | ver "Board e drawer (fase 1)" |
-| Histórico | `~/projetos/:projeto/historico` | Histórico | `env log --project=:projeto` · "Histórico em construção" · "Os eventos do projeto :nome vão aparecer aqui." |
+| Histórico | `~/projetos/:projeto/historico` | Histórico | ver "Histórico (fase 1, história 11)" |
 | Configurações | `~/projetos/:projeto/configuracoes` | Configurações | painéis "Projeto", "Ambientes", "Serviços" e "Regras" (ver "Configurações do projeto (fase 1)") |
 | Membros | `~/equipe/membros` | Membros | ver "Membros e convites (fase 1)" |
 
@@ -728,3 +728,13 @@ Dois modais novos, abertos por um botão "Importar da plataforma" nos painéis S
 - **Estados:** carregando (esqueleto), erro (faixa com "Tentar de novo"), vazio (frase e "Fechar"), enviando (botão desativado e "Importando…"), falha ao importar (faixa, nada criado), passando do limite (nota laranja "Desmarque N" e botão desativado, mas focável), leitura parcial e nomes ignorados (faixa/nota no topo).
 - **Nada é criado sem a confirmação:** todas as caixas começam **desmarcadas**.
 - Desativado com `aria-disabled`, sem perder o foco. O resumo e o estado de envio ficam em região `status`.
+
+## Histórico (fase 1, história 11)
+
+Rota `/p/:projeto/historico`. Só reusa componentes e tokens existentes. Referência: `App-Historico` e os estados `App-Historico-Carregando`, `-Vazio`, `-Sem-Resultado` e `-Erro`.
+
+- **Filtros:** Ambiente (mono; só os ativos), Tipo (os oito tipos de evento: Ambiente criado, Ambiente arquivado, Edição, Reserva, Liberação, Expiração, Bloqueio, Desbloqueio) e Período (7 dias, Hoje, 30 dias). Vivem no endereço (`?ambiente=&tipo=&periodo=`, padrão 7 dias); valor desconhecido volta ao padrão. A spec vence o desenho antigo, que listava Deploy e Status.
+- **Lista:** um grupo por dia no fuso do navegador (`Hoje · quarta, 25 nov`, `Ontem · …`, `Segunda, 23 nov`), do mais recente ao mais antigo. Linha: hora (mono), ambiente (`EnvName inline`, com ponto do status de hoje; arquivado sem ponto e com "arquivado" abaixo), frase (verbo em negrito; branches, tickets e serviços em mono) e `Tag` da origem. Em largura estreita rola só a caixa da tabela (`min-w-[700px]`).
+- **Páginas:** botão "Carregar mais" (`Button ghost`) abaixo da lista, que some na última página. O mesmo dia dividido entre páginas continua num grupo só.
+- **Estados:** carregando (esqueleto da tabela, `role="status"`), vazio (`env log --project=:projeto` · "Nenhum evento no período"), filtro sem resultado ("Nenhum evento com esses filtros" e "Limpar filtros"), erro (faixa vermelha com "Tentar de novo"; os filtros continuam na tela) e erro ao carregar mais (faixa abaixo da lista, que fica).
+- **Select:** passa a ter setas de rolagem nas pontas da lista longa e mensagem na lista vazia (`emptyText`).

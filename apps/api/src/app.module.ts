@@ -13,6 +13,7 @@ import { EnvModule } from './config/env.module';
 import { DeployReaderModule } from './deploy-reader/deploy-reader.module';
 import { EnvironmentsModule } from './environments/environments.module';
 import { EventsModule } from './events/events.module';
+import { HistoryModule } from './history/history.module';
 import { HealthModule } from './health/health.module';
 import { MeModule } from './me/me.module';
 import { ConnectionsModule } from './connections/connections.module';
@@ -42,6 +43,7 @@ import { TeamModule } from './team/team.module';
     ConnectionsModule,
     MembersModule,
     EventsModule,
+    HistoryModule,
     ProjectServicesModule,
     ImportModule,
     EnvironmentsModule,

@@ -202,4 +202,23 @@ describe('Select', () => {
     await user.tab();
     expect(onBlur).toHaveBeenCalledOnce();
   });
+
+  it('lista vazia mostra a mensagem em vez de uma caixa em branco', async () => {
+    const user = userEvent.setup();
+    render(<Controlled options={[]} value="" placeholder="Escolha" emptyText="Nenhum motivo." />);
+
+    await user.click(trigger());
+
+    expect(await screen.findByText('Nenhum motivo.')).toBeVisible();
+    expect(screen.queryByRole('option')).not.toBeInTheDocument();
+  });
+
+  it('lista vazia, sem texto próprio, usa a mensagem padrão', async () => {
+    const user = userEvent.setup();
+    render(<Controlled options={[]} />);
+
+    await user.click(trigger());
+
+    expect(await screen.findByText('Nenhuma opção.')).toBeVisible();
+  });
 });
