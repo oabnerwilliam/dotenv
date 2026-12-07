@@ -62,3 +62,7 @@ Parecer do revisor: **APROVADO**, sem bloqueantes.
 - **Corrigido no PR:** token trocado entre a conferência e a gravação do aviso (agora o hash é reconferido na própria gravação, com teste); painel não afirma "só administradores" antes de a sessão carregar; trecho do pipeline da Azure usa a branch completa.
 - **Registrado em `pendencias.md`:** dois admins com a tela antiga (gerar sem o aviso do modal); `PUBLIC_API_URL` obrigatória em produção (história 12); token vazado apagando o histórico de avisos (história que aplicar os avisos).
 - **Descartado:** casamento e gravação não atômicos entre si (a observação reflete o instante do aviso). A coluna `source` fica sem leitura hoje de propósito: a história que aplicar os avisos a usa.
+
+## Atualização (chore 03, 2026-12-07)
+
+O trecho "GitHub Actions" passou a usar a action pública `oabnerwilliam/dotenv-actions/notify-deploy@v1`, em vez de `curl` + `jq`. Os trechos de GitLab, Bitbucket e Azure seguem com `curl`. Ver `docs/backlog/chore/03-action-aviso-pipeline.md`.
