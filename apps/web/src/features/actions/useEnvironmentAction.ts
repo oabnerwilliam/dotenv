@@ -1,10 +1,12 @@
-// Reservar e liberar um ambiente: o pedido à API e o que a tela faz com a resposta. No sucesso, o
+// Reservar, liberar, bloquear e desbloquear um ambiente: o pedido à API e o que a tela faz com a resposta. No sucesso, o
 // ambiente novo entra no cache do board e o board é pedido de novo (a palavra final). Se o
 // ambiente mudou enquanto a pessoa decidia (`STATE_CHANGED`), o board é atualizado e a tela
 // avisa; repetir o pedido não adianta.
 import {
   environmentViewSchema,
   type Board,
+  type BlockInput,
+  type UnblockInput,
   type EnvironmentView,
   type ReleaseInput,
   type ReserveInput,
@@ -25,7 +27,7 @@ type Callbacks = {
 
 function useEnvironmentAction<Input extends object>(
   environment: Pick<EnvironmentView, 'slug'>,
-  action: 'reservation' | 'release',
+  action: 'reservation' | 'release' | 'block' | 'unblock',
   { onDone, onChanged }: Callbacks,
 ) {
   const { userId } = useSession();
@@ -67,6 +69,12 @@ export const useReserve = (environment: Pick<EnvironmentView, 'slug'>, callbacks
 
 export const useRelease = (environment: Pick<EnvironmentView, 'slug'>, callbacks: Callbacks) =>
   useEnvironmentAction<ReleaseInput>(environment, 'release', callbacks);
+
+export const useBlock = (environment: Pick<EnvironmentView, 'slug'>, callbacks: Callbacks) =>
+  useEnvironmentAction<BlockInput>(environment, 'block', callbacks);
+
+export const useUnblock = (environment: Pick<EnvironmentView, 'slug'>, callbacks: Callbacks) =>
+  useEnvironmentAction<UnblockInput>(environment, 'unblock', callbacks);
 
 /** O que o board anuncia quando o ambiente mudou durante a decisão. */
 export const STATE_CHANGED_NOTICE = 'O ambiente mudou enquanto você decidia.';

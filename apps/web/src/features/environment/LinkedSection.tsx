@@ -1,4 +1,4 @@
-import type { EnvironmentView, Origin } from '@env/shared';
+import { BLOCK_REASON_LABEL, type EnvironmentView, type Origin } from '@env/shared';
 import { GitBranch } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { NotInformed } from '../../components/ui/NotInformed';
@@ -58,6 +58,7 @@ function rows(environment: EnvironmentView, now: Date): Row[] {
   if (block) {
     list.push(
       manual('Bloqueado por', block.by.name),
+      manual('Motivo', BLOCK_REASON_LABEL[block.reason]),
       manual('Desde', when(block.createdAt)),
       manual('Previsão', block.forecast && when(block.forecast)),
     );

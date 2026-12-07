@@ -233,7 +233,7 @@ export function BoardPage() {
           editing={editing}
           // `replace`: abrir e fechar o formulário não enche o histórico.
           onEditingChange={(open) => void setAcao(open ? 'editar' : null, { history: 'replace' })}
-          action={acao === 'reservar' || acao === 'liberar' ? acao : null}
+          action={acao === 'reservar' || acao === 'liberar' || acao === 'bloquear' ? acao : null}
           onActionChange={(next) => {
             setChangedNotice('');
             void setAcao(next, { history: 'replace' });
