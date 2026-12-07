@@ -35,7 +35,7 @@ const envSchema = z
       .transform((value) => value === 'true'),
     // Endereço público desta API, mostrado nos trechos do aviso do pipeline. Sem ele, vale o
     // endereço da própria requisição (atrás de um proxy, defina esta variável, com https: a action
-    // do GitHub Actions recusa http fora de localhost).
+    // pública de aviso do pipeline recusa http fora de localhost).
     PUBLIC_API_URL: z
       .url({ protocol: /^https?$/ })
       .transform((url) => url.replace(/\/+$/, ''))
