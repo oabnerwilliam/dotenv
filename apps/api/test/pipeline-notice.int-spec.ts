@@ -123,15 +123,16 @@ describe('aviso do pipeline', () => {
       expect(body.endpoint).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/ingest\/deploys$/);
       expect(body.observations).toEqual([]);
       expect(body.snippets).toHaveLength(4);
-      // A action do GitHub Actions leva só a base (ela acrescenta o caminho); os de curl, o completo.
+      // O trecho da action pública (`notify-deploy`) leva só a base, porque a action acrescenta o
+      // caminho do aviso; os trechos de curl levam o endereço completo.
       const base = body.endpoint.replace(/\/ingest\/deploys$/, '');
-      for (const snippet of body.snippets) {
-        expect(snippet.code).toContain(
-          snippet.id === 'github_actions' ? `'${base}'` : body.endpoint,
-        );
+      const withAction = body.snippets.filter((snippet) => snippet.code.includes('notify-deploy'));
+      expect(withAction).toHaveLength(1);
+      expect(withAction[0]?.code).toContain(`'${base}'`);
+      expect(withAction[0]?.code).not.toContain('/ingest/deploys');
+      for (const snippet of body.snippets.filter((s) => !s.code.includes('notify-deploy'))) {
+        expect(snippet.code).toContain(body.endpoint);
       }
-      const github = body.snippets.find((snippet) => snippet.id === 'github_actions');
-      expect(github?.code).not.toContain('/ingest/deploys');
     });
 
     it('com token: só o prefixo, nunca o valor nem o hash; avisos do mais novo ao mais antigo', async () => {
