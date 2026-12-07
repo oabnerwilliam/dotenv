@@ -53,6 +53,19 @@ export const fakeDeployments = {
   duringRead: null as (() => Promise<void>) | null,
 };
 
+// Os ambientes que a plataforma falsa devolve, por repositório, e as consultas feitas. Um
+// repositório em `failing` lança, como uma plataforma fora do ar; o token escolhe a recusa, como
+// nos deploys.
+export const fakeEnvironments = {
+  byRepository: {} as Record<string, string[]>,
+  failing: new Set<string>(),
+  calls: [] as string[],
+  // Quantas consultas estão em andamento agora e o máximo visto: prova o teto de simultâneas.
+  running: 0,
+  peak: 0,
+  delayMs: 0,
+};
+
 export const fakeProviders: ProviderEntry[] = [
   {
     meta: {
@@ -74,7 +87,21 @@ export const fakeProviders: ProviderEntry[] = [
         fakeCalls.listRepositories += 1;
         return fakeRepositories(token);
       },
-      listEnvironments: async () => [],
+      listEnvironments: async ({ token }, repository) => {
+        fakeEnvironments.calls.push(repository);
+        fakeEnvironments.running += 1;
+        fakeEnvironments.peak = Math.max(fakeEnvironments.peak, fakeEnvironments.running);
+        try {
+          if (fakeEnvironments.delayMs) {
+            await new Promise((resolve) => setTimeout(resolve, fakeEnvironments.delayMs));
+          }
+          if (token !== 'valido') fakeRepositories(token);
+          if (fakeEnvironments.failing.has(repository)) throw new Error('plataforma fora do ar');
+          return fakeEnvironments.byRepository[repository] ?? [];
+        } finally {
+          fakeEnvironments.running -= 1;
+        }
+      },
       listDeployments: async ({ token }, repository, since) => {
         fakeDeployments.calls.push({ repository, since });
         await fakeDeployments.duringRead?.();

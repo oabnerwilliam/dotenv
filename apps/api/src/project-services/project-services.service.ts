@@ -1,4 +1,10 @@
-import { SERVICE_LIMIT, type Service, type ServiceInput } from '@env/shared';
+import {
+  type RepositoryRef,
+  SERVICE_LIMIT,
+  type Service,
+  type ServiceInput,
+  serviceInputSchema,
+} from '@env/shared';
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { AppError } from '../common/app-error';
@@ -65,6 +71,53 @@ export class ProjectServicesService {
         data: { ...input, projectId, order: (_max.order ?? -1) + 1 },
         select: RESPONSE_FIELDS,
       });
+    });
+  }
+
+  /**
+   * Cria um serviço por repositório da plataforma, no fim da ordem: tudo ou nada. Quem já é
+   * serviço (mesmo repositório) volta em `skipped`. Os dados vêm da plataforma, e passam pelas
+   * mesmas regras do cadastro manual.
+   */
+  async createFromRepositories(
+    teamId: string,
+    slug: string,
+    repositories: RepositoryRef[],
+  ): Promise<{ created: Service[]; skipped: string[] }> {
+    return this.write(teamId, slug, async (tx, projectId) => {
+      const existing = await tx.service.findMany({
+        where: { projectId },
+        select: { name: true, repositoryExternalId: true },
+      });
+      const known = new Set(existing.map((service) => service.repositoryExternalId));
+      const skipped = repositories.filter((r) => known.has(r.externalId)).map((r) => r.externalId);
+      const fresh = repositories.filter((r) => !known.has(r.externalId));
+
+      if (existing.length + fresh.length > SERVICE_LIMIT) {
+        // Sem `fields`: não há campo do formulário que resolva.
+        throw new AppError(
+          'VALIDATION',
+          `Um projeto pode ter no máximo ${SERVICE_LIMIT} serviços.`,
+        );
+      }
+
+      const usedNames = new Set(existing.map((service) => service.name.toLowerCase()));
+      const { _max } = await tx.service.aggregate({ where: { projectId }, _max: { order: true } });
+      let order = (_max.order ?? -1) + 1;
+
+      const created: Service[] = [];
+      for (const repository of fresh) {
+        const input = parseImported(repository, usedNames);
+        usedNames.add(input.name.toLowerCase());
+        created.push(
+          await tx.service.create({
+            data: { ...input, projectId, order },
+            select: RESPONSE_FIELDS,
+          }),
+        );
+        order += 1;
+      }
+      return { created, skipped };
     });
   }
 
@@ -171,6 +224,37 @@ async function assertNameFree(
     LIMIT 1
   `;
   if (taken.length > 0) throw new AppError('CONFLICT', NAME_TAKEN, { name: NAME_TAKEN });
+}
+
+const NAME_MAX = 40;
+
+/**
+ * O serviço que um repositório da plataforma vira. O nome é o do repositório, cortado e, se já
+ * existe, seguido de ` 2`, ` 3`...; o resto passa pelas regras do cadastro manual, e o que a
+ * plataforma trouxer fora delas recusa tudo, dizendo qual repositório.
+ */
+function parseImported(repository: RepositoryRef, usedNames: Set<string>): ServiceInput {
+  let name = repository.name.trim().slice(0, NAME_MAX).trim();
+  for (let n = 2; usedNames.has(name.toLowerCase()); n += 1) {
+    const suffix = ` ${n}`;
+    name = `${repository.name
+      .trim()
+      .slice(0, NAME_MAX - suffix.length)
+      .trim()}${suffix}`;
+  }
+  const parsed = serviceInputSchema.safeParse({
+    name,
+    repositoryExternalId: repository.externalId,
+    repositoryUrl: repository.url,
+    baseBranch: repository.defaultBranch,
+  });
+  if (!parsed.success) {
+    throw new AppError(
+      'VALIDATION',
+      `O repositório ${repository.externalId.slice(0, 80)} tem dados que o .env não aceita (${parsed.error.issues[0]?.message ?? 'inválidos'}).`,
+    );
+  }
+  return parsed.data;
 }
 
 function serviceNotFound(): AppError {

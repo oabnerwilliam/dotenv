@@ -62,34 +62,53 @@ export class EnvironmentsService {
     return this.write(actor.teamId, projectSlug, async (tx, projectId) => {
       // Com o projeto travado, ninguém cria um ambiente nem ocupa um endereço entre esta leitura e
       // a gravação. Os arquivados ficam de fora: não contam no limite e liberam o endereço.
-      const active = await tx.environment.findMany({
-        where: { projectId, archivedAt: null },
-        select: { slug: true },
-      });
-      if (active.length >= ENVIRONMENT_LIMIT) {
-        // Sem `fields`: não há campo do formulário que resolva.
-        throw new AppError(
-          'VALIDATION',
-          `Um projeto pode ter no máximo ${ENVIRONMENT_LIMIT} ambientes.`,
-        );
+      const taken = await activeSlugs(tx, projectId, 1);
+      return this.insert(tx, actor, projectId, input, taken);
+    });
+  }
+
+  /**
+   * Cria vários de uma vez (importação da plataforma): tudo ou nada. O limite vale para o total, e
+   * cada ambiente gera o seu evento, como no cadastro manual.
+   */
+  async createMany(
+    actor: Actor,
+    projectSlug: string,
+    inputs: EnvironmentInput[],
+  ): Promise<Environment[]> {
+    return this.write(actor.teamId, projectSlug, async (tx, projectId) => {
+      const taken = await activeSlugs(tx, projectId, inputs.length);
+      const created: Environment[] = [];
+      for (const input of inputs) {
+        created.push(await this.insert(tx, actor, projectId, input, taken));
       }
-      await assertNameFree(tx, projectId, input.name);
-
-      const slug = environmentSlug(input.name, new Set(active.map((other) => other.slug)));
-
-      const created = await tx.environment.create({
-        data: { ...input, projectId, slug },
-        select: RESPONSE_FIELDS,
-      });
-      await this.events.record(tx, {
-        projectId,
-        environmentId: created.id,
-        actorId: actor.userId,
-        data: { type: 'environment_created' },
-        occurredAt: this.clock.now(),
-      });
       return created;
     });
+  }
+
+  private async insert(
+    tx: Prisma.TransactionClient,
+    actor: Actor,
+    projectId: string,
+    input: EnvironmentInput,
+    taken: Set<string>,
+  ): Promise<Environment> {
+    await assertNameFree(tx, projectId, input.name);
+    const slug = environmentSlug(input.name, taken);
+    taken.add(slug);
+
+    const created = await tx.environment.create({
+      data: { ...input, projectId, slug },
+      select: RESPONSE_FIELDS,
+    });
+    await this.events.record(tx, {
+      projectId,
+      environmentId: created.id,
+      actorId: actor.userId,
+      data: { type: 'environment_created' },
+      occurredAt: this.clock.now(),
+    });
+    return created;
   }
 
   /**
@@ -255,6 +274,29 @@ export class EnvironmentsService {
       return work(tx, projectId, project);
     });
   }
+}
+
+/**
+ * Os endereços dos ambientes ativos. Recusa se `adding` ambientes novos passariam do limite.
+ * Chamar com o projeto travado.
+ */
+async function activeSlugs(
+  tx: Prisma.TransactionClient,
+  projectId: string,
+  adding: number,
+): Promise<Set<string>> {
+  const active = await tx.environment.findMany({
+    where: { projectId, archivedAt: null },
+    select: { slug: true },
+  });
+  if (active.length + adding > ENVIRONMENT_LIMIT) {
+    // Sem `fields`: não há campo do formulário que resolva.
+    throw new AppError(
+      'VALIDATION',
+      `Um projeto pode ter no máximo ${ENVIRONMENT_LIMIT} ambientes.`,
+    );
+  }
+  return new Set(active.map((other) => other.slug));
 }
 
 // O endereço vem da URL. O que não é um slug nem chega ao banco (um `%00` viraria erro 500).

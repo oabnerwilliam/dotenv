@@ -8,5 +8,6 @@ import { EnvironmentsService } from './environments.service';
   imports: [ProjectsModule, EventsModule],
   controllers: [EnvironmentsController],
   providers: [EnvironmentsService],
+  exports: [EnvironmentsService],
 })
 export class EnvironmentsModule {}
