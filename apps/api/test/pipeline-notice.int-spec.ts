@@ -123,7 +123,15 @@ describe('aviso do pipeline', () => {
       expect(body.endpoint).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/ingest\/deploys$/);
       expect(body.observations).toEqual([]);
       expect(body.snippets).toHaveLength(4);
-      for (const snippet of body.snippets) expect(snippet.code).toContain(body.endpoint);
+      // A action do GitHub Actions leva só a base (ela acrescenta o caminho); os de curl, o completo.
+      const base = body.endpoint.replace(/\/ingest\/deploys$/, '');
+      for (const snippet of body.snippets) {
+        expect(snippet.code).toContain(
+          snippet.id === 'github_actions' ? `'${base}'` : body.endpoint,
+        );
+      }
+      const github = body.snippets.find((snippet) => snippet.id === 'github_actions');
+      expect(github?.code).not.toContain('/ingest/deploys');
     });
 
     it('com token: só o prefixo, nunca o valor nem o hash; avisos do mais novo ao mais antigo', async () => {

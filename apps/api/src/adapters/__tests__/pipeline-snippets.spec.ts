@@ -1,10 +1,14 @@
 import { INGEST_TOKEN_PATTERN, pipelineSnippetSchema } from '@env/shared';
 import { buildPipelineSnippets } from '../pipeline-snippets';
 
-const ENDPOINT = 'https://api.acme.example/ingest/deploys';
+const BASE = 'https://env.acme.example';
+const ENDPOINT = `${BASE}/ingest/deploys`;
+
+const byId = (snippets: ReturnType<typeof buildPipelineSnippets>, id: string) =>
+  snippets.find((snippet) => snippet.id === id)?.code ?? '';
 
 describe('trechos do aviso do pipeline', () => {
-  const snippets = buildPipelineSnippets(ENDPOINT);
+  const snippets = buildPipelineSnippets(ENDPOINT, BASE);
 
   it('há um trecho para cada plataforma de pipeline prevista, com identificador único', () => {
     expect(snippets.map((snippet) => snippet.id)).toEqual([
@@ -23,10 +27,10 @@ describe('trechos do aviso do pipeline', () => {
       expect(pipelineSnippetSchema.safeParse(snippet).success).toBe(true);
   });
 
-  const withCurl = buildPipelineSnippets(ENDPOINT).filter((snippet) => snippet.id !== 'github_actions');
+  const withCurl = snippets.filter((snippet) => snippet.id !== 'github_actions');
 
   it.each(withCurl.map((snippet) => [snippet.label, snippet.code]))(
-    '%s chama o endereço, usa o segredo do pipeline e nunca um token de verdade',
+    '%s chama o endereço completo, usa o segredo do pipeline e nunca um token de verdade',
     (_label, code) => {
       expect(code).toContain(ENDPOINT);
       expect(code).toContain('ENV_INGEST_TOKEN');
@@ -38,59 +42,65 @@ describe('trechos do aviso do pipeline', () => {
     },
   );
 
-  it('o GitHub Actions usa a action pública, sem curl, e o segredo do pipeline', () => {
-    const code = snippets.find((snippet) => snippet.id === 'github_actions')?.code ?? '';
+  it('o GitHub Actions usa a action v2 com a base do .env, sem curl, e o segredo do pipeline', () => {
+    const code = byId(snippets, 'github_actions');
     // O bloco inteiro, para as chaves ficarem sob `with:` e a indentação não mudar sem aviso.
     expect(code).toBe(
       [
         '# No fim do job de deploy. Cadastre o segredo ENV_INGEST_TOKEN no repositório.',
         '# A branch e o commit saem do próprio workflow.',
+        '# Para não repetir o url: defina ENV_API_URL em env: do workflow (por exemplo, a partir de',
+        '# uma variável do repositório) e tire a linha url.',
         '- name: Avisar o .env',
         '  if: success()',
-        '  uses: oabnerwilliam/dotenv-actions/notify-deploy@v1',
+        '  uses: oabnerwilliam/dotenv-actions/notify-deploy@v2',
         '  with:',
-        `    url: '${ENDPOINT}'`,
+        `    url: '${BASE}'`,
         '    token: ${{ secrets.ENV_INGEST_TOKEN }}',
         '    environment: NOME_DO_AMBIENTE',
         '    service: NOME_DO_SERVICO',
       ].join('\n'),
     );
-    expect(code).toContain('uses: oabnerwilliam/dotenv-actions/notify-deploy@v1');
-    expect(code).toContain(`url: '${ENDPOINT}'`);
-    expect(code).toContain('token: ${{ secrets.ENV_INGEST_TOKEN }}');
-    expect(code).toContain('environment: NOME_DO_AMBIENTE');
-    expect(code).toContain('service: NOME_DO_SERVICO');
+    // A action acrescenta o caminho do aviso: o trecho leva só a base.
+    expect(code).not.toContain('/ingest/deploys');
     expect(code).not.toContain('curl');
     expect(code).not.toContain('jq');
     expect(code).not.toMatch(/envp_[A-Za-z0-9_-]{43}/);
     expect(INGEST_TOKEN_PATTERN.test(code)).toBe(false);
   });
 
-  it('o endereço entra sem ser reinterpretado', () => {
-    const odd = 'https://api.acme.example/ingest/deploys?a=$(x)';
-    for (const snippet of buildPipelineSnippets(odd)) {
-      // Entre aspas simples, nem o shell nem o YAML expandem `$(...)`.
+  it('o endereço dos trechos de curl entra sem ser reinterpretado', () => {
+    const odd = `${BASE}/ingest/deploys?a=$(x)`;
+    for (const snippet of buildPipelineSnippets(odd, BASE).filter(
+      (s) => s.id !== 'github_actions',
+    )) {
+      // Entre aspas simples, o shell não expande `$(...)`.
       expect(snippet.code).toContain(`'${odd}'`);
     }
   });
 });
 
-describe('aspa simples no endereço', () => {
+describe('a base no YAML do GitHub Actions', () => {
+  const github = (base: string) =>
+    byId(buildPipelineSnippets(`${base}/ingest/deploys`, base), 'github_actions');
+
+  it('`$(...)`, `#` e `: ` ficam dentro do texto entre aspas', () => {
+    for (const odd of ['https://env.acme.example/a: b #c', 'https://env.acme.example/$(x)']) {
+      expect(github(odd)).toContain(`    url: '${odd}'`);
+    }
+  });
+
+  it('a aspa simples é dobrada', () => {
+    expect(github("https://env.acme.example/a'b")).toContain(
+      "url: 'https://env.acme.example/a''b'",
+    );
+  });
+});
+
+describe('aspa simples no endereço dos trechos de curl', () => {
   it('fecha e reabre o texto, como o shell espera', () => {
-    const snippets = buildPipelineSnippets("https://api.acme.example/a'b");
-    const gitlab = snippets.find((snippet) => snippet.id === 'gitlab_ci');
-    expect(gitlab?.code).toContain(String.raw`'https://api.acme.example/a'\''b'`);
-  });
-
-  it('no YAML do GitHub Actions, `#` e `: ` no endereço ficam dentro do texto entre aspas', () => {
-    const odd = 'https://api.acme.example/a: b #c';
-    const github = buildPipelineSnippets(odd).find((snippet) => snippet.id === 'github_actions');
-    expect(github?.code).toContain(`    url: '${odd}'`);
-  });
-
-  it('no YAML do GitHub Actions, a aspa simples é dobrada', () => {
-    const snippets = buildPipelineSnippets("https://api.acme.example/a'b");
-    const github = snippets.find((snippet) => snippet.id === 'github_actions');
-    expect(github?.code).toContain("url: 'https://api.acme.example/a''b'");
+    const odd = "https://env.acme.example/a'b";
+    const gitlab = byId(buildPipelineSnippets(`${odd}/ingest/deploys`, odd), 'gitlab_ci');
+    expect(gitlab).toContain(String.raw`'https://env.acme.example/a'\''b/ingest/deploys'`);
   });
 });

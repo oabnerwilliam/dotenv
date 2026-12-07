@@ -19,9 +19,10 @@ const quote = (value: string) => `'${value.replaceAll("'", String.raw`'\''`)}'`;
 // Texto YAML entre aspas simples: nada dentro é expandido, e a aspa simples se escreve dobrada.
 const yamlQuote = (value: string) => `'${value.replaceAll("'", "''")}'`;
 
-// A action pública do GitHub Actions (repositório `dotenv-actions`). A tag `v1` acompanha as
-// correções compatíveis.
-const GITHUB_ACTION = 'oabnerwilliam/dotenv-actions/notify-deploy@v1';
+// A action pública do GitHub Actions (repositório `dotenv-actions`). A tag `v2` acompanha as
+// correções compatíveis. Na v2 a entrada `url` é só a base do .env: a action acrescenta o caminho
+// do aviso. A v1 pedia o endereço completo.
+const GITHUB_ACTION = 'oabnerwilliam/dotenv-actions/notify-deploy@v2';
 
 // O comando do `curl`, igual nas plataformas sem action; só mudam as variáveis de branch e commit.
 function curlLines(endpoint: string, branch: string, commit: string, indent: string): string {
@@ -37,7 +38,11 @@ function curlLines(endpoint: string, branch: string, commit: string, indent: str
   return lines.map((line) => indent + line).join('\n');
 }
 
-export function buildPipelineSnippets(endpoint: string): PipelineSnippet[] {
+/**
+ * `endpoint` é o endereço completo do aviso (os trechos de `curl`); `base` é o mesmo endereço sem o
+ * caminho (a action do GitHub Actions o acrescenta sozinha).
+ */
+export function buildPipelineSnippets(endpoint: string, base: string): PipelineSnippet[] {
   return [
     {
       id: 'github_actions',
@@ -46,11 +51,13 @@ export function buildPipelineSnippets(endpoint: string): PipelineSnippet[] {
       code: [
         '# No fim do job de deploy. Cadastre o segredo ENV_INGEST_TOKEN no repositório.',
         '# A branch e o commit saem do próprio workflow.',
+        '# Para não repetir o url: defina ENV_API_URL em env: do workflow (por exemplo, a partir de',
+        '# uma variável do repositório) e tire a linha url.',
         '- name: Avisar o .env',
         '  if: success()',
         `  uses: ${GITHUB_ACTION}`,
         '  with:',
-        `    url: ${yamlQuote(endpoint)}`,
+        `    url: ${yamlQuote(base)}`,
         '    token: ${{ secrets.ENV_INGEST_TOKEN }}',
         `    environment: ${ENVIRONMENT}`,
         `    service: ${SERVICE}`,

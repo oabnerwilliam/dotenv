@@ -80,13 +80,14 @@ export class PipelineNoticeService {
       }),
       this.reader.view(teamId, project.id),
     ]);
-    const endpoint = this.endpoint(origin);
+    const base = this.base(origin);
+    const endpoint = base + INGEST_PATH;
     return {
       token: toState(token),
       endpoint,
       observations: observations.map(toObservation),
       reading,
-      snippets: buildPipelineSnippets(endpoint),
+      snippets: buildPipelineSnippets(endpoint, base),
     };
   }
 
@@ -138,10 +139,10 @@ export class PipelineNoticeService {
     return { token: fresh.token, state: toState(row) };
   }
 
-  // `PUBLIC_API_URL` vence; sem ela, o endereço pelo qual a API foi chamada.
-  private endpoint({ protocol, host }: RequestOrigin): string {
-    const base = this.env.PUBLIC_API_URL ?? `${protocol}://${host ?? 'localhost'}`;
-    return base + INGEST_PATH;
+  // A base da API, sem o caminho do aviso. `PUBLIC_API_URL` vence; sem ela, o endereço pelo qual a
+  // API foi chamada.
+  private base({ protocol, host }: RequestOrigin): string {
+    return this.env.PUBLIC_API_URL ?? `${protocol}://${host ?? 'localhost'}`;
   }
 }
 
