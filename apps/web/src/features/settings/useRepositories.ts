@@ -16,6 +16,10 @@ export type Repositories = {
   repositories: RepositoryRef[];
   /** A plataforma tem mais repositórios do que os listados: ausência na lista não prova nada. */
   complete: boolean;
+  /** O erro da API (token recusado, limite...), com a mensagem em português. */
+  error: Error | null;
+  fetching: boolean;
+  refetch: () => void;
 };
 
 export function useRepositories(): Repositories {
@@ -38,5 +42,8 @@ export function useRepositories(): Repositories {
     failed: query.isError,
     repositories: query.data?.repositories ?? [],
     complete: query.data?.complete ?? false,
+    error: query.error,
+    fetching: query.isFetching,
+    refetch: () => void query.refetch(),
   };
 }

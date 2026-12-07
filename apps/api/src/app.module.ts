@@ -19,6 +19,7 @@ import { ConnectionsModule } from './connections/connections.module';
 import { MembersModule } from './members/members.module';
 import { PipelineNoticeModule } from './pipeline-notice/pipeline-notice.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { ImportModule } from './import/import.module';
 import { ProjectServicesModule } from './project-services/project-services.module';
 import { ProjectsModule } from './projects/projects.module';
 import { RulesModule } from './rules/rules.module';
@@ -42,6 +43,7 @@ import { TeamModule } from './team/team.module';
     MembersModule,
     EventsModule,
     ProjectServicesModule,
+    ImportModule,
     EnvironmentsModule,
     RulesModule,
     DeployReaderModule,

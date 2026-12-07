@@ -715,3 +715,16 @@ Painel novo logo abaixo de "Aviso do pipeline". Só reusa tokens e componentes e
 - **Atualizar agora:** o botão vira "Atualizando…" e fica desativado durante o pedido (clique duplo envia um só); ao terminar, a região `status` diz "Leitura atualizada."; se falhar, uma `Banner` com a mensagem da API.
 - **Deploys recentes** (no painel do aviso, que trocou o nome "Avisos recentes"): cada linha ganha uma `Tag` de origem, "Aviso do pipeline" ou "Lido da plataforma".
 - **375px:** tudo em coluna; a hora desce para a linha de baixo.
+
+## Importação (fase 2, história 09)
+
+Dois modais novos, abertos por um botão "Importar da plataforma" nos painéis Serviços e Ambientes (só com conexão de código no projeto). Só reusam componentes e tokens existentes (`Modal`, `ModalFooter`, `Banner`, `Select`, `Skeleton`, `Tag`); a caixa de seleção é a nativa (44px, invisível) por cima de um desenho de 20px que segue o estado dela, com o token de destaque.
+
+| Tela | Artboard | O que mostra |
+|---|---|---|
+| Serviços | `App-Importar-Servicos` | Lista de repositórios (mono) com caixa de seleção e a branch base; os que já são serviço aparecem marcados, desativados e com "Já é um serviço do projeto". Resumo "N de M selecionados" e "Restam X vagas". Botão "Importar N serviços" |
+| Ambientes | `App-Importar-Ambientes` | Lista de nomes (mono) com os serviços em que existem, caixa de seleção e **seletor de tipo por linha** (começa em Interno); os já cadastrados ficam desativados com "Já cadastrado". Botão "Importar N ambientes" |
+
+- **Estados:** carregando (esqueleto), erro (faixa com "Tentar de novo"), vazio (frase e "Fechar"), enviando (botão desativado e "Importando…"), falha ao importar (faixa, nada criado), passando do limite (nota laranja "Desmarque N" e botão desativado, mas focável), leitura parcial e nomes ignorados (faixa/nota no topo).
+- **Nada é criado sem a confirmação:** todas as caixas começam **desmarcadas**.
+- Desativado com `aria-disabled`, sem perder o foco. O resumo e o estado de envio ficam em região `status`.
