@@ -1,14 +1,16 @@
 import { ENV_TYPE_LABEL, ENVIRONMENT_LIMIT, type Environment } from '@env/shared';
-import { Archive } from 'lucide-react';
+import { Archive, Download } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { EnvName } from '../../components/env/EnvName';
 import { Button } from '../../components/ui/Button';
 import { Panel } from '../../components/ui/Panel';
 import { Tag } from '../../components/ui/Tag';
 import { useRescueFocus } from '../../lib/useRescueFocus';
+import { useProjectConnections } from '../projects/useProjectConnections';
 import { ArchiveEnvironmentModal } from './ArchiveEnvironmentModal';
 import { ENVIRONMENT_LIMIT_MESSAGE } from './environmentLimit';
 import { EnvironmentModal } from './EnvironmentModal';
+import { ImportEnvironmentsModal } from './ImportEnvironmentsModal';
 import { AddButton, EmptyList, OptionalData, ROW_CLASS, Values } from './RecordList';
 import { PanelStates } from './SettingsStates';
 import { useEnvironments } from './useEnvironments';
@@ -18,10 +20,11 @@ import { useEnvironments } from './useEnvironments';
 const COLUMNS = '@2xl:grid @2xl:grid-cols-[minmax(0,1.1fr)_120px_minmax(0,1.4fr)_224px]';
 
 /** O modal aberto, com o ambiente como estava no momento do clique. */
-type Open = { kind: 'create' } | { kind: 'edit' | 'archive'; environment: Environment };
+type Open = { kind: 'create' | 'import' } | { kind: 'edit' | 'archive'; environment: Environment };
 
 export function EnvironmentsPanel() {
   const query = useEnvironments();
+  const hasCodeConnection = !!useProjectConnections().data?.code;
   const heading = useRef<HTMLHeadingElement>(null);
   // Os modais ficam fora do painel: continuam abertos mesmo quando a linha de origem some.
   const [open, setOpen] = useState<Open | null>(null);
@@ -69,11 +72,27 @@ export function EnvironmentsPanel() {
                   blocked={data.length >= ENVIRONMENT_LIMIT ? ENVIRONMENT_LIMIT_MESSAGE : undefined}
                   onClick={() => setOpen({ kind: 'create' })}
                 />
+                {hasCodeConnection && (
+                  <Button
+                    variant="ghost"
+                    className="w-full"
+                    aria-disabled={data.length >= ENVIRONMENT_LIMIT ? true : undefined}
+                    onClick={() => {
+                      if (data.length < ENVIRONMENT_LIMIT) setOpen({ kind: 'import' });
+                    }}
+                  >
+                    <Download aria-hidden="true" size={16} strokeWidth={1.8} className="shrink-0" />
+                    Importar da plataforma
+                  </Button>
+                )}
               </>
             )}
           </>
         )}
       </Panel>
+      {open?.kind === 'import' && (
+        <ImportEnvironmentsModal sectionHeading={heading} onClose={close} />
+      )}
       {(open?.kind === 'create' || open?.kind === 'edit') && (
         <EnvironmentModal
           environment={open.kind === 'edit' ? open.environment : undefined}

@@ -1,5 +1,5 @@
 import { SERVICE_LIMIT, type Service } from '@env/shared';
-import { ArrowDown, ArrowUp, Trash2, TriangleAlert } from 'lucide-react';
+import { ArrowDown, ArrowUp, Download, Trash2, TriangleAlert } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Banner } from '../../components/ui/Banner';
 import { Button } from '../../components/ui/Button';
@@ -7,6 +7,8 @@ import { IconButton } from '../../components/ui/IconButton';
 import { Panel } from '../../components/ui/Panel';
 import { displayError } from '../../lib/mutations';
 import { useRescueFocus } from '../../lib/useRescueFocus';
+import { useProjectConnections } from '../projects/useProjectConnections';
+import { ImportServicesModal } from './ImportServicesModal';
 import { AddButton, EmptyList, OptionalData, ROW_CLASS, Values } from './RecordList';
 import { RemoveServiceModal } from './RemoveServiceModal';
 import { ServiceModal } from './ServiceModal';
@@ -21,7 +23,7 @@ const COLUMNS = '@3xl:grid @3xl:grid-cols-[48px_minmax(0,1fr)_minmax(0,1.6fr)_mi
 const LIMIT_MESSAGE = `Um projeto pode ter no máximo ${SERVICE_LIMIT} serviços.`;
 
 /** O modal aberto, com o serviço como estava no momento do clique. */
-type Open = { kind: 'create' } | { kind: 'edit' | 'remove'; service: Service };
+type Open = { kind: 'create' | 'import' } | { kind: 'edit' | 'remove'; service: Service };
 
 /** Sobe ou desce uma posição. */
 type Step = -1 | 1;
@@ -40,6 +42,7 @@ export function ServicesPanel() {
   const locked = useRef(false);
   const { data } = query;
   const repos = useRepositories();
+  const hasCodeConnection = !!useProjectConnections().data?.code;
   // Só aponta quando a plataforma listou todos. Compara sem maiúsculas (a plataforma não as distingue); o dado exibido não muda.
   const known =
     repos.loaded && repos.complete
@@ -126,11 +129,22 @@ export function ServicesPanel() {
                   blocked={data.length >= SERVICE_LIMIT ? LIMIT_MESSAGE : undefined}
                   onClick={() => setOpen({ kind: 'create' })}
                 />
+                {hasCodeConnection && (
+                  <Button
+                    variant="ghost"
+                    className="w-full"
+                    onClick={() => setOpen({ kind: 'import' })}
+                  >
+                    <Download aria-hidden="true" size={16} strokeWidth={1.8} className="shrink-0" />
+                    Importar da plataforma
+                  </Button>
+                )}
               </>
             )}
           </>
         )}
       </Panel>
+      {open?.kind === 'import' && <ImportServicesModal sectionHeading={heading} onClose={close} />}
       {(open?.kind === 'create' || open?.kind === 'edit') && (
         <ServiceModal
           service={open.kind === 'edit' ? open.service : undefined}
