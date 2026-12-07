@@ -179,9 +179,12 @@ test('abrir pelo teclado, fechar com Esc e voltar ao card', async ({ page }) => 
   await page.keyboard.press('Enter');
   await expect(drawer(page, 'Lyra')).toBeVisible();
   await expect(button(page, 'Fechar painel')).toBeFocused();
-  // O corpo é uma parada do Tab, depois vem o "Editar" do rodapé, e o foco não sai do painel.
+  // O corpo é uma parada do Tab, depois vêm "Liberar" (o Lyra está em uso) e "Editar" do rodapé,
+  // e o foco não sai do painel.
   await page.keyboard.press('Tab');
   await expect(page.getByRole('group', { name: 'Detalhes do ambiente' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(button(page, 'Liberar')).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(button(page, 'Editar')).toBeFocused();
   await page.keyboard.press('Tab');
@@ -436,7 +439,9 @@ test('criar o 50º pelo "Novo" anuncia o ambiente em Livres e trava os botões',
   await textbox(page, 'Nome do ambiente').press('Enter');
 
   await expect(announcement).toHaveText('Lyra criado em Livres.');
-  await expect(column(page, 'Livres').getByRole('link', { name: 'Lyra' })).toBeVisible();
+  await expect(
+    column(page, 'Livres').getByRole('link', { name: 'Lyra', exact: true }),
+  ).toBeVisible();
   await expect(page.getByText(LIMIT_MESSAGE)).toBeVisible();
   await expect(add).toHaveAttribute('aria-disabled', 'true');
   await expectKeepsFocus(page, add);

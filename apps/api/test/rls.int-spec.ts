@@ -14,6 +14,7 @@ const BUSINESS_TABLES = [
   'invites',
   'memberships',
   'projects',
+  'reservations',
   'services',
   'teams',
   'users',

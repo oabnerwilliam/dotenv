@@ -119,8 +119,12 @@ test('salvar o uso muda o card de coluna, e cancelar não grava nada', async ({ 
   await page.keyboard.press('Escape');
 
   await expect(drawer(page, 'Lyra')).toBeHidden();
-  await expect(column(page, 'Livres').getByRole('link', { name: 'Lyra' })).toBeVisible();
-  await expect(column(page, 'Em uso').getByRole('link', { name: 'Lyra' })).toHaveCount(0);
+  await expect(
+    column(page, 'Livres').getByRole('link', { name: 'Lyra', exact: true }),
+  ).toBeVisible();
+  await expect(column(page, 'Em uso').getByRole('link', { name: 'Lyra', exact: true })).toHaveCount(
+    0,
+  );
   expect(await editedEvents('atlas', 'lyra')).toHaveLength(1);
 });
 

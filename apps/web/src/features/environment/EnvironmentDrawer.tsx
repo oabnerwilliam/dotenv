@@ -1,6 +1,6 @@
 // O painel de um ambiente, por cima do board. Os dados vêm da consulta do board: quem decide
 // quando abrir e para onde o foco volta é o `BoardPage`.
-import { ENV_TYPE_LABEL, STATUS_LABEL, type EnvironmentView } from '@env/shared';
+import { canRelease, ENV_TYPE_LABEL, STATUS_LABEL, type EnvironmentView } from '@env/shared';
 import { Lock, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
@@ -8,9 +8,12 @@ import { EnvName } from '../../components/env/EnvName';
 import { Button } from '../../components/ui/Button';
 import { Drawer } from '../../components/ui/Drawer';
 import { Tag } from '../../components/ui/Tag';
+import { useMember } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import { dataHora } from '../../lib/tempo';
 import { useRescueFocus } from '../../lib/useRescueFocus';
+import { ReleaseModal } from '../actions/ReleaseModal';
+import { ReserveModal } from '../actions/ReserveModal';
 import { DivergenceNote } from '../board/ConsistencyLabel';
 import { DiscardDialog } from './DiscardDialog';
 import { EditForm } from './EditForm';
@@ -29,6 +32,11 @@ type EnvironmentDrawerProps = {
   /** O formulário de editar está aberto (`?acao=editar`). */
   editing: boolean;
   onEditingChange: (editing: boolean) => void;
+  /** O modal aberto por cima do drawer (`?acao=reservar` ou `liberar`). */
+  action: 'reservar' | 'liberar' | null;
+  onActionChange: (action: 'reservar' | 'liberar' | null) => void;
+  /** O ambiente mudou enquanto a pessoa decidia (409 `STATE_CHANGED`). */
+  onChanged: () => void;
   /** Busca o board de novo e devolve este ambiente como o servidor o tem agora. */
   onReload: () => Promise<EnvironmentView | undefined>;
 };
@@ -40,9 +48,36 @@ export function EnvironmentDrawer({
   focusOnClose,
   editing,
   onEditingChange,
+  action,
+  onActionChange,
+  onChanged,
   onReload,
 }: EnvironmentDrawerProps) {
   const { name, type, status, statusSince, block, consistency } = environment;
+  const member = useMember();
+  // Livre reserva; reservado e em uso liberam, se a pessoa puder. Bloqueado não tem as duas.
+  const mayRelease = Boolean(
+    member && canRelease(environment, { userId: member.user.id, role: member.role }),
+  );
+
+  // O modal da ação só abre se a ação vale agora. Um link direto (`?acao=liberar`) de quem não
+  // pode liberar, ou de um ambiente que já mudou, não abre o modal: avisa que mudou. Depois de
+  // aberto, o modal fica mesmo que o ambiente mude: quem decide é a API (`STATE_CHANGED`).
+  const allowed =
+    action === 'reservar' ? status === 'livre' : action === 'liberar' ? mayRelease : true;
+  const [accepted, setAccepted] = useState<typeof action>(null);
+  if (action && allowed && accepted !== action) setAccepted(action);
+  if (!action && accepted) setAccepted(null);
+  const showAction = action !== null && (allowed || accepted === action);
+  // Sem `/me` carregado ainda não dá para saber se pode liberar: espera.
+  const refused =
+    action !== null &&
+    !allowed &&
+    accepted !== action &&
+    (action !== 'liberar' || member !== undefined);
+  useEffect(() => {
+    if (refused) onChanged();
+  }, [refused, onChanged]);
   const closeButton = useRef<HTMLButtonElement>(null);
   // "Tentar de novo" deu certo e a faixa sumiu com o foco nela.
   const rescueRetry = useRescueFocus(() => closeButton.current);
@@ -126,6 +161,7 @@ export function EnvironmentDrawer({
           {editing ? (
             <>
               <Button
+                key="save"
                 ref={saveButton}
                 type="submit"
                 form={edit.formId}
@@ -138,20 +174,50 @@ export function EnvironmentDrawer({
               >
                 Salvar alterações
               </Button>
-              <Button variant="ghost" onClick={edit.cancel} className="max-md:basis-full">
+              <Button
+                key="cancel"
+                variant="ghost"
+                onClick={edit.cancel}
+                className="max-md:basis-full"
+              >
                 Cancelar
               </Button>
             </>
           ) : (
-            <Button
-              ref={editButton}
-              variant="accent"
-              prompt
-              onClick={edit.begin}
-              className="w-full"
-            >
-              Editar
-            </Button>
+            <>
+              {status === 'livre' && (
+                <Button
+                  key="reserve"
+                  variant="green"
+                  prompt
+                  onClick={() => onActionChange('reservar')}
+                  className="flex-auto max-md:basis-full"
+                >
+                  Reservar
+                </Button>
+              )}
+              {mayRelease && (
+                <Button
+                  key="release"
+                  variant="green"
+                  prompt
+                  onClick={() => onActionChange('liberar')}
+                  className="flex-auto max-md:basis-full"
+                >
+                  Liberar
+                </Button>
+              )}
+              <Button
+                key="edit"
+                ref={editButton}
+                variant="accent"
+                prompt
+                onClick={edit.begin}
+                className="flex-auto max-md:basis-full"
+              >
+                Editar
+              </Button>
+            </>
           )}
           {/* Existe antes de ter texto, para o leitor de tela anunciar; vazia, não ocupa espaço. */}
           <p
@@ -190,6 +256,22 @@ export function EnvironmentDrawer({
             setAsking(false);
             close();
           }}
+        />
+      )}
+      {showAction && action === 'reservar' && (
+        <ReserveModal
+          environment={environment}
+          sectionHeading={closeButton}
+          onClose={() => onActionChange(null)}
+          onChanged={onChanged}
+        />
+      )}
+      {showAction && action === 'liberar' && (
+        <ReleaseModal
+          environment={environment}
+          sectionHeading={closeButton}
+          onClose={() => onActionChange(null)}
+          onChanged={onChanged}
         />
       )}
       {!editing && (

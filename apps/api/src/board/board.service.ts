@@ -1,6 +1,7 @@
 import { type Board, createTicketExtractor } from '@env/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { CLOCK, type Clock } from '../common/clock';
+import { ExpirationService } from '../environments/expiration.service';
 import { ENVIRONMENT_VIEW_INCLUDE, toView } from '../environments/environment-view';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProjectsService } from '../projects/projects.service';
@@ -12,6 +13,7 @@ export class BoardService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly projects: ProjectsService,
+    private readonly expiration: ExpirationService,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
@@ -19,6 +21,8 @@ export class BoardService {
   async get(teamId: string, projectSlug: string): Promise<Board> {
     const project = await this.projects.findOwned(teamId, projectSlug);
     const projectId = project.id;
+    // Reservas vencidas são encerradas antes de ler (spec §7): não há tarefa agendada.
+    await this.expiration.expireDue({ projectId });
     // O número de consultas é fixo: o Prisma busca as branches de todos os ambientes numa só.
     const [services, environments] = await Promise.all([
       this.prisma.service.findMany({
