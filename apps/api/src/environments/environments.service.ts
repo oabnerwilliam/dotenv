@@ -1,12 +1,16 @@
 import {
   type Change,
   createTicketExtractor,
+  canRelease,
   type EditEnvironment,
   ENVIRONMENT_LIMIT,
   type Environment,
   type EnvironmentInput,
   type EnvironmentView,
   diffEnvironment,
+  expiresAtFor,
+  type ReleaseInput,
+  type ReserveInput,
   resolveDeploys,
   slugSchema,
 } from '@env/shared';
@@ -16,10 +20,12 @@ import { AppError } from '../common/app-error';
 import { CLOCK, type Clock } from '../common/clock';
 import { lockProject } from '../common/lock-project';
 import { EventsService } from '../events/events.service';
-import type { Prisma, Project } from '../generated/prisma/client';
+import { Prisma, type Project } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProjectsService } from '../projects/projects.service';
 import { ENVIRONMENT_VIEW_INCLUDE, toView } from './environment-view';
+import { ExpirationService } from './expiration.service';
+import { releasedColumns } from './release-columns';
 import { environmentSlug } from './slug';
 
 // Campo a campo: o que a tabela guardar a mais não vai junto na resposta.
@@ -34,6 +40,9 @@ const RESPONSE_FIELDS = {
 const NAME_TAKEN = 'Já existe um ambiente com este nome.';
 const VERSION_CONFLICT = 'Outra pessoa alterou este ambiente.';
 const SERVICE_NOT_FOUND = 'Serviço não encontrado neste projeto.';
+const STATE_CHANGED = 'O ambiente mudou enquanto você decidia. Confira o estado atual.';
+const RELEASE_FORBIDDEN = 'Só quem reservou ou um admin pode liberar esta reserva.';
+const RESERVED_ARCHIVE = 'Este ambiente está reservado. Libere a reserva antes de arquivar.';
 
 // O `teamId` de quem chama resolve o projeto (`findOwned`), e toda consulta de ambiente filtra
 // pelo `projectId` obtido e por `archivedAt: null`.
@@ -43,6 +52,7 @@ export class EnvironmentsService {
     private readonly prisma: PrismaService,
     private readonly projects: ProjectsService,
     private readonly events: EventsService,
+    private readonly expiration: ExpirationService,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
@@ -249,15 +259,156 @@ export class EnvironmentsService {
   }
 
   /**
-   * Ponto onde entram as recusas de arquivar: lançar `CONFLICT` com a explicação para quem
-   * arquiva. Hoje não há nenhuma. As histórias de reserva e de bloqueio implementam as delas
-   * aqui, e reservar e bloquear precisam usar a mesma trava (`lockProject`): sem ela, uma reserva
-   * poderia nascer entre esta conferência e o arquivamento.
+   * Ponto das recusas de arquivar: lança `CONFLICT` com a explicação para quem arquiva. Reservar e
+   * bloquear usam a mesma trava (`lockProject`): sem ela, uma reserva poderia nascer entre esta
+   * conferência e o arquivamento. A história de bloqueio acrescenta a dela aqui.
    */
   async assertCanArchive(tx: Prisma.TransactionClient, environmentId: string): Promise<void> {
-    // Os parâmetros ficam declarados para quem implementar a regra.
-    void tx;
-    void environmentId;
+    const open = await tx.reservation.findFirst({
+      where: { environmentId, endedAt: null },
+      select: { id: true },
+    });
+    if (open) throw new AppError('CONFLICT', RESERVED_ARCHIVE);
+  }
+
+  /**
+   * Reserva um ambiente livre, em nome de quem pediu. O ticket informado passa a ser o do
+   * ambiente. A segunda de duas reservas simultâneas recebe `STATE_CHANGED`: a trava do projeto as
+   * serializa e o índice único parcial é a garantia do banco.
+   */
+  async reserve(
+    actor: Actor,
+    projectSlug: string,
+    slug: string,
+    input: ReserveInput,
+  ): Promise<EnvironmentView> {
+    assertSlug(slug);
+
+    return this.write(actor.teamId, projectSlug, async (tx, projectId, project) => {
+      const { view } = await this.loadView(tx, projectId, project, slug);
+      if (view.status !== 'livre') throw stateChanged();
+
+      const now = this.clock.now();
+      const expiresAt = expiresAtFor(input.duration, now);
+      try {
+        await tx.reservation.create({
+          data: {
+            environmentId: view.id,
+            userId: actor.userId,
+            expiresAt,
+            note: input.note,
+            createdAt: now,
+          },
+        });
+      } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+          throw stateChanged();
+        }
+        throw error;
+      }
+
+      const hasTicket = input.ticketKey !== null || input.ticketTitle !== null;
+      await tx.environment.update({
+        where: { id: view.id },
+        data: {
+          version: { increment: 1 },
+          ...(hasTicket
+            ? {
+                ticketKey: input.ticketKey,
+                ticketTitle: input.ticketTitle,
+                ticketStatus: null,
+                ticketOrigin: 'manual' as const,
+              }
+            : {}),
+        },
+      });
+      await this.events.record(tx, {
+        projectId,
+        environmentId: view.id,
+        actorId: actor.userId,
+        data: {
+          type: 'reserved',
+          expiresAt: expiresAt?.toISOString() ?? null,
+          ticketKey: input.ticketKey ?? view.ticket?.key ?? null,
+          note: input.note,
+        },
+        occurredAt: now,
+      });
+      return (await this.loadView(tx, projectId, project, slug)).view;
+    });
+  }
+
+  /**
+   * Libera a reserva (quem reservou ou um admin) ou o uso manual (qualquer membro). A pessoa diz
+   * qual reserva e qual versão viu: se algo mudou desde então, recebe `STATE_CHANGED` e a tela
+   * se atualiza.
+   */
+  async release(
+    actor: Actor,
+    projectSlug: string,
+    slug: string,
+    input: ReleaseInput,
+  ): Promise<EnvironmentView> {
+    assertSlug(slug);
+
+    return this.write(actor.teamId, projectSlug, async (tx, projectId, project) => {
+      const { view } = await this.loadView(tx, projectId, project, slug);
+      const reservation = view.reservation;
+
+      if (input.version !== view.version) throw stateChanged();
+      if (input.expectedReservationId !== (reservation?.id ?? null)) throw stateChanged();
+      // Sem reserva, só o uso manual pode ser liberado.
+      if (!reservation && view.status !== 'uso') throw stateChanged();
+      if (!canRelease(view, actor)) throw new AppError('FORBIDDEN', RELEASE_FORBIDDEN);
+
+      const now = this.clock.now();
+      if (reservation) {
+        const { count } = await tx.reservation.updateMany({
+          where: { id: reservation.id, endedAt: null },
+          data: { endedAt: now, endedById: actor.userId, endReason: 'released' },
+        });
+        if (count === 0) throw stateChanged();
+      }
+      await tx.environment.update({ where: { id: view.id }, data: releasedColumns(now) });
+      await this.events.record(tx, {
+        projectId,
+        environmentId: view.id,
+        actorId: actor.userId,
+        data: { type: 'released', kind: reservation ? 'reservation' : 'usage', note: input.note },
+        occurredAt: now,
+      });
+      return (await this.loadView(tx, projectId, project, slug)).view;
+    });
+  }
+
+  // O ambiente ativo como a tela o vê. Chamar com o projeto travado.
+  private async loadView(
+    tx: Prisma.TransactionClient,
+    projectId: string,
+    project: Project,
+    slug: string,
+  ): Promise<{ view: EnvironmentView }> {
+    const environment = await tx.environment.findFirst({
+      where: { projectId, slug, archivedAt: null },
+      include: ENVIRONMENT_VIEW_INCLUDE,
+    });
+    if (!environment) throw environmentNotFound();
+    const services = await tx.service.findMany({
+      where: { projectId },
+      orderBy: [{ order: 'asc' }, { id: 'asc' }],
+      select: { id: true, name: true, baseBranch: true, order: true },
+    });
+    const view = toView(
+      environment,
+      {
+        ticketRegex: project.ticketRegex,
+        validateConsistency: project.validateConsistency,
+        services,
+        extractTicket: createTicketExtractor(project.ticketRegex),
+      },
+      this.clock.now(),
+    );
+    return { view };
   }
 
   // Toda escrita é uma transação com o projeto travado: as conferências, a gravação e o evento
@@ -269,8 +420,13 @@ export class EnvironmentsService {
   ): Promise<T> {
     const project = await this.projects.findOwned(teamId, projectSlug);
     const projectId = project.id;
+    // Fora da transação da ação: se ela for recusada (409), o encerramento da reserva vencida e o
+    // evento dele continuam gravados.
+    await this.expiration.expireDue({ projectId });
     return this.prisma.$transaction(async (tx) => {
       await lockProject(tx, teamId, projectId);
+      // De novo com o projeto travado, para a reserva que venceu entre as duas chamadas.
+      await this.expiration.expireDueIn(tx, { projectId });
       return work(tx, projectId, project);
     });
   }
@@ -335,6 +491,10 @@ async function assertNameFree(
     LIMIT 1
   `;
   if (taken.length > 0) throw new AppError('CONFLICT', NAME_TAKEN, { name: NAME_TAKEN });
+}
+
+function stateChanged(): AppError {
+  return new AppError('STATE_CHANGED', STATE_CHANGED);
 }
 
 function versionConflict(): AppError {

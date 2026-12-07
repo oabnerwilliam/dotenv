@@ -5,6 +5,10 @@ import {
   type EnvironmentView,
   editEnvironmentSchema,
   environmentInputSchema,
+  type ReleaseInput,
+  type ReserveInput,
+  releaseSchema,
+  reserveSchema,
 } from '@env/shared';
 import { Body, Controller, Get, HttpCode, Param, Patch, Post } from '@nestjs/common';
 import { CurrentMember } from '../auth/decorators';
@@ -62,5 +66,27 @@ export class EnvironmentsController {
     @Param('env') env: string,
   ): Promise<Environment> {
     return this.environments.archive(member, project, env);
+  }
+
+  // Cria uma reserva: 201 e o ambiente como ficou.
+  @Post(':env/reservation')
+  reserve(
+    @CurrentMember() member: Member,
+    @Param('project') project: string,
+    @Param('env') env: string,
+    @Body(new ZodValidationPipe(reserveSchema)) body: ReserveInput,
+  ): Promise<EnvironmentView> {
+    return this.environments.reserve(member, project, env, body);
+  }
+
+  @HttpCode(200)
+  @Post(':env/release')
+  release(
+    @CurrentMember() member: Member,
+    @Param('project') project: string,
+    @Param('env') env: string,
+    @Body(new ZodValidationPipe(releaseSchema)) body: ReleaseInput,
+  ): Promise<EnvironmentView> {
+    return this.environments.release(member, project, env, body);
   }
 }
