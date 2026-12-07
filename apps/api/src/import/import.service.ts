@@ -55,14 +55,20 @@ export class ImportService {
     if (!codeConnectionId) throw new AppError('CONFLICT', NO_CONNECTION);
 
     // Os dados do repositório vêm da plataforma, nunca do corpo do pedido.
-    const { repositories } = await this.connections.listRepositories(teamId, codeConnectionId);
+    const { repositories, complete } = await this.connections.listRepositories(
+      teamId,
+      codeConnectionId,
+    );
     const byId = new Map(repositories.map((repository) => [repository.externalId, repository]));
     const chosen = ids.map((id) => byId.get(id));
     const missing = ids.filter((_, index) => !chosen[index]);
     if (missing.length > 0) {
+      const list = missing.slice(0, 3).join(', ');
       throw new AppError(
         'VALIDATION',
-        `A plataforma não lista ${missing.length === 1 ? 'este repositório' : 'estes repositórios'} para a conexão do projeto: ${missing.slice(0, 3).join(', ')}.`,
+        complete
+          ? `A plataforma não lista ${missing.length === 1 ? 'este repositório' : 'estes repositórios'} para a conexão do projeto: ${list}.`
+          : `Não foi possível confirmar na plataforma (a lista veio incompleta): ${list}. Cadastre o serviço à mão.`,
       );
     }
     return this.services.createFromRepositories(

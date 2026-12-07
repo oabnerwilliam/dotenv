@@ -133,6 +133,17 @@ describe('importação de serviços e ambientes', () => {
       await expect(prisma.service.count()).resolves.toBe(2);
     });
 
+    it('compara o caminho sem diferenciar maiúsculas ao ignorar quem já é serviço', async () => {
+      await connect();
+      await addService('ui', 'ACME/Atlas-UI');
+      const res = await send(teams.a.admin, 'post', `${base()}/services`, {
+        repositories: ['acme/atlas-ui'],
+      });
+      expect(res.status).toBe(201);
+      expect(res.body.skipped).toEqual(['acme/atlas-ui']);
+      await expect(prisma.service.count()).resolves.toBe(1);
+    });
+
     it('dá outro nome quando o do repositório já está em uso', async () => {
       await connect();
       await addService('atlas-ui', null);
@@ -159,6 +170,7 @@ describe('importação de serviços e ambientes', () => {
         repositories: ['acme/atlas-server'],
       });
       expect(res.status).toBe(400);
+      expect(res.body.message).toMatch(/incompleta/);
       await expect(prisma.service.count()).resolves.toBe(0);
     });
 

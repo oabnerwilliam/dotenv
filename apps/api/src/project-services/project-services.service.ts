@@ -89,9 +89,12 @@ export class ProjectServicesService {
         where: { projectId },
         select: { name: true, repositoryExternalId: true },
       });
-      const known = new Set(existing.map((service) => service.repositoryExternalId));
-      const skipped = repositories.filter((r) => known.has(r.externalId)).map((r) => r.externalId);
-      const fresh = repositories.filter((r) => !known.has(r.externalId));
+      // A plataforma não diferencia maiúsculas nos caminhos (a tela também compara assim).
+      const known = new Set(existing.map((service) => service.repositoryExternalId?.toLowerCase()));
+      const skipped = repositories
+        .filter((r) => known.has(r.externalId.toLowerCase()))
+        .map((r) => r.externalId);
+      const fresh = repositories.filter((r) => !known.has(r.externalId.toLowerCase()));
 
       if (existing.length + fresh.length > SERVICE_LIMIT) {
         // Sem `fields`: não há campo do formulário que resolva.
