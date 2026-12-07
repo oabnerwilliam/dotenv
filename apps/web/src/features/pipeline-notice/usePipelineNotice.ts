@@ -50,9 +50,8 @@ export function usePipelineNotice() {
 
 /**
  * Gera o token (`replace: true` troca o anterior; sem ele, a API recusa se já existe). `done`
- * recebe o valor, que a tela mostra uma vez. Ele não
- * entra na consulta; `gcTime: 0` apaga também o resultado da própria mutação assim que a tela a
- * larga.
+ * recebe o valor, que a tela mostra uma vez. Ele não entra na consulta; `gcTime: 0` apaga também
+ * o resultado da própria mutação assim que a tela a larga.
  */
 export function useGenerateToken(done: (created: IngestTokenCreated) => void) {
   const { userId, queryKey, path, queryClient } = useNoticeCache();
