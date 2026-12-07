@@ -19,5 +19,11 @@ export const queryKeys = {
     ['import-environments', userId, slug] as const,
   pipelineNotice: (userId: string | null, slug: string) =>
     ['pipeline-notice', userId, slug] as const,
+  // Os filtros fazem parte da chave: cada combinação tem a sua lista.
+  history: (
+    userId: string | null,
+    slug: string,
+    filters: { ambiente: string | null; tipo: string | null; periodo: string },
+  ) => ['history', userId, slug, filters] as const,
   board: (userId: string | null, slug: string) => ['board', userId, slug] as const,
 };

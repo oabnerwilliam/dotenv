@@ -1,6 +1,7 @@
 // O estado que mora no endereço (nuqs): um parser por parâmetro. Valor desconhecido vira `null`.
-import { envStatusSchema } from '@env/shared';
-import { parseAsStringLiteral } from 'nuqs';
+import { envStatusSchema, eventTypeSchema, slugSchema } from '@env/shared';
+import { createParser, parseAsStringLiteral } from 'nuqs';
+import { PERIODOS } from '../features/history/periodo';
 
 /**
  * `?destaque=<status>`: a coluna destacada no board. Com `shallow: false` o react-router fica
@@ -23,3 +24,23 @@ export const acaoParser = parseAsStringLiteral([
 ] as const).withOptions({
   shallow: false,
 });
+
+/**
+ * Os filtros do histórico: `?ambiente=<slug>&tipo=<tipo>&periodo=<hoje|7d|30d>`. Valor
+ * desconhecido volta ao padrão (sem ambiente, sem tipo, 7 dias). Quem grava usa
+ * `history: 'replace'`: trocar de filtro não enche o histórico do navegador.
+ */
+export const historyParsers = {
+  ambiente: createParser<string>({
+    parse: (value) => (slugSchema.safeParse(value).success ? value : null),
+    serialize: (value) => value,
+  }).withOptions({ shallow: false, history: 'replace' }),
+  tipo: parseAsStringLiteral(eventTypeSchema.options).withOptions({
+    shallow: false,
+    history: 'replace',
+  }),
+  periodo: parseAsStringLiteral(PERIODOS).withDefault('7d').withOptions({
+    shallow: false,
+    history: 'replace',
+  }),
+};

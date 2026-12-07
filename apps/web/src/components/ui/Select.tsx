@@ -1,4 +1,4 @@
-import { Check, ChevronDown } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp } from 'lucide-react';
 import { Select as SelectPrimitive } from 'radix-ui';
 import { useId, useState, type Ref } from 'react';
 import { cn } from '../../lib/cn';
@@ -8,6 +8,8 @@ import { CONTROL_CLASS, FieldError, LABEL_CLASS } from './fieldParts';
 // Classes próprias, sem a caixa dos campos: fundo, altura e letra são outros.
 const COMPACT_CLASS =
   'h-11 w-full min-w-0 rounded-sm border bg-surface pr-2.5 pl-3 text-[13px] font-semibold text-fg disabled:cursor-not-allowed disabled:opacity-50 md:min-w-[220px]';
+
+const SCROLL_CLASS = 'flex h-6 items-center justify-center text-fg-muted';
 
 type SelectProps = {
   label: string;
@@ -24,6 +26,8 @@ type SelectProps = {
   prefix?: string;
   /** Mostrado quando `value` é `''`, ou seja, sem escolha. */
   placeholder?: string;
+  /** O que a lista mostra quando não há opção nenhuma. */
+  emptyText?: string;
   /** Gatilho de 44px, mono e do tamanho do valor: o seletor de projeto da nav. */
   compact?: boolean;
   ref?: Ref<HTMLButtonElement>;
@@ -41,6 +45,7 @@ export function Select({
   error,
   prefix,
   placeholder,
+  emptyText = 'Nenhuma opção.',
   compact,
   ref,
   onBlur,
@@ -123,7 +128,15 @@ export function Select({
               mono && 'font-mono',
             )}
           >
+            {/* Setas nas pontas: dizem que a lista continua para cima ou para baixo (o Radix só as
+                mostra quando há o que rolar). */}
+            <SelectPrimitive.ScrollUpButton className={SCROLL_CLASS}>
+              <ChevronUp aria-hidden="true" size={16} strokeWidth={1.8} />
+            </SelectPrimitive.ScrollUpButton>
             <SelectPrimitive.Viewport className="flex flex-col gap-0.5">
+              {options.length === 0 && (
+                <p className="px-3 py-2.5 text-sm font-normal text-fg-muted">{emptyText}</p>
+              )}
               {options.map((option) => (
                 <SelectPrimitive.Item
                   key={option.value}
@@ -141,6 +154,9 @@ export function Select({
                 </SelectPrimitive.Item>
               ))}
             </SelectPrimitive.Viewport>
+            <SelectPrimitive.ScrollDownButton className={SCROLL_CLASS}>
+              <ChevronDown aria-hidden="true" size={16} strokeWidth={1.8} />
+            </SelectPrimitive.ScrollDownButton>
           </SelectPrimitive.Content>
         </SelectPrimitive.Portal>
       </SelectPrimitive.Root>

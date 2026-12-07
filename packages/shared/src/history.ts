@@ -1,7 +1,7 @@
 // O histórico do projeto: a consulta (`GET /projects/:project/events`) e a página que a API devolve.
 // O front valida a resposta com os mesmos schemas.
 import { z } from 'zod';
-import { eventDataSchema, eventTypeSchema, originSchema } from './events';
+import { type EventType, eventDataSchema, eventTypeSchema, originSchema } from './events';
 import { envStatusSchema } from './status';
 import { slugSchema } from './team';
 
@@ -45,3 +45,15 @@ export const eventPageSchema = z.object({
 export type EventQuery = z.infer<typeof eventQuerySchema>;
 export type EventView = z.infer<typeof eventViewSchema>;
 export type EventPage = z.infer<typeof eventPageSchema>;
+
+// Como cada tipo aparece no filtro do histórico.
+export const EVENT_TYPE_LABEL: Record<EventType, string> = {
+  environment_created: 'Ambiente criado',
+  environment_archived: 'Ambiente arquivado',
+  edited: 'Edição',
+  reserved: 'Reserva',
+  released: 'Liberação',
+  expired: 'Expiração',
+  blocked: 'Bloqueio',
+  unblocked: 'Desbloqueio',
+};
