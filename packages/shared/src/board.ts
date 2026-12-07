@@ -1,6 +1,7 @@
 // O board: o estado de todos os ambientes de um projeto, como a API o devolve. O front valida a
 // resposta com os mesmos schemas. Campos que não estão aqui são descartados.
 import { z } from 'zod';
+import { blockReasonSchema } from './block';
 import { originSchema } from './events';
 import { envTypeSchema } from './settings';
 import { envStatusSchema } from './status';
@@ -52,11 +53,10 @@ const reservationSchema = z.object({
   createdAt: dateTimeSchema,
 });
 
-const blockSchema = z.object({
+const blockViewSchema = z.object({
   id: z.string(),
   by: actorSchema,
-  // Texto livre até a história 10 restringir aos motivos da spec.
-  reason: z.string(),
+  reason: blockReasonSchema,
   description: z.string(),
   forecast: dateTimeSchema.nullable(),
   createdAt: dateTimeSchema,
@@ -86,7 +86,7 @@ export const environmentViewSchema = z.object({
   // `null` com a validação desligada no projeto ou sem nenhuma branch.
   consistency: consistencySchema.nullable(),
   reservation: reservationSchema.nullable(),
-  block: blockSchema.nullable(),
+  block: blockViewSchema.nullable(),
 });
 
 // Resposta de `GET /projects/:project/board`.
@@ -100,6 +100,6 @@ export type Actor = z.infer<typeof actorSchema>;
 export type EnvironmentTicket = z.infer<typeof ticketSchema>;
 export type EnvironmentServiceView = z.infer<typeof environmentServiceSchema>;
 export type Reservation = z.infer<typeof reservationSchema>;
-export type Block = z.infer<typeof blockSchema>;
+export type Block = z.infer<typeof blockViewSchema>;
 export type EnvironmentView = z.infer<typeof environmentViewSchema>;
 export type Board = z.infer<typeof boardSchema>;

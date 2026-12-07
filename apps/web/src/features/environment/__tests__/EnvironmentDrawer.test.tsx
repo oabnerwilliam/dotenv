@@ -556,10 +556,12 @@ describe('o conteúdo do drawer', () => {
       'Reserva:',
       'Nota da reserva:',
       'Bloqueado por:',
+      'Motivo:',
       'Desde:',
       'Previsão:',
     ]);
     expect(app.linked('Bloqueado por')).toHaveTextContent('Bruno M. Manual');
+    expect(app.linked('Motivo')).toHaveTextContent('Migração de banco Manual');
     expect(app.linked('Desde')).toHaveTextContent(`${when(block!.createdAt)} Manual`);
     expect(app.linked('Previsão')).toHaveTextContent(`${when(block!.forecast!)} Manual`);
   });

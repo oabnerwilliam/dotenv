@@ -128,9 +128,10 @@ export const BOARD_HOMOLOG: EnvironmentView = {
   lastDeployAt: '2026-11-23T12:00:00.000Z',
   consistency: { total: 2, alinhados: 2, divergentes: [] },
   block: {
-    id: 'b1',
+    // No formato de UUID que o `unblockSchema` confere.
+    id: '00000000-0000-4000-8000-0000000000b1',
     by: { userId: 'u3', name: 'Bruno M.', avatarUrl: null },
-    reason: 'Migração de banco',
+    reason: 'db_migration',
     description: 'Migração de banco em andamento.',
     forecast: '2026-11-29T18:00:00.000Z',
     createdAt: '2026-11-29T10:00:00.000Z',

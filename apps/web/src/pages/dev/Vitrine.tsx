@@ -346,7 +346,7 @@ const CARDS: EnvironmentView[] = [
     block: {
       id: 'vitrine-bloqueio',
       by: { userId: 'vitrine', name: 'Bruno Exemplo', avatarUrl: null },
-      reason: 'Migração de banco',
+      reason: 'db_migration',
       description: 'Migração de banco em andamento.',
       forecast: null,
       createdAt: hoursAgo(1),

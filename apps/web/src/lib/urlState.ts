@@ -12,13 +12,14 @@ export const destaqueParser = parseAsStringLiteral(envStatusSchema.options).with
 
 /**
  * `?acao=<ação>`: o que está aberto no drawer do ambiente. `editar` abre o formulário no drawer;
- * `reservar` e `liberar` abrem o modal da ação (a de bloquear acrescenta o dela). Valor desconhecido
+ * `reservar`, `liberar` e `bloquear` abrem o modal da ação (desbloquear é um clique, sem modal). Valor desconhecido
  * vira `null`. Quem grava usa `history: 'replace'`, para não encher o histórico.
  */
 export const acaoParser = parseAsStringLiteral([
   'editar',
   'reservar',
   'liberar',
+  'bloquear',
 ] as const).withOptions({
   shallow: false,
 });

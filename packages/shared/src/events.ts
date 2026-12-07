@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { blockReasonSchema } from './block';
 
 // De onde veio um dado ou um evento. Na fase 1 é sempre `manual`; as outras dizem o tipo da fonte (código, tarefas, pipeline).
 export const originSchema = z.enum(['manual', 'code', 'tracker', 'pipeline']);
@@ -54,6 +55,9 @@ export const eventDataSchema = z.discriminatedUnion('type', [
   }),
   // Quem tinha reservado, já que a expiração não tem autor.
   z.object({ type: z.literal('expired'), reservedById: z.string(), reservedByName: z.string() }),
+  // O motivo é o da lista; a descrição é o texto que a pessoa escreveu.
+  z.object({ type: z.literal('blocked'), reason: blockReasonSchema, description: z.string() }),
+  z.object({ type: z.literal('unblocked') }),
 ]);
 
 export type Change = z.infer<typeof changeSchema>;

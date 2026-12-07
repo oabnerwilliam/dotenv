@@ -11,6 +11,12 @@ export const ENVIRONMENT_VIEW_INCLUDE = {
     include: { user: { select: { id: true, name: true, avatarUrl: true } } },
     take: 1,
   },
+  // O bloqueio aberto (no máximo um, também garantido pelo índice único parcial).
+  blocks: {
+    where: { endedAt: null },
+    include: { user: { select: { id: true, name: true, avatarUrl: true } } },
+    take: 1,
+  },
 } satisfies Prisma.EnvironmentInclude;
 
 export type EnvironmentRow = Prisma.EnvironmentGetPayload<{
@@ -81,12 +87,26 @@ export function toView(
           createdAt: open.createdAt.toISOString(),
         }
       : null;
+  const openBlock = environment.blocks[0];
+  const block = openBlock
+    ? {
+        id: openBlock.id,
+        by: {
+          userId: openBlock.user.id,
+          name: openBlock.user.name,
+          avatarUrl: openBlock.user.avatarUrl,
+        },
+        reason: openBlock.reason,
+        description: openBlock.description,
+        forecast: openBlock.forecast?.toISOString() ?? null,
+        createdAt: openBlock.createdAt.toISOString(),
+      }
+    : null;
   const envStatus = calcularStatus(
     {
       uso: environment.usage === 'free' ? 'livre' : 'uso',
       reservaAberta: reservation ? { expiraEm: open?.expiresAt ?? null } : undefined,
-      // Os bloqueios chegam na história 10.
-      bloqueioAberto: false,
+      bloqueioAberto: block !== null,
     },
     now,
   );
@@ -99,11 +119,14 @@ export function toView(
     pipelineEnvironment: environment.pipelineEnvironment,
     version: environment.version,
     status: envStatus,
-    // Desde quando o ambiente está assim: a reserva, quando é ela que manda; senão o uso.
+    // Desde quando o ambiente está assim: o bloqueio ou a reserva, quando é ele que manda; senão
+    // o uso.
     statusSince:
-      envStatus === 'reservado' && reservation
-        ? reservation.createdAt
-        : environment.usageSince.toISOString(),
+      envStatus === 'bloqueado' && block
+        ? block.createdAt
+        : envStatus === 'reservado' && reservation
+          ? reservation.createdAt
+          : environment.usageSince.toISOString(),
     usage: environment.usage,
     ticket:
       key || title || ticketStatus
@@ -118,7 +141,7 @@ export function toView(
     consistency:
       project.validateConsistency && total > 0 ? { total, alinhados, divergentes } : null,
     reservation,
-    block: null,
+    block,
   };
 }
 

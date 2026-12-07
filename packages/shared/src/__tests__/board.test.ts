@@ -54,7 +54,7 @@ const cheio: EnvironmentView = {
   block: {
     id: 'blk-1',
     by: pessoa,
-    reason: 'Manutenção de infra',
+    reason: 'infra',
     description: 'Troca do banco.',
     forecast: null,
     createdAt: DATA,

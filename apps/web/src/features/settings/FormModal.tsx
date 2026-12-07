@@ -47,6 +47,8 @@ export function useModalSubmit<Values extends FieldValues, Input>(
 type FormModalProps = {
   title: ReactNode;
   actionLabel: string;
+  /** A cor do botão principal; `orange` é a das ações que travam o ambiente. */
+  actionVariant?: 'accent' | 'orange';
   sendingText: string;
   errorTitle: string;
   /** A situação do envio, como a mutação a informa. */
@@ -65,6 +67,7 @@ type FormModalProps = {
 export function FormModal({
   title,
   actionLabel,
+  actionVariant = 'accent',
   sendingText,
   errorTitle,
   request,
@@ -102,7 +105,7 @@ export function FormModal({
             ref={submit}
             type="submit"
             form={formId}
-            variant="accent"
+            variant={actionVariant}
             prompt
             disabled={sending || gone}
             className="flex-auto"

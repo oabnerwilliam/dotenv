@@ -1,4 +1,5 @@
 import {
+  type BlockInput,
   type Change,
   createTicketExtractor,
   canRelease,
@@ -13,6 +14,7 @@ import {
   type ReserveInput,
   resolveDeploys,
   slugSchema,
+  type UnblockInput,
 } from '@env/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Member as Actor } from '../auth/request';
@@ -43,6 +45,7 @@ const SERVICE_NOT_FOUND = 'Serviço não encontrado neste projeto.';
 const STATE_CHANGED = 'O ambiente mudou enquanto você decidia. Confira o estado atual.';
 const RELEASE_FORBIDDEN = 'Só quem reservou ou um admin pode liberar esta reserva.';
 const RESERVED_ARCHIVE = 'Este ambiente está reservado. Libere a reserva antes de arquivar.';
+const BLOCKED_ARCHIVE = 'Este ambiente está bloqueado. Desbloqueie antes de arquivar.';
 
 // O `teamId` de quem chama resolve o projeto (`findOwned`), e toda consulta de ambiente filtra
 // pelo `projectId` obtido e por `archivedAt: null`.
@@ -261,7 +264,7 @@ export class EnvironmentsService {
   /**
    * Ponto das recusas de arquivar: lança `CONFLICT` com a explicação para quem arquiva. Reservar e
    * bloquear usam a mesma trava (`lockProject`): sem ela, uma reserva poderia nascer entre esta
-   * conferência e o arquivamento. A história de bloqueio acrescenta a dela aqui.
+   * conferência e o arquivamento.
    */
   async assertCanArchive(tx: Prisma.TransactionClient, environmentId: string): Promise<void> {
     const open = await tx.reservation.findFirst({
@@ -269,6 +272,12 @@ export class EnvironmentsService {
       select: { id: true },
     });
     if (open) throw new AppError('CONFLICT', RESERVED_ARCHIVE);
+
+    const blocked = await tx.block.findFirst({
+      where: { environmentId, endedAt: null },
+      select: { id: true },
+    });
+    if (blocked) throw new AppError('CONFLICT', BLOCKED_ARCHIVE);
   }
 
   /**
@@ -355,6 +364,9 @@ export class EnvironmentsService {
       const { view } = await this.loadView(tx, projectId, project, slug);
       const reservation = view.reservation;
 
+      // Bloqueado não se libera, nem a reserva nem o uso que ficam por baixo: o 409 vem antes de
+      // qualquer outra conferência.
+      if (view.status === 'bloqueado') throw stateChanged();
       if (input.version !== view.version) throw stateChanged();
       if (input.expectedReservationId !== (reservation?.id ?? null)) throw stateChanged();
       // Sem reserva, só o uso manual pode ser liberado.
@@ -375,6 +387,88 @@ export class EnvironmentsService {
         environmentId: view.id,
         actorId: actor.userId,
         data: { type: 'released', kind: reservation ? 'reservation' : 'usage', note: input.note },
+        occurredAt: now,
+      });
+      return (await this.loadView(tx, projectId, project, slug)).view;
+    });
+  }
+
+  /**
+   * Bloqueia o ambiente, esteja livre, reservado ou em uso. A reserva e o uso ficam por baixo,
+   * como estavam: nenhum dado do ambiente muda, então a `version` também não. O segundo de dois
+   * bloqueios simultâneos recebe `STATE_CHANGED`: a trava do projeto os serializa e o índice único
+   * parcial é a garantia do banco.
+   */
+  async block(
+    actor: Actor,
+    projectSlug: string,
+    slug: string,
+    input: BlockInput,
+  ): Promise<EnvironmentView> {
+    assertSlug(slug);
+
+    return this.write(actor.teamId, projectSlug, async (tx, projectId, project) => {
+      const { view } = await this.loadView(tx, projectId, project, slug);
+      if (view.status === 'bloqueado') throw stateChanged();
+
+      const now = this.clock.now();
+      try {
+        await tx.block.create({
+          data: {
+            environmentId: view.id,
+            userId: actor.userId,
+            reason: input.reason,
+            description: input.description,
+            forecast: input.forecast ? new Date(input.forecast) : null,
+            createdAt: now,
+          },
+        });
+      } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+          throw stateChanged();
+        }
+        throw error;
+      }
+
+      await this.events.record(tx, {
+        projectId,
+        environmentId: view.id,
+        actorId: actor.userId,
+        data: { type: 'blocked', reason: input.reason, description: input.description },
+        occurredAt: now,
+      });
+      return (await this.loadView(tx, projectId, project, slug)).view;
+    });
+  }
+
+  /**
+   * Encerra o bloqueio que a pessoa viu e devolve o ambiente ao status que estava por baixo
+   * (reserva ainda válida, uso ou livre). Se o bloqueio já não é o aberto, `STATE_CHANGED`.
+   */
+  async unblock(
+    actor: Actor,
+    projectSlug: string,
+    slug: string,
+    input: UnblockInput,
+  ): Promise<EnvironmentView> {
+    assertSlug(slug);
+
+    return this.write(actor.teamId, projectSlug, async (tx, projectId, project) => {
+      const { view } = await this.loadView(tx, projectId, project, slug);
+      if (!view.block || view.block.id !== input.expectedBlockId) throw stateChanged();
+
+      const now = this.clock.now();
+      const { count } = await tx.block.updateMany({
+        where: { id: view.block.id, endedAt: null },
+        data: { endedAt: now, endedById: actor.userId },
+      });
+      if (count === 0) throw stateChanged();
+
+      await this.events.record(tx, {
+        projectId,
+        environmentId: view.id,
+        actorId: actor.userId,
+        data: { type: 'unblocked' },
         occurredAt: now,
       });
       return (await this.loadView(tx, projectId, project, slug)).view;

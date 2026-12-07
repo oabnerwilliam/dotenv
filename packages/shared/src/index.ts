@@ -1,4 +1,5 @@
 export * from './auth';
+export * from './block';
 export * from './board';
 export * from './connections';
 export * from './consistency';
