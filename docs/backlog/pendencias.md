@@ -10,6 +10,8 @@ Na revisão de 2026-12-01, as anteriores viraram as histórias 18 a 21.
 
 | Origem | Pendência | Onde |
 |---|---|---|
+| História 09, 2026-12-07 | As telas `App-Reservar` e `App-Liberar` ainda têm o board antigo ao fundo; no app o modal abre por cima do drawer do ambiente. Redesenhar o fundo com o drawer (`App-Drawer-Reservado`). | Próxima história que mexer nelas (10 usa o mesmo padrão em `App-Bloquear`) |
+| História 09, 2026-12-07 | O teste `safe-fetch.spec.ts` ("timeoutMs" esperado 10000, recebido 9999) falhou uma vez numa rodada completa carregada e passou sozinho: depende de relógio. Torná-lo determinístico (relógio falso). | Próxima história que mexer no `safeFetch` |
 | História 08 da fase 2, 2026-12-06 | O adaptador do Jira foi escrito pela documentação da API v3 e testado só com respostas falsas: conferir ao vivo (`/myself`, `/search/jql`, `/issue`, `/project/{chave}/statuses`) num site Jira Cloud com projeto fictício e token do usuário. | Antes de a importação ou o sync dependerem do Jira; precisa de site e token do usuário |
 | História 08 da fase 2, 2026-12-06 | Jira Data Center (token pessoal em Bearer, busca `/search` em vez de `/search/jql`) não é atendido; o token do Jira Cloud é guardado como `email:token`. Se uma equipe precisar, separar o e-mail num campo próprio da conexão e tratar o Data Center. | Quando uma equipe usar Data Center |
 | História 08 da fase 2, 2026-12-06 | Tokens de API do Jira Cloud com escopo (que passam por `api.atlassian.com`, não pelo site) não funcionam com o endereço base do site. | Se uma equipe usar token com escopo |
