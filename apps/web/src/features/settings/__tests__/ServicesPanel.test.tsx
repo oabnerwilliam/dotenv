@@ -126,6 +126,24 @@ describe('ServicesPanel: repositórios da conexão', () => {
     });
   });
 
+  it('só com o teclado: escolher da lista deixa o foco dentro do modal, no seletor', async () => {
+    const app = await openPanel([UI]);
+    const form = await openNew(app);
+    const combo = await picker(form.dialog);
+    combo.focus();
+
+    // Abrir destaca o primeiro (atlas-ui); a seta desce para o segundo.
+    await app.user.keyboard('{Enter}');
+    await screen.findByRole('option', { name: 'acme/atlas-server' });
+    await app.user.keyboard('{ArrowDown}{Enter}');
+
+    await waitFor(() => expect(form.repository).toHaveValue('acme/atlas-server'));
+    expect(screen.queryByRole('option')).not.toBeInTheDocument();
+    // O foco não some para o `body`: continua dentro do modal, no seletor.
+    expect(form.dialog).toContainElement(document.activeElement as HTMLElement);
+    expect(document.activeElement).toBe(combo);
+  });
+
   it('digitar o caminho continua possível, com a lista à mão', async () => {
     const app = await openPanel([UI]);
     const form = await openNew(app);
