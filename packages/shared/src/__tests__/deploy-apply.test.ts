@@ -119,6 +119,17 @@ describe('aplicarObservacao', () => {
     expect(result.changes).toEqual([]);
   });
 
+  it('o mesmo commit em outra branch, mais tarde, é deploy novo', () => {
+    const told = aplicarObservacao(empty, deploy({ branch: 'develop', deployedAt: T2 }), 'api').state;
+    const { state, changes } = aplicarObservacao(
+      told,
+      deploy({ branch: 'release/1.2', deployedAt: T3, source: 'code' }),
+      'api',
+    );
+    expect(state).toMatchObject({ branch: 'release/1.2', deployedAt: T3, origin: 'code' });
+    expect(changes.map((change) => change.field)).toEqual(['branch', 'deployedAt']);
+  });
+
   it('branch maior que a edição aceita não é aplicada', () => {
     const result = aplicarObservacao(empty, deploy({ branch: 'x'.repeat(201) }), 'api');
     expect(result.state).toEqual(empty);

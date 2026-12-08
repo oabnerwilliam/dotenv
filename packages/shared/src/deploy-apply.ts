@@ -85,10 +85,15 @@ export function aplicarObservacao(
   // Uma branch maior que a edição aceita travaria o formulário: fica só na observação.
   if (observed.branch.length > APPLIED_BRANCH_MAX) return unchanged;
 
-  // O mesmo deploy contado de novo (o mesmo commit do detectado): não é deploy novo. A data
-  // visível não muda e não há evento. Só o aviso do pipeline, por ser explícito, toma o lugar da
-  // leitura como fonte; a leitura nunca toma o lugar do aviso.
-  if (current.detected && sameCommit(observed.commit, current.detected.commit)) {
+  // O mesmo deploy contado de novo (o mesmo commit na mesma branch do detectado): não é deploy
+  // novo. A data visível não muda e não há evento. Só o aviso do pipeline, por ser explícito, toma
+  // o lugar da leitura como fonte; a leitura nunca toma o lugar do aviso. O mesmo commit em outra
+  // branch (uma release criada da develop, um fast-forward) é deploy novo e segue a hora.
+  if (
+    current.detected &&
+    observed.branch === current.detected.branch &&
+    sameCommit(observed.commit, current.detected.commit)
+  ) {
     if (observed.source !== 'pipeline' || current.detected.origin !== 'code') return unchanged;
     const detected: DetectedDeploy = { ...current.detected, origin: 'pipeline' };
     const followed = current.origin === 'code';

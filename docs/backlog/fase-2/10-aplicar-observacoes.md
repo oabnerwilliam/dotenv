@@ -20,6 +20,8 @@ Até a 07, as observações de deploy só eram guardadas e listadas em Configura
 3. **Teto por fonte:** 500 avisos e 500 leituras por projeto.
 4. **Igual vira automático:** se o deploy detectado traz exatamente a branch que estava digitada à mão, o serviço volta sozinho ao automático (a data e a origem passam a ser as do deploy), sem precisar de Restaurar.
 5. Sessão autônoma até o merge.
+6. (Na revisão) A spec §11 foi atualizada: o aviso do pipeline passa a mudar branch e data no automático. O risco do token vazado fica na pendência da 05, para o limite de requisições entrar com a infra em VPS.
+7. (Decisão técnica da revisão, não do usuário) O mesmo commit na mesma branch do detectado é o mesmo deploy (sem evento, sem data nova); o aviso toma o lugar da leitura como fonte, nunca o contrário. Branch acima de 200 caracteres não é aplicada.
 
 Os dois modos de cada serviço: **automático** (origem `pipeline` ou `code`; cada deploy novo muda a tela) e **manual** (origem `manual`; o deploy só atualiza o detectado). Editar à mão leva ao manual; Restaurar, ou um deploy da mesma branch, volta ao automático.
 
