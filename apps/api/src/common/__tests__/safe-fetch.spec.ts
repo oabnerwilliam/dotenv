@@ -15,6 +15,7 @@ function build(options: {
   hosts?: Record<string, string[]>;
   transport?: Transport;
   allowPrivate?: boolean;
+  now?: () => number;
 }) {
   const calls: Parameters<Transport>[0][] = [];
   const transport: Transport =
@@ -32,6 +33,7 @@ function build(options: {
       return found;
     },
     transport,
+    now: options.now,
   });
   return { safeFetch, calls };
 }
@@ -189,12 +191,53 @@ describe('safeFetch', () => {
   });
 
   it('o tempo limite e o tamanho máximo têm padrão e podem ser trocados', async () => {
-    const { safeFetch, calls } = build({});
+    // Relógio parado: o prazo restante é exatamente o pedido, sem depender do tempo real.
+    const { safeFetch, calls } = build({ now: () => 1_000_000 });
     await safeFetch('https://api.acme.example/');
     await safeFetch('https://api.acme.example/', { timeoutMs: 1000 });
     expect(calls[0]!.timeoutMs).toBe(10_000);
     expect(calls[1]!.timeoutMs).toBe(1000);
     expect(calls[0]!.maxBytes).toBe(2 * 1024 * 1024);
+  });
+
+  it('o prazo é total: sem tempo sobrando para o próximo IP, dá timeout', async () => {
+    let clock = 0;
+    const { safeFetch } = build({
+      now: () => clock,
+      hosts: { 'api.acme.example': ['2001:db8::1', PUBLIC_IP] },
+      transport: async () => {
+        clock += 1500; // o primeiro IP gasta mais que o prazo inteiro e falha como rede
+        throw new Error('ENETUNREACH');
+      },
+    });
+    expect(await code(safeFetch('https://api.acme.example/', { timeoutMs: 1000 }))).toBe('timeout');
+  });
+
+  it('um sinal já cancelado não conecta; o transporte recebe o sinal', async () => {
+    const { safeFetch, calls } = build({});
+    const controller = new AbortController();
+    await safeFetch('https://api.acme.example/', { signal: controller.signal });
+    expect(calls[0]!.signal).toBe(controller.signal);
+
+    controller.abort();
+    expect(await code(safeFetch('https://api.acme.example/', { signal: controller.signal }))).toBe(
+      'timeout',
+    );
+    expect(calls).toHaveLength(1);
+  });
+
+  it('cancelar no meio da resposta interrompe a espera, sem esperar o prazo', async () => {
+    // Quando o sinal dispara, o transporte falha com 'timeout' (o único a cancelar é o prazo).
+    const { safeFetch } = build({
+      transport: ({ signal }) =>
+        new Promise((_, reject) => {
+          signal?.addEventListener('abort', () => reject(new SafeFetchError('timeout')));
+        }),
+    });
+    const controller = new AbortController();
+    const pending = code(safeFetch('https://api.acme.example/', { signal: controller.signal }));
+    controller.abort();
+    expect(await pending).toBe('timeout');
   });
 });
 
@@ -249,6 +292,16 @@ describe('transporte', () => {
       res.write('começo');
     };
     await expect(send({ timeoutMs: 200 })).rejects.toMatchObject({ code: 'timeout' });
+  });
+
+  it('o sinal cancela a requisição em andamento', async () => {
+    handler = (_req, res) => {
+      res.write('começo');
+    };
+    const controller = new AbortController();
+    const pending = send({ signal: controller.signal });
+    setTimeout(() => controller.abort(), 50);
+    await expect(pending).rejects.toMatchObject({ code: 'timeout' });
   });
 
   it('conexão recusada vira erro de rede', async () => {

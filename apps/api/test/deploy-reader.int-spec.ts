@@ -287,13 +287,32 @@ describe('leitura de deploys da plataforma de código', () => {
   it('serviço reservado por outra instância é pulado, até a reserva vencer', async () => {
     await connect();
     const api = await addService('api', 'acme/atlas-server');
+    // A reserva vale pela hora do banco, não pelo relógio falso: "ainda vale" é daqui a pouco, no
+    // tempo real; "venceu" é uma data passada para os dois relógios.
     await prisma.service.update({
       where: { id: api.id },
-      data: { deploysClaimUntil: new Date(START.getTime() + 2 * MINUTE) },
+      data: { deploysClaimUntil: new Date(Date.now() + 2 * MINUTE) },
     });
     expect(await reader.readDue()).toBe(0);
-    advance(3 * MINUTE);
+    await prisma.service.update({
+      where: { id: api.id },
+      data: { deploysClaimUntil: new Date(START.getTime() - MINUTE) },
+    });
     expect(await reader.readDue()).toBe(1);
+  });
+
+  it('o banco decide a reserva: relógio da instância adiantado passa no pré-filtro, mas não reserva', async () => {
+    await connect();
+    const api = await addService('api', 'acme/atlas-server');
+    fakeDeployments.byRepository['acme/atlas-server'] = [deploy(1)];
+    await prisma.service.update({
+      where: { id: api.id },
+      data: { deploysClaimUntil: new Date(Date.now() + 2 * MINUTE) },
+    });
+    // Um ano à frente: para esta instância a reserva já venceu, para o banco ainda vale.
+    advance(365 * 24 * 60 * MINUTE);
+    expect(await reader.readDue()).toBe(0);
+    expect(fakeDeployments.calls).toHaveLength(0);
   });
 
   describe('o mesmo deploy contado pelo aviso do pipeline e pela plataforma', () => {
@@ -441,7 +460,7 @@ describe('leitura de deploys da plataforma de código', () => {
     fakeDeployments.byRepository['acme/atlas-server'] = [deploy(1)];
     await prisma.service.updateMany({
       where: { name: 'ui' },
-      data: { deploysClaimUntil: new Date(START.getTime() + MINUTE) },
+      data: { deploysClaimUntil: new Date(Date.now() + MINUTE) },
     });
     await reader.readDue();
 

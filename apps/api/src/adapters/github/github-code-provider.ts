@@ -105,9 +105,14 @@ function toDeployment(item: unknown): Omit<DeploymentInfo, 'deployedAt'> | null 
 export class GitHubCodeProvider implements CodeProvider {
   constructor(private readonly safeFetch: SafeFetch) {}
 
-  private get(connection: ProviderConnection, path: string): Promise<SafeResponse> {
+  private get(
+    connection: ProviderConnection,
+    path: string,
+    signal?: AbortSignal,
+  ): Promise<SafeResponse> {
     return this.safeFetch(apiBase(connection.baseUrl) + path, {
       headers: headersFor(connection.token),
+      signal,
     });
   }
 
@@ -174,6 +179,7 @@ export class GitHubCodeProvider implements CodeProvider {
     connection: ProviderConnection,
     repository: string,
     since: Date,
+    signal?: AbortSignal,
   ): Promise<DeploymentInfo[]> {
     if (!isRepositoryPath(repository)) throw new ProviderError('unavailable');
     const [owner, name] = repository.split('/').map(encodeURIComponent) as [string, string];
@@ -184,7 +190,7 @@ export class GitHubCodeProvider implements CodeProvider {
     let reachedCutoff = false;
     for (let page = 1; page <= DEPLOYMENTS_MAX_PAGES && !reachedCutoff; page += 1) {
       const query = `per_page=${DEPLOYMENTS_PAGE_SIZE}${page > 1 ? `&page=${page}` : ''}`;
-      const response = await this.get(connection, `${base}?${query}`);
+      const response = await this.get(connection, `${base}?${query}`, signal);
       // 404: repositório sem deploys visíveis para este token.
       if (response.status === 404) return [];
       if (response.status !== 200) throw new ProviderError(statusReason(response) ?? 'unavailable');
@@ -205,15 +211,23 @@ export class GitHubCodeProvider implements CodeProvider {
 
     const found: DeploymentInfo[] = [];
     for (const deployment of recent.slice(0, DEPLOYMENTS_MAX)) {
-      const deployedAt = await this.successTime(connection, `${base}/${deployment.externalId}`);
+      const deployedAt = await this.successTime(
+        connection,
+        `${base}/${deployment.externalId}`,
+        signal,
+      );
       if (deployedAt) found.push({ ...deployment, deployedAt });
     }
     return found;
   }
 
   // A hora do status mais recente do deploy, se ele for de sucesso; `null` nos demais casos.
-  private async successTime(connection: ProviderConnection, path: string): Promise<string | null> {
-    const response = await this.get(connection, `${path}/statuses?per_page=1`);
+  private async successTime(
+    connection: ProviderConnection,
+    path: string,
+    signal?: AbortSignal,
+  ): Promise<string | null> {
+    const response = await this.get(connection, `${path}/statuses?per_page=1`, signal);
     // Sem permissão para ver este deploy: ele fica de fora e os outros seguem.
     if (response.status === 404) return null;
     if (response.status !== 200) throw new ProviderError(statusReason(response) ?? 'unavailable');

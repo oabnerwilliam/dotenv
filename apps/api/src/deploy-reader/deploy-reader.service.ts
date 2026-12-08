@@ -13,6 +13,7 @@ import {
 } from '../pipeline-notice/observations';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProjectsService } from '../projects/projects.service';
+import { withDeadline } from './with-deadline';
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -165,18 +166,24 @@ export class DeployReaderService {
   }
 
   // Reserva o serviço (uma instância por vez, garantido pelo banco) e o lê. `false` se outra
-  // instância o reservou antes.
+  // instância o reservou antes. A reserva e sua conferência usam a hora do banco (`now()`), a
+  // mesma para todas as instâncias: relógios diferentes entre elas não enfraquecem a exclusão.
+  // (`readable`, acima, só escolhe candidatos com o relógio da instância; quem decide é esta
+  // reserva. Relógio adiantado: a instância tenta um serviço ainda reservado e o banco recusa, só
+  // uma consulta a mais. Atrasado: ela pula uma reserva já vencida até o relógio alcançar, no
+  // máximo o desvio, sempre dentro dos 5 minutos da reserva.) O `date_trunc` deixa a data em milissegundos, como o `Date` do JavaScript, para a
+  // liberação abaixo, por igualdade, achar a mesma reserva.
   private async readOne(service: ServiceToRead): Promise<boolean> {
     const now = this.clock.now();
-    const claim = new Date(now.getTime() + CLAIM_MS);
-    const { count } = await this.prisma.service.updateMany({
-      where: {
-        id: service.id,
-        OR: [{ deploysClaimUntil: null }, { deploysClaimUntil: { lt: now } }],
-      },
-      data: { deploysClaimUntil: claim },
-    });
-    if (count === 0) return false;
+    // Template do `$queryRaw`: os valores vão como parâmetros, nunca colados no SQL.
+    const claimed = await this.prisma.$queryRaw<{ claim: Date }[]>`
+      UPDATE "services"
+      SET "deploys_claim_until" = date_trunc('milliseconds', now() + make_interval(secs => ${CLAIM_MS / 1000}))
+      WHERE "id" = ${service.id}::uuid
+        AND ("deploys_claim_until" IS NULL OR "deploys_claim_until" < now())
+      RETURNING "deploys_claim_until" AS "claim"`;
+    if (claimed.length === 0) return false;
+    const claim = claimed[0]!.claim;
 
     let error: DeployReadingReason | null = null;
     try {
@@ -227,8 +234,8 @@ export class DeployReaderService {
       teamId,
       codeConnectionId,
     );
-    const deployments = await withTimeout(
-      adapter.listDeployments(connection, repository, since),
+    const deployments = await withDeadline(
+      (signal) => adapter.listDeployments(connection, repository, since, signal),
       READ_TIMEOUT_MS,
     );
     if (deployments.length === 0) return;
@@ -297,12 +304,4 @@ function dedupeKeyOf(projectId: string, serviceId: string, externalId: string): 
   return createHash('sha256')
     .update(['code', projectId, serviceId, externalId].join('\u0000'))
     .digest('hex');
-}
-
-function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
-  let timer: NodeJS.Timeout;
-  const limit = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error('Tempo esgotado.')), ms);
-  });
-  return Promise.race([work, limit]).finally(() => clearTimeout(timer));
 }
