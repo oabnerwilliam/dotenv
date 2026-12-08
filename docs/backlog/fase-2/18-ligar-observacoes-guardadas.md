@@ -1,6 +1,6 @@
 # 18 — Ligar deploys guardados a ambientes e serviços novos
 
-**Estado:** a implementar · **Branch:** `feat/18-ligar-observacoes-guardadas` · **Depende de:** 09, 10 · **Executar:** antes da 11 · **Spec:** fase 2, §5.3, §8 ("Importação"), §11 · **Tela:** sem mudança
+**Estado:** a implementar · **Branch:** `feat/18-ligar-observacoes-guardadas` · **Depende de:** 09, 10 · **Spec:** fase 2, §5.3, §8 ("Importação"), §11 · **Tela:** sem mudança
 
 Como membro, quero que um ambiente ou serviço cadastrado depois do deploy já apareça com a branch e a data desse deploy, para o board não nascer vazio logo depois de importar o projeto.
 
@@ -29,7 +29,7 @@ Sempre que o cadastro passa a responder por um nome, as observações do projeto
 
 1. **Histórico:** todos os deploys guardados entram, em ordem, um evento por deploy que muda o visível (não só o mais recente).
 2. **Alcance:** ambientes e serviços.
-3. Numeração 18, executada antes da 11 (para não renumerar as histórias seguintes).
+3. Numeração 18, sem ordem fixa em relação às histórias 11 a 17: o usuário escolhe quando fazê-la.
 
 ## Decisões técnicas (a conferir no planejamento)
 
