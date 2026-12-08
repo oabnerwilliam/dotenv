@@ -12,6 +12,7 @@ import { resetDb } from './support/reset-db';
 import { createTwoTeams } from './support/two-teams';
 
 const GUEST = 'ana@acme.example';
+const NEW_EMAIL = 'ana.nova@acme.example';
 
 const ALREADY_MEMBER = 'Essa pessoa já faz parte da equipe.';
 const ALREADY_INVITED = 'Já existe um convite pendente para este e-mail.';
@@ -407,6 +408,76 @@ describe('membros e convites', () => {
       await expect(status(own.id)).resolves.toBe('canceled');
       await expect(status(unrelated.id)).resolves.toBe('pending');
       await expect(status(other.id)).resolves.toBe('pending');
+    });
+
+    it('remover cancela também o convite do e-mail novo que a pessoa tem no Google', async () => {
+      const { a } = teams;
+      // O cadastro guarda o e-mail antigo; no Supabase a pessoa já trocou para outro.
+      identity.emails.set(a.member.supabaseId, NEW_EMAIL);
+      const old = await addInvite(a, a.member.email);
+      const renamed = await addInvite(a, NEW_EMAIL);
+      const unrelated = await addInvite(a, GUEST);
+      expect((await remove(a.admin, (await membershipOf(a.member.id)).id)).status).toBe(200);
+
+      const status = async (id: string) =>
+        (await prisma.invite.findUniqueOrThrow({ where: { id } })).status;
+      await expect(status(old.id)).resolves.toBe('canceled');
+      await expect(status(renamed.id)).resolves.toBe('canceled');
+      await expect(status(unrelated.id)).resolves.toBe('pending');
+      // Sem convite para voltar: no próximo acesso a pessoa continua fora.
+      expect((await getMe(a.member)).body).toEqual({ state: 'not_invited', email: NEW_EMAIL });
+    });
+
+    it('o convite do e-mail novo em outra equipe continua pendente', async () => {
+      const { a, b } = teams;
+      identity.emails.set(a.member.supabaseId, NEW_EMAIL);
+      const other = await addInvite(b, NEW_EMAIL);
+
+      expect((await remove(a.admin, (await membershipOf(a.member.id)).id)).status).toBe(200);
+
+      await expect(
+        prisma.invite.findUniqueOrThrow({ where: { id: other.id } }),
+      ).resolves.toMatchObject({ status: 'pending' });
+    });
+
+    it('conta apagada no Supabase: remove e cancela só o convite do e-mail guardado', async () => {
+      const { a } = teams;
+      // Sem e-mail no Supabase (`verifiedEmail` devolve null).
+      const own = await addInvite(a, a.member.email);
+      const unrelated = await addInvite(a, NEW_EMAIL);
+
+      expect((await remove(a.admin, (await membershipOf(a.member.id)).id)).status).toBe(200);
+
+      const status = async (id: string) =>
+        (await prisma.invite.findUniqueOrThrow({ where: { id } })).status;
+      await expect(status(own.id)).resolves.toBe('canceled');
+      await expect(status(unrelated.id)).resolves.toBe('pending');
+    });
+
+    it('remover um id que não é da equipe responde 404 sem consultar o Supabase', async () => {
+      const { a, b } = teams;
+      identity.verifiedEmail.mockClear();
+
+      const response = await remove(a.admin, (await membershipOf(b.member.id)).id);
+
+      expect(response.status).toBe(404);
+      expect(identity.verifiedEmail).not.toHaveBeenCalled();
+    });
+
+    it('sem resposta do Supabase, a remoção é recusada e nada muda', async () => {
+      const { a } = teams;
+      const pending = await addInvite(a, NEW_EMAIL);
+      const { id } = await membershipOf(a.member.id);
+      identity.verifiedEmail.mockRejectedValueOnce(new Error('Supabase fora do ar'));
+
+      const response = await remove(a.admin, id);
+
+      expect(response.status).toBe(500);
+      expect(apiErrorSchema.parse(response.body).code).toBe('INTERNAL');
+      await expect(prisma.membership.count({ where: { id } })).resolves.toBe(1);
+      await expect(
+        prisma.invite.findUniqueOrThrow({ where: { id: pending.id } }),
+      ).resolves.toMatchObject({ status: 'pending' });
     });
 
     it('convidar de novo quem foi removido devolve o acesso e reaproveita o User', async () => {

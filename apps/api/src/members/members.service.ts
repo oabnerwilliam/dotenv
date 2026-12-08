@@ -9,6 +9,7 @@ import {
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { assertStillAdmin } from '../auth/assert-still-admin';
+import { IdentityVerifier } from '../auth/identity-verifier';
 import type { Member as Actor } from '../auth/request';
 import { AppError } from '../common/app-error';
 import { lockTeam } from '../common/lock-team';
@@ -41,7 +42,10 @@ const uuid = z.guid();
 // Toda consulta daqui filtra pela equipe de quem chama: é a barreira entre as equipes.
 @Injectable()
 export class MembersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly identity: IdentityVerifier,
+  ) {}
 
   /** Os membros por nome e os convites pendentes do mais antigo para o mais novo. */
   async list(teamId: string): Promise<Members> {
@@ -134,18 +138,35 @@ export class MembersService {
     const { teamId } = actor;
     assertId(id, memberNotFound);
 
+    // Antes da transação, para a equipe não ficar travada esperando a rede. Se o Supabase falhar,
+    // o erro sobe e ninguém é removido: com o convite do e-mail novo ainda pendente, a pessoa
+    // voltaria no próximo acesso.
+    const currentEmail = await this.currentEmail(teamId, id);
+
     return this.write(actor, async (tx) => {
       const target = await findMember(tx, teamId, id);
       await assertNotLastAdmin(tx, teamId, target);
 
       await tx.membership.deleteMany({ where: { id, teamId } });
-      // Um convite pendente para o mesmo e-mail traria a pessoa de volta no próximo `/me`.
+      // Um convite pendente para o e-mail da pessoa traria ela de volta no próximo `/me`. São dois
+      // e-mails: o guardado aqui e o que ela tem hoje no Google, se trocou.
+      const emails = new Set([target.user.email, ...(currentEmail ? [currentEmail] : [])]);
       await tx.invite.updateMany({
-        where: { teamId, email: target.user.email, status: 'pending' },
+        where: { teamId, email: { in: [...emails] }, status: 'pending' },
         data: { status: 'canceled' },
       });
       return toMember(target);
     });
+  }
+
+  // O e-mail verificado que a conta do membro tem agora no Supabase. `null` quando o membro não
+  // existe na equipe (a transação responde 404) ou a conta não existe mais.
+  private async currentEmail(teamId: string, id: string): Promise<string | null> {
+    const member = await this.prisma.membership.findFirst({
+      where: { id, teamId },
+      select: { user: { select: { supabaseId: true } } },
+    });
+    return member ? this.identity.verifiedEmail(member.user.supabaseId) : null;
   }
 
   // Toda escrita é uma transação com a equipe travada: as conferências e a gravação valem juntas,

@@ -22,7 +22,7 @@ Atualizar o e-mail de quem o trocou no Google; recuperação por outro meio.
 ## Decisões (2026-11-28)
 - **Só religar se a conta antiga não existir mais.** A API consulta o id antigo no Supabase e só troca se a resposta for "usuário não encontrado". Cobre a conta recriada e impede que uma segunda conta, com o mesmo e-mail, tome o lugar de uma conta ainda ativa. É mais rígido que o texto da spec e custa uma consulta a mais.
 - **Entra junto a pendência do README** (origem "História 14 (homologação)"). As outras pendências continuam em `pendencias.md`.
-- **Troca de e-mail no Google não é tratada aqui.** Continua em "Fora de escopo" e voltou para as pendências abertas. Contorno: antes de remover a pessoa, cancelar o convite pendente do e-mail novo.
+- **Troca de e-mail no Google não é tratada aqui.** Continua em "Fora de escopo" e voltou para as pendências abertas. Resolvida na [história 16](16-troca-de-email.md): a remoção cancela também o convite do e-mail novo.
 - **Convite pendente do mesmo e-mail fica "aceito" ao religar** (decidido pelo orquestrador na sessão autônoma). Mantém o comportamento atual: some de "Convites pendentes" e o papel do membro não muda. Pelo app esse convite não chega a existir (não se convida quem já é membro). Se a conta antiga ainda existir, o convite não é tocado; convite de outra equipe continua pendente.
 
 ## Plano de implementação
