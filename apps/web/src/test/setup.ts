@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, configure } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 import { useAccountNotice } from '../lib/useAccountNotice';
+import { useSubmitFailure } from '../lib/useSubmitFailure';
 import { useSidebarStore } from '../lib/useSidebar';
 import { useSigningOut } from '../lib/useSigningOut';
 import { installMatchMedia, setNarrow } from './matchMedia';
@@ -35,6 +36,7 @@ afterEach(() => {
   useSidebarStore.setState(useSidebarStore.getInitialState(), true);
   // O mesmo para o aviso de conta e a saída em andamento.
   useAccountNotice.setState(useAccountNotice.getInitialState(), true);
+  useSubmitFailure.setState(useSubmitFailure.getInitialState(), true);
   useSigningOut.setState(useSigningOut.getInitialState(), true);
   // A sessão do Supabase e o destino do login ficam no armazenamento do navegador.
   localStorage.clear();

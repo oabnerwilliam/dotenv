@@ -1,9 +1,9 @@
 // O que os modais de criar e editar das configurações têm em comum.
 import { useEffect, useId, useRef, type FormEvent, type ReactNode, type RefObject } from 'react';
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
-import { Banner } from '../../components/ui/Banner';
 import { Button } from '../../components/ui/Button';
 import { Modal } from '../../components/ui/Modal';
+import { ModalFailure } from '../../components/ui/ModalFailure';
 import { ModalFooter } from '../../components/ui/ModalFooter';
 import type { useModalClose } from '../../components/ui/useModalClose';
 import { ApiError } from '../../lib/api';
@@ -139,9 +139,9 @@ export function FormModal({
         {children}
       </form>
       {failure && (
-        <Banner status="bloqueado" title={errorTitle}>
+        <ModalFailure title={errorTitle}>
           {failure}
-        </Banner>
+        </ModalFailure>
       )}
     </Modal>
   );

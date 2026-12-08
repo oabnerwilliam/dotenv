@@ -18,6 +18,7 @@ import { abandonAddedAccount, signOutCurrent } from './accountActions';
 import { apiFetch } from './api';
 import { restartApp } from './navigation';
 import { queryKeys } from './queryKeys';
+import { useSubmitFailure } from './useSubmitFailure';
 import { forgetReturnPath, restoreReturnPath, resumeReturnPath } from './returnPath';
 import { activeAccount, endStoredSession, startGoogleSignIn, supabase } from './supabase';
 import { isSigningOut } from './useSigningOut';
@@ -108,7 +109,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Saiu, a sessão expirou ou outra pessoa entrou (nesta ou em outra aba): o que estava em
       // cache era de quem saiu.
       const changedUser = previous !== undefined && previous !== next;
-      if (event === 'SIGNED_OUT' || changedUser) queryClient.clear();
+      if (event === 'SIGNED_OUT' || changedUser) {
+        queryClient.clear();
+        useSubmitFailure.getState().dismiss();
+      }
       // Só quando alguém entra, inclusive na carga da página: uma renovação de token mantém a
       // mesma pessoa.
       if (next !== null && next !== previous) resumeReturnPath();
@@ -173,7 +177,10 @@ export function useSignOut() {
     const restarting = await signOutCurrent();
     // Indo para outra conta, a recarga zera tudo; limpar antes faria a tela antiga consultar de
     // novo sem sessão.
-    if (!restarting) queryClient.clear();
+    if (!restarting) {
+      queryClient.clear();
+      useSubmitFailure.getState().dismiss();
+    }
   }, [queryClient]);
 }
 

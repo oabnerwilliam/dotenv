@@ -364,6 +364,32 @@ describe('ProjectCreateModal', () => {
     expect(trigger()).toHaveFocus();
   });
 
+  it('fechar durante o envio que falha avisa fora do modal, e o aviso fecha', async () => {
+    const app = await openBoard();
+    let fail = () => {};
+    const gate = new Promise<void>((resolve) => (fail = resolve));
+    createAnswers(async () => {
+      await gate;
+      return HttpResponse.json(
+        { code: 'CONFLICT', message: 'Já existe um projeto com este endereço.' },
+        { status: 409 },
+      );
+    });
+    const { name, submit, cancel } = await openModal(app);
+    await app.user.type(name, 'Draco');
+    await app.user.click(submit);
+    await app.user.click(cancel);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    fail();
+
+    const notice = await screen.findByRole('alert');
+    expect(notice).toHaveTextContent('Não foi possível concluir o envio');
+    expect(notice).toHaveTextContent('Já existe um projeto com este endereço.');
+    await app.user.click(within(notice).getByRole('button', { name: 'Fechar aviso' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it.each([
     ['aberto', 'Escape'],
     ['aberto', 'Cancelar'],

@@ -1,9 +1,9 @@
 import type { Project } from '@env/shared';
 import { Archive, TriangleAlert } from 'lucide-react';
 import { useRef } from 'react';
-import { Banner } from '../../components/ui/Banner';
 import { Button } from '../../components/ui/Button';
 import { Modal } from '../../components/ui/Modal';
+import { ModalFailure } from '../../components/ui/ModalFailure';
 import { ModalFooter } from '../../components/ui/ModalFooter';
 import { displayError } from '../../lib/mutations';
 import { TERMO_EQUIPE } from '../../lib/termos';
@@ -82,9 +82,9 @@ export function ProjectArchiveModal({
         </div>
       )}
       {failure && (
-        <Banner status="bloqueado" title="Não foi possível arquivar o projeto">
+        <ModalFailure title="Não foi possível arquivar o projeto">
           {failure.message}
-        </Banner>
+        </ModalFailure>
       )}
     </Modal>
   );

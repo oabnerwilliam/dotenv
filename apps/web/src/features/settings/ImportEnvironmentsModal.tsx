@@ -4,6 +4,7 @@ import { EnvName } from '../../components/env/EnvName';
 import { Banner } from '../../components/ui/Banner';
 import { Button } from '../../components/ui/Button';
 import { Modal } from '../../components/ui/Modal';
+import { ModalFailure } from '../../components/ui/ModalFailure';
 import { ModalFooter } from '../../components/ui/ModalFooter';
 import { RetryButton } from '../../components/ui/RetryButton';
 import { Select } from '../../components/ui/Select';
@@ -188,9 +189,9 @@ export function ImportEnvironmentsModal({ sectionHeading, onClose }: Props) {
           </ul>
         )}
         {importer.error && (
-          <Banner status="bloqueado" title="Não foi possível importar os ambientes">
+          <ModalFailure title="Não foi possível importar os ambientes">
             {displayError(importer.error).message}
-          </Banner>
+          </ModalFailure>
         )}
       </div>
     </Modal>

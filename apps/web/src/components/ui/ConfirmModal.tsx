@@ -1,9 +1,9 @@
 // O que os modais de confirmação têm em comum.
 import { TriangleAlert } from 'lucide-react';
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
-import { Banner } from './Banner';
 import { Button } from './Button';
 import { Modal } from './Modal';
+import { ModalFailure } from './ModalFailure';
 import { ModalFooter } from './ModalFooter';
 import { displayError, isGone } from '../../lib/mutations';
 import type { useModalClose } from './useModalClose';
@@ -101,9 +101,9 @@ export function ConfirmModal({
     >
       {children}
       {failure && (
-        <Banner status="bloqueado" title={errorTitle}>
+        <ModalFailure title={errorTitle}>
           {failure.message}
-        </Banner>
+        </ModalFailure>
       )}
     </Modal>
   );
