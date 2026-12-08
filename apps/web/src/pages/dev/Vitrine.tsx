@@ -282,6 +282,7 @@ const cardServices = (branches: (string | null)[]): EnvironmentView['services'] 
     branch: branches[order] ?? null,
     deployedAt: branches[order] ? hoursAgo(5) : null,
     origin: 'manual',
+    detected: null,
   }));
 
 const FREE_CARD: EnvironmentView = {

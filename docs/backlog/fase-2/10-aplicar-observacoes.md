@@ -1,6 +1,6 @@
 # 10 — Aplicar observações ao ambiente
 
-**Estado:** planejada · **Branch:** `feat/10-aplicar-observacoes` · **Depende de:** 05, 07; fase 1: 09, 10, 11 · **Spec:** fase 2, §5.3, §5.4 (valor detectado × manual), §8, §11 · **Tela:** alterada (seção "Serviços" do drawer: valor detectado e "Restaurar")
+**Estado:** concluída · **Branch:** `feat/10-aplicar-observacoes` · **Depende de:** 05, 07; fase 1: 09, 10, 11 · **Spec:** fase 2, §5.3, §5.4 (valor detectado × manual), §8, §11 · **Tela:** alterada (seção "Serviços" do drawer: valor detectado e "Restaurar")
 
 Como membro, quero que os deploys avisados pelo pipeline ou lidos da plataforma preencham a branch e a data de cada serviço do ambiente, sem apagar o que eu escrevi à mão, para o board mostrar o que está de fato em cada ambiente.
 
@@ -50,15 +50,22 @@ Seção "Serviços" do drawer (`ServicesTable`): na linha cujo visível é manua
 
 ## Critérios de aceite
 
-- [ ] Aviso ou leitura ligados a um ambiente preenchem branch e data de um serviço vazio ou automático, com a origem da fonte, e geram um evento sem autor.
-- [ ] Valor manual nunca é sobrescrito; o detectado aparece ao lado com "Restaurar", que volta ao detectado, gera evento e muda a origem.
-- [ ] Observação mais antiga que a aplicada não muda nada; o aviso do mesmo deploy substitui a leitura, em qualquer ordem de chegada.
-- [ ] Aviso e leitura simultâneos do mesmo deploy não geram duas observações nem dois eventos.
-- [ ] A poda é por fonte; o estado do ambiente sobrevive à poda.
-- [ ] Ambiente arquivado, reservado ou bloqueado: reserva, bloqueio e uso não mudam (branches e datas, sim, exceto arquivado).
-- [ ] Restaurar: isolado por equipe, recusa versão velha e linha sem detectado.
-- [ ] Tela cobre detectado igual (nada aparece), divergente, enviando, conflito e falha; teclado; 375px; branch longa.
-- [ ] Varredura de neutralidade verde; os cinco portões verdes.
+- [x] Aviso ou leitura ligados a um ambiente preenchem branch e data de um serviço vazio ou automático, com a origem da fonte, e geram um evento sem autor.
+- [x] Valor manual nunca é sobrescrito; o detectado aparece ao lado com "Restaurar", que volta ao detectado, gera evento e muda a origem.
+- [x] Observação mais antiga que a aplicada não muda nada; o aviso do mesmo deploy substitui a leitura, em qualquer ordem de chegada.
+- [x] Aviso e leitura simultâneos do mesmo deploy não geram duas observações nem dois eventos.
+- [x] A poda é por fonte; o estado do ambiente sobrevive à poda.
+- [x] Ambiente arquivado, reservado ou bloqueado: reserva, bloqueio e uso não mudam (branches e datas, sim, exceto arquivado).
+- [x] Restaurar: isolado por equipe, recusa versão velha e linha sem detectado.
+- [x] Tela cobre detectado igual (nada aparece), divergente, enviando, conflito e falha; teclado; 375px; branch longa.
+- [x] Varredura de neutralidade verde; os cinco portões verdes.
+
+## Ajustes da implementação (sessão autônoma)
+
+- Restaurar recusa com `STATE_CHANGED` (o mesmo de liberar e desbloquear), não `VERSION_CONFLICT`: é um botão, não um formulário, e a tela já trata esse código atualizando o board e avisando "O ambiente mudou enquanto você decidia".
+- O nome acessível do botão é fixo ("Restaurar a branch de :serviço") e o texto visível vira "Restaurando…" durante o envio; depois do sucesso o foco vai ao nome do serviço na tabela.
+- O limite passou a se chamar `OBSERVATIONS_PER_SOURCE`, e o texto do painel "Aviso do pipeline" deixou de dizer que os deploys não mudam o board (no app e nas três telas de design).
+- A ingestão trava o projeto antes de gravar; projeto arquivado entre a conferência do token e a trava responde como token inválido.
 
 ## Pendências trazidas para esta história
 

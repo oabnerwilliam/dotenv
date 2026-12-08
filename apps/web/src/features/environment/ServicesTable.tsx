@@ -1,8 +1,10 @@
-import type { EnvironmentServiceView, EnvironmentView } from '@env/shared';
+import { detectadoDiverge, type EnvironmentServiceView, type EnvironmentView } from '@env/shared';
 import { Check, TriangleAlert } from 'lucide-react';
 import { NotInformed } from '../../components/ui/NotInformed';
 import { cn } from '../../lib/cn';
 import { dataHora, tempoRelativo } from '../../lib/tempo';
+import { useRescueFocus } from '../../lib/useRescueFocus';
+import { RestoreButton } from '../actions/RestoreButton';
 import { ConsistencyLabel } from '../board/ConsistencyLabel';
 import { DrawerSection } from './DrawerSection';
 import { OriginTag } from './OriginTag';
@@ -10,10 +12,21 @@ import { OriginTag } from './OriginTag';
 const HEADER = 'h-9 px-1.5 py-1.5 text-left font-normal first:pl-3 last:pr-2.5';
 const CELL = 'px-1.5 py-2.5 align-middle text-[13px] wrap-anywhere first:pl-3 last:pr-2.5';
 
+type ServicesTableProps = {
+  environment: EnvironmentView;
+  /** O ambiente mudou enquanto a pessoa decidia restaurar (409 `STATE_CHANGED`). */
+  onChanged: () => void;
+};
+
 /** A seção "Serviços" do drawer: o resumo de consistência e uma linha por serviço. */
-export function ServicesTable({ environment }: { environment: EnvironmentView }) {
+export function ServicesTable({ environment, onChanged }: ServicesTableProps) {
   const { services, consistency } = environment;
   const now = new Date();
+  // "Restaurar" deu certo e o botão sumiu com o foco nele: o foco vai ao nome do serviço.
+  const rescue = useRescueFocus((lost) => {
+    const id = lost.getAttribute('data-restore');
+    return id ? document.querySelector<HTMLElement>(`th[data-service="${CSS.escape(id)}"]`) : null;
+  });
 
   return (
     <DrawerSection
@@ -26,7 +39,7 @@ export function ServicesTable({ environment }: { environment: EnvironmentView })
         </p>
       ) : (
         // `relative`: segura os textos `sr-only` dentro da caixa.
-        <div className="relative overflow-hidden rounded-md border border-line">
+        <div {...rescue} className="relative overflow-hidden rounded-md border border-line">
           <table className="w-full table-fixed border-collapse">
             <caption className="sr-only">Serviços do ambiente</caption>
             {/* Colunas mais estreitas abaixo de 768px: a tabela não rola na horizontal. */}
@@ -58,6 +71,8 @@ export function ServicesTable({ environment }: { environment: EnvironmentView })
               {services.map((service) => (
                 <Row
                   key={service.serviceId}
+                  environment={environment}
+                  onChanged={onChanged}
                   service={service}
                   now={now}
                   checked={consistency !== null}
@@ -73,6 +88,8 @@ export function ServicesTable({ environment }: { environment: EnvironmentView })
 }
 
 type RowProps = {
+  environment: EnvironmentView;
+  onChanged: () => void;
   service: EnvironmentServiceView;
   now: Date;
   /** A validação está ligada: a linha tem a coluna de consistência. */
@@ -80,25 +97,51 @@ type RowProps = {
   diverges: boolean;
 };
 
-function Row({ service, now, checked, diverges }: RowProps) {
-  const { name, branch, deployedAt, origin } = service;
+function Row({ environment, onChanged, service, now, checked, diverges }: RowProps) {
+  const { serviceId, name, branch, deployedAt, origin, detected } = service;
   const state = diverges ? 'diverge' : 'alinhado';
   const Icon = diverges ? TriangleAlert : Check;
 
   return (
     <tr className={cn('h-[52px] border-t border-line-subtle', diverges && 'bg-bloqueado/7')}>
-      <th scope="row" className={cn(CELL, 'text-left font-mono font-semibold')}>
+      <th
+        scope="row"
+        // Focável só por código: é para onde o foco volta depois de "Restaurar".
+        tabIndex={-1}
+        data-service={serviceId}
+        className={cn(CELL, 'text-left font-mono font-semibold')}
+      >
         {name}
       </th>
       <td className={cn(CELL, 'text-fg-soft')}>
-        {branch ? (
-          <div className="flex flex-col items-start gap-1">
-            <span className="font-mono">{branch}</span>
-            <OriginTag origin={origin} />
-          </div>
-        ) : (
-          <NotInformed />
-        )}
+        <div className="flex flex-col items-start gap-1">
+          {branch ? (
+            <>
+              <span className="font-mono">{branch}</span>
+              <OriginTag origin={origin} />
+            </>
+          ) : (
+            <NotInformed />
+          )}
+          {detected && detectadoDiverge(service) && (
+            <div className="mt-1.5 flex flex-col items-start gap-1 border-l-2 border-line-strong pt-1.5 pl-2">
+              <span className="text-xs text-fg-muted">
+                Detectado ·{' '}
+                <time
+                  dateTime={detected.deployedAt}
+                  title={dataHora(new Date(detected.deployedAt), now)}
+                >
+                  {tempoRelativo(new Date(detected.deployedAt), now)}
+                </time>
+              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="font-mono">{detected.branch}</span>
+                <OriginTag origin={detected.origin} />
+              </div>
+              <RestoreButton environment={environment} service={service} onChanged={onChanged} />
+            </div>
+          )}
+        </div>
       </td>
       <td className={cn(CELL, 'text-fg-muted')}>
         {deployedAt ? (

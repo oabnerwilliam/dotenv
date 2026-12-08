@@ -19,6 +19,7 @@ function diverging(count: number): EnvironmentView {
       branch: order === 0 ? 'feat/AC-88-pix' : `fix/${name}`,
       deployedAt: null,
       origin: 'manual',
+      detected: null,
     })),
     mainServiceId: 's1',
     consistency: { total: count + 1, alinhados: 1, divergentes },

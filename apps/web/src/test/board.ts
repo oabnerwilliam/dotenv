@@ -42,6 +42,7 @@ export function boardServices(
       branch,
       deployedAt: branch === null ? null : deployedAt,
       origin: 'manual',
+      detected: null,
     };
   });
 }
