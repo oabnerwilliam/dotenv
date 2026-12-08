@@ -127,6 +127,36 @@ describe('sair', () => {
     expect(restartApp).not.toHaveBeenCalled();
   });
 
+  it('com o servidor demorando, a conta já saiu do navegador e da lista', async () => {
+    seedAccounts(ALEX);
+    const held = logoutHeld();
+
+    const leaving = signOutCurrent();
+    // Espera o pedido chegar ao servidor: é o que acontece sem rede, e dura cerca de 30 s.
+    await vi.waitFor(() => expect(held.scopes).toEqual(['local']));
+
+    // Fechar a aba agora não deixaria nada salvo, e as outras abas já não listam a conta.
+    expect(stored('env.auth')).toBeNull();
+    expect(listed()).toEqual([]);
+
+    held.release();
+    await expect(leaving).resolves.toBe(false);
+  });
+
+  it('avisa as outras abas antes de encerrar, para não guardarem o endereço', async () => {
+    seedAccounts(ALEX);
+    const held = logoutHeld();
+
+    const leaving = signOutCurrent();
+    await vi.waitFor(() => expect(held.scopes).toEqual(['local']));
+
+    expect(JSON.parse(localStorage.getItem('env.saiu') ?? 'null')).toMatchObject({
+      scope: ALEX.storageKey,
+    });
+    held.release();
+    await leaving;
+  });
+
   it('sem lista, encerra a sessão como antes', async () => {
     seedSession();
     const logouts = logoutAnswers(204);
@@ -171,12 +201,9 @@ describe('sair de todas', () => {
       'Bearer token-caio',
     ]);
     expect(logouts.every(({ scope }) => scope === 'local')).toBe(true);
-    // Cada conta só sai da lista depois de encerrada: se a aba fechar no meio, o que sobrou
-    // continua visível.
+    // A lista já está vazia quando os pedidos chegam: se a aba fechar no meio, nada fica salvo.
     for (const logout of logouts) {
-      const who = logout.token?.replace('Bearer token-', '');
-      const account = [ALEX, BIA, CAIO].find((one) => one.userId === `user-${who}`);
-      expect(logout.listed).toContain(account?.storageKey);
+      expect(logout.listed).toEqual([]);
       expect([ALEX, BIA, CAIO].map((one) => one.storageKey)).not.toContain(logout.current);
     }
     expectEmptied();

@@ -16,7 +16,7 @@ import {
   setCurrentAccount,
 } from './accounts';
 import { restartApp } from './navigation';
-import { clearReturnPath, forgetReturnPath } from './returnPath';
+import { announceSignOut, clearReturnPath, forgetReturnPath } from './returnPath';
 import {
   activeAccount,
   createAuthClient,
@@ -103,12 +103,14 @@ export async function signOutCurrent(): Promise<boolean> {
   if (isSigningOut()) return true;
   startLeaving('current');
   const { storageKey } = activeAccount;
-  // Antes de encerrar: o guard de rota reage assim que a sessão acaba.
+  // Antes de encerrar: o guard de rota reage assim que a sessão acaba, nesta aba e nas outras.
   forgetReturnPath();
+  announceSignOut(storageKey);
   const next = nextAccount(storageKey);
   if (next) setCurrentAccount(next.storageKey);
-  await endLocalSession();
+  // Antes do que demora: as outras abas deixam de listar a conta, e ela não fica salva.
   removeAccount(storageKey);
+  await endLocalSession();
   // Sem outra conta ao começar, outra aba ainda pode ter passado a usar uma durante a saída.
   if (next || isStaleAccount(activeAccount)) {
     // O andamento continua até a página recarregar: nada volta a ficar ativo antes disso.
@@ -124,14 +126,15 @@ export async function signOutAll(): Promise<void> {
   if (isSigningOut()) return;
   startLeaving('all');
   forgetReturnPath();
+  announceSignOut('all');
   const listed = readAccounts()?.accounts.map((account) => account.storageKey) ?? [];
   const keys = new Set([activeAccount.storageKey, ...listed]);
   setCurrentAccount(newAccountKey());
   await Promise.all(
-    [...keys].map(async (storageKey) => {
-      await endStoredSession(storageKey);
-      // Só depois de encerrada: se a aba fechar no meio, o que sobrou continua visível.
+    [...keys].map((storageKey) => {
+      // A sessão é apagada antes de qualquer espera: fechar a aba no meio não deixa nada salvo.
       removeAccount(storageKey);
+      return endStoredSession(storageKey);
     }),
   );
   // O que não estava na lista (verificadores, sobras) também sai.

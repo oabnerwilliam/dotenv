@@ -15,7 +15,16 @@ import {
   SUPABASE_URL,
 } from '../../test/session';
 import { readAccounts } from '../accounts';
-import { AuthProvider, signInWithGoogle, useMe, useSession, useSignOut } from '../auth';
+import { readReturnPath, resumeReturnPath, saveReturnPath } from '../returnPath';
+import {
+  AuthProvider,
+  ORPHAN_CONFIRM_DELAY_MS,
+  ORPHAN_SWEEP_DELAY_MS,
+  signInWithGoogle,
+  useMe,
+  useSession,
+  useSignOut,
+} from '../auth';
 import { restartApp } from '../navigation';
 import { supabase } from '../supabase';
 
@@ -260,6 +269,71 @@ describe('contas salvas', () => {
 
     await waitFor(() => expect(restartApp).toHaveBeenCalledWith('/'));
     expect(listed()).toEqual([BIA.storageKey, 'env.auth']);
+  });
+});
+
+describe('sessão guardada fora da lista', () => {
+  const orphan = () => localStorage.getItem(BIA.storageKey);
+
+  beforeEach(() => {
+    seedAccounts(ALEX);
+    localStorage.setItem(
+      BIA.storageKey,
+      JSON.stringify(fakeSession({ userId: 'user-bia', accessToken: 'token-bia' })),
+    );
+    meAnswers();
+  });
+
+  it('é revogada e apagada depois da espera, sem mexer na conta da lista', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const scopes = logoutAnswers(204);
+    renderAuth();
+
+    // Logo ao abrir, ainda não: outra aba pode estar registrando a conta.
+    expect(orphan()).not.toBeNull();
+    await vi.advanceTimersByTimeAsync(ORPHAN_SWEEP_DELAY_MS);
+    // Vista uma vez, ainda não é apagada: falta a segunda conferência.
+    expect(orphan()).not.toBeNull();
+    await vi.advanceTimersByTimeAsync(ORPHAN_CONFIRM_DELAY_MS);
+
+    await vi.waitFor(() => expect(orphan()).toBeNull());
+    expect(scopes).toEqual(['local']);
+    expect(localStorage.getItem(ALEX.storageKey)).not.toBeNull();
+  });
+
+  it('uma conta registrada durante a espera deixa de ser sobra', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const scopes = logoutAnswers(204);
+    renderAuth();
+
+    await vi.advanceTimersByTimeAsync(ORPHAN_SWEEP_DELAY_MS);
+    // Entre as duas conferências, a outra aba termina o registro.
+    seedAccounts(ALEX, BIA);
+    await vi.advanceTimersByTimeAsync(ORPHAN_CONFIRM_DELAY_MS);
+
+    expect(scopes).toEqual([]);
+    expect(orphan()).not.toBeNull();
+  });
+});
+
+describe('saída em outra aba', () => {
+  afterEach(() => resumeReturnPath());
+
+  it('uma aba que ficou na conta que saiu não guarda o endereço dela', async () => {
+    await renderSignedIn();
+
+    act(() => {
+      window.dispatchEvent(
+        new StorageEvent('storage', {
+          key: 'env.saiu',
+          newValue: JSON.stringify({ scope: 'env.auth', at: 1 }),
+        }),
+      );
+    });
+    // O guard de rota guardaria o endereço ao ver a sessão acabar.
+    saveReturnPath('/p/atlas/historico');
+
+    expect(readReturnPath()).toBe('/');
   });
 });
 

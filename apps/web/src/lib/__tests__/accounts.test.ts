@@ -14,6 +14,7 @@ import {
   MAX_ACCOUNTS,
   newAccountKey,
   nextAccount,
+  orphanSessionKeys,
   readAccounts,
   rememberAccount,
   removeAccount,
@@ -463,5 +464,39 @@ describe('login em andamento e falha ao adicionar', () => {
     ['/auth/callback?code=x', false],
   ])('reconhece o erro do provedor em %s', (path, expected) => {
     expect(hasAuthError(url(path))).toBe(expected);
+  });
+});
+
+describe('sessões fora da lista', () => {
+  const session = (id: string) => JSON.stringify(fakeSession({ userId: id }));
+
+  it('acha as sessões que nenhuma conta da lista nem a página atual reivindica', () => {
+    signIn(SECOND, 'bia');
+    localStorage.setItem('env.auth', session('alex'));
+    localStorage.setItem(THIRD, session('caio'));
+    localStorage.setItem(`${THIRD}-code-verifier`, '"verificador"');
+
+    expect(orphanSessionKeys(SECOND).sort()).toEqual(['env.auth', THIRD]);
+  });
+
+  it('não conta a chave ativa, a da lista, verificadores sozinhos nem a lista', () => {
+    signIn(SECOND, 'bia');
+    signIn(THIRD, 'caio', { adding: true });
+    // Login em andamento noutra aba: só o verificador, ainda sem sessão.
+    localStorage.setItem(`${key('d')}-code-verifier`, '"verificador"');
+    localStorage.setItem('outra-coisa', session('alex'));
+
+    // A ativa fora da lista (ainda sendo registrada) também fica de fora.
+    expect(orphanSessionKeys(key('e'))).toEqual([]);
+    expect(orphanSessionKeys(SECOND)).toEqual([]);
+  });
+
+  it('sem lista legível, nada é sobra', () => {
+    localStorage.setItem('env.auth', session('alex'));
+    localStorage.setItem(THIRD, session('caio'));
+    expect(orphanSessionKeys('env.auth')).toEqual([]);
+
+    localStorage.setItem(ACCOUNTS_KEY, 'ilegível');
+    expect(orphanSessionKeys('env.auth')).toEqual([]);
   });
 });

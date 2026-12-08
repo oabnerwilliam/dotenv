@@ -37,40 +37,79 @@ export async function startGoogleSignIn({ auth }: ReturnType<typeof createAuthCl
   if (error) throw error;
 }
 
+/** Quanto esperar o servidor revogar a sessão: a pessoa já saiu, e sem rede ele nem responderia. */
+export const REVOKE_TIMEOUT_MS = 5000;
+
+/** O token de acesso guardado numa chave, para revogar depois de apagá-lo. `null` se não houver. */
+function storedAccessToken(storageKey: string): string | null {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(storageKey) ?? 'null');
+    const token = (stored as { access_token?: unknown } | null)?.access_token;
+    return typeof token === 'string' ? token : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Encerra a sessão da página só neste navegador. A cópia local é apagada antes da chamada ao
- * servidor, então a pessoa sai mesmo que o Supabase falhe; por isso a falha é ignorada. Sem rede
- * e com o token vencido, o `supabase-js` pode levar cerca de 30 s para desistir.
+ * Pede ao servidor para revogar a sessão (só a deste navegador), com prazo curto. Nunca lança: a
+ * cópia local já foi apagada e a pessoa saiu de qualquer jeito. Um token vencido é recusado pelo
+ * servidor e a sessão dele só expira sozinha, mas ela já não existe neste navegador.
+ */
+async function revokeSession(accessToken: string | null): Promise<void> {
+  if (accessToken === null) return;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REVOKE_TIMEOUT_MS);
+  try {
+    await fetch(`${env.VITE_SUPABASE_URL}/auth/v1/logout?scope=local`, {
+      method: 'POST',
+      headers: {
+        apikey: env.VITE_SUPABASE_PUBLISHABLE_KEY,
+        Authorization: `Bearer ${accessToken}`,
+      },
+      signal: controller.signal,
+      // Fechar a aba no meio não cancela o pedido.
+      keepalive: true,
+    });
+  } catch {
+    // Sem rede, prazo esgotado ou recusado: nada a fazer.
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Encerra a sessão da página só neste navegador. A cópia local é apagada primeiro, antes de
+ * qualquer espera: sem rede e com o token vencido o `supabase-js` leva cerca de 30 s para
+ * desistir, e nesse tempo a conta não pode continuar salva (fechar a aba a deixaria lá). Com a
+ * cópia já apagada, a espera que sobra é a da revogação, de no máximo `REVOKE_TIMEOUT_MS`. O
+ * `signOut` fica só para avisar a página (`SIGNED_OUT`); a revogação no servidor é feita aqui, com
+ * o token guardado antes.
  */
 export async function endLocalSession(): Promise<void> {
+  const { storageKey } = activeAccount;
+  const accessToken = storedAccessToken(storageKey);
+  clearStoredSession(storageKey);
+  const revoked = revokeSession(accessToken);
   try {
     await supabase.auth.signOut({ scope: 'local' });
   } catch {
     // Nada a fazer: quem chamou segue em frente.
   } finally {
-    // Por garantia: se o `signOut` lançou, o token não fica no navegador.
-    clearStoredSession(activeAccount.storageKey);
+    // Por garantia: nenhuma renovação em andamento deixa o token de volta no navegador.
+    clearStoredSession(storageKey);
   }
+  await revoked;
 }
 
 /** Encerra a sessão de qualquer conta salva, no servidor e no navegador. */
 export async function endStoredSession(storageKey: string): Promise<void> {
-  // Duas instâncias na mesma chave se atrapalham: a da página é sempre a principal.
+  // A chave da página é sempre do cliente principal: um segundo cliente na mesma chave atrapalha.
   if (storageKey === activeAccount.storageKey) return endLocalSession();
 
-  // Cliente de passagem: não lê o endereço (um `?error=` seria tratado por ele) nem renova o
-  // token por conta própria. O `signOut` renova um token vencido antes de revogar.
-  const { auth } = createAuthClient(storageKey, {
-    detectSessionInUrl: false,
-    autoRefreshToken: false,
-  });
-  try {
-    await auth.signOut({ scope: 'local' });
-  } catch {
-    // A cópia local é apagada do mesmo jeito.
-  } finally {
-    clearStoredSession(storageKey);
-    // Fecha o canal entre abas e os temporizadores.
-    await auth.dispose();
-  }
+  // Sem cliente do `supabase-js`: apaga primeiro e revoga com o token guardado. Uma conta parada
+  // com o token vencido não é renovada só para ser revogada.
+  const accessToken = storedAccessToken(storageKey);
+  clearStoredSession(storageKey);
+  await revokeSession(accessToken);
 }
