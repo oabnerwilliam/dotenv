@@ -69,6 +69,7 @@ test('importar serviços só com o teclado, sem nada marcado de início', async 
             repositoryUrl: 'https://git.acme.example/acme/atlas-server',
             baseBranch: 'main',
             order: 0,
+            version: 0,
           },
         ],
         skipped: [],
