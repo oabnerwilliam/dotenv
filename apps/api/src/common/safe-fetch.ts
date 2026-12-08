@@ -29,6 +29,8 @@ export class SafeFetchError extends Error {
 export interface SafeRequest {
   headers?: Record<string, string>;
   timeoutMs?: number;
+  /** Cancela a chamada em andamento; sai como `timeout` (hoje só o prazo da leitura cancela). */
+  signal?: AbortSignal;
 }
 
 export interface SafeResponse {
@@ -49,6 +51,7 @@ export interface TransportTarget {
   headers: Record<string, string>;
   timeoutMs: number;
   maxBytes: number;
+  signal?: AbortSignal;
 }
 export type Transport = (target: TransportTarget) => Promise<SafeResponse>;
 
@@ -59,7 +62,7 @@ const MAX_BYTES = 2 * 1024 * 1024;
 // `request` é trocável só para o teste abrir um servidor local sem certificado.
 export const createTransport =
   (request: typeof httpsRequest = httpsRequest): Transport =>
-  ({ url, address, method, headers, timeoutMs, maxBytes }) =>
+  ({ url, address, method, headers, timeoutMs, maxBytes, signal }) =>
     new Promise((resolve, reject) => {
       const host = url.hostname.replace(/^\[|\]$/g, '');
       let settled = false;
@@ -67,6 +70,7 @@ export const createTransport =
         if (settled) return;
         settled = true;
         clearTimeout(deadline);
+        signal?.removeEventListener('abort', onAbort);
         action();
       };
       const req = request(
@@ -112,6 +116,12 @@ export const createTransport =
         req.destroy();
         finish(() => reject(new SafeFetchError('timeout')));
       }, timeoutMs);
+      const onAbort = () => {
+        req.destroy();
+        finish(() => reject(new SafeFetchError('timeout')));
+      };
+      if (signal?.aborted) onAbort();
+      else signal?.addEventListener('abort', onAbort, { once: true });
       req.on('error', () => finish(() => reject(new SafeFetchError('network'))));
       req.end();
     });
@@ -123,11 +133,14 @@ export interface SafeFetchOptions {
   resolve?: Resolver;
   /** Trocável nos testes: nada de rede de verdade. */
   transport?: Transport;
+  /** Trocável nos testes: o relógio do prazo total, em milissegundos. */
+  now?: () => number;
 }
 
 export function createSafeFetch(options: SafeFetchOptions): SafeFetch {
   const resolve = options.resolve ?? defaultResolver;
   const transport = options.transport ?? httpsTransport;
+  const now = options.now ?? Date.now;
 
   return async (raw, init = {}) => {
     let url: URL;
@@ -162,12 +175,12 @@ export function createSafeFetch(options: SafeFetchOptions): SafeFetch {
 
     // Todos os IPs já foram conferidos. Se um não conecta (por exemplo, IPv6 sem rota no servidor),
     // tenta o próximo, dentro do mesmo prazo total.
-    const deadline = Date.now() + (init.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+    const deadline = now() + (init.timeoutMs ?? DEFAULT_TIMEOUT_MS);
     let response: SafeResponse | undefined;
     let failure = new SafeFetchError('network');
     for (const address of addresses) {
-      const remaining = deadline - Date.now();
-      if (remaining <= 0) {
+      const remaining = deadline - now();
+      if (init.signal?.aborted || remaining <= 0) {
         failure = new SafeFetchError('timeout');
         break;
       }
@@ -179,6 +192,7 @@ export function createSafeFetch(options: SafeFetchOptions): SafeFetch {
           headers: init.headers ?? {},
           timeoutMs: remaining,
           maxBytes: MAX_BYTES,
+          signal: init.signal,
         });
         break;
       } catch (error) {

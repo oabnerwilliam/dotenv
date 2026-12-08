@@ -57,6 +57,8 @@ export interface CodeProvider extends ProviderAdapter {
     connection: ProviderConnection,
     repository: string,
     since: Date,
+    // Cancela as chamadas em andamento (o prazo da leitura). Opcional: quem não usa, ignora.
+    signal?: AbortSignal,
   ): Promise<DeploymentInfo[]>;
 }
 // Um ticket como a plataforma de tarefas o conta. `status` é o nome exato que ela usa (spec §8);

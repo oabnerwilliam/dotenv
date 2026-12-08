@@ -7,13 +7,13 @@ import { GitHubCodeProvider } from '../github-code-provider';
 const TOKEN = 'ghp_segredo_que_nunca_vaza';
 const CONNECTION = { baseUrl: null, token: TOKEN };
 
-type Call = { url: string; headers: Record<string, string> };
+type Call = { url: string; headers: Record<string, string>; signal?: AbortSignal };
 
 // Um GitHub de mentira: cada resposta é escolhida pelo endereço pedido.
 function fakeGitHub(routes: (url: string) => Partial<SafeResponse> | Error) {
   const calls: Call[] = [];
   const safeFetch: SafeFetch = async (url, init) => {
-    calls.push({ url, headers: init?.headers ?? {} });
+    calls.push({ url, headers: init?.headers ?? {}, signal: init?.signal });
     const answer = routes(url);
     if (answer instanceof Error) throw answer;
     return { status: 200, headers: {}, body: '', ...answer };
@@ -287,6 +287,14 @@ describe('listar deploys de um repositório', () => {
       return json(list);
     });
   }
+
+  it('repassa o sinal de cancelamento a todas as chamadas da leitura', async () => {
+    const { provider, calls } = withDeployments([deployment(1)]);
+    const controller = new AbortController();
+    await provider.listDeployments(CONNECTION, 'acme/atlas-ui', SINCE, controller.signal);
+    expect(calls.length).toBeGreaterThan(1); // a lista e o status do deploy
+    expect(calls.every((call) => call.signal === controller.signal)).toBe(true);
+  });
 
   it('traz ambiente, branch, commit e a hora em que o deploy deu certo', async () => {
     const { provider, calls } = withDeployments([deployment(1)]);
