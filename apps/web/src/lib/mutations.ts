@@ -18,3 +18,7 @@ export const withBody = (method: string, body: object): RequestInit => ({
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify(body),
 });
+
+/** Outra pessoa gravou antes: o formulário foi aberto numa versão que já não é a atual. */
+export const isVersionConflict = (error: unknown) =>
+  error instanceof ApiError && error.code === 'VERSION_CONFLICT';

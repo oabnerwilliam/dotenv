@@ -258,6 +258,7 @@ describe('ServicesPanel: repositório e conexão de código', () => {
       repositoryExternalId: 'acme/atlas-server',
       repositoryUrl: 'https://example.com/acme/atlas-server',
       baseBranch: 'main',
+      version: 0,
     });
   });
 
@@ -486,6 +487,77 @@ describe('ServiceModal', () => {
     await waitFor(() => expect(button('Novo serviço')).toHaveFocus());
   });
 
+  describe('outra pessoa alterou o serviço', () => {
+    it('recusa sem perder o que foi digitado; Recarregar traz o atual e a gravação passa', async () => {
+      const app = await openPanel();
+      const modal = await openEdit(app);
+      await app.user.clear(modal.branch);
+      await app.user.type(modal.branch, 'develop');
+      // Outra pessoa salvou o serviço depois de o formulário abrir.
+      app.backend.set({ services: [UI, { ...SERVER, baseBranch: 'release', version: 1 }, BATCH] });
+
+      await app.user.click(modal.submit);
+
+      const banner = await within(modal.dialog).findByRole('alert');
+      expect(banner).toHaveTextContent('Outra pessoa alterou este serviço');
+      expect(banner).toHaveTextContent('Nada foi salvo');
+      // O que foi digitado fica, e o modal continua aberto.
+      expect(modal.branch).toHaveValue('develop');
+      const reload = within(banner).getByRole('button', { name: 'Recarregar' });
+      expect(reload).toHaveFocus();
+
+      await app.user.click(reload);
+
+      await waitFor(() => expect(modal.branch).toHaveValue('release'));
+      expect(within(modal.dialog).queryByRole('alert')).not.toBeInTheDocument();
+      await app.user.clear(modal.branch);
+      await app.user.type(modal.branch, 'develop');
+      await app.user.click(modal.submit);
+
+      await closed();
+      // A primeira tentativa levou a versão antiga; a segunda, a que veio do Recarregar.
+      expect(app.backend.writes.map(({ body }) => (body as { version: number }).version)).toEqual([
+        0, 1,
+      ]);
+      await waitFor(() => expect(rowNames()).toEqual(['ui', 'server', 'batch']));
+    });
+
+    it('sem mudança nenhuma, a versão velha também é recusada', async () => {
+      const app = await openPanel();
+      const modal = await openEdit(app);
+      app.backend.set({ services: [UI, { ...SERVER, version: 1 }, BATCH] });
+
+      await app.user.click(modal.submit);
+
+      expect(await within(modal.dialog).findByRole('alert')).toHaveTextContent(
+        'Outra pessoa alterou este serviço',
+      );
+    });
+
+    it('serviço removido enquanto isso: Recarregar avisa que ele não existe mais', async () => {
+      const app = await openPanel();
+      const modal = await openEdit(app);
+      // Outra pessoa editou e depois removeu: o pedido ainda chega como conflito de versão.
+      server.use(
+        http.patch(`${SERVICES_URL}/:id`, () =>
+          HttpResponse.json(
+            { code: 'VERSION_CONFLICT', message: 'Outra pessoa alterou este serviço.' },
+            { status: 409 },
+          ),
+        ),
+      );
+      app.backend.set({ services: [UI, BATCH] });
+      await app.user.click(modal.submit);
+      const banner = await within(modal.dialog).findByRole('alert');
+
+      await app.user.click(within(banner).getByRole('button', { name: 'Recarregar' }));
+
+      expect(await within(modal.dialog).findByRole('alert')).toHaveTextContent(
+        'Este serviço não existe mais',
+      );
+    });
+  });
+
   it('editar abre preenchido e atualiza a linha no mesmo lugar', async () => {
     const app = await openPanel();
     const trigger = button('Editar server');
@@ -505,7 +577,13 @@ describe('ServiceModal', () => {
       {
         method: 'PATCH',
         path: '/projects/atlas/services/s2',
-        body: { name: 'api', repositoryExternalId: null, repositoryUrl: null, baseBranch: 'main' },
+        body: {
+          name: 'api',
+          repositoryExternalId: null,
+          repositoryUrl: null,
+          baseBranch: 'main',
+          version: 0,
+        },
       },
     ]);
     await waitFor(() => expect(rowNames()).toEqual(['ui', 'api', 'batch']));

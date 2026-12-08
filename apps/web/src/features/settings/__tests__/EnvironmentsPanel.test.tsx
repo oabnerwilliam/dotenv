@@ -220,6 +220,65 @@ describe('EnvironmentModal', () => {
     expect((await openNew(app)).name).toHaveValue('');
   });
 
+  describe('outra pessoa alterou o ambiente', () => {
+    it('recusa sem perder o que foi digitado; Recarregar traz o atual e a gravação passa', async () => {
+      const app = await openPanel();
+      const modal = await openEdit(app);
+      await app.user.clear(modal.pipeline);
+      await app.user.type(modal.pipeline, 'meu-pipeline');
+      // Outra pessoa salvou o cadastro depois de o formulário abrir.
+      app.backend.set({
+        environments: [
+          HYDRA_ENV,
+          { ...VEGA_ENV, pipelineEnvironment: 'deles', settingsVersion: 1 },
+        ],
+      });
+
+      await app.user.click(modal.submit);
+
+      const banner = await within(modal.dialog).findByRole('alert');
+      expect(banner).toHaveTextContent('Outra pessoa alterou este ambiente');
+      expect(modal.pipeline).toHaveValue('meu-pipeline');
+      const reload = within(banner).getByRole('button', { name: 'Recarregar' });
+      expect(reload).toHaveFocus();
+
+      await app.user.click(reload);
+
+      await waitFor(() => expect(modal.pipeline).toHaveValue('deles'));
+      expect(within(modal.dialog).queryByRole('alert')).not.toBeInTheDocument();
+      await app.user.clear(modal.pipeline);
+      await app.user.type(modal.pipeline, 'meu-pipeline');
+      await app.user.click(modal.submit);
+
+      await closed();
+      expect(app.backend.writes.map(({ body }) => (body as { version: number }).version)).toEqual([
+        0, 1,
+      ]);
+    });
+
+    it('ambiente arquivado enquanto isso: Recarregar avisa que ele não existe mais', async () => {
+      const app = await openPanel();
+      const modal = await openEdit(app);
+      server.use(
+        http.patch(`${ENVIRONMENTS_URL}/:env`, () =>
+          HttpResponse.json(
+            { code: 'VERSION_CONFLICT', message: 'Outra pessoa alterou este ambiente.' },
+            { status: 409 },
+          ),
+        ),
+      );
+      app.backend.set({ environments: [HYDRA_ENV] });
+      await app.user.click(modal.submit);
+      const banner = await within(modal.dialog).findByRole('alert');
+
+      await app.user.click(within(banner).getByRole('button', { name: 'Recarregar' }));
+
+      expect(await within(modal.dialog).findByRole('alert')).toHaveTextContent(
+        'Este ambiente não existe mais',
+      );
+    });
+  });
+
   it('editar abre preenchido, mantém o título e atualiza a linha', async () => {
     const app = await openPanel();
     const trigger = button('Editar Vega');
@@ -241,7 +300,7 @@ describe('EnvironmentModal', () => {
       {
         method: 'PATCH',
         path: '/projects/atlas/environments/vega',
-        body: { name: 'Draco', type: 'internal', pipelineEnvironment: null },
+        body: { name: 'Draco', type: 'internal', pipelineEnvironment: null, version: 0 },
       },
     ]);
     await waitFor(() => expect(rowNames()).toEqual(['Draco', 'Hydra']));

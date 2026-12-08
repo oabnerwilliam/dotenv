@@ -51,11 +51,11 @@ describe('toda escrita das configurações espera a trava do projeto', () => {
 
   const writes: [string, Method, () => string, () => object | undefined, number][] = [
     ['criar serviço', 'post', () => 'services', () => service, 201],
-    ['editar serviço', 'patch', () => `services/${serviceId}`, () => service, 200],
+    ['editar serviço', 'patch', () => `services/${serviceId}`, () => ({ ...service, version: 0 }), 200],
     ['ordenar serviços', 'put', () => 'services/order', () => ({ ids: [serviceId] }), 200],
     ['remover serviço', 'delete', () => `services/${serviceId}`, () => undefined, 200],
     ['criar ambiente', 'post', () => 'environments', () => environment, 201],
-    ['editar ambiente', 'patch', () => 'environments/atlas', () => environment, 200],
+    ['editar ambiente', 'patch', () => 'environments/atlas', () => ({ ...environment, version: 0 }), 200],
     ['arquivar ambiente', 'post', () => 'environments/atlas/archive', () => undefined, 200],
   ];
 

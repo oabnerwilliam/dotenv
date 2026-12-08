@@ -17,8 +17,10 @@ import { Select } from '../../components/ui/Select';
 import { Switch } from '../../components/ui/Switch';
 import { ApiError } from '../../lib/api';
 import { applyApiErrors } from '../../lib/forms';
-import { displayError } from '../../lib/mutations';
+import { displayError, isVersionConflict } from '../../lib/mutations';
+import { ConflictBanner } from './ConflictBanner';
 import { PanelStates } from './SettingsStates';
+import { useConflict } from './useConflict';
 import { useRules, useSaveRules } from './useRules';
 
 const DURATION_OPTIONS = durationSchema.options.map((value) => ({
@@ -38,15 +40,21 @@ export function RulesPanel() {
       {() => (
         <>
           <PanelStates query={query} subject="as regras" skeleton="rules" heading={heading} />
-          {query.data && <RulesForm rules={query.data} />}
+          {query.data && <RulesForm rules={query.data} refetch={query.refetch} />}
         </>
       )}
     </Panel>
   );
 }
 
-/** Nasce das regras carregadas. `rules` é o que está salvo no servidor. */
-function RulesForm({ rules }: { rules: RulesResponse }) {
+type RulesFormProps = {
+  /** O que está salvo no servidor, como a última consulta o trouxe. */
+  rules: RulesResponse;
+  refetch: ReturnType<typeof useRules>['refetch'];
+};
+
+/** Nasce das regras carregadas. */
+function RulesForm({ rules, refetch }: RulesFormProps) {
   const {
     register,
     control,
@@ -54,6 +62,7 @@ function RulesForm({ rules }: { rules: RulesResponse }) {
     getValues,
     setValue,
     setError,
+    clearErrors,
     setFocus,
     reset,
     formState,
@@ -62,13 +71,24 @@ function RulesForm({ rules }: { rules: RulesResponse }) {
   const [saved, setSaved] = useState(false);
 
   // Uma busca nova só muda o formulário sem alteração: o que está sendo editado nunca é
-  // sobrescrito. Se a pessoa voltar ao valor antigo, o que chegou entra nessa hora.
+  // sobrescrito. Se a pessoa voltar ao valor antigo, o que chegou entra nessa hora. `applied` é
+  // também a versão em que o formulário se baseia: é a que a gravação envia.
   const applied = useRef(rules);
   useEffect(() => {
     if (isDirty || applied.current === rules) return;
     applied.current = rules;
     reset(rules);
   }, [rules, isDirty, reset]);
+
+  // Outra pessoa gravou antes: o formulário fica como está até a pessoa recarregar.
+  const conflict = useConflict<RulesResponse>({
+    fetchFresh: async () => (await refetch({ throwOnError: true })).data,
+    apply: (fresh) => {
+      applied.current = fresh;
+      reset(fresh);
+      setSaved(false);
+    },
+  });
 
   // A confirmação some na próxima alteração feita pela pessoa.
   const forgetSaved = () => setSaved(false);
@@ -89,6 +109,9 @@ function RulesForm({ rules }: { rules: RulesResponse }) {
   const sent = useRef<Rules>(rules);
   const save = useSaveRules((next) => {
     const now = getValues();
+    // As regras salvas passam a ser a base, mesmo que a pessoa já esteja mexendo de novo.
+    applied.current = next;
+    conflict.clear();
     reset(next);
     // O que a pessoa mudou durante o envio continua na tela, como alteração não salva.
     for (const name of FIELDS) {
@@ -110,17 +133,25 @@ function RulesForm({ rules }: { rules: RulesResponse }) {
       locked.current = true;
       sent.current = getValues();
       setSaved(false);
-      save.mutate(input, {
-        onError: (error) => {
-          applyApiErrors(displayError(error), setError);
-          const fields = error instanceof ApiError ? error.fields : undefined;
-          const first = FIELDS.find((name) => fields?.[name]);
-          if (first) setFocus(first);
+      save.mutate(
+        { ...input, version: applied.current.version },
+        {
+          onError: (error) => {
+            if (isVersionConflict(error)) {
+              clearErrors('root');
+              conflict.show();
+              return;
+            }
+            applyApiErrors(displayError(error), setError);
+            const fields = error instanceof ApiError ? error.fields : undefined;
+            const first = FIELDS.find((name) => fields?.[name]);
+            if (first) setFocus(first);
+          },
+          onSettled: () => {
+            locked.current = false;
+          },
         },
-        onSettled: () => {
-          locked.current = false;
-        },
-      });
+      );
     })();
   }
 
@@ -128,12 +159,21 @@ function RulesForm({ rules }: { rules: RulesResponse }) {
     if (idle) return;
     applied.current = rules;
     reset(rules);
+    conflict.clear();
     setSaved(false);
   }
 
   return (
     // `noValidate`: quem valida é o schema, com as mensagens em português.
     <form noValidate onSubmit={submit} className="flex flex-col gap-4">
+      {/* Sem alteração (a pessoa desfez tudo), o aviso não tem mais o que proteger. */}
+      {isDirty && (
+        <ConflictBanner
+          conflict={conflict}
+          changedTitle="Outra pessoa alterou as regras"
+          goneTitle="O projeto não existe mais"
+        />
+      )}
       <Controller
         control={control}
         name="validateConsistency"

@@ -6,15 +6,17 @@ import {
   type EnvironmentInput,
 } from '@env/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { RefObject } from 'react';
+import { useState, type RefObject } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { EnvName } from '../../components/env/EnvName';
 import { Field } from '../../components/ui/Field';
 import { Select } from '../../components/ui/Select';
 import { useModalClose } from '../../components/ui/useModalClose';
+import { ConflictBanner } from './ConflictBanner';
 import { FormModal, useModalSubmit } from './FormModal';
-import { useSaveEnvironment } from './useEnvironments';
+import { useConflict } from './useConflict';
+import { useEnvironments, useSaveEnvironment } from './useEnvironments';
 
 const TYPE_OPTIONS = envTypeSchema.options.map((value) => ({
   value,
@@ -23,6 +25,13 @@ const TYPE_OPTIONS = envTypeSchema.options.map((value) => ({
 
 /** O que está digitado, antes de o schema aparar os textos e trocar o vazio por `null`. */
 type EnvironmentValues = z.input<typeof environmentInputSchema>;
+
+/** Os campos do formulário a partir de um ambiente salvo; sem ele, os de um ambiente novo. */
+const toValues = (environment?: Environment): EnvironmentValues => ({
+  name: environment?.name ?? '',
+  type: environment?.type ?? 'internal',
+  pipelineEnvironment: environment?.pipelineEnvironment ?? '',
+});
 
 type EnvironmentModalProps = {
   /** O ambiente como estava na abertura; sem ele, o modal cria um. */
@@ -43,11 +52,7 @@ export function EnvironmentModal({
   const close = useModalClose(onClose);
   const form = useForm<EnvironmentValues, unknown, EnvironmentInput>({
     resolver: zodResolver(environmentInputSchema),
-    defaultValues: {
-      name: environment?.name ?? '',
-      type: environment?.type ?? 'internal',
-      pipelineEnvironment: environment?.pipelineEnvironment ?? '',
-    },
+    defaultValues: toValues(environment),
   });
   const { register, control, setFocus } = form;
   const { errors } = form.formState;
@@ -56,7 +61,30 @@ export function EnvironmentModal({
     onSaved?.(saved);
     close.succeed(false);
   });
-  const submit = useModalSubmit(form, save, ['name', 'type', 'pipelineEnvironment']);
+
+  // O ambiente em que o formulário se baseia: a gravação leva a versão dele. Recarregar o troca
+  // pelo que está salvo agora.
+  const [base, setBase] = useState(environment);
+  const environments = useEnvironments();
+  const conflict = useConflict<Environment>({
+    fetchFresh: async () => {
+      const { data } = await environments.refetch({ throwOnError: true });
+      return data?.find(({ id }) => id === environment?.id);
+    },
+    apply: (fresh) => {
+      setBase(fresh);
+      form.reset(toValues(fresh));
+    },
+  });
+  const submit = useModalSubmit(
+    form,
+    {
+      mutate: (input, options) =>
+        save.mutate(base ? { ...input, version: base.settingsVersion } : input, options),
+    },
+    ['name', 'type', 'pipelineEnvironment'],
+    conflict.show,
+  );
 
   return (
     <FormModal
@@ -80,6 +108,13 @@ export function EnvironmentModal({
       onOpenFocus={() => setFocus('name')}
       close={close}
       sectionHeading={sectionHeading}
+      conflict={
+        <ConflictBanner
+          conflict={conflict}
+          changedTitle="Outra pessoa alterou este ambiente"
+          goneTitle="Este ambiente não existe mais"
+        />
+      }
     >
       <Field
         label="Nome do ambiente"

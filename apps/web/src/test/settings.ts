@@ -6,10 +6,13 @@ import {
   type ProjectConnections,
   type RepositoryList,
   type EnvironmentInput,
+  type EnvironmentUpdate,
   type Rules,
+  type RulesUpdate,
   type Service,
   type ServiceInput,
   type ServiceOrderInput,
+  type ServiceUpdate,
 } from '@env/shared';
 import { http, HttpResponse } from 'msw';
 import { server } from './server';
@@ -48,6 +51,7 @@ export const HYDRA_ENV: Environment = {
   name: 'Hydra',
   type: 'external',
   pipelineEnvironment: null,
+  settingsVersion: 0,
 };
 export const VEGA_ENV: Environment = {
   id: 'e2',
@@ -55,6 +59,7 @@ export const VEGA_ENV: Environment = {
   name: 'Vega',
   type: 'internal',
   pipelineEnvironment: 'vega-hml',
+  settingsVersion: 0,
 };
 
 export const UI: Service = {
@@ -64,6 +69,7 @@ export const UI: Service = {
   repositoryUrl: null,
   baseBranch: 'main',
   order: 0,
+  version: 0,
 };
 export const SERVER: Service = {
   id: 's2',
@@ -72,6 +78,7 @@ export const SERVER: Service = {
   repositoryUrl: null,
   baseBranch: 'main',
   order: 1,
+  version: 0,
 };
 export const BATCH: Service = {
   id: 's3',
@@ -80,6 +87,7 @@ export const BATCH: Service = {
   repositoryUrl: null,
   baseBranch: 'master',
   order: 2,
+  version: 0,
 };
 
 /** A conexão de código escolhida pelo projeto nos testes de tela. */
@@ -105,6 +113,9 @@ type Settings = {
 // A mesma ordem da API: por nome, nas regras do português.
 const byName = (a: Environment, b: Environment) => a.name.localeCompare(b.name, 'pt-BR');
 
+const versionConflict = (message: string) =>
+  HttpResponse.json({ code: 'VERSION_CONFLICT', message }, { status: 409 });
+
 const notFound = (message: string) =>
   HttpResponse.json({ code: 'NOT_FOUND', message }, { status: 404 });
 
@@ -119,6 +130,8 @@ export function settingsBackend(initial: Settings = {}) {
     repositories: REPOSITORIES,
     ...initial,
   };
+  // A versão das regras: sobe a cada gravação, como na API.
+  let rulesVersion = 0;
   const writes: { method: string; path: string; body: unknown }[] = [];
   const reads = { rules: 0, repositories: 0 };
   const noService = () => notFound('Serviço não encontrado.');
@@ -136,7 +149,7 @@ export function settingsBackend(initial: Settings = {}) {
     http.post(SERVICES_URL, async ({ request }) => {
       const input = (await record(request)) as ServiceInput;
       const order = data.services.length;
-      const created = { id: `novo-${slugify(input.name)}`, order, ...input };
+      const created = { id: `novo-${slugify(input.name)}`, order, ...input, version: 0 };
       data.services = [...data.services, created];
       return HttpResponse.json(created, { status: 201 });
     }),
@@ -150,10 +163,12 @@ export function settingsBackend(initial: Settings = {}) {
       return HttpResponse.json(data.services);
     }),
     http.patch(`${SERVICES_URL}/:id`, async ({ request, params }) => {
-      const input = (await record(request)) as ServiceInput;
+      const { version, ...input } = (await record(request)) as ServiceUpdate;
       const found = data.services.find(({ id }) => id === params.id);
       if (!found) return noService();
-      const changed = { ...found, ...input };
+      // Como a API: a versão velha é recusada, e cada edição a faz subir.
+      if (version !== found.version) return versionConflict('Outra pessoa alterou este serviço.');
+      const changed = { ...found, ...input, version: found.version + 1 };
       data.services = data.services.map((item) => (item === found ? changed : item));
       return HttpResponse.json(changed);
     }),
@@ -168,15 +183,18 @@ export function settingsBackend(initial: Settings = {}) {
     http.post(ENVIRONMENTS_URL, async ({ request }) => {
       const input = (await record(request)) as EnvironmentInput;
       const slug = slugify(input.name);
-      const created = { id: `novo-${slug}`, slug, ...input };
+      const created = { id: `novo-${slug}`, slug, ...input, settingsVersion: 0 };
       data.environments = [...data.environments, created].sort(byName);
       return HttpResponse.json(created, { status: 201 });
     }),
     http.patch(`${ENVIRONMENTS_URL}/:env`, async ({ request, params }) => {
-      const input = (await record(request)) as EnvironmentInput;
+      const { version, ...input } = (await record(request)) as EnvironmentUpdate;
       const found = data.environments.find(({ slug }) => slug === params.env);
       if (!found) return noEnvironment();
-      const changed = { ...found, ...input };
+      if (version !== found.settingsVersion) {
+        return versionConflict('Outra pessoa alterou este ambiente.');
+      }
+      const changed = { ...found, ...input, settingsVersion: found.settingsVersion + 1 };
       data.environments = data.environments
         .map((item) => (item === found ? changed : item))
         .sort(byName);
@@ -191,11 +209,22 @@ export function settingsBackend(initial: Settings = {}) {
     }),
     http.get(RULES_URL, () => {
       reads.rules += 1;
-      return HttpResponse.json({ ...data.rules, suggestedTicketRegex: data.suggestedTicketRegex });
+      return HttpResponse.json({
+        ...data.rules,
+        version: rulesVersion,
+        suggestedTicketRegex: data.suggestedTicketRegex,
+      });
     }),
     http.put(RULES_URL, async ({ request }) => {
-      data.rules = (await record(request)) as Rules;
-      return HttpResponse.json({ ...data.rules, suggestedTicketRegex: data.suggestedTicketRegex });
+      const { version, ...rules } = (await record(request)) as RulesUpdate;
+      if (version !== rulesVersion) return versionConflict('Outra pessoa alterou as regras.');
+      data.rules = rules;
+      rulesVersion += 1;
+      return HttpResponse.json({
+        ...data.rules,
+        version: rulesVersion,
+        suggestedTicketRegex: data.suggestedTicketRegex,
+      });
     }),
     http.get(PROJECT_CONNECTIONS_URL, () => HttpResponse.json(data.connections)),
     http.get(REPOSITORIES_URL, () => {
@@ -216,6 +245,8 @@ export function settingsBackend(initial: Settings = {}) {
     /** Muda os cadastros por fora, como se outra pessoa tivesse mexido. */
     set: (next: Settings) => {
       Object.assign(data, next);
+      // Outras regras vindas de fora são uma gravação de outra pessoa: a versão sobe.
+      if (next.rules) rulesVersion += 1;
     },
   };
 }

@@ -5,6 +5,7 @@ import {
   environmentSchema,
   type Environment,
   type EnvironmentInput,
+  type EnvironmentUpdate,
 } from '@env/shared';
 import { useMutation } from '@tanstack/react-query';
 import { ApiError, apiFetch } from '../../lib/api';
@@ -23,11 +24,14 @@ const isStale = (error: unknown) =>
 
 // `networkMode: 'always'`: sem rede o envio deve falhar na hora, não ficar em pausa.
 
-/** Sem `slug`, cria; com ele, edita. `done` recebe o ambiente salvo, com o cache já gravado. */
+/**
+ * Sem `slug`, cria; com ele, edita (e o envio leva a `version` que a pessoa viu). `done` recebe o
+ * ambiente salvo, com o cache já gravado.
+ */
 export function useSaveEnvironment(slug: string | undefined, done: (saved: Environment) => void) {
   const cache = useSettingsCache<Environment[]>('environments');
   return useMutation({
-    mutationFn: (input: EnvironmentInput) =>
+    mutationFn: (input: EnvironmentInput | EnvironmentUpdate) =>
       slug === undefined
         ? apiFetch(cache.path, environmentSchema, withBody('POST', input))
         : apiFetch(`${cache.path}/${slug}`, environmentSchema, withBody('PATCH', input)),

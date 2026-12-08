@@ -11,6 +11,12 @@ export const SERVICE_LIMIT = 50;
 // as listas de resposta não têm `.max`: um projeto que já passe do limite continua listando.
 export const ENVIRONMENT_LIMIT = 50;
 
+// A versão que o formulário viu. Faltar é erro: sem ela não há como saber se algo mudou.
+const versionSchema = z
+  .number({ error: 'Informe a versão que você viu.' })
+  .int('Informe a versão que você viu.')
+  .min(0, 'Informe a versão que você viu.');
+
 const SERVICE_LIMIT_MESSAGE = `Um projeto pode ter no máximo ${SERVICE_LIMIT} serviços.`;
 
 // Teto do nome como chega, com folga para espaços nas pontas e acentos escritos separados.
@@ -82,6 +88,8 @@ export const serviceSchema = z.object({
   repositoryUrl: z.string().nullable(),
   baseBranch: z.string(),
   order: z.number().int(),
+  // Sobe a cada edição do serviço (não a mudança de ordem): quem edita envia a que viu.
+  version: z.number().int(),
 });
 
 // Resposta de `GET services` e de `PUT services/order`.
@@ -94,6 +102,10 @@ export const serviceInputSchema = z.object({
   repositoryUrl: repositoryUrlSchema,
   baseBranch: requiredTextSchema('A branch base', 120, 'Informe a branch base.'),
 });
+
+// Corpo de `PATCH services/:id`: os campos e a versão do serviço que a pessoa viu ao abrir o
+// formulário. Se outra pessoa o editou depois, a API recusa (409).
+export const serviceUpdateSchema = serviceInputSchema.extend({ version: versionSchema });
 
 // Corpo de `PUT services/order`: todos os serviços do projeto, na ordem desejada.
 export const serviceOrderSchema = z.object({
@@ -120,6 +132,9 @@ export const environmentSchema = z.object({
   name: z.string(),
   type: envTypeSchema,
   pipelineEnvironment: z.string().nullable(),
+  // Sobe a cada edição do cadastro: quem edita envia a que viu. É outra contagem que a da
+  // edição dos dados do ambiente (`EnvironmentView.version`).
+  settingsVersion: z.number().int(),
 });
 
 // Resposta de `GET environments`.
@@ -132,6 +147,9 @@ export const environmentInputSchema = z.object({
   pipelineEnvironment: optionalTextSchema('O ambiente no pipeline', 80),
 });
 
+// Corpo de `PATCH environments/:env`: os campos e a versão do cadastro que a pessoa viu.
+export const environmentUpdateSchema = environmentInputSchema.extend({ version: versionSchema });
+
 const ticketRegexSchema = z
   .string({ error: TICKET_REGEX_REQUIRED })
   .trim()
@@ -143,23 +161,30 @@ const ticketRegexSchema = z
     if (message) context.addIssue({ code: 'custom', message });
   });
 
-// Corpo de `PUT rules` e resposta de `GET rules` e `PUT rules`.
+// As três regras, como se digitam: o formulário das Regras.
 export const rulesSchema = z.object({
   ticketRegex: ticketRegexSchema,
   defaultDuration: durationSchema,
   validateConsistency: z.boolean({ error: 'Informe se a consistência deve ser validada.' }),
 });
 
-// Resposta de `GET rules` e `PUT rules`: as regras e o padrão que a conexão de tarefas do projeto
-// sugere (nulo sem conexão de tarefas).
+// Corpo de `PUT rules`: as regras e a versão que a pessoa viu ao abrir a tela.
+export const rulesUpdateSchema = rulesSchema.extend({ version: versionSchema });
+
+// Resposta de `GET rules` e `PUT rules`: as regras, a versão e o padrão que a conexão de tarefas
+// do projeto sugere (nulo sem conexão de tarefas).
 export const rulesResponseSchema = rulesSchema.extend({
+  version: z.number().int(),
   suggestedTicketRegex: z.string().nullable(),
 });
 
 export type Service = z.infer<typeof serviceSchema>;
 export type ServiceInput = z.infer<typeof serviceInputSchema>;
+export type ServiceUpdate = z.infer<typeof serviceUpdateSchema>;
 export type ServiceOrderInput = z.infer<typeof serviceOrderSchema>;
 export type Environment = z.infer<typeof environmentSchema>;
 export type EnvironmentInput = z.infer<typeof environmentInputSchema>;
+export type EnvironmentUpdate = z.infer<typeof environmentUpdateSchema>;
 export type Rules = z.infer<typeof rulesSchema>;
+export type RulesUpdate = z.infer<typeof rulesUpdateSchema>;
 export type RulesResponse = z.infer<typeof rulesResponseSchema>;

@@ -8,7 +8,7 @@ import { ModalFooter } from '../../components/ui/ModalFooter';
 import type { useModalClose } from '../../components/ui/useModalClose';
 import { ApiError } from '../../lib/api';
 import { applyApiErrors } from '../../lib/forms';
-import { displayError, isGone } from '../../lib/mutations';
+import { displayError, isGone, isVersionConflict } from '../../lib/mutations';
 
 type Save<T> = {
   mutate: (input: T, options: { onError: (error: Error) => void }) => void;
@@ -16,12 +16,14 @@ type Save<T> = {
 
 /**
  * O envio do formulário: um pedido por vez, os erros da API nos campos e o foco no primeiro
- * deles. `fields` são os campos na ordem da tela.
+ * deles. `fields` são os campos na ordem da tela. `onConflict` roda quando outra pessoa gravou
+ * antes (versão velha): o aviso é da tela, e o que foi digitado fica.
  */
 export function useModalSubmit<Values extends FieldValues, Input>(
   form: UseFormReturn<Values, unknown, Input>,
   save: Save<Input>,
   fields: Path<Values>[],
+  onConflict?: () => void,
 ) {
   // Uma referência, e não a situação da mutação: vale já no segundo envio, antes de a tela
   // mudar. Só a falha libera: no sucesso o modal fecha.
@@ -34,6 +36,10 @@ export function useModalSubmit<Values extends FieldValues, Input>(
       save.mutate(input, {
         onError: (error) => {
           locked.current = false;
+          if (onConflict && isVersionConflict(error)) {
+            form.clearErrors('root');
+            return onConflict();
+          }
           applyApiErrors(displayError(error), form.setError);
           const refused = error instanceof ApiError ? error.fields : undefined;
           const first = fields.find((name) => refused?.[name]);
@@ -60,6 +66,8 @@ type FormModalProps = {
   close: ReturnType<typeof useModalClose>;
   /** O título do painel: recebe o foco se o botão que abriu o modal sumir. */
   sectionHeading: RefObject<HTMLElement | null>;
+  /** A faixa "outra pessoa alterou", acima dos campos. */
+  conflict?: ReactNode;
   /** Os campos. */
   children: ReactNode;
 };
@@ -76,6 +84,7 @@ export function FormModal({
   onOpenFocus,
   close,
   sectionHeading,
+  conflict,
   children,
 }: FormModalProps) {
   const formId = useId();
@@ -115,6 +124,7 @@ export function FormModal({
         </ModalFooter>
       }
     >
+      {conflict}
       {/* `noValidate`: quem valida é o schema, com as mensagens em português. */}
       <form
         id={formId}

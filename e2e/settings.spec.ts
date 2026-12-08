@@ -252,3 +252,57 @@ test('em 1280px e 375px, tela e modais são acessíveis e não rolam na horizont
   await expect(textbox(rules, 'Padrão do código do ticket na branch')).toBeFocused();
   await expectScreen(page, 'regras com erro');
 });
+
+test('outra pessoa alterou o serviço e as regras: o envio é recusado e Recarregar traz o atual', async ({
+  page,
+}) => {
+  await openSettings(page);
+  await createService(page, 'server');
+
+  // Serviço: o formulário abre, outra pessoa salva (direto no banco, como a API faria) e só
+  // depois a pessoa envia.
+  await button(page, 'Editar server').click();
+  const modal = dialog(page, 'Editar serviço');
+  await textbox(modal, 'Branch base').fill('develop');
+  await withTestDb(async (client) => {
+    await client.query(`UPDATE services SET base_branch = 'release', version = version + 1`);
+  });
+  await modal.getByRole('button', { name: 'Salvar', exact: true }).click();
+
+  const banner = modal.getByRole('alert');
+  await expect(banner).toContainText('Outra pessoa alterou este serviço');
+  // O que foi digitado fica até a pessoa recarregar, e o foco vai ao botão.
+  await expect(textbox(modal, 'Branch base')).toHaveValue('develop');
+  const reload = banner.getByRole('button', { name: 'Recarregar' });
+  await expect(reload).toBeFocused();
+  await reload.click();
+  await expect(textbox(modal, 'Branch base')).toHaveValue('release');
+  await expect(banner).toBeHidden();
+
+  await textbox(modal, 'Branch base').fill('develop');
+  await modal.getByRole('button', { name: 'Salvar', exact: true }).click();
+  await expect(modal).toBeHidden();
+  await withTestDb(async (client) => {
+    const { rows } = await client.query('SELECT base_branch, version FROM services');
+    expect(rows).toEqual([{ base_branch: 'develop', version: 2 }]);
+  });
+
+  // Regras: a mesma conversa, no próprio painel.
+  const rules = panel(page, 'Regras');
+  await rules.getByRole('switch').click();
+  await withTestDb(async (client) => {
+    await client.query(
+      `UPDATE projects SET default_duration = 'D3', rules_version = rules_version + 1`,
+    );
+  });
+  await rules.getByRole('button', { name: 'Salvar alterações' }).click();
+
+  await expect(rules.getByRole('alert')).toContainText('Outra pessoa alterou as regras');
+  await expect(rules.getByRole('switch')).not.toBeChecked();
+  await rules.getByRole('button', { name: 'Recarregar' }).click();
+  await expect(rules.getByRole('switch')).toBeChecked();
+  await expect(rules.getByRole('combobox', { name: 'Prazo padrão da reserva' })).toHaveText(
+    '3 dias',
+  );
+  await expect(rules.getByRole('alert')).toBeHidden();
+});

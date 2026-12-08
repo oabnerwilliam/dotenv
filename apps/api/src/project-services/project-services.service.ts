@@ -4,6 +4,7 @@ import {
   type Service,
   type ServiceInput,
   serviceInputSchema,
+  type ServiceUpdate,
 } from '@env/shared';
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
@@ -21,6 +22,7 @@ const RESPONSE_FIELDS = {
   repositoryUrl: true,
   baseBranch: true,
   order: true,
+  version: true,
 } satisfies Prisma.ServiceSelect;
 
 const BY_ORDER = [
@@ -29,6 +31,7 @@ const BY_ORDER = [
 ] satisfies Prisma.ServiceOrderByWithRelationInput[];
 
 const NAME_TAKEN = 'Já existe um serviço com este nome.';
+const VERSION_CONFLICT = 'Outra pessoa alterou este serviço.';
 
 const uuid = z.guid();
 
@@ -124,21 +127,29 @@ export class ProjectServicesService {
     });
   }
 
-  async update(teamId: string, slug: string, id: string, input: ServiceInput): Promise<Service> {
+  /**
+   * Edita o serviço se `version` for a que a pessoa viu; senão responde 409, mesmo que ela não
+   * mude nada. Mudar a ordem não conta como edição.
+   */
+  async update(teamId: string, slug: string, id: string, input: ServiceUpdate): Promise<Service> {
     assertId(id);
+    const { version, ...fields } = input;
 
     return this.write(teamId, slug, async (tx, projectId) => {
       const current = await findService(tx, projectId, id);
-      await assertNameFree(tx, projectId, input.name, id);
+      // Com o projeto travado, ninguém grava entre esta conferência e a gravação abaixo.
+      if (current.version !== version) throw new AppError('VERSION_CONFLICT', VERSION_CONFLICT);
+      await assertNameFree(tx, projectId, fields.name, id);
 
       // Outro repositório começa a leitura de deploys do zero: o ponto onde o anterior parou não
       // vale para ele.
-      const otherRepository = current.repositoryExternalId !== (input.repositoryExternalId ?? null);
+      const otherRepository = current.repositoryExternalId !== (fields.repositoryExternalId ?? null);
+      const data = { ...fields, version: { increment: 1 } };
       const [updated] = await tx.service.updateManyAndReturn({
-        where: { id, projectId },
+        where: { id, projectId, version },
         data: otherRepository
-          ? { ...input, deploysTriedAt: null, deploysSyncedAt: null, deploysError: null }
-          : input,
+          ? { ...data, deploysTriedAt: null, deploysSyncedAt: null, deploysError: null }
+          : data,
         select: RESPONSE_FIELDS,
       });
       if (!updated) throw serviceNotFound();

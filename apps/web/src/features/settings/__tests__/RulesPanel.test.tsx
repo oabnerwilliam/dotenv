@@ -55,11 +55,12 @@ function saveHeld(backend: App['backend']) {
   const bodies: unknown[] = [];
   server.use(
     http.put(RULES_URL, async ({ request }) => {
-      const body = (await request.json()) as Rules;
+      const body = (await request.json()) as Rules & { version: number };
       bodies.push(body);
       await gate;
-      backend.set({ rules: body });
-      return HttpResponse.json({ ...body, suggestedTicketRegex: null });
+      const { version, ...rules } = body;
+      backend.set({ rules });
+      return HttpResponse.json({ ...rules, version: version + 1, suggestedTicketRegex: null });
     }),
   );
   return { bodies, release: () => release() };
@@ -102,6 +103,73 @@ describe('RulesPanel: padrão sugerido', () => {
     await app.user.click(controlsNow.save);
     await waitFor(() => expect(backend.writes).toHaveLength(1));
     expect(backend.writes[0]!.body).toMatchObject({ ticketRegex: SUGGESTED });
+  });
+});
+
+describe('RulesPanel: outra pessoa gravou antes', () => {
+  it('recusa sem perder o que foi digitado; Recarregar traz o atual e a gravação passa', async () => {
+    const app = await openRules();
+    await app.user.clear(app.pattern);
+    await app.user.type(app.pattern, 'AC-\\d+');
+    // Outra pessoa salvou as regras depois de a tela abrir.
+    app.backend.set({ rules: { ...DEFAULT_RULES, defaultDuration: 'D3' } });
+
+    await app.user.click(app.save);
+
+    const banner = await within(panel()).findByRole('alert');
+    expect(banner).toHaveTextContent('Outra pessoa alterou as regras');
+    expect(banner).toHaveTextContent('Nada foi salvo');
+    // O que foi digitado fica, e o prazo continua o de antes.
+    expect(app.pattern).toHaveValue('AC-\\d+');
+    expect(app.duration).toHaveTextContent('24 horas');
+    const reload = within(banner).getByRole('button', { name: 'Recarregar' });
+    expect(reload).toHaveFocus();
+
+    await app.user.click(reload);
+
+    await waitFor(() => expect(app.duration).toHaveTextContent('3 dias'));
+    expect(app.pattern).toHaveValue('[A-Z]+-\\d+');
+    expect(within(panel()).queryByRole('alert')).not.toBeInTheDocument();
+    isOff(app.save, app.discard);
+
+    await app.user.click(app.consistency);
+    await app.user.click(app.save);
+
+    await waitFor(() => expect(app.status).toHaveTextContent('Regras salvas.'));
+    // A primeira tentativa levou a versão antiga; a segunda, a que veio do Recarregar.
+    expect(app.backend.writes.map(({ body }) => (body as { version: number }).version)).toEqual([
+      0, 1,
+    ]);
+  });
+
+  it('Descartar tira o aviso e volta ao que está salvo', async () => {
+    const app = await openRules();
+    await app.user.click(app.consistency);
+    app.backend.set({ rules: { ...DEFAULT_RULES, defaultDuration: 'D3' } });
+    await app.user.click(app.save);
+    await within(panel()).findByRole('alert');
+
+    await app.user.click(app.discard);
+
+    expect(within(panel()).queryByRole('alert')).not.toBeInTheDocument();
+    expect(app.consistency).toBeChecked();
+  });
+
+  it('duas gravações seguidas da mesma tela: a segunda leva a versão que a primeira criou', async () => {
+    const app = await openRules();
+    await app.user.click(app.consistency);
+    await app.user.click(app.save);
+    await waitFor(() => expect(app.status).toHaveTextContent('Regras salvas.'));
+
+    await app.user.click(app.consistency);
+    await app.user.click(app.save);
+
+    await waitFor(() => expect(app.backend.writes).toHaveLength(2));
+    await waitFor(() => expect(app.status).toHaveTextContent('Regras salvas.'));
+    expect(within(panel()).queryByRole('alert')).not.toBeInTheDocument();
+    expect(app.backend.writes.map(({ body }) => (body as { version: number }).version)).toEqual([
+      0, 1,
+    ]);
   });
 });
 
@@ -194,6 +262,7 @@ describe('RulesPanel', () => {
           ticketRegex: 'AC-\\d+',
           defaultDuration: 'UNTIL_RELEASED',
           validateConsistency: false,
+          version: 0,
         },
       },
     ]);
@@ -367,7 +436,7 @@ describe('RulesPanel', () => {
 describe.each([
   ['Ambientes', 'environments', 'os ambientes', []],
   ['Serviços', 'services', 'os serviços', []],
-  ['Regras', 'rules', 'as regras', { ...DEFAULT_RULES, suggestedTicketRegex: null }],
+  ['Regras', 'rules', 'as regras', { ...DEFAULT_RULES, version: 0, suggestedTicketRegex: null }],
 ])('estados do painel %s', (title, resource, subject, body) => {
   const url = `http://localhost:3333/projects/:project/${resource}`;
   const noun = subject.slice(3);

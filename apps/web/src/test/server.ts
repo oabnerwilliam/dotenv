@@ -32,6 +32,7 @@ export const server = setupServer(
       ticketRegex: '[A-Z]+-\\d+',
       defaultDuration: 'D1',
       validateConsistency: true,
+      version: 0,
       suggestedTicketRegex: null,
     }),
   ),

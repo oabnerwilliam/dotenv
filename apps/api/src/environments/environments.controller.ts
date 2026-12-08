@@ -4,6 +4,8 @@ import {
   type EditEnvironment,
   type Environment,
   type EnvironmentInput,
+  type EnvironmentUpdate,
+  environmentUpdateSchema,
   type EnvironmentView,
   editEnvironmentSchema,
   environmentInputSchema,
@@ -45,12 +47,12 @@ export class EnvironmentsController {
     @CurrentMember() member: Member,
     @Param('project') project: string,
     @Param('env') env: string,
-    @Body(new ZodValidationPipe(environmentInputSchema)) body: EnvironmentInput,
+    @Body(new ZodValidationPipe(environmentUpdateSchema)) body: EnvironmentUpdate,
   ): Promise<Environment> {
     return this.environments.update(member.teamId, project, env, body);
   }
 
-  // Rota própria: o cadastro (acima) não usa a `version` nem gera evento.
+  // Rota própria: o cadastro (acima) tem a sua versão (`settingsVersion`) e não gera evento.
   @Patch(':env/details')
   editDetails(
     @CurrentMember() member: Member,

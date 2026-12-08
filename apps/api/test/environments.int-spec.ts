@@ -72,6 +72,8 @@ describe('ambientes do projeto', () => {
     name,
     type: 'internal',
     pipelineEnvironment: null,
+    // Só a edição usa a versão; a criação a ignora.
+    version: 0,
     ...extra,
   });
 
@@ -236,7 +238,7 @@ describe('ambientes do projeto', () => {
       type: 'base',
       pipelineEnvironment: 'vega',
       slug: 'vega',
-      version: 5,
+      version: 0,
     });
 
     expect(response.status).toBe(200);
@@ -246,11 +248,100 @@ describe('ambientes do projeto', () => {
       name: 'Vega',
       type: 'base',
       pipelineEnvironment: 'vega',
+      settingsVersion: 1,
     });
+    // O cadastro tem a sua contagem: a `version` da edição dos dados continua como estava.
     await expect(rows()).resolves.toEqual([
-      { ...atlas, name: 'Vega', type: 'base', pipelineEnvironment: 'vega' },
+      {
+        ...atlas,
+        name: 'Vega',
+        type: 'base',
+        pipelineEnvironment: 'vega',
+        settingsVersion: 1,
+      },
     ]);
     await expect(events()).resolves.toEqual([]);
+  });
+
+  describe('versão', () => {
+    const VERSION_CONFLICT = {
+      code: 'VERSION_CONFLICT',
+      message: 'Outra pessoa alterou este ambiente.',
+    };
+
+    it('a versão do cadastro sobe a cada edição e a criação começa em zero', async () => {
+      const created = await create('Atlas');
+      expect(created.body.settingsVersion).toBe(0);
+
+      const first = await update('atlas', body('Atlas', { type: 'base' }));
+      const second = await update('atlas', body('Atlas', { type: 'external', version: 1 }));
+
+      expect([first.body.settingsVersion, second.body.settingsVersion]).toEqual([1, 2]);
+    });
+
+    it('versão velha responde 409, não grava e o que a outra pessoa salvou fica', async () => {
+      await addEnvironment('Atlas', 'atlas');
+      // Duas pessoas abriram o ambiente na versão 0; a primeira salvou.
+      await update('atlas', body('Atlas', { type: 'base' }));
+      const before = await rows();
+
+      const response = await update('atlas', body('Outro nome', { type: 'external' }));
+
+      expect(response.status).toBe(409);
+      expect(apiErrorSchema.parse(response.body)).toEqual(VERSION_CONFLICT);
+      await expect(rows()).resolves.toEqual(before);
+    });
+
+    it('versão velha é recusada mesmo sem mudar nada, antes de conferir o nome', async () => {
+      await addEnvironment('Atlas', 'atlas');
+      await addEnvironment('Vega', 'vega');
+      await update('atlas', body('Atlas', { type: 'base' }));
+
+      const response = await update('atlas', body('Vega'));
+
+      expect(apiErrorSchema.parse(response.body)).toEqual(VERSION_CONFLICT);
+    });
+
+    it('editar os dados do ambiente não impede o cadastro, e o contrário também', async () => {
+      const atlas = await addEnvironment('Atlas', 'atlas');
+      await prisma.environment.update({ where: { id: atlas.id }, data: { version: 3 } });
+
+      // O formulário do cadastro tem a versão do cadastro, não a dos dados.
+      expect((await update('atlas', body('Atlas'))).status).toBe(200);
+      await expect(
+        prisma.environment.findUniqueOrThrow({ where: { id: atlas.id } }),
+      ).resolves.toMatchObject({ version: 3, settingsVersion: 1 });
+    });
+
+    it('duas edições ao mesmo tempo: uma passa e a outra recebe 409', async () => {
+      await addEnvironment('Atlas', 'atlas');
+
+      const responses = await raceUnderProjectLock(teams.a.project.id, [
+        () => update('atlas', body('Atlas', { type: 'base' })),
+        () => update('atlas', body('Atlas', { type: 'external' })),
+      ]);
+
+      expect(responses.map((response) => response.status).sort()).toEqual([200, 409]);
+    });
+
+    it.each([
+      ['faltando', undefined],
+      ['negativa', -1],
+      ['quebrada', 1.5],
+      ['texto', '0'],
+    ])('versão %s responde 400 no campo version e não grava', async (_label, version) => {
+      await addEnvironment('Atlas', 'atlas');
+      const before = await rows();
+
+      const response = await update('atlas', body('Atlas', { version }));
+
+      expect(response.status).toBe(400);
+      expect(apiErrorSchema.parse(response.body)).toMatchObject({
+        code: 'VALIDATION',
+        fields: { version: expect.any(String) },
+      });
+      await expect(rows()).resolves.toEqual(before);
+    });
   });
 
   describe('duas criações simultâneas não repetem nome nem slug', () => {

@@ -60,6 +60,8 @@ describe('serviços do projeto', () => {
     repositoryExternalId: null,
     repositoryUrl: null,
     baseBranch: 'main',
+    // Só a edição usa a versão; a criação a ignora.
+    version: 0,
     ...extra,
   });
 
@@ -236,6 +238,7 @@ describe('serviços do projeto', () => {
       repositoryUrl: null,
       baseBranch: 'master',
       order: 0,
+      version: 0,
     });
 
     expect(response.status).toBe(200);
@@ -246,6 +249,7 @@ describe('serviços do projeto', () => {
       repositoryUrl: null,
       baseBranch: 'master',
       order: 3,
+      version: 1,
     };
     expect(response.body).toEqual(expected);
     await expect(rows()).resolves.toEqual([
@@ -258,6 +262,85 @@ describe('serviços do projeto', () => {
         deploysClaimUntil: null,
       },
     ]);
+  });
+
+  describe('versão', () => {
+    const VERSION_CONFLICT = { code: 'VERSION_CONFLICT', message: 'Outra pessoa alterou este serviço.' };
+
+    it('a versão sobe a cada edição e a criação começa em zero', async () => {
+      const created = await create('ui');
+      expect(created.body.version).toBe(0);
+
+      const first = await update(created.body.id, body('ui', { baseBranch: 'a' }));
+      const second = await update(created.body.id, body('ui', { baseBranch: 'b', version: 1 }));
+
+      expect([first.body.version, second.body.version]).toEqual([1, 2]);
+    });
+
+    it('versão velha responde 409, não grava e o que a outra pessoa salvou fica', async () => {
+      const ui = await addService('ui', 0);
+      // Duas pessoas abriram o serviço na versão 0; a primeira salvou.
+      await update(ui.id, body('ui', { baseBranch: 'develop' }));
+      const before = await rows();
+
+      const response = await update(ui.id, body('outro nome', { baseBranch: 'master' }));
+
+      expect(response.status).toBe(409);
+      expect(apiErrorSchema.parse(response.body)).toEqual(VERSION_CONFLICT);
+      await expect(rows()).resolves.toEqual(before);
+    });
+
+    it('versão velha é recusada mesmo sem mudar nada, antes de conferir o nome', async () => {
+      const ui = await addService('ui', 0);
+      await addService('server', 1);
+      await update(ui.id, body('ui', { baseBranch: 'develop' }));
+
+      // O nome repetido também seria erro (409), mas o aviso de versão vem primeiro.
+      const response = await update(ui.id, body('Server'));
+
+      expect(apiErrorSchema.parse(response.body)).toEqual(VERSION_CONFLICT);
+    });
+
+    it('reordenar não muda a versão: quem abriu o formulário antes ainda grava', async () => {
+      const ui = await addService('ui', 0);
+      const server = await addService('server', 1);
+
+      expect((await reorder([server.id, ui.id])).status).toBe(200);
+
+      const response = await update(ui.id, body('ui', { baseBranch: 'develop' }));
+      expect(response.status).toBe(200);
+      expect(response.body).toMatchObject({ order: 1, version: 1 });
+    });
+
+    it('duas edições ao mesmo tempo: uma passa e a outra recebe 409', async () => {
+      const ui = await addService('ui', 0);
+
+      const responses = await raceUnderProjectLock(teams.a.project.id, [
+        () => update(ui.id, body('ui', { baseBranch: 'a' })),
+        () => update(ui.id, body('ui', { baseBranch: 'b' })),
+      ]);
+
+      expect(responses.map((response) => response.status).sort()).toEqual([200, 409]);
+    });
+
+    it.each([
+      ['faltando', undefined],
+      ['negativa', -1],
+      ['quebrada', 1.5],
+      ['texto', '0'],
+    ])('versão %s responde 400 no campo version e não grava', async (_label, version) => {
+      const ui = await addService('ui', 0);
+      const before = await rows();
+
+      const response = await update(ui.id, body('ui', { version }));
+
+      expect(response.status).toBe(400);
+      expect(apiErrorSchema.parse(response.body)).toMatchObject({
+        code: 'VALIDATION',
+        fields: { version: expect.any(String) },
+      });
+      await expect(rows()).resolves.toEqual(before);
+    });
   });
 
   describe('limite', () => {
