@@ -9,6 +9,7 @@ import {
   isStaleAccount,
   newAccountKey,
   nextAccount,
+  orphanSessionKeys,
   readAccounts,
   rememberAccount,
   removeAccount,
@@ -19,9 +20,24 @@ import { apiFetch } from './api';
 import { restartApp } from './navigation';
 import { queryKeys } from './queryKeys';
 import { useSubmitFailure } from './useSubmitFailure';
-import { forgetReturnPath, restoreReturnPath, resumeReturnPath } from './returnPath';
+import {
+  followSignOut,
+  forgetReturnPath,
+  restoreReturnPath,
+  resumeReturnPath,
+  SIGNED_OUT_KEY,
+} from './returnPath';
 import { activeAccount, endStoredSession, startGoogleSignIn, supabase } from './supabase';
 import { isSigningOut } from './useSigningOut';
+
+/**
+ * Quanto esperar, depois de abrir o app, para varrer sessões guardadas fora da lista. Outra aba
+ * pode estar no meio do registro de uma conta nova (a sessão chega antes da lista): a espera
+ * evita apagar a dela.
+ */
+export const ORPHAN_SWEEP_DELAY_MS = 5000;
+/** Uma sobra só é apagada se continuar sobra, igual, depois deste tempo: registrar leva instantes. */
+export const ORPHAN_CONFIRM_DELAY_MS = 2000;
 
 export type Session =
   | { status: 'loading'; userId: null }
@@ -29,6 +45,14 @@ export type Session =
   | { status: 'signed_in'; userId: string };
 
 const SessionContext = createContext<Session | null>(null);
+
+function readRaw(storageKey: string): string | null {
+  try {
+    return localStorage.getItem(storageKey);
+  } catch {
+    return null;
+  }
+}
 
 /** Põe na lista quem está com a sessão desta página. `false`: não há lugar para mais uma conta. */
 function registerAccount(user: User): boolean {
@@ -121,8 +145,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     // É por este evento que as abas se acertam: o canal do `supabase-js` é separado por chave.
-    const onStorage = ({ key }: StorageEvent) => {
+    const onStorage = ({ key, newValue }: StorageEvent) => {
       if (key === ACCOUNTS_KEY) followCurrentAccount();
+      // Outra aba saiu desta conta: o guard daqui vai ver a sessão acabar, mas o destino não
+      // deve ser guardado (a aba que saiu avisa antes de encerrar).
+      if (key === SIGNED_OUT_KEY) followSignOut(newValue, activeAccount.storageKey);
     };
     // Página restaurada pelo "voltar" do navegador: nada foi carregado de novo.
     const onPageShow = ({ persisted }: PageTransitionEvent) => {
@@ -134,7 +161,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.addEventListener('pageshow', onPageShow);
     followCurrentAccount();
 
+    // Sessão guardada que ninguém lista não pode ser vista nem encerrada pela pessoa: sai daqui.
+    let confirm: ReturnType<typeof setTimeout> | undefined;
+    const sweep = setTimeout(() => {
+      if (isSigningOut()) return;
+      const seen = new Map(
+        orphanSessionKeys(activeAccount.storageKey).map((key) => [key, readRaw(key)]),
+      );
+      // Segunda conferência: uma conta que outra aba está registrando já terá entrado na lista.
+      confirm = setTimeout(() => {
+        if (isSigningOut()) return;
+        for (const key of orphanSessionKeys(activeAccount.storageKey)) {
+          if (seen.get(key) === readRaw(key)) void endStoredSession(key);
+        }
+      }, ORPHAN_CONFIRM_DELAY_MS);
+    }, ORPHAN_SWEEP_DELAY_MS);
+
     return () => {
+      clearTimeout(sweep);
+      clearTimeout(confirm);
       data.subscription.unsubscribe();
       window.removeEventListener('storage', onStorage);
       window.removeEventListener('pageshow', onPageShow);

@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  announceSignOut,
   clearReturnPath,
+  followSignOut,
   forgetReturnPath,
   readReturnPath,
   resumeReturnPath,
@@ -70,5 +72,46 @@ describe('destino do login', () => {
     sessionStorage.setItem('env.destino', '//site');
 
     expect(readReturnPath()).toBe('/');
+  });
+});
+
+describe('saída em outra aba', () => {
+  const announced = (scope: string) => JSON.stringify({ scope, at: Date.now() });
+
+  beforeEach(() => {
+    resumeReturnPath();
+    clearReturnPath();
+  });
+
+  it('avisa as outras abas pelo armazenamento, com a conta que saiu', () => {
+    announceSignOut('env.auth');
+
+    expect(JSON.parse(localStorage.getItem('env.saiu') ?? 'null')).toMatchObject({
+      scope: 'env.auth',
+    });
+  });
+
+  it.each(['env.auth', 'all'])('a saída de %s faz esta aba parar de guardar o destino', (scope) => {
+    followSignOut(announced(scope), 'env.auth');
+
+    saveReturnPath('/p/atlas/historico');
+
+    expect(readReturnPath()).toBe('/');
+  });
+
+  it('a saída de outra conta não muda nada: a sessão que expira volta à página em que estava', () => {
+    followSignOut(announced(`env.auth.${'b'.repeat(32)}`), 'env.auth');
+
+    saveReturnPath('/p/atlas/historico');
+
+    expect(readReturnPath()).toBe('/p/atlas/historico');
+  });
+
+  it.each([null, '', 'não é json', '{"scope":1}'])('ignora o valor ilegível %j', (value) => {
+    expect(() => followSignOut(value, 'env.auth')).not.toThrow();
+
+    saveReturnPath('/p/atlas');
+
+    expect(readReturnPath()).toBe('/p/atlas');
   });
 });

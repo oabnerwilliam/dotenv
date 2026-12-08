@@ -195,6 +195,31 @@ export function clearStoredSession(storageKey: string): void {
   removeStoredKeys((name) => name === storageKey || name.startsWith(`${storageKey}-`));
 }
 
+/**
+ * As chaves com uma sessão guardada que ninguém reivindica: fora da lista de contas e que não são
+ * a da página. Sobram quando a aba fecha entre a volta do Google e o registro da conta, ou no meio
+ * da revogação da chave antiga de uma conta repetida. Verificadores PKCE sozinhos não contam: são
+ * de um login em andamento, talvez noutra aba.
+ */
+export function orphanSessionKeys(activeKey: string): string[] {
+  const list = readAccounts();
+  // Sem lista legível não dá para saber de quem é cada sessão: nada é sobra.
+  if (!list) return [];
+  const listed = new Set(list.accounts.map((account) => account.storageKey));
+  const orphans: string[] = [];
+  try {
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const name = localStorage.key(index);
+      if (name !== null && storageKeySchema.safeParse(name).success && name !== activeKey) {
+        if (!listed.has(name)) orphans.push(name);
+      }
+    }
+  } catch {
+    return [];
+  }
+  return orphans;
+}
+
 /** As sessões de todas as contas. A lista fica. */
 export function clearAllStoredSessions(): void {
   removeStoredKeys(

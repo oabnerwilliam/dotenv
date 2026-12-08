@@ -3,7 +3,7 @@
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { server } from '../../test/server';
-import { fakeSession, logoutAnswers, SUPABASE_URL } from '../../test/session';
+import { fakeSession, logoutAnswers, logoutHeld, SUPABASE_URL } from '../../test/session';
 
 const CURRENT = `env.auth.${'b'.repeat(32)}`;
 const IDLE = `env.auth.${'c'.repeat(32)}`;
@@ -85,16 +85,23 @@ describe('encerrar uma conta', () => {
     untouched();
   });
 
-  it('com o signOut lançando, a cópia local da conta parada é apagada', async () => {
-    // No protótipo: o cliente temporário é criado lá dentro.
-    const prototype = Object.getPrototypeOf(client.supabase.auth) as typeof client.supabase.auth;
-    const signOut = vi.spyOn(prototype, 'signOut').mockRejectedValue(new Error('falhou'));
+  it('sem resposta do servidor, a cópia local sai antes e a espera tem prazo', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const held = logoutHeld();
 
-    await client.endStoredSession(IDLE);
+      const ending = client.endStoredSession(IDLE);
+      await vi.waitFor(() => expect(held.scopes).toEqual(['local']));
+      // O servidor ainda não respondeu e a sessão já não está no navegador.
+      erased(IDLE);
 
-    expect(signOut).toHaveBeenCalled();
-    erased(IDLE);
-    untouched();
+      await vi.advanceTimersByTimeAsync(client.REVOKE_TIMEOUT_MS);
+      await ending;
+      untouched();
+      held.release();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('com o signOut lançando, a cópia local da conta atual é apagada', async () => {
