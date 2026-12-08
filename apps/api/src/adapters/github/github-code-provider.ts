@@ -1,6 +1,6 @@
 // Adaptador de código do GitHub (e do GitHub Enterprise Server). Só lê: nenhuma chamada escreve.
 // Marca só aqui e no registro de provedores. Toda chamada passa pelo `safeFetch`.
-import type { RepositoryRef } from '@env/shared';
+import { NOTICE_BRANCH_MAX, NOTICE_ENVIRONMENT_MAX, type RepositoryRef } from '@env/shared';
 import type { SafeFetch, SafeResponse } from '../../common/safe-fetch';
 import {
   type CodeProvider,
@@ -98,6 +98,8 @@ function toDeployment(item: unknown): Omit<DeploymentInfo, 'deployedAt'> | null 
   if (typeof ref !== 'string' || ref === '' || typeof sha !== 'string' || !SHA_PATTERN.test(sha))
     return null;
   if (typeof environment !== 'string' || environment === '') return null;
+  // Dados externos têm limite (spec §11): os mesmos do aviso do pipeline.
+  if (ref.length > NOTICE_BRANCH_MAX || environment.length > NOTICE_ENVIRONMENT_MAX) return null;
   if (SHA_PATTERN.test(ref) && sha.toLowerCase().startsWith(ref.toLowerCase())) return null;
   return { externalId: String(id), environment, branch: ref, commit: sha.toLowerCase() };
 }

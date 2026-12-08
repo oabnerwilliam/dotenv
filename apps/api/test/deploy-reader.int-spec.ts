@@ -398,7 +398,37 @@ describe('leitura de deploys da plataforma de código', () => {
         await prisma.environmentService.findUniqueOrThrow({
           where: { environmentId_serviceId: { environmentId: lyra.id, serviceId: api.id } },
         }),
+      ).toMatchObject({
+        branchOrigin: 'pipeline',
+        detectedOrigin: 'pipeline',
+        // A data continua a do deploy: o aviso sem hora não é um deploy novo.
+        deployedAt: new Date('2026-12-06T11:30:00.000Z'),
+      });
+      // O mesmo deploy, contado duas vezes, vale um evento só.
+      expect(await prisma.event.count()).toBe(1);
+    });
+
+    it('aviso primeiro, leitura depois: o ambiente fica com o aviso e um evento só', async () => {
+      await connect();
+      const lyra = await addEnvironment('lyra');
+      const api = await addService('api', 'acme/atlas-server');
+      expect((await notify(await ingestToken())).status).toBe(202);
+      // A plataforma chama o ambiente de outro jeito: a leitura não reconhece o aviso como gêmeo,
+      // mas o commit é o mesmo, e a hora dela é posterior.
+      await prisma.environment.update({
+        where: { id: lyra.id },
+        data: { pipelineEnvironment: 'lyra-hml' },
+      });
+      fakeDeployments.byRepository['acme/atlas-server'] = [
+        deploy(1, { environment: 'lyra-hml', deployedAt: '2026-12-06T12:00:20.000Z' }),
+      ];
+      await reader.readDue();
+      expect(
+        await prisma.environmentService.findUniqueOrThrow({
+          where: { environmentId_serviceId: { environmentId: lyra.id, serviceId: api.id } },
+        }),
       ).toMatchObject({ branchOrigin: 'pipeline', detectedOrigin: 'pipeline' });
+      expect(await prisma.event.count()).toBe(1);
     });
 
     it('aviso e leitura do mesmo deploy ao mesmo tempo: uma observação só', async () => {
@@ -411,6 +441,7 @@ describe('leitura de deploys da plataforma de código', () => {
       await Promise.all([notify(token), reader.readDue()]);
 
       expect((await observations()).map((row) => row.source)).toEqual(['pipeline']);
+      expect(await prisma.event.count()).toBe(1);
     });
   });
 

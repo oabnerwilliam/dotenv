@@ -39,8 +39,11 @@ export function RestoreButton({ environment, service, onChanged }: RestoreButton
           restore.mutate(
             { version: environment.version },
             {
-              onError: (error) => {
+              // No sucesso o botão costuma sumir, mas se continuar na tela volta a valer.
+              onSettled: () => {
                 locked.current = false;
+              },
+              onError: (error) => {
                 if (!isGone(error) && error instanceof ApiError && error.code !== 'STATE_CHANGED') {
                   setFailure(displayError(error).message);
                 }

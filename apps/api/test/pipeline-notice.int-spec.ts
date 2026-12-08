@@ -740,6 +740,42 @@ describe('aviso do pipeline', () => {
       expect(await prisma.event.count()).toBe(0);
     });
 
+    it('o pipeline que repete o aviso do mesmo commit não gera outro evento', async () => {
+      const { token, env, service } = await setup();
+      const body = { ...NOTICE, commit: 'abc1234' };
+      await notify(token, { ...body, deployedAt: T2 });
+      const version = await versionOf(env.id);
+      await notify(token, { ...body, deployedAt: T3 });
+      expect(await observations()).toHaveLength(2);
+      expect(await prisma.event.count()).toBe(1);
+      expect(await versionOf(env.id)).toBe(version);
+      expect((await rowOf(env.id, service.id)).deployedAt).toEqual(new Date(T2));
+    });
+
+    it('o estado do ambiente sobrevive à poda das observações', async () => {
+      const { token, env, service } = await setup();
+      await notify(token, { ...NOTICE, deployedAt: T2 });
+      const before = await rowOf(env.id, service.id);
+      await prisma.deployObservation.deleteMany();
+      expect(await rowOf(env.id, service.id)).toEqual(before);
+    });
+
+    it('bloqueado continua bloqueado; só a branch muda', async () => {
+      const { token, env } = await setup();
+      await prisma.block.create({
+        data: {
+          environmentId: env.id,
+          userId: teams.a.member.id,
+          reason: 'infra',
+          description: 'Troca do banco.',
+        },
+      });
+      await notify(token, { ...NOTICE, deployedAt: T2 });
+      const after = await board();
+      expect(after).toMatchObject({ status: 'bloqueado', usage: 'free' });
+      expect(after.services[0].branch).toBe(NOTICE.branch);
+    });
+
     it('reserva, bloqueio e uso não mudam', async () => {
       const { token, env } = await setup();
       await prisma.environment.update({ where: { id: env.id }, data: { usage: 'in_use' } });

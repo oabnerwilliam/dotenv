@@ -48,19 +48,15 @@ const iso = (value: string | null): string | null => (value ? new Date(value).to
 const sameCommit = (a: string | null, b: string | null): boolean =>
   !!a && !!b && (a.startsWith(b) || b.startsWith(a));
 
-// O deploy observado vale mais que o detectado guardado? O mais novo vence; e o aviso do pipeline,
-// por ser explícito, vence a leitura do mesmo commit, mesmo que a hora dele seja um pouco anterior.
-function supersedes(observed: ObservedDeploy, detected: DetectedDeploy | null): boolean {
+// O deploy observado é mais novo que o detectado guardado? Só a hora decide; o mesmo commit é
+// tratado antes (`aplicarObservacao`).
+function newer(observed: ObservedDeploy, detected: DetectedDeploy | null): boolean {
   if (!detected) return true;
-  if (
-    observed.source === 'pipeline' &&
-    detected.origin === 'code' &&
-    sameCommit(observed.commit, detected.commit)
-  ) {
-    return true;
-  }
   return (instant(observed.deployedAt) ?? 0) > (instant(detected.deployedAt) ?? 0);
 }
+
+/** A maior branch que vira valor visível: a mesma que o formulário de edição aceita. */
+export const APPLIED_BRANCH_MAX = 200;
 
 // O que mudou no visível de um serviço: branch e depois data.
 function visibleChanges(before: DeployState, after: DeployState, service: string): Change[] {
@@ -85,7 +81,24 @@ export function aplicarObservacao(
   observed: ObservedDeploy,
   service: string,
 ): DeployApplication {
-  if (!supersedes(observed, current.detected)) return { state: current, changes: [] };
+  const unchanged = { state: current, changes: [] };
+  // Uma branch maior que a edição aceita travaria o formulário: fica só na observação.
+  if (observed.branch.length > APPLIED_BRANCH_MAX) return unchanged;
+
+  // O mesmo deploy contado de novo (o mesmo commit do detectado): não é deploy novo. A data
+  // visível não muda e não há evento. Só o aviso do pipeline, por ser explícito, toma o lugar da
+  // leitura como fonte; a leitura nunca toma o lugar do aviso.
+  if (current.detected && sameCommit(observed.commit, current.detected.commit)) {
+    if (observed.source !== 'pipeline' || current.detected.origin !== 'code') return unchanged;
+    const detected: DetectedDeploy = { ...current.detected, origin: 'pipeline' };
+    const followed = current.origin === 'code';
+    return {
+      state: { ...current, origin: followed ? 'pipeline' : current.origin, detected },
+      changes: [],
+    };
+  }
+
+  if (!newer(observed, current.detected)) return unchanged;
 
   const detected: DetectedDeploy = {
     branch: observed.branch,

@@ -84,21 +84,45 @@ describe('aplicarObservacao', () => {
     expect(result.changes).toEqual([]);
   });
 
-  it('o aviso substitui a leitura do mesmo commit, mesmo com hora anterior', () => {
-    const read = aplicarObservacao(empty, deploy({ source: 'code', deployedAt: T3 }), 'api').state;
-    const { state } = aplicarObservacao(
+  it('o aviso do mesmo commit passa a ser a fonte da leitura, sem mudar a data nem gerar mudança', () => {
+    const read = aplicarObservacao(empty, deploy({ source: 'code', deployedAt: T2 }), 'api').state;
+    const { state, changes } = aplicarObservacao(
       read,
-      deploy({ source: 'pipeline', deployedAt: T2, commit: SHA.slice(0, 7) }),
+      // Hora diferente (o aviso sem hora vale o minuto do recebimento) e commit abreviado.
+      deploy({ source: 'pipeline', deployedAt: T3, commit: SHA.slice(0, 7) }),
       'api',
     );
-    expect(state.origin).toBe('pipeline');
-    expect(state.detected).toMatchObject({ origin: 'pipeline', deployedAt: T2 });
+    expect(state).toMatchObject({ origin: 'pipeline', deployedAt: T2 });
+    expect(state.detected).toMatchObject({ origin: 'pipeline', deployedAt: T2, commit: SHA });
+    expect(changes).toEqual([]);
   });
 
-  it('a leitura não substitui o aviso do mesmo commit', () => {
+  it('o aviso do mesmo commit sobre um manual só troca a fonte do detectado', () => {
+    const manual: DeployState = { branch: 'feat/ACME-12', deployedAt: T1, origin: 'manual', detected: null };
+    const read = aplicarObservacao(manual, deploy({ source: 'code' }), 'api').state;
+    const { state } = aplicarObservacao(read, deploy({ deployedAt: T3 }), 'api');
+    expect(state).toMatchObject({ branch: 'feat/ACME-12', origin: 'manual' });
+    expect(state.detected?.origin).toBe('pipeline');
+  });
+
+  it('a leitura não substitui o aviso do mesmo commit, mesmo com hora posterior', () => {
     const told = aplicarObservacao(empty, deploy({ deployedAt: T2 }), 'api').state;
-    const { state } = aplicarObservacao(told, deploy({ source: 'code', deployedAt: T2 }), 'api');
-    expect(state.origin).toBe('pipeline');
+    const result = aplicarObservacao(told, deploy({ source: 'code', deployedAt: T3 }), 'api');
+    expect(result.state).toEqual(told);
+    expect(result.changes).toEqual([]);
+  });
+
+  it('o mesmo aviso repetido mais tarde (mesmo commit) não é deploy novo', () => {
+    const told = aplicarObservacao(empty, deploy({ deployedAt: T2 }), 'api').state;
+    const result = aplicarObservacao(told, deploy({ deployedAt: T3 }), 'api');
+    expect(result.state).toEqual(told);
+    expect(result.changes).toEqual([]);
+  });
+
+  it('branch maior que a edição aceita não é aplicada', () => {
+    const result = aplicarObservacao(empty, deploy({ branch: 'x'.repeat(201) }), 'api');
+    expect(result.state).toEqual(empty);
+    expect(aplicarObservacao(empty, deploy({ branch: 'x'.repeat(200) }), 'api').state.branch).toHaveLength(200);
   });
 
   it('o aviso sem commit não substitui uma leitura mais nova', () => {

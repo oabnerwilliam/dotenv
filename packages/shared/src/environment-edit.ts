@@ -2,6 +2,7 @@
 // e o formulário compartilham (o que o "agora" decide e o que mudou).
 import { z } from 'zod';
 import type { EnvironmentView } from './board';
+import { APPLIED_BRANCH_MAX } from './deploy-apply';
 import type { Change } from './events';
 import { SERVICE_LIMIT } from './settings';
 import { optionalTextSchema } from './text';
@@ -24,7 +25,7 @@ export const editEnvironmentSchema = z.object({
     .array(
       z.object({
         serviceId: z.guid('Identificador de serviço inválido.'),
-        branch: optionalTextSchema('A branch', 200),
+        branch: optionalTextSchema('A branch', APPLIED_BRANCH_MAX),
         deployedAt: deployedAtSchema,
       }),
     )
