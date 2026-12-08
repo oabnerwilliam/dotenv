@@ -18,6 +18,7 @@ Roteiro: [2026-12-04-env-fase2.md](../../superpowers/plans/2026-12-04-env-fase2.
 | 08 Adaptador Jira (tarefas) | concluída |
 | 09 Importação | concluída |
 | 10 Aplicar observações ao ambiente | concluída |
+| 18 Ligar deploys guardados a ambientes e serviços novos (antes da 11) | a implementar |
 | 11 Ticket vindo do gerenciador | a planejar |
 | 12 Estado do PR/MR e Regras | a planejar |
 | 13 Sync na interface | a planejar |
