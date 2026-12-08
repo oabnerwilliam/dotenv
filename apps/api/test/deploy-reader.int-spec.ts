@@ -461,6 +461,7 @@ describe('leitura de deploys da plataforma de código', () => {
     fakeDeployments.byRepository['acme/atlas-server'] = [deploy(1)];
     fakeDeployments.duringRead = async () => {
       const edited = await send(teams.a.admin, 'patch', `/projects/${slug()}/services/${api.id}`, {
+        version: 0,
         name: 'api',
         baseBranch: 'main',
         repositoryExternalId: 'acme/atlas-novo',
@@ -487,6 +488,7 @@ describe('leitura de deploys da plataforma de código', () => {
     expect((await stateOf(api.id)).deploysSyncedAt).not.toBeNull();
 
     const edited = await send(teams.a.admin, 'patch', `/projects/${slug()}/services/${api.id}`, {
+      version: 0,
       name: 'api',
       baseBranch: 'main',
       repositoryExternalId: 'acme/atlas-novo',
@@ -504,6 +506,7 @@ describe('leitura de deploys da plataforma de código', () => {
     await reader.readDue();
     const kept = (await stateOf(api.id)).deploysSyncedAt;
     await send(teams.a.admin, 'patch', `/projects/${slug()}/services/${api.id}`, {
+      version: 0,
       name: 'api renomeada',
       baseBranch: 'main',
       repositoryExternalId: 'acme/atlas-novo',

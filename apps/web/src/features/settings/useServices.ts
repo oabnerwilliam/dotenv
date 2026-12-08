@@ -1,6 +1,12 @@
 // Consultar, criar, editar, ordenar e remover serviços. Cada gravação põe a resposta da API no
 // cache da lista (a tela muda com ela) e depois pede a lista de novo, que é a palavra final.
-import { serviceListSchema, serviceSchema, type Service, type ServiceInput } from '@env/shared';
+import {
+  serviceListSchema,
+  serviceSchema,
+  type Service,
+  type ServiceInput,
+  type ServiceUpdate,
+} from '@env/shared';
 import { useMutation } from '@tanstack/react-query';
 import { ApiError, apiFetch } from '../../lib/api';
 import { isGone, withBody } from '../../lib/mutations';
@@ -15,11 +21,14 @@ const isStale = (error: unknown) =>
 
 // `networkMode: 'always'`: sem rede o envio deve falhar na hora, não ficar em pausa.
 
-/** Sem `id`, cria no fim da ordem; com ele, edita. `done` roda com o cache já gravado. */
+/**
+ * Sem `id`, cria no fim da ordem; com ele, edita (e o envio leva a `version` que a pessoa viu).
+ * `done` roda com o cache já gravado.
+ */
 export function useSaveService(id: string | undefined, done: () => void) {
   const cache = useSettingsCache<Service[]>('services');
   return useMutation({
-    mutationFn: (input: ServiceInput) =>
+    mutationFn: (input: ServiceInput | ServiceUpdate) =>
       id === undefined
         ? apiFetch(cache.path, serviceSchema, withBody('POST', input))
         : apiFetch(`${cache.path}/${id}`, serviceSchema, withBody('PATCH', input)),

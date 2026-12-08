@@ -179,6 +179,8 @@ model Project {
   ticketRegex         String          @default("[A-Z]+-\\d+") @map("ticket_regex")
   defaultDuration     DefaultDuration @default(D1) @map("default_duration")
   validateConsistency Boolean         @default(true) @map("validate_consistency")
+  // Cresce a cada gravação das regras, para recusar quem editou uma versão antiga.
+  rulesVersion        Int             @default(0) @map("rules_version")
   // As conexões da equipe que o projeto usa, no máximo uma de cada tipo. Sem cascata: uma conexão
   // em uso não pode ser removida (a API recusa; a chave estrangeira garante).
   codeConnectionId    String?         @map("code_connection_id") @db.Uuid
@@ -214,6 +216,9 @@ model Service {
   baseBranch           String  @map("base_branch")
   // Posição na lista do projeto.
   order                Int
+  // Cresce a cada edição do serviço (a mudança de posição não conta), para recusar quem editou
+  // uma versão antiga.
+  version              Int     @default(0)
 
   // Leitura dos deploys na plataforma de código (história 07). `deploysTriedAt` é a última
   // tentativa; `deploysSyncedAt`, a última que deu certo (de onde a próxima leitura continua);
@@ -253,6 +258,8 @@ model Environment {
   qaOrigin            Origin           @default(manual) @map("qa_origin")
   // Cresce a cada edição dos dados, para recusar quem editou uma versão antiga.
   version             Int              @default(0)
+  // O mesmo para o cadastro (nome, tipo e ambiente no pipeline), que é outra edição.
+  settingsVersion     Int              @default(0) @map("settings_version")
   archivedAt          DateTime?        @map("archived_at") @db.Timestamptz(3)
   createdAt           DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
 

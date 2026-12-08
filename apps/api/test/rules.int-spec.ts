@@ -25,11 +25,15 @@ const CHANGED = {
   validateConsistency: false,
 };
 
-// A resposta traz também o padrão sugerido pela conexão de tarefas (nulo sem conexão).
-const shown = (rules: object, suggestedTicketRegex: string | null = null) => ({
+// A resposta traz também a versão (zero num projeto novo, mais um a cada gravação) e o padrão
+// sugerido pela conexão de tarefas (nulo sem conexão).
+const shown = (rules: object, suggestedTicketRegex: string | null = null, version = 0) => ({
   ...rules,
+  version,
   suggestedTicketRegex,
 });
+
+const VERSION_CONFLICT = { code: 'VERSION_CONFLICT', message: 'Outra pessoa alterou as regras.' };
 
 type Teams = Awaited<ReturnType<typeof createTwoTeams>>;
 type Person = Teams['a']['member'];
@@ -69,8 +73,9 @@ describe('regras do projeto', () => {
   const send = apiClient(() => ({ app, auth }));
   const path = (slug = teams.a.project.slug) => `/projects/${slug}/rules`;
   const read = (person: Person = teams.a.member, slug?: string) => send(person, 'get', path(slug));
+  // Sem dizer outra, o corpo leva a versão inicial, a de um projeto que ninguém gravou ainda.
   const save = (body: object, person: Person = teams.a.member, slug?: string) =>
-    send(person, 'put', path(slug), body);
+    send(person, 'put', path(slug), { version: 0, ...body });
 
   /** As linhas como estão no banco, para provar que nada mudou. */
   const rows = () => prisma.project.findMany({ orderBy: [{ teamId: 'asc' }, { slug: 'asc' }] });
@@ -125,12 +130,12 @@ describe('regras do projeto', () => {
     });
 
     expect(response.status).toBe(200);
-    expect(response.body).toEqual(shown(CHANGED));
-    expect((await read()).body).toEqual(shown(CHANGED));
-    // Nada além das três regras muda.
+    expect(response.body).toEqual(shown(CHANGED, null, 1));
+    expect((await read()).body).toEqual(shown(CHANGED, null, 1));
+    // Nada além das três regras e da versão muda.
     await expect(
       prisma.project.findUniqueOrThrow({ where: { id: a.project.id } }),
-    ).resolves.toEqual({ ...a.project, ...CHANGED });
+    ).resolves.toEqual({ ...a.project, ...CHANGED, rulesVersion: 1 });
     await expect(
       prisma.project.findUniqueOrThrow({ where: { id: b.project.id } }),
     ).resolves.toEqual(b.project);
@@ -159,11 +164,71 @@ describe('regras do projeto', () => {
     },
   );
 
+  describe('versão', () => {
+    it('quem enviou a versão que viu grava, e a versão sobe', async () => {
+      expect((await save(CHANGED)).body.version).toBe(1);
+      const second = await save({ ...CHANGED, validateConsistency: true, version: 1 });
+
+      expect(second.status).toBe(200);
+      expect(second.body.version).toBe(2);
+    });
+
+    it('versão velha responde 409, não grava e o que a outra pessoa salvou fica', async () => {
+      // Duas pessoas abriram a tela na versão 0; a primeira salvou.
+      await save(CHANGED);
+      const before = await rows();
+
+      const response = await save({ ...DEFAULTS, defaultDuration: 'D3', version: 0 });
+
+      expect(response.status).toBe(409);
+      expect(apiErrorSchema.parse(response.body)).toEqual(VERSION_CONFLICT);
+      await expect(rows()).resolves.toEqual(before);
+    });
+
+    it('versão velha é recusada mesmo sem mudar nada', async () => {
+      await save(CHANGED);
+
+      const response = await save({ ...CHANGED, version: 0 });
+
+      expect(response.status).toBe(409);
+    });
+
+    it('duas gravações ao mesmo tempo: uma passa e a outra recebe 409', async () => {
+      const results = await Promise.all([
+        save(CHANGED),
+        save({ ...CHANGED, defaultDuration: 'D3' }),
+      ]);
+
+      expect(results.map(({ status }) => status).sort()).toEqual([200, 409]);
+      await expect(
+        prisma.project.findUniqueOrThrow({ where: { id: teams.a.project.id } }),
+      ).resolves.toMatchObject({ rulesVersion: 1 });
+    });
+
+    it.each([
+      ['faltando', undefined],
+      ['negativa', -1],
+      ['quebrada', 1.5],
+      ['texto', '0'],
+    ])('versão %s responde 400 no campo version e não grava', async (_label, version) => {
+      const before = await rows();
+
+      const response = await send(teams.a.member, 'put', path(), { ...CHANGED, version });
+
+      expect(response.status).toBe(400);
+      expect(apiErrorSchema.parse(response.body)).toMatchObject({
+        code: 'VALIDATION',
+        fields: { version: expect.any(String) },
+      });
+      await expect(rows()).resolves.toEqual(before);
+    });
+  });
+
   // O `PUT` substitui as três regras: faltar uma é erro, e não "manter como está".
   it('corpo incompleto responde 400 nos campos que faltam', async () => {
     const before = await rows();
 
-    const response = await save({});
+    const response = await send(teams.a.member, 'put', path(), { version: 0 });
 
     expect(response.status).toBe(400);
     expect(Object.keys(apiErrorSchema.parse(response.body).fields ?? {}).sort()).toEqual([
@@ -221,9 +286,9 @@ describe('regras do projeto', () => {
       const theirs = await add(b.team.id);
       await add(a.team.id);
 
-      expect((await save(CHANGED, a.member, 'atlas')).body).toEqual(shown(CHANGED));
+      expect((await save(CHANGED, a.member, 'atlas')).body).toEqual(shown(CHANGED, null, 1));
 
-      expect((await read(a.member, 'atlas')).body).toEqual(shown(CHANGED));
+      expect((await read(a.member, 'atlas')).body).toEqual(shown(CHANGED, null, 1));
       expect((await read(b.member, 'atlas')).body).toEqual(shown(DEFAULTS));
       await expect(prisma.project.findUniqueOrThrow({ where: { id: theirs.id } })).resolves.toEqual(
         theirs,

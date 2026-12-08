@@ -17,6 +17,7 @@ const created = (name: string, order: number): Service => ({
   repositoryUrl: `https://git.acme.example/acme/${name}`,
   baseBranch: 'main',
   order,
+  version: 0,
 });
 
 async function openPanel(settings: Parameters<typeof settingsBackend>[0] = {}) {

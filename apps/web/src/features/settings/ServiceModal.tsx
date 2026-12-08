@@ -1,15 +1,17 @@
 import { serviceInputSchema, type Service, type ServiceInput } from '@env/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { RefObject } from 'react';
+import { useState, type RefObject } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { Field } from '../../components/ui/Field';
 import { Select } from '../../components/ui/Select';
 import { useModalClose } from '../../components/ui/useModalClose';
+import { ConflictBanner } from './ConflictBanner';
 import { FormModal, useModalSubmit } from './FormModal';
 import { useProjectConnections } from '../projects/useProjectConnections';
+import { useConflict } from './useConflict';
 import { useRepositories } from './useRepositories';
-import { useSaveService } from './useServices';
+import { useSaveService, useServices } from './useServices';
 
 /** O que está digitado, antes de o schema aparar os textos e trocar o vazio por `null`. */
 type ServiceValues = z.input<typeof serviceInputSchema>;
@@ -22,6 +24,14 @@ const DATA_FIELD = {
   autoCorrect: 'off',
   spellCheck: false,
 } as const;
+
+/** Os campos do formulário a partir de um serviço salvo; sem ele, os de um serviço novo. */
+const toValues = (service?: Service): ServiceValues => ({
+  name: service?.name ?? '',
+  repositoryExternalId: service?.repositoryExternalId ?? '',
+  repositoryUrl: service?.repositoryUrl ?? '',
+  baseBranch: service?.baseBranch ?? 'main',
+});
 
 type ServiceModalProps = {
   /** O serviço como estava na abertura; sem ele, o modal cria um. */
@@ -37,23 +47,36 @@ export function ServiceModal({ service, sectionHeading, onClose }: ServiceModalP
   const noCodeConnection = useProjectConnections().data?.code === null;
   const form = useForm<ServiceValues, unknown, ServiceInput>({
     resolver: zodResolver(serviceInputSchema),
-    defaultValues: {
-      name: service?.name ?? '',
-      repositoryExternalId: service?.repositoryExternalId ?? '',
-      repositoryUrl: service?.repositoryUrl ?? '',
-      baseBranch: service?.baseBranch ?? 'main',
-    },
+    defaultValues: toValues(service),
   });
   const { register, setFocus, setValue } = form;
   const repos = useRepositories();
   const { errors } = form.formState;
   const save = useSaveService(service?.id, () => close.succeed(false));
-  const submit = useModalSubmit(form, save, [
-    'name',
-    'repositoryExternalId',
-    'repositoryUrl',
-    'baseBranch',
-  ]);
+
+  // O serviço em que o formulário se baseia: a gravação leva a versão dele. Recarregar o troca
+  // pelo que está salvo agora.
+  const [base, setBase] = useState(service);
+  const services = useServices();
+  const conflict = useConflict<Service>({
+    fetchFresh: async () => {
+      const { data } = await services.refetch({ throwOnError: true });
+      return data?.find(({ id }) => id === service?.id);
+    },
+    apply: (fresh) => {
+      setBase(fresh);
+      form.reset(toValues(fresh));
+    },
+  });
+  const submit = useModalSubmit(
+    form,
+    {
+      mutate: (input, options) =>
+        save.mutate(base ? { ...input, version: base.version } : input, options),
+    },
+    ['name', 'repositoryExternalId', 'repositoryUrl', 'baseBranch'],
+    conflict.show,
+  );
 
   return (
     <FormModal
@@ -69,6 +92,13 @@ export function ServiceModal({ service, sectionHeading, onClose }: ServiceModalP
       onOpenFocus={() => setFocus('name')}
       close={close}
       sectionHeading={sectionHeading}
+      conflict={
+        <ConflictBanner
+          conflict={conflict}
+          changedTitle="Outra pessoa alterou este serviço"
+          goneTitle="Este serviço não existe mais"
+        />
+      }
     >
       <Field
         {...DATA_FIELD}

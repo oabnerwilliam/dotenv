@@ -7,6 +7,7 @@ import {
   ENVIRONMENT_LIMIT,
   type Environment,
   type EnvironmentInput,
+  type EnvironmentUpdate,
   type EnvironmentView,
   diffEnvironment,
   expiresAtFor,
@@ -37,6 +38,7 @@ const RESPONSE_FIELDS = {
   name: true,
   type: true,
   pipelineEnvironment: true,
+  settingsVersion: true,
 } satisfies Prisma.EnvironmentSelect;
 
 const NAME_TAKEN = 'Já existe um ambiente com este nome.';
@@ -125,24 +127,29 @@ export class EnvironmentsService {
   }
 
   /**
-   * Edita o cadastro. O endereço não muda, para não quebrar links. Não gera evento nem muda a
-   * `version`, que pertence à edição dos dados do ambiente (uso, ticket, branches).
+   * Edita o cadastro (nome, tipo e ambiente no pipeline). O endereço não muda, para não quebrar
+   * links, e não gera evento. Só grava se `version` for a que a pessoa viu;
+   * senão responde 409, mesmo que ela não mude nada. A contagem é a do cadastro, não a `version`
+   * da edição dos dados (`editDetails`): as duas edições não se recusam entre si.
    */
   async update(
     teamId: string,
     projectSlug: string,
     slug: string,
-    input: EnvironmentInput,
+    input: EnvironmentUpdate,
   ): Promise<Environment> {
     assertSlug(slug);
+    const { version, ...fields } = input;
 
     return this.write(teamId, projectSlug, async (tx, projectId) => {
-      const { id } = await findActive(tx, projectId, slug);
-      await assertNameFree(tx, projectId, input.name, id);
+      const { id, settingsVersion } = await findActive(tx, projectId, slug);
+      // Com o projeto travado, ninguém grava entre esta conferência e a gravação abaixo.
+      if (settingsVersion !== version) throw versionConflict();
+      await assertNameFree(tx, projectId, fields.name, id);
 
       const [updated] = await tx.environment.updateManyAndReturn({
-        where: { id, projectId, archivedAt: null },
-        data: input,
+        where: { id, projectId, archivedAt: null, settingsVersion: version },
+        data: { ...fields, settingsVersion: { increment: 1 } },
         select: RESPONSE_FIELDS,
       });
       if (!updated) throw environmentNotFound();

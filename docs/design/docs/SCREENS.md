@@ -332,6 +332,7 @@ Rota `/p/:projeto/configuracoes`, dentro da casca. `PageHeader` com `~/projetos/
 | arquivar: confirmação, enviando, recusado, já arquivado | `App-Config-Arquivar`, `-Arquivar-Enviando`, `-Arquivar-Recusado`, `-Arquivar-Ja-Arquivado` |
 | serviços: limite de 50, salvando a ordem, ordem salva, falha ao ordenar | `App-Config-Servicos-Limite`, `-Servicos-Ordenando`, `-Servicos-Movido`, `-Servicos-Ordem-Falha` |
 | serviço: novo, editar | `App-Config-Servico-Novo`, `-Servico-Editar` |
+| outra pessoa alterou (versão velha): serviço, ambiente, regras | `App-Config-Servico-Conflito`, `App-Config-Ambiente-Conflito`, `App-Config-Regras-Conflito` |
 | serviço: erro de campo, nome repetido, enviando, falha geral | `App-Config-Servico-Erro`, `-Servico-Repetido`, `-Servico-Enviando`, `-Servico-Falha` |
 | remover: confirmação, enviando, falha, já removido | `App-Config-Remover`, `-Remover-Enviando`, `-Remover-Falha`, `-Remover-Ja-Removido` |
 | regras: alterado, lista de prazos, salvando, salvo, erro no campo, falha | `App-Config-Regras-Alterado`, `-Regras-Prazo-Aberto`, `-Regras-Salvando`, `-Regras-Salvo`, `-Regras-Erro`, `-Regras-Falha` |

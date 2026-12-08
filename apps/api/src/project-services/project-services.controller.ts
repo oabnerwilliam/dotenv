@@ -4,6 +4,8 @@ import {
   serviceInputSchema,
   type ServiceOrderInput,
   serviceOrderSchema,
+  type ServiceUpdate,
+  serviceUpdateSchema,
 } from '@env/shared';
 import { Body, Controller, Delete, Get, Param, Patch, Post, Put } from '@nestjs/common';
 import { CurrentMember } from '../auth/decorators';
@@ -45,7 +47,7 @@ export class ProjectServicesController {
     @CurrentMember() member: Member,
     @Param('project') project: string,
     @Param('id') id: string,
-    @Body(new ZodValidationPipe(serviceInputSchema)) body: ServiceInput,
+    @Body(new ZodValidationPipe(serviceUpdateSchema)) body: ServiceUpdate,
   ): Promise<Service> {
     return this.services.update(member.teamId, project, id, body);
   }

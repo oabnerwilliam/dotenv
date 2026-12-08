@@ -1,4 +1,4 @@
-import { type Rules, type RulesResponse, rulesSchema } from '@env/shared';
+import { type RulesResponse, type RulesUpdate, rulesUpdateSchema } from '@env/shared';
 import { Body, Controller, Get, Param, Put } from '@nestjs/common';
 import { CurrentMember } from '../auth/decorators';
 import type { Member } from '../auth/request';
@@ -20,7 +20,7 @@ export class RulesController {
   update(
     @CurrentMember() member: Member,
     @Param('project') project: string,
-    @Body(new ZodValidationPipe(rulesSchema)) body: Rules,
+    @Body(new ZodValidationPipe(rulesUpdateSchema)) body: RulesUpdate,
   ): Promise<RulesResponse> {
     return this.rules.update(member.teamId, project, body);
   }

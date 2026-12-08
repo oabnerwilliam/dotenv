@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ZodType } from 'zod';
 import {
+  environmentUpdateSchema,
+  rulesUpdateSchema,
+  serviceUpdateSchema,
   ENV_TYPE_LABEL,
   ENVIRONMENT_LIMIT,
   environmentInputSchema,
@@ -226,13 +229,20 @@ describe('serviceOrderSchema', () => {
 
 describe('rulesResponseSchema', () => {
   it('traz o padrão sugerido pela plataforma de tarefas, ou null', () => {
-    expect(rulesResponseSchema.parse({ ...rules, suggestedTicketRegex: null })).toEqual({
-      ...rules,
-      suggestedTicketRegex: null,
-    });
+    expect(rulesResponseSchema.parse({ ...rules, version: 0, suggestedTicketRegex: null })).toEqual(
+      {
+        ...rules,
+        version: 0,
+        suggestedTicketRegex: null,
+      },
+    );
     expect(
-      rulesResponseSchema.parse({ ...rules, suggestedTicketRegex: String.raw`AB#\d+`, extra: 1 })
-        .suggestedTicketRegex,
+      rulesResponseSchema.parse({
+        ...rules,
+        version: 0,
+        suggestedTicketRegex: String.raw`AB#\d+`,
+        extra: 1,
+      }).suggestedTicketRegex,
     ).toBe(String.raw`AB#\d+`);
   });
 });
@@ -296,12 +306,25 @@ describe('tipos de ambiente', () => {
 
 describe('respostas', () => {
   it('descartam campos a mais', () => {
-    const savedService = { ...service, id: '1', order: 0 };
-    const savedEnvironment = { ...environment, id: '2', slug: 'homologacao' };
+    const savedService = { ...service, id: '1', order: 0, version: 2 };
+    const savedEnvironment = { ...environment, id: '2', slug: 'homologacao', settingsVersion: 1 };
 
     expect(serviceListSchema.parse([{ ...savedService, projectId: 'x' }])).toEqual([savedService]);
-    expect(environmentListSchema.parse([{ ...savedEnvironment, version: 3 }])).toEqual([
+    expect(environmentListSchema.parse([{ ...savedEnvironment, projectId: 'x' }])).toEqual([
       savedEnvironment,
     ]);
+  });
+});
+
+describe('corpos de edição levam a versão', () => {
+  it.each([
+    ['serviço', serviceUpdateSchema, service],
+    ['ambiente', environmentUpdateSchema, environment],
+    ['regras', rulesUpdateSchema, rules],
+  ])('%s: aceita a versão e recusa faltando, negativa ou quebrada', (_name, schema, body) => {
+    expect(schema.safeParse({ ...body, version: 0 }).success).toBe(true);
+    for (const version of [undefined, -1, 1.5, '0']) {
+      expect(schema.safeParse({ ...body, version }).success).toBe(false);
+    }
   });
 });
