@@ -10,6 +10,7 @@ Na revisão de 2026-12-01, as anteriores viraram as histórias 18 a 21.
 
 | Origem | Pendência | Onde |
 |---|---|---|
+| História 20, 2026-12-08 | O aviso de envio que falhou com o modal já fechado tem texto genérico ("Não foi possível concluir o envio"). Se fizer falta, passar um título por mutação (`meta`). Também: conferir no navegador, em 375×740, que a faixa do modal rola à vista (o jsdom só confere a chamada). | Se uma equipe reclamar do texto, ou na próxima conferência visual dos modais |
 | História 11, 2026-12-07 | No histórico, o filtro por ambiente de um slug que existe como ativo e como arquivado mostra só os eventos do ativo (o plano manda assim). Se fizer falta, separar os dois no filtro. | Se uma equipe reclamar de eventos de um ambiente recriado com o mesmo nome |
 | História 09, 2026-12-07 | As telas `App-Reservar` e `App-Liberar` ainda têm o board antigo ao fundo; no app o modal abre por cima do drawer do ambiente. Redesenhar o fundo com o drawer (`App-Drawer-Reservado`). | Próxima história que mexer nelas (`App-Bloquear` já foi refeita assim, na 10: serve de modelo) |
 | História 09, 2026-12-07 | O teste `safe-fetch.spec.ts` ("timeoutMs" esperado 10000, recebido 9999) falhou uma vez numa rodada completa carregada e passou sozinho: depende de relógio. Torná-lo determinístico (relógio falso). | Próxima história que mexer no `safeFetch` |

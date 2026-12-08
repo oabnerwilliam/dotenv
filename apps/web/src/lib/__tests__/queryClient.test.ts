@@ -224,6 +224,20 @@ describe('falha de um envio que ninguém mais acompanha', () => {
     expect(useSubmitFailure.getState().failure).toBeNull();
   });
 
+  it('não avisa quando o mesmo formulário já enviou outra vez: ele continua na tela', async () => {
+    const client = createQueryClient();
+    const observer = new MutationObserver(client, {
+      mutationFn: () => Promise.reject(new ApiError(500, 'INTERNAL', 'Erro interno.')),
+    });
+    const leave = observer.subscribe(() => {});
+    const first = observer.mutate().catch(() => {});
+    const second = observer.mutate().catch(() => {});
+    await Promise.all([first, second]);
+    leave();
+
+    expect(useSubmitFailure.getState().failure).toBeNull();
+  });
+
   it('não avisa quando a pessoa perdeu o acesso: a tela já muda sozinha', async () => {
     await send(new ApiError(403, 'NOT_INVITED', 'Você não está nesta equipe.'), true);
 

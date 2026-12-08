@@ -36,6 +36,9 @@ export function createQueryClient(): QueryClient {
   });
   mutationCache.subscribe((event) => {
     if (event.type !== 'observerAdded' && event.type !== 'observerRemoved') return;
+    // O observador que passa a outra mutação (novo `mutate`, `reset`) continua na tela: a
+    // mutação antiga só deixa de ser acompanhada de verdade quando ele se desinscreve.
+    if (event.type === 'observerRemoved' && event.observer.hasListeners()) return;
     const count = watchers.get(event.mutation) ?? 0;
     watchers.set(event.mutation, count + (event.type === 'observerAdded' ? 1 : -1));
   });
