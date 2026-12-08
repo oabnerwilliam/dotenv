@@ -3,6 +3,7 @@ import { useState, type RefObject } from 'react';
 import { Banner } from '../../components/ui/Banner';
 import { Button } from '../../components/ui/Button';
 import { Modal } from '../../components/ui/Modal';
+import { ModalFailure } from '../../components/ui/ModalFailure';
 import { ModalFooter } from '../../components/ui/ModalFooter';
 import { RetryButton } from '../../components/ui/RetryButton';
 import { Skeleton } from '../../components/ui/Skeleton';
@@ -156,9 +157,9 @@ export function ImportServicesModal({ sectionHeading, onClose }: Props) {
           </>
         )}
         {importer.error && (
-          <Banner status="bloqueado" title="Não foi possível importar os serviços">
+          <ModalFailure title="Não foi possível importar os serviços">
             {displayError(importer.error).message}
-          </Banner>
+          </ModalFailure>
         )}
       </div>
     </Modal>

@@ -1,8 +1,10 @@
 import type { Me } from '@env/shared';
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import { ApiError } from './api';
+import { displayError } from './mutations';
 import { queryKeys } from './queryKeys';
 import { focusTitleOn } from './titleFocus';
+import { useSubmitFailure } from './useSubmitFailure';
 
 const MAX_RETRIES = 3;
 
@@ -17,6 +19,27 @@ function shouldRetry(failureCount: number, error: Error): boolean {
 }
 
 export function createQueryClient(): QueryClient {
+  // Quantas telas acompanham cada envio. O modal fechado durante o envio (ou a página trocada)
+  // tira a dele, e a falha que chegar depois não tem onde aparecer.
+  const watchers = new WeakMap<object, number>();
+  const mutationCache: MutationCache = new MutationCache({
+    onError: (error, _variables, _context, mutation) => {
+      reactToLostAccess(error);
+      // Quem perdeu o acesso já vê a tela mudar.
+      if (error instanceof ApiError && error.code === 'NOT_INVITED') return;
+      if (watchers.get(mutation)) return;
+      useSubmitFailure.getState().show({
+        title: 'Não foi possível concluir o envio',
+        message: displayError(error).message,
+      });
+    },
+  });
+  mutationCache.subscribe((event) => {
+    if (event.type !== 'observerAdded' && event.type !== 'observerRemoved') return;
+    const count = watchers.get(event.mutation) ?? 0;
+    watchers.set(event.mutation, count + (event.type === 'observerAdded' ? 1 : -1));
+  });
+
   // O servidor disse que a pessoa não faz mais parte da equipe: isso vale na hora, mesmo que a
   // próxima consulta do `/me` falhe. Ela continua sendo a palavra final, quando responder.
   async function dropMembership() {
@@ -53,8 +76,18 @@ export function createQueryClient(): QueryClient {
         if (query.queryKey[0] !== ME) reactToLostAccess(error, query.queryKey[0]);
       },
     }),
-    mutationCache: new MutationCache({ onError: (error) => reactToLostAccess(error) }),
-    defaultOptions: { queries: { retry: shouldRetry } },
+    mutationCache,
+    defaultOptions: {
+      queries: {
+        retry: shouldRetry,
+        // Sem rede a busca tem de falhar e mostrar a faixa. No padrão ('online') ela ficaria em
+        // pausa: nem dados novos, nem erro.
+        networkMode: 'always',
+        // Com `always` a biblioteca desliga isto por conta própria: religado, a volta da
+        // conexão busca na hora.
+        refetchOnReconnect: true,
+      },
+    },
   });
   return client;
 }

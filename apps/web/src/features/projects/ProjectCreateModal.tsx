@@ -3,10 +3,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router';
-import { Banner } from '../../components/ui/Banner';
 import { Button } from '../../components/ui/Button';
 import { Field } from '../../components/ui/Field';
 import { Modal } from '../../components/ui/Modal';
+import { ModalFailure } from '../../components/ui/ModalFailure';
 import { ModalFooter } from '../../components/ui/ModalFooter';
 import { ApiError } from '../../lib/api';
 import { applyApiErrors } from '../../lib/forms';
@@ -115,9 +115,9 @@ export function ProjectCreateModal({ onClose }: { onClose: () => void }) {
         />
       </form>
       {errors.root && (
-        <Banner status="bloqueado" title="Não foi possível criar o projeto">
+        <ModalFailure title="Não foi possível criar o projeto">
           {errors.root.message}
-        </Banner>
+        </ModalFailure>
       )}
     </Modal>
   );

@@ -10,6 +10,7 @@ import { useMember } from '../../lib/auth';
 import { useAccountNotice } from '../../lib/useAccountNotice';
 import { useRescueFocus } from '../../lib/useRescueFocus';
 import { AccountNotice } from './AccountNotice';
+import { SubmitFailureNotice } from './SubmitFailureNotice';
 import { SideNav } from './SideNav';
 import { TopNav } from './TopNav';
 
@@ -65,6 +66,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {/* `contents`: a caixa só observa o foco, sem entrar no layout. */}
             <div {...rescueBanner} className="contents">
               <AccountNotice />
+              <SubmitFailureNotice />
               {projects.data && projects.isError && <ProjectsStale {...retry} />}
               {!projects.data && projects.failedToLoad && (
                 <ProjectsError {...retry} pageHasTitle={standalone} />

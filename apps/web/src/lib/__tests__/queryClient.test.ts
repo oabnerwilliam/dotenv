@@ -1,8 +1,9 @@
-import { QueryObserver, type QueryClient } from '@tanstack/react-query';
+import { MutationObserver, QueryObserver, type QueryClient } from '@tanstack/react-query';
 import type { ErrorCode } from '@env/shared';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api';
 import { createQueryClient } from '../queryClient';
+import { useSubmitFailure } from '../useSubmitFailure';
 
 function attemptsFor(error: Error) {
   const queryFn = vi.fn(() => Promise.reject(error));
@@ -183,5 +184,49 @@ describe('perda de acesso no próprio /me', () => {
     unsubscribe();
 
     expect(queryFn).toHaveBeenCalledOnce();
+  });
+});
+
+describe('falha de um envio que ninguém mais acompanha', () => {
+  /** Envia e, se `leaves`, tira quem acompanhava (o modal fechado) antes de a resposta chegar. */
+  async function send(error: Error, leaves: boolean) {
+    const client = createQueryClient();
+    const observer = new MutationObserver(client, { mutationFn: () => Promise.reject(error) });
+    const leave = observer.subscribe(() => {});
+    const request = observer.mutate().catch(() => {});
+    if (leaves) leave();
+    await request;
+    leave();
+  }
+
+  beforeEach(() => useSubmitFailure.getState().dismiss());
+
+  it('avisa fora do modal, com o texto da API', async () => {
+    await send(new ApiError(409, 'INTERNAL', 'Já existe um projeto com este endereço.'), true);
+
+    expect(useSubmitFailure.getState().failure).toEqual({
+      title: 'Não foi possível concluir o envio',
+      message: 'Já existe um projeto com este endereço.',
+    });
+  });
+
+  it('sem rede, o texto é o do design', async () => {
+    await send(new ApiError(0, 'INTERNAL', 'Failed to fetch'), true);
+
+    expect(useSubmitFailure.getState().failure?.message).toBe(
+      'Confira sua conexão e tente de novo.',
+    );
+  });
+
+  it('não avisa quando o modal ainda está aberto: ele mesmo mostra a falha', async () => {
+    await send(new ApiError(500, 'INTERNAL', 'Erro interno.'), false);
+
+    expect(useSubmitFailure.getState().failure).toBeNull();
+  });
+
+  it('não avisa quando a pessoa perdeu o acesso: a tela já muda sozinha', async () => {
+    await send(new ApiError(403, 'NOT_INVITED', 'Você não está nesta equipe.'), true);
+
+    expect(useSubmitFailure.getState().failure).toBeNull();
   });
 });

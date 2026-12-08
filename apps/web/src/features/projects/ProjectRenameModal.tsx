@@ -2,10 +2,10 @@ import { updateProjectSchema, type Project, type UpdateProjectInput } from '@env
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useId, useRef, type FormEvent } from 'react';
 import { useForm } from 'react-hook-form';
-import { Banner } from '../../components/ui/Banner';
 import { Button } from '../../components/ui/Button';
 import { Field } from '../../components/ui/Field';
 import { Modal } from '../../components/ui/Modal';
+import { ModalFailure } from '../../components/ui/ModalFailure';
 import { ModalFooter } from '../../components/ui/ModalFooter';
 import { ApiError } from '../../lib/api';
 import { applyApiErrors } from '../../lib/forms';
@@ -86,9 +86,9 @@ export function ProjectRenameModal({ project, onClose }: ProjectRenameModalProps
         />
       </form>
       {errors.root && (
-        <Banner status="bloqueado" title="Não foi possível renomear o projeto">
+        <ModalFailure title="Não foi possível renomear o projeto">
           {errors.root.message}
-        </Banner>
+        </ModalFailure>
       )}
     </Modal>
   );
