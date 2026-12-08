@@ -11,8 +11,10 @@ import {
   environmentInputSchema,
   type ReleaseInput,
   type ReserveInput,
+  type RestoreServiceInput,
   releaseSchema,
   reserveSchema,
+  restoreServiceSchema,
   type UnblockInput,
   unblockSchema,
 } from '@env/shared';
@@ -105,6 +107,19 @@ export class EnvironmentsController {
     @Body(new ZodValidationPipe(blockSchema)) body: BlockInput,
   ): Promise<EnvironmentView> {
     return this.environments.block(member, project, env, body);
+  }
+
+  // "Restaurar": a branch e a data do serviço voltam ao último deploy observado.
+  @HttpCode(200)
+  @Post(':env/services/:service/restore')
+  restore(
+    @CurrentMember() member: Member,
+    @Param('project') project: string,
+    @Param('env') env: string,
+    @Param('service') service: string,
+    @Body(new ZodValidationPipe(restoreServiceSchema)) body: RestoreServiceInput,
+  ): Promise<EnvironmentView> {
+    return this.environments.restoreService(member, project, env, service, body);
   }
 
   @HttpCode(200)

@@ -548,7 +548,7 @@ Nomes de serviço e branches em mono, como gravados. A referência é a branch d
 | Desde | há bloqueio | `dataHora` da criação | Manual |
 | Previsão | há bloqueio | `dataHora`, ou "—" | Manual |
 
-- **Serviços:** resumo à direita do título e tabela (nome "Serviços do ambiente") com "Serviço", "Branch" (origem embaixo), "Deploy" (`tempoRelativo`) e "Consistência" (cabeçalho só para leitor de tela). A coluna diz "alinhado" (`Check` verde) ou "diverge" (`TriangleAlert` laranja, linha com fundo `bloqueado/7`), em texto para leitor de tela e no `title`; sem branch, "—" com "sem branch". Com `consistency` `null`, a coluna e o resumo somem. Projeto sem serviços: "Nenhum serviço cadastrado. Cadastre os serviços nas Configurações.", sem tabela nem resumo.
+- **Serviços:** resumo à direita do título e tabela (nome "Serviços do ambiente") com "Serviço", "Branch" (origem embaixo), "Deploy" (`tempoRelativo`) e "Consistência" (cabeçalho só para leitor de tela). A coluna diz "alinhado" (`Check` verde) ou "diverge" (`TriangleAlert` laranja, linha com fundo `bloqueado/7`), em texto para leitor de tela e no `title`; sem branch, "—" com "sem branch". Com `consistency` `null`, a coluna e o resumo somem. Projeto sem serviços: "Nenhum serviço cadastrado. Cadastre os serviços nas Configurações.", sem tabela nem resumo. Desde a história 10 da fase 2, a célula da branch também traz o deploy detectado e "Restaurar" quando o valor manual diverge dele (seção "Deploy detectado e Restaurar").
 - **Pessoas:** sempre "Dev" e "QA". Preenchido: avatar, nome e origem. Vazio: caixa tracejada decorativa e "—".
 
 ### Editar informações do ambiente (história 08)
@@ -729,6 +729,19 @@ Dois modais novos, abertos por um botão "Importar da plataforma" nos painéis S
 - **Estados:** carregando (esqueleto), erro (faixa com "Tentar de novo"), vazio (frase e "Fechar"), enviando (botão desativado e "Importando…"), falha ao importar (faixa, nada criado), passando do limite (nota laranja "Desmarque N" e botão desativado, mas focável), leitura parcial e nomes ignorados (faixa/nota no topo).
 - **Nada é criado sem a confirmação:** todas as caixas começam **desmarcadas**.
 - Desativado com `aria-disabled`, sem perder o foco. O resumo e o estado de envio ficam em região `status`.
+
+## Deploy detectado e Restaurar (fase 2, história 10)
+
+Muda só a seção "Serviços" do drawer. Reusa `Tag`, `Button` e os tokens; nenhuma cor nova.
+
+| Estado | Artboard | O que mostra |
+|---|---|---|
+| Automático e manual divergente | `App-Drawer-Detectado` | `ui` com a `Tag` "Pipeline" (segue os deploys); `server` em "Manual" com o bloco do detectado abaixo |
+
+- **Modos de cada serviço:** automático (a `Tag` diz a fonte, "Pipeline" ou "Código"; cada deploy novo muda a linha) e manual (a `Tag` "Manual"; o deploy fica só como detectado). Editar à mão leva ao manual; "Restaurar", ou um deploy da mesma branch, volta ao automático.
+- **Bloco do detectado:** só aparece quando o serviço está em manual e o último deploy difere da branch ou da data digitadas. Borda esquerda `line-strong`, "Detectado · há 5 min" em `fg-muted` 12px, a branch em mono com a `Tag` da fonte e o botão secundário "Restaurar" (44px). O rótulo acessível do botão leva o nome do serviço ("Restaurar a branch de server").
+- **Restaurando:** o botão fica desativado com "Restaurando…" (clique duplo envia um só). Se o ambiente mudou nesse meio-tempo, ou falhou, os avisos de sempre (`Banner` no drawer) e o board se atualiza.
+- **375px:** a branch detectada quebra linha como a outra; o botão fica abaixo dela.
 
 ## Histórico (fase 1, história 11)
 

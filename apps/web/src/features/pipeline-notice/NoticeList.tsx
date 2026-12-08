@@ -1,4 +1,4 @@
-import { OBSERVATIONS_PER_PROJECT, type DeployObservation } from '@env/shared';
+import { OBSERVATIONS_PER_SOURCE, type DeployObservation } from '@env/shared';
 import { Tag } from '../../components/ui/Tag';
 import { dataHora, tempoRelativo } from '../../lib/tempo';
 
@@ -64,8 +64,9 @@ export function NoticeList({
         </ul>
       )}
       <p className="text-[13px] text-fg-muted">
-        Os deploys só ficam guardados aqui: eles ainda não mudam o ambiente no board. Guardamos os{' '}
-        {OBSERVATIONS_PER_PROJECT} mais recentes.
+        Um deploy ligado a um ambiente e a um serviço cadastrados atualiza a branch e a data do
+        serviço no board, se ninguém as digitou à mão. Guardamos os {OBSERVATIONS_PER_SOURCE} mais
+        recentes de cada origem.
       </p>
     </div>
   );

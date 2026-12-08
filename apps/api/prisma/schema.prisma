@@ -274,12 +274,19 @@ model Environment {
 }
 
 // O que está em cada serviço de um ambiente. Some junto com o serviço.
+// `branch`, `deployedAt` e `branchOrigin` são o valor visível; os `detected*` guardam à parte o
+// último deploy observado (aviso do pipeline ou leitura da plataforma, fase 2, história 10). O
+// detectado só passa ao visível quando a origem não é `manual` (regra em `@env/shared`).
 model EnvironmentService {
-  environmentId String    @map("environment_id") @db.Uuid
-  serviceId     String    @map("service_id") @db.Uuid
-  branch        String?
-  deployedAt    DateTime? @map("deployed_at") @db.Timestamptz(3)
-  branchOrigin  Origin    @default(manual) @map("branch_origin")
+  environmentId      String    @map("environment_id") @db.Uuid
+  serviceId          String    @map("service_id") @db.Uuid
+  branch             String?
+  deployedAt         DateTime? @map("deployed_at") @db.Timestamptz(3)
+  branchOrigin       Origin    @default(manual) @map("branch_origin")
+  detectedBranch     String?   @map("detected_branch")
+  detectedDeployedAt DateTime? @map("detected_deployed_at") @db.Timestamptz(3)
+  detectedCommit     String?   @map("detected_commit")
+  detectedOrigin     Origin?   @map("detected_origin")
 
   environment Environment @relation(fields: [environmentId], references: [id])
   service     Service     @relation(fields: [serviceId], references: [id], onDelete: Cascade)

@@ -6,7 +6,9 @@ import { CLOCK, type Clock } from '../common/clock';
 import { ZodValidationPipe } from '../common/zod.pipe';
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { lockProject } from '../common/lock-project';
 import { hashIngestToken, readBearerToken } from './ingest-token';
+import { OBSERVATION_FIELDS, ObservationApplier } from './observation-applier';
 import { environmentCandidates, onlyMatch, pruneObservations } from './observations';
 
 const validateNotice = new ZodValidationPipe(deployNoticeSchema);
@@ -18,13 +20,15 @@ const unauthorized = () => new AppError('UNAUTHENTICATED', 'Token de ingestão i
 const MINUTE_MS = 60_000;
 
 // Recebe os avisos do pipeline. A rota é pública: quem autentica é o token. O token só escreve
-// observações: nada aqui muda um ambiente. O log traz só ids.
+// observações; o `ObservationApplier` as aplica à branch e à data dos serviços do ambiente (nunca
+// a uso, reserva ou bloqueio, e nunca por cima de um valor manual). O log traz só ids.
 @Injectable()
 export class IngestService {
   private readonly logger = new Logger(IngestService.name);
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly applier: ObservationApplier,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
@@ -58,9 +62,16 @@ export class IngestService {
     const dedupeKey = dedupeKeyOf(projectId, notice, deployedAt);
 
     const saved = await this.prisma.$transaction(async (tx) => {
+      // Com o projeto travado, o aviso, a leitura da plataforma e a edição manual do mesmo projeto
+      // passam uma de cada vez: a troca de gêmeos e a aplicação ao ambiente não se cruzam.
+      await lockProject(tx, teamId, projectId).catch((error: unknown) => {
+        // Arquivado entre a conferência do token e a trava: a mesma resposta de token inválido.
+        throw error instanceof AppError && error.code === 'NOT_FOUND' ? unauthorized() : error;
+      });
       // `skipDuplicates` vira `ON CONFLICT DO NOTHING`: repetir a chamada não grava nada e não
-      // é erro (um `create` invalidaria a transação do Postgres).
-      await tx.deployObservation.createMany({
+      // é erro (um `create` invalidaria a transação do Postgres). Volta só o que foi gravado.
+      const inserted = await tx.deployObservation.createManyAndReturn({
+        select: OBSERVATION_FIELDS,
         data: [
           {
             teamId,
@@ -78,9 +89,10 @@ export class IngestService {
         ],
         skipDuplicates: true,
       });
-      await pruneObservations(tx, projectId);
+      await pruneObservations(tx, projectId, 'pipeline');
       // O aviso é explícito: vale mais que a leitura da plataforma do mesmo deploy.
       await removeCodeTwins(tx, projectId, serviceId, notice);
+      await this.applier.apply(tx, projectId, inserted, now);
       // Reconfere o token na própria gravação: se foi trocado desde a conferência, nenhuma linha
       // tem mais este hash e o aviso é recusado (o erro desfaz a observação). Sem isto, o token
       // antigo ainda gravaria e o "usado" iria para o token novo.

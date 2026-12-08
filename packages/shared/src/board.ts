@@ -26,6 +26,14 @@ const ticketSchema = z.object({
   origin: originSchema,
 });
 
+// O último deploy observado no serviço (aviso do pipeline ou leitura da plataforma), guardado à
+// parte do valor visível.
+const detectedSchema = z.object({
+  branch: z.string(),
+  deployedAt: dateTimeSchema,
+  origin: z.enum(['pipeline', 'code']),
+});
+
 // O que está num serviço do ambiente. Sem branch registrada, `branch` vem `null`.
 const environmentServiceSchema = z.object({
   serviceId: z.string(),
@@ -35,6 +43,7 @@ const environmentServiceSchema = z.object({
   branch: z.string().nullable(),
   deployedAt: dateTimeSchema.nullable(),
   origin: originSchema,
+  detected: detectedSchema.nullable(),
 });
 
 // Resultado de `analisarBranches`.

@@ -330,7 +330,7 @@ export function EnvironmentDrawer({
             </Note>
           )}
           <LinkedSection environment={environment} />
-          <ServicesTable environment={environment} />
+          <ServicesTable environment={environment} onChanged={onChanged} />
           <PeopleSection environment={environment} />
         </>
       )}

@@ -3,6 +3,7 @@ export * from './block';
 export * from './board';
 export * from './connections';
 export * from './consistency';
+export * from './deploy-apply';
 export * from './duration';
 export * from './environment-edit';
 export * from './errors';

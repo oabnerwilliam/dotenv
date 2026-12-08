@@ -1,4 +1,4 @@
-// Reservar, liberar, bloquear e desbloquear um ambiente: o pedido à API e o que a tela faz com a resposta. No sucesso, o
+// Reservar, liberar, bloquear, desbloquear e restaurar um serviço: o pedido à API e o que a tela faz com a resposta. No sucesso, o
 // ambiente novo entra no cache do board e o board é pedido de novo (a palavra final). Se o
 // ambiente mudou enquanto a pessoa decidia (`STATE_CHANGED`), o board é atualizado e a tela
 // avisa; repetir o pedido não adianta.
@@ -10,6 +10,7 @@ import {
   type EnvironmentView,
   type ReleaseInput,
   type ReserveInput,
+  type RestoreServiceInput,
 } from '@env/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError, apiFetch } from '../../lib/api';
@@ -27,7 +28,7 @@ type Callbacks = {
 
 function useEnvironmentAction<Input extends object>(
   environment: Pick<EnvironmentView, 'slug'>,
-  action: 'reservation' | 'release' | 'block' | 'unblock',
+  action: 'reservation' | 'release' | 'block' | 'unblock' | `services/${string}/restore`,
   { onDone, onChanged }: Callbacks,
 ) {
   const { userId } = useSession();
@@ -75,6 +76,18 @@ export const useBlock = (environment: Pick<EnvironmentView, 'slug'>, callbacks: 
 
 export const useUnblock = (environment: Pick<EnvironmentView, 'slug'>, callbacks: Callbacks) =>
   useEnvironmentAction<UnblockInput>(environment, 'unblock', callbacks);
+
+/** "Restaurar": a branch e a data do serviço voltam ao último deploy detectado. */
+export const useRestoreService = (
+  environment: Pick<EnvironmentView, 'slug'>,
+  serviceId: string,
+  callbacks: Callbacks,
+) =>
+  useEnvironmentAction<RestoreServiceInput>(
+    environment,
+    `services/${encodeURIComponent(serviceId)}/restore`,
+    callbacks,
+  );
 
 /** O que o board anuncia quando o ambiente mudou durante a decisão. */
 export const STATE_CHANGED_NOTICE = 'O ambiente mudou enquanto você decidia.';

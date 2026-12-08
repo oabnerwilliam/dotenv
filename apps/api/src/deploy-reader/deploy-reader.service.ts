@@ -6,6 +6,8 @@ import { type DeploymentInfo, ProviderError } from '../adapters/types';
 import { CLOCK, type Clock } from '../common/clock';
 import { ENV, type Env } from '../config/env';
 import { ConnectionsService } from '../connections/connections.service';
+import { lockProject } from '../common/lock-project';
+import { OBSERVATION_FIELDS, ObservationApplier } from '../pipeline-notice/observation-applier';
 import {
   environmentCandidates,
   onlyMatch,
@@ -59,8 +61,9 @@ const SERVICE_FIELDS = {
 } as const;
 
 // Lê, de tempos em tempos, os deploys que a plataforma de código registrou para cada serviço e os
-// guarda como observações (a mesma estrutura do aviso do pipeline). Nada aqui muda um ambiente. O
-// log traz só ids e o tipo do erro: a mensagem de uma plataforma poderia citar o token.
+// guarda como observações (a mesma estrutura do aviso do pipeline), aplicadas aos ambientes pelo
+// `ObservationApplier` (só branch e data dos serviços; nunca uso, reserva ou bloqueio). O log traz
+// só ids e o tipo do erro: a mensagem de uma plataforma poderia citar o token.
 @Injectable()
 export class DeployReaderService {
   private readonly logger = new Logger(DeployReaderService.name);
@@ -70,6 +73,7 @@ export class DeployReaderService {
     private readonly connections: ConnectionsService,
     private readonly providers: ProviderRegistry,
     private readonly projects: ProjectsService,
+    private readonly applier: ObservationApplier,
     @Inject(CLOCK) private readonly clock: Clock,
     @Inject(ENV) private readonly env: Env,
   ) {}
@@ -249,44 +253,54 @@ export class DeployReaderService {
     now: Date,
   ): Promise<void> {
     const { projectId } = service;
-    const candidates = await environmentCandidates(this.prisma, projectId);
-    // O aviso do pipeline é explícito e vale mais: se ele já contou o mesmo deploy (mesmo
-    // ambiente e commit neste serviço), a leitura não repete.
-    // O aviso pode trazer o commit abreviado (7 a 64 caracteres); a plataforma devolve o inteiro.
-    const told = await this.prisma.deployObservation.findMany({
-      where: { projectId, serviceId: service.id, source: 'pipeline', commit: { not: null } },
-      select: { commit: true, environmentName: true },
-    });
-    const isTold = (deployment: DeploymentInfo) =>
-      told.some(
-        (row) =>
-          !!row.commit &&
-          deployment.commit.startsWith(row.commit) &&
-          row.environmentName.toLowerCase() === deployment.environment.toLowerCase(),
-      );
-
-    const data = deployments
-      .filter((deployment) => !isTold(deployment))
-      .map((deployment) => ({
-        teamId,
-        projectId,
-        environmentId: onlyMatch(deployment.environment, candidates),
-        serviceId: service.id,
-        environmentName: deployment.environment,
-        serviceName: service.name,
-        branch: deployment.branch,
-        commit: deployment.commit,
-        deployedAt: new Date(deployment.deployedAt),
-        receivedAt: now,
-        source: 'code' as const,
-        dedupeKey: dedupeKeyOf(projectId, service.id, deployment.externalId),
-      }));
-    if (data.length === 0) return;
 
     await this.prisma.$transaction(async (tx) => {
-      // `skipDuplicates` vira `ON CONFLICT DO NOTHING`: ler o mesmo deploy de novo não grava nada.
-      await tx.deployObservation.createMany({ data, skipDuplicates: true });
-      await pruneObservations(tx, projectId);
+      // Com o projeto travado, um aviso do mesmo deploy não chega entre a conferência abaixo e a
+      // gravação (ele também trava): vale uma observação só, e um evento só.
+      await lockProject(tx, teamId, projectId);
+      const candidates = await environmentCandidates(tx, projectId);
+      // O aviso do pipeline é explícito e vale mais: se ele já contou o mesmo deploy (mesmo
+      // ambiente e commit neste serviço), a leitura não repete.
+      // O aviso pode trazer o commit abreviado (7 a 64 caracteres); a plataforma devolve o inteiro.
+      const told = await tx.deployObservation.findMany({
+        where: { projectId, serviceId: service.id, source: 'pipeline', commit: { not: null } },
+        select: { commit: true, environmentName: true },
+      });
+      const isTold = (deployment: DeploymentInfo) =>
+        told.some(
+          (row) =>
+            !!row.commit &&
+            deployment.commit.startsWith(row.commit) &&
+            row.environmentName.toLowerCase() === deployment.environment.toLowerCase(),
+        );
+
+      const data = deployments
+        .filter((deployment) => !isTold(deployment))
+        .map((deployment) => ({
+          teamId,
+          projectId,
+          environmentId: onlyMatch(deployment.environment, candidates),
+          serviceId: service.id,
+          environmentName: deployment.environment,
+          serviceName: service.name,
+          branch: deployment.branch,
+          commit: deployment.commit,
+          deployedAt: new Date(deployment.deployedAt),
+          receivedAt: now,
+          source: 'code' as const,
+          dedupeKey: dedupeKeyOf(projectId, service.id, deployment.externalId),
+        }));
+      if (data.length === 0) return;
+
+      // `skipDuplicates` vira `ON CONFLICT DO NOTHING`: ler o mesmo deploy de novo não grava nada,
+      // e só o que foi gravado agora volta para ser aplicado.
+      const inserted = await tx.deployObservation.createManyAndReturn({
+        data,
+        skipDuplicates: true,
+        select: OBSERVATION_FIELDS,
+      });
+      await pruneObservations(tx, projectId, 'code');
+      await this.applier.apply(tx, projectId, inserted, now);
     });
   }
 }

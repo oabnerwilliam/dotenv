@@ -346,11 +346,14 @@ describe('listar deploys de um repositório', () => {
     expect(calls.some((call) => call.url.includes('page=2'))).toBe(true);
   });
 
-  it('descarta deploy cuja ref é um commit (a branch não é conhecida) e itens malformados', async () => {
+  it('descarta deploy cuja ref é um commit (a branch não é conhecida), longo demais e malformado', async () => {
     const { provider } = withDeployments([
       deployment(1, { ref: 'a'.repeat(40) }),
       deployment(2, { ref: 'aaaaaaa' }),
       deployment(3, { environment: '' }),
+      // Maior que o limite do aviso do pipeline: fica de fora.
+      deployment(6, { ref: `feat/${'x'.repeat(256)}` }),
+      deployment(7, { environment: 'e'.repeat(101) }),
       { id: 4 },
       'texto',
       deployment(5, { ref: 'main' }),

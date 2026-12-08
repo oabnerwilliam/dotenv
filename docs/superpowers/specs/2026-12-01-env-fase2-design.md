@@ -229,7 +229,7 @@ Por isso, os itens 6 e 8 da §9 só começam depois de 09, 10 e 11. Os itens 1 a
 |---|---|
 | Token de plataforma vazado | Cifrado em repouso (AES-256-GCM) com chave em variável de ambiente (`CONNECTION_ENCRYPTION_KEY`), com identificador de versão da chave para rotação; nunca devolvido pela API; nunca em log; mascarado na tela depois de salvo |
 | Permissão demais no token | Documentar o escopo **mínimo e somente leitura** por plataforma; a tela de conexão avisa se o token tem permissão de escrita, quando o adaptador consegue saber |
-| Aviso do pipeline forjado | Token de ingestão por projeto, guardado como hash, só escreve observações; limite de requisições; opcionalmente assinatura HMAC do corpo |
+| Aviso do pipeline forjado | Token de ingestão por projeto, guardado como hash, só escreve observações; as observações mudam só branch e data dos serviços no automático, nunca um valor manual, uso, reserva ou bloqueio (decidido em 2026-12-08, história 10); limite de requisições; opcionalmente assinatura HMAC do corpo |
 | Webhook forjado | Verificar a assinatura própria de cada plataforma antes de aceitar; rota sem autenticação por sessão |
 | SSRF por endereço base self-hosted | Validar o endereço: só `https`, bloquear loopback, link-local e endereços de metadados de nuvem; faixas privadas apenas com opt-in explícito da instalação |
 | Dados de uma equipe vistos por outra | Toda tabela nova com RLS, filtro por equipe e teste de isolamento; conexões nunca cruzam equipes |
