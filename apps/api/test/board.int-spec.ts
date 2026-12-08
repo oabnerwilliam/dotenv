@@ -187,7 +187,7 @@ describe('board do projeto', () => {
 
     const environment = await onlyEnvironment();
 
-    const empty = { branch: null, deployedAt: null, origin: 'manual' };
+    const empty = { branch: null, deployedAt: null, origin: 'manual', detected: null };
     expect(environment.services).toEqual([
       { serviceId: web.id, name: 'web', baseBranch: 'main', order: 0, ...empty },
       {
@@ -198,6 +198,7 @@ describe('board do projeto', () => {
         branch: 'feat/atl-12',
         deployedAt: SINCE.toISOString(),
         origin: 'code',
+        detected: null,
       },
       { serviceId: batch.id, name: 'batch', baseBranch: 'main', order: 2, ...empty },
     ]);

@@ -13,11 +13,14 @@ import {
   expiresAtFor,
   type ReleaseInput,
   type ReserveInput,
+  type RestoreServiceInput,
   resolveDeploys,
+  restaurarDetectado,
   slugSchema,
   type UnblockInput,
 } from '@env/shared';
 import { Inject, Injectable } from '@nestjs/common';
+import { z } from 'zod';
 import type { Member as Actor } from '../auth/request';
 import { AppError } from '../common/app-error';
 import { CLOCK, type Clock } from '../common/clock';
@@ -26,6 +29,7 @@ import { EventsService } from '../events/events.service';
 import { Prisma, type Project } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProjectsService } from '../projects/projects.service';
+import { deployStateColumns, toDeployState } from './deploy-state';
 import { ENVIRONMENT_VIEW_INCLUDE, toView } from './environment-view';
 import { ExpirationService } from './expiration.service';
 import { releasedColumns } from './release-columns';
@@ -482,6 +486,56 @@ export class EnvironmentsService {
     });
   }
 
+  /**
+   * "Restaurar" um serviço editado à mão: a branch e a data voltam ao último deploy observado e a
+   * origem passa para a fonte dele, que volta a atualizar o serviço sozinha. Qualquer membro pode,
+   * como editar. Se o ambiente mudou desde que a pessoa o viu (outra `version`), ou se o serviço
+   * não está mais em manual com um detectado, `STATE_CHANGED`.
+   */
+  async restoreService(
+    actor: Actor,
+    projectSlug: string,
+    slug: string,
+    serviceId: string,
+    input: RestoreServiceInput,
+  ): Promise<EnvironmentView> {
+    assertSlug(slug);
+    // O id vem da URL: o que não é um uuid nem chega ao banco.
+    if (!z.guid().safeParse(serviceId).success) throw serviceNotFound();
+
+    return this.write(actor.teamId, projectSlug, async (tx, projectId, project) => {
+      const { view } = await this.loadView(tx, projectId, project, slug);
+      const service = view.services.find((candidate) => candidate.serviceId === serviceId);
+      if (!service) throw serviceNotFound();
+      if (input.version !== view.version) throw stateChanged();
+
+      const row = await tx.environmentService.findUnique({
+        where: { environmentId_serviceId: { environmentId: view.id, serviceId } },
+      });
+      const before = toDeployState(row);
+      const restored = before.origin === 'manual' ? restaurarDetectado(before, service.name) : null;
+      if (!restored) throw stateChanged();
+
+      const columns = deployStateColumns(restored.state);
+      await tx.environmentService.update({
+        where: { environmentId_serviceId: { environmentId: view.id, serviceId } },
+        data: columns,
+      });
+      const now = this.clock.now();
+      await tx.environment.update({ where: { id: view.id }, data: { version: { increment: 1 } } });
+      if (restored.changes.length > 0) {
+        await this.events.record(tx, {
+          projectId,
+          environmentId: view.id,
+          actorId: actor.userId,
+          data: { type: 'edited', changes: restored.changes },
+          occurredAt: now,
+        });
+      }
+      return (await this.loadView(tx, projectId, project, slug)).view;
+    });
+  }
+
   // O ambiente ativo como a tela o vê. Chamar com o projeto travado.
   private async loadView(
     tx: Prisma.TransactionClient,
@@ -639,6 +693,10 @@ function environmentColumns(
 function changedServices(changes: Change[], before: EnvironmentView): string[] {
   const names = new Set(changes.flatMap((change) => (change.service ? [change.service] : [])));
   return before.services.filter((service) => names.has(service.name)).map((s) => s.serviceId);
+}
+
+function serviceNotFound(): AppError {
+  return new AppError('NOT_FOUND', SERVICE_NOT_FOUND);
 }
 
 function environmentNotFound(): AppError {

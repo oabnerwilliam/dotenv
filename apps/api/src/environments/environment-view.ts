@@ -1,6 +1,7 @@
 // Como um ambiente sai da API: o mesmo formato no board e nas ações sobre um ambiente.
 import { analisarBranches, calcularStatus, type EnvironmentView } from '@env/shared';
 import type { Prisma } from '../generated/prisma/client';
+import { toDeployState } from './deploy-state';
 
 // O que `toView` precisa que a consulta traga junto com o ambiente.
 export const ENVIRONMENT_VIEW_INCLUDE = {
@@ -43,15 +44,23 @@ export function toView(
   // serviço de outro projeto não é procurada por ninguém, e some daqui.
   const rows = new Map(environment.services.map((row) => [row.serviceId, row]));
   const services = project.services.map((service) => {
-    const row = rows.get(service.id);
+    const state = toDeployState(rows.get(service.id));
     return {
       serviceId: service.id,
       name: service.name,
       baseBranch: service.baseBranch,
       order: service.order,
-      branch: row?.branch || null,
-      deployedAt: row?.deployedAt?.toISOString() ?? null,
-      origin: row?.branchOrigin ?? ('manual' as const),
+      branch: state.branch,
+      deployedAt: state.deployedAt,
+      origin: state.origin,
+      // O commit fica na API: a tela mostra só branch, data e fonte.
+      detected: state.detected
+        ? {
+            branch: state.detected.branch,
+            deployedAt: state.detected.deployedAt,
+            origin: state.detected.origin,
+          }
+        : null,
     };
   });
 

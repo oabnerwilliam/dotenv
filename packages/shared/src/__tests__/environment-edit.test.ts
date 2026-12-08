@@ -21,6 +21,7 @@ const servico = (serviceId: string, name: string, order: number) => ({
   branch: null,
   deployedAt: null,
   origin: 'manual' as const,
+  detected: null,
 });
 
 // Um ambiente livre e sem nada, com dois serviços.

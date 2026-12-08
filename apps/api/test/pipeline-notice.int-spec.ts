@@ -3,7 +3,7 @@ import {
   deployNoticeResultSchema,
   ingestTokenCreatedSchema,
   INGEST_TOKEN_PATTERN,
-  OBSERVATIONS_PER_PROJECT,
+  OBSERVATIONS_PER_SOURCE,
   OBSERVATIONS_SHOWN,
   pipelineNoticeViewSchema,
 } from '@env/shared';
@@ -59,7 +59,12 @@ describe('aviso do pipeline', () => {
     }
   });
 
-  async function send(person: Person, method: 'get' | 'post', path: string, body?: object) {
+  async function send(
+    person: Person,
+    method: 'get' | 'post' | 'patch',
+    path: string,
+    body?: object,
+  ) {
     const token = await auth.signToken({ claims: { sub: person.supabaseId } });
     const agent = request(app.getHttpServer());
     const call = agent[method](path).set('Authorization', `Bearer ${token}`);
@@ -332,7 +337,7 @@ describe('aviso do pipeline', () => {
       expect(row?.deployedAt.toISOString()).toBe('2026-12-06T10:30:00.000Z');
     });
 
-    it('não muda o ambiente nem o serviço: só guarda o aviso', async () => {
+    it('branch digitada à mão não muda: o aviso só fica como detectado', async () => {
       const token = await tokenOfA();
       const env = await seedEnvironment();
       const service = await seedService('api', 1);
@@ -344,7 +349,12 @@ describe('aviso do pipeline', () => {
       const after = await prisma.environmentService.findFirstOrThrow({
         where: { environmentId: env.id },
       });
-      expect(after.branch).toBe('main');
+      expect(after).toMatchObject({
+        branch: 'main',
+        branchOrigin: 'manual',
+        detectedBranch: 'feat/outra',
+        detectedOrigin: 'pipeline',
+      });
       expect(await prisma.environment.findUniqueOrThrow({ where: { id: env.id } })).toMatchObject({
         usage: 'free',
         version: env.version,
@@ -451,12 +461,26 @@ describe('aviso do pipeline', () => {
       expect(rows.length).toBeGreaterThanOrEqual(1);
     });
 
-    it('guarda no máximo as mais recentes do projeto', async () => {
+    it('guarda no máximo os avisos mais recentes do projeto, sem apagar as leituras', async () => {
       const token = await tokenOfA();
       const { project, team } = teams.a;
       const base = Date.now() - 10_000_000;
+      // Uma leitura da plataforma, mais antiga que todos os avisos: a poda é por fonte.
+      await prisma.deployObservation.create({
+        data: {
+          teamId: team.id,
+          projectId: project.id,
+          environmentName: 'lyra',
+          serviceName: 'api',
+          branch: 'lida',
+          deployedAt: new Date(base - 1),
+          receivedAt: new Date(base - 1),
+          source: 'code',
+          dedupeKey: 'seed-code',
+        },
+      });
       await prisma.deployObservation.createMany({
-        data: Array.from({ length: OBSERVATIONS_PER_PROJECT }, (_, i) => ({
+        data: Array.from({ length: OBSERVATIONS_PER_SOURCE }, (_, i) => ({
           teamId: team.id,
           projectId: project.id,
           environmentName: 'lyra',
@@ -469,10 +493,13 @@ describe('aviso do pipeline', () => {
       });
       expect((await notify(token)).status).toBe(202);
       const rows = await observations();
-      expect(rows).toHaveLength(OBSERVATIONS_PER_PROJECT);
+      const notices = rows.filter((row) => row.source === 'pipeline');
+      expect(notices).toHaveLength(OBSERVATIONS_PER_SOURCE);
       // Saiu a mais antiga e ficou a nova.
-      expect(rows.map((row) => row.branch)).not.toContain('antiga-0');
-      expect(rows.map((row) => row.branch)).toContain(NOTICE.branch);
+      expect(notices.map((row) => row.branch)).not.toContain('antiga-0');
+      expect(notices.map((row) => row.branch)).toContain(NOTICE.branch);
+      // A leitura, mais antiga que todos, continua: outra fonte.
+      expect(rows.map((row) => row.branch)).toContain('lida');
     });
 
     it('a observação de um projeto nunca cai em outro', async () => {
@@ -566,6 +593,243 @@ describe('aviso do pipeline', () => {
         expect((await notify(token, { ...NOTICE, branch })).status).toBe(202);
         const res = await view(teams.a.admin, teams.a.project.slug);
         expect(pipelineNoticeViewSchema.parse(res.body).observations[0]?.branch).toBe(branch);
+      });
+    });
+  });
+
+  describe('aplicar o aviso ao ambiente', () => {
+    const T1 = '2026-12-06T10:00:00Z';
+    const T2 = '2026-12-06T11:00:00Z';
+    const T3 = '2026-12-06T12:00:00Z';
+
+    async function setup(row: object | null = null) {
+      const token = await tokenOfA();
+      const env = await seedEnvironment();
+      const service = await seedService('api', 1);
+      if (row) {
+        await prisma.environmentService.create({
+          data: { environmentId: env.id, serviceId: service.id, ...row },
+        });
+      }
+      return { token, env, service };
+    }
+    const rowOf = (environmentId: string, serviceId: string) =>
+      prisma.environmentService.findUniqueOrThrow({
+        where: { environmentId_serviceId: { environmentId, serviceId } },
+      });
+    const versionOf = async (id: string) =>
+      (await prisma.environment.findUniqueOrThrow({ where: { id } })).version;
+    const board = async () => {
+      const res = await send(teams.a.member, 'get', `/projects/${teams.a.project.slug}/board`);
+      expect(res.status).toBe(200);
+      return res.body.environments[0];
+    };
+
+    it('serviço vazio recebe branch e data, com a origem do aviso, um evento sem autor e versão nova', async () => {
+      const { token, env, service } = await setup();
+      await notify(token, { ...NOTICE, commit: 'abc1234', deployedAt: T2 });
+
+      expect(await rowOf(env.id, service.id)).toMatchObject({
+        branch: NOTICE.branch,
+        deployedAt: new Date(T2),
+        branchOrigin: 'pipeline',
+        detectedBranch: NOTICE.branch,
+        detectedCommit: 'abc1234',
+        detectedOrigin: 'pipeline',
+      });
+      expect(await versionOf(env.id)).toBe(env.version + 1);
+      const events = await prisma.event.findMany();
+      expect(events).toHaveLength(1);
+      expect(events[0]).toMatchObject({
+        environmentId: env.id,
+        actorId: null,
+        type: 'edited',
+        origin: 'pipeline',
+        data: {
+          changes: [
+            { field: 'branch', service: 'api', from: null, to: NOTICE.branch },
+            { field: 'deployedAt', service: 'api', from: null, to: '2026-12-06T11:00:00.000Z' },
+          ],
+        },
+      });
+      // O board mostra o valor e a fonte.
+      expect((await board()).services[0]).toMatchObject({
+        branch: NOTICE.branch,
+        origin: 'pipeline',
+        detected: { branch: NOTICE.branch, origin: 'pipeline' },
+      });
+    });
+
+    it('valor manual não muda, nem a versão; o board traz o detectado à parte', async () => {
+      const { token, env, service } = await setup({ branch: 'feat/ABC-1', deployedAt: new Date(T1) });
+      await notify(token, { ...NOTICE, deployedAt: T2 });
+
+      expect(await rowOf(env.id, service.id)).toMatchObject({
+        branch: 'feat/ABC-1',
+        branchOrigin: 'manual',
+        detectedBranch: NOTICE.branch,
+      });
+      expect(await versionOf(env.id)).toBe(env.version);
+      expect(await prisma.event.count()).toBe(0);
+      expect((await board()).services[0]).toMatchObject({
+        branch: 'feat/ABC-1',
+        origin: 'manual',
+        detected: { branch: NOTICE.branch, deployedAt: '2026-12-06T11:00:00.000Z', origin: 'pipeline' },
+      });
+    });
+
+    it('deploy da mesma branch que a digitada volta ao automático', async () => {
+      const { token, env, service } = await setup({
+        branch: NOTICE.branch,
+        deployedAt: new Date(T1),
+      });
+      await notify(token, { ...NOTICE, deployedAt: T2 });
+      expect(await rowOf(env.id, service.id)).toMatchObject({
+        branchOrigin: 'pipeline',
+        deployedAt: new Date(T2),
+      });
+      // Daí em diante, cada deploy muda o visível.
+      await notify(token, { ...NOTICE, branch: 'feat/ABC-13', deployedAt: T3 });
+      expect((await rowOf(env.id, service.id)).branch).toBe('feat/ABC-13');
+    });
+
+    it('editar à mão depois do automático passa a manual e mantém o detectado', async () => {
+      const { token, env, service } = await setup();
+      await notify(token, { ...NOTICE, deployedAt: T2 });
+      const { version } = (await board()) as { version: number };
+      const edited = await send(
+        teams.a.member,
+        'patch',
+        `/projects/${teams.a.project.slug}/environments/lyra/details`,
+        {
+          version,
+          usage: 'free',
+          ticket: { key: null, title: null, status: null },
+          devName: null,
+          qaName: null,
+          services: [{ serviceId: service.id, branch: 'feat/ABC-1', deployedAt: T2 }],
+        },
+      );
+      expect(edited.status).toBe(200);
+      expect(await rowOf(env.id, service.id)).toMatchObject({
+        branch: 'feat/ABC-1',
+        branchOrigin: 'manual',
+        detectedBranch: NOTICE.branch,
+      });
+      // O próximo deploy não passa por cima.
+      await notify(token, { ...NOTICE, branch: 'feat/ABC-13', deployedAt: T3 });
+      expect((await rowOf(env.id, service.id)).branch).toBe('feat/ABC-1');
+    });
+
+    it('aviso mais antigo que o aplicado não volta o ambiente no tempo', async () => {
+      const { token, env, service } = await setup();
+      await notify(token, { ...NOTICE, deployedAt: T3 });
+      await notify(token, { ...NOTICE, branch: 'feat/velha', deployedAt: T1 });
+      expect((await rowOf(env.id, service.id)).branch).toBe(NOTICE.branch);
+      expect(await prisma.event.count()).toBe(1);
+    });
+
+    it('ambiente arquivado ou serviço sem correspondência: guarda o aviso, não aplica', async () => {
+      const token = await tokenOfA();
+      const env = await seedEnvironment({ archivedAt: new Date() });
+      await seedService('api', 1);
+      await notify(token);
+      await notify(token, { ...NOTICE, service: 'desconhecido' });
+      expect(await observations()).toHaveLength(2);
+      expect(await prisma.environmentService.count({ where: { environmentId: env.id } })).toBe(0);
+      expect(await prisma.event.count()).toBe(0);
+    });
+
+    it('reserva, bloqueio e uso não mudam', async () => {
+      const { token, env } = await setup();
+      await prisma.environment.update({ where: { id: env.id }, data: { usage: 'in_use' } });
+      await prisma.reservation.create({
+        data: { environmentId: env.id, userId: teams.a.member.id, expiresAt: null },
+      });
+      await notify(token, { ...NOTICE, deployedAt: T2 });
+      const after = await board();
+      expect(after).toMatchObject({ status: 'reservado', usage: 'in_use' });
+      expect(after.services[0].branch).toBe(NOTICE.branch);
+    });
+
+    describe('Restaurar', () => {
+      const restore = (person: Person, envSlug: string, serviceId: string, body: object) =>
+        send(
+          person,
+          'post',
+          `/projects/${teams.a.project.slug}/environments/${envSlug}/services/${serviceId}/restore`,
+          body,
+        );
+
+      it('volta ao detectado, passa a origem para a fonte e grava o evento com o autor', async () => {
+        const { token, env, service } = await setup({
+          branch: 'feat/ABC-1',
+          deployedAt: new Date(T1),
+        });
+        await notify(token, { ...NOTICE, deployedAt: T2 });
+        const { version } = (await board()) as { version: number };
+
+        const res = await restore(teams.a.member, 'lyra', service.id, { version });
+        expect(res.status).toBe(200);
+        expect(res.body.services[0]).toMatchObject({ branch: NOTICE.branch, origin: 'pipeline' });
+        expect(res.body.version).toBe(version + 1);
+        expect(await rowOf(env.id, service.id)).toMatchObject({ branchOrigin: 'pipeline' });
+        const [event] = await prisma.event.findMany();
+        expect(event).toMatchObject({
+          actorId: teams.a.member.id,
+          type: 'edited',
+          origin: 'manual',
+          data: {
+            changes: [
+              { field: 'branch', service: 'api', from: 'feat/ABC-1', to: NOTICE.branch },
+              {
+                field: 'deployedAt',
+                service: 'api',
+                from: '2026-12-06T10:00:00.000Z',
+                to: '2026-12-06T11:00:00.000Z',
+              },
+            ],
+          },
+        });
+        // Já no automático: restaurar de novo não tem o que fazer.
+        const again = await restore(teams.a.member, 'lyra', service.id, { version: version + 1 });
+        expect(again.status).toBe(409);
+      });
+
+      it('versão velha e serviço sem detectado: 409 sem mudar nada', async () => {
+        const { token, env, service } = await setup({ branch: 'feat/ABC-1' });
+        const old = (await board()).version as number;
+        expect((await restore(teams.a.member, 'lyra', service.id, { version: old })).status).toBe(
+          409,
+        );
+        await notify(token, { ...NOTICE, deployedAt: T2 });
+        await prisma.environment.update({
+          where: { id: env.id },
+          data: { version: { increment: 1 } },
+        });
+        const res = await restore(teams.a.member, 'lyra', service.id, { version: old });
+        expect(res.status).toBe(409);
+        expect(apiErrorSchema.parse(res.body).code).toBe('STATE_CHANGED');
+        expect((await rowOf(env.id, service.id)).branch).toBe('feat/ABC-1');
+      });
+
+      it('outra equipe não alcança; serviço de fora e id inválido não existem; corpo inválido', async () => {
+        const { token, service } = await setup({ branch: 'feat/ABC-1' });
+        await notify(token, { ...NOTICE, deployedAt: T2 });
+        const { version } = (await board()) as { version: number };
+        const other = await send(
+          teams.b.admin,
+          'post',
+          `/projects/${teams.a.project.slug}/environments/lyra/services/${service.id}/restore`,
+          { version },
+        );
+        expect(other.status).toBe(404);
+        const foreign = await prisma.service.create({
+          data: { projectId: teams.b.project.id, name: 'api', baseBranch: 'main', order: 0 },
+        });
+        expect((await restore(teams.a.member, 'lyra', foreign.id, { version })).status).toBe(404);
+        expect((await restore(teams.a.member, 'lyra', 'nao-e-uuid', { version })).status).toBe(404);
+        expect((await restore(teams.a.member, 'lyra', service.id, {})).status).toBe(400);
       });
     });
   });

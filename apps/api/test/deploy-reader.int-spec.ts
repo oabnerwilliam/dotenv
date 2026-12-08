@@ -381,10 +381,10 @@ describe('leitura de deploys da plataforma de código', () => {
       expect((await observations()).map((row) => row.source)).toEqual(['pipeline']);
     });
 
-    it('o aviso que chega depois substitui a leitura', async () => {
+    it('o aviso que chega depois substitui a leitura, também no ambiente', async () => {
       await connect();
-      await addEnvironment('lyra');
-      await addService('api', 'acme/atlas-server');
+      const lyra = await addEnvironment('lyra');
+      const api = await addService('api', 'acme/atlas-server');
       fakeDeployments.byRepository['acme/atlas-server'] = [deploy(1)];
       await reader.readDue();
       expect(await observations()).toHaveLength(1);
@@ -394,6 +394,67 @@ describe('leitura de deploys da plataforma de código', () => {
       const saved = await observations();
       expect(saved).toHaveLength(1);
       expect(saved[0]).toMatchObject({ source: 'pipeline' });
+      expect(
+        await prisma.environmentService.findUniqueOrThrow({
+          where: { environmentId_serviceId: { environmentId: lyra.id, serviceId: api.id } },
+        }),
+      ).toMatchObject({ branchOrigin: 'pipeline', detectedOrigin: 'pipeline' });
+    });
+
+    it('aviso e leitura do mesmo deploy ao mesmo tempo: uma observação só', async () => {
+      await connect();
+      await addEnvironment('lyra');
+      await addService('api', 'acme/atlas-server');
+      const token = await ingestToken();
+      fakeDeployments.byRepository['acme/atlas-server'] = [deploy(1)];
+
+      await Promise.all([notify(token), reader.readDue()]);
+
+      expect((await observations()).map((row) => row.source)).toEqual(['pipeline']);
+    });
+  });
+
+  describe('aplicar a leitura ao ambiente', () => {
+    const rowOf = (environmentId: string, serviceId: string) =>
+      prisma.environmentService.findUnique({
+        where: { environmentId_serviceId: { environmentId, serviceId } },
+      });
+
+    it('preenche o serviço vazio com o deploy mais novo, origem da plataforma e evento sem autor', async () => {
+      await connect();
+      const lyra = await addEnvironment('lyra');
+      const api = await addService('api', 'acme/atlas-server');
+      fakeDeployments.byRepository['acme/atlas-server'] = [
+        deploy(2, { branch: 'feat/ACME-13', deployedAt: '2026-12-06T11:40:00.000Z', commit: 'b'.repeat(40) }),
+        deploy(1),
+      ];
+
+      await reader.readDue();
+
+      expect(await rowOf(lyra.id, api.id)).toMatchObject({
+        branch: 'feat/ACME-13',
+        deployedAt: new Date('2026-12-06T11:40:00.000Z'),
+        branchOrigin: 'code',
+        detectedCommit: 'b'.repeat(40),
+      });
+      const events = await prisma.event.findMany({ orderBy: { id: 'asc' } });
+      // Os dois deploys, na ordem: o mais antigo preenche, o mais novo troca a branch.
+      expect(events).toHaveLength(2);
+      expect(events.every((event) => event.origin === 'code' && event.actorId === null)).toBe(true);
+      // Ler de novo os mesmos deploys não muda nada.
+      advance(10 * MINUTE);
+      await reader.readDue();
+      expect(await prisma.event.count()).toBe(2);
+    });
+
+    it('serviço de ambiente que a leitura não reconhece fica como estava', async () => {
+      await connect();
+      const lyra = await addEnvironment('lyra');
+      const api = await addService('api', 'acme/atlas-server');
+      fakeDeployments.byRepository['acme/atlas-server'] = [deploy(1, { environment: 'hydra' })];
+      await reader.readDue();
+      expect(await rowOf(lyra.id, api.id)).toBeNull();
+      expect(await prisma.event.count()).toBe(0);
     });
   });
 

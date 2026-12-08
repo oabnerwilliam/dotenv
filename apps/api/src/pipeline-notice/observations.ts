@@ -1,6 +1,6 @@
 // O que as duas entradas de deploy (o aviso do pipeline e a leitura da plataforma de código)
 // compartilham: ligar o nome de um ambiente ao cadastro e limitar quantas observações o projeto guarda.
-import { OBSERVATIONS_PER_PROJECT } from '@env/shared';
+import { type DeploySource, OBSERVATIONS_PER_SOURCE } from '@env/shared';
 import type { Prisma } from '../generated/prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 
@@ -34,12 +34,17 @@ export async function environmentCandidates(db: Db, projectId: string): Promise<
 }
 
 // Um token vazado (ou um repositório muito ativo) não pode encher o banco: o projeto guarda só as
-// observações mais recentes.
-export async function pruneObservations(tx: Prisma.TransactionClient, projectId: string) {
+// observações mais recentes de cada fonte. Uma fonte não apaga as da outra. O estado dos ambientes
+// não depende delas: o detectado fica na própria linha do serviço no ambiente.
+export async function pruneObservations(
+  tx: Prisma.TransactionClient,
+  projectId: string,
+  source: DeploySource,
+) {
   const stale = await tx.deployObservation.findMany({
-    where: { projectId },
+    where: { projectId, source },
     orderBy: [{ receivedAt: 'desc' }, { id: 'desc' }],
-    skip: OBSERVATIONS_PER_PROJECT,
+    skip: OBSERVATIONS_PER_SOURCE,
     select: { id: true },
   });
   if (stale.length > 0) {

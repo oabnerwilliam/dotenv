@@ -8,8 +8,10 @@ import { textMessages } from './text';
 export const NOTICE_ENVIRONMENT_MAX = 100;
 export const NOTICE_SERVICE_MAX = 100;
 export const NOTICE_BRANCH_MAX = 255;
-// Mais que isso, as observações mais antigas do projeto saem: um token vazado não enche o banco.
-export const OBSERVATIONS_PER_PROJECT = 500;
+// Mais que isso, as observações mais antigas do projeto saem, contadas por fonte (aviso do pipeline
+// e leitura da plataforma): um token vazado não enche o banco nem apaga as leituras, e muitos deploys
+// lidos não apagam os avisos.
+export const OBSERVATIONS_PER_SOURCE = 500;
 // Quantas a tela mostra.
 export const OBSERVATIONS_SHOWN = 20;
 

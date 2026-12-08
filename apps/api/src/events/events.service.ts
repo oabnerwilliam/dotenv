@@ -1,4 +1,4 @@
-import type { EventData } from '@env/shared';
+import type { EventData, Origin } from '@env/shared';
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../generated/prisma/client';
 
@@ -11,6 +11,8 @@ export interface NewEvent {
   /** O tipo e os dados dele. */
   data: EventData;
   occurredAt: Date;
+  /** De onde veio: uma pessoa (`manual`, o padrão) ou uma integração, como um deploy observado. */
+  origin?: Origin;
   /** Para o que pode ser percebido mais de uma vez: a mesma chave só é gravada uma vez. */
   dedupeKey?: string;
 }
