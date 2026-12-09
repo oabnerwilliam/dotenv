@@ -10,6 +10,7 @@ Na revisão de 2026-12-01, as anteriores viraram as histórias 18 a 21.
 
 | Origem | Pendência | Onde |
 |---|---|---|
+| Pedido do usuário, 2026-12-09 | **QA inferido pelo ticket.** O design diz "assignee da subtask de homologação" (`SCREENS.md`), mas o adaptador do Jira não lê subtasks e o nome e o tipo da subtask mudam de projeto para projeto (exigiria configuração). A história 21 trata só o Dev. | História própria depois da 21, quando uma equipe pedir ou decidir como achar a subtask |
 | História 20, 2026-12-08 | O aviso de envio que falhou com o modal já fechado tem texto genérico ("Não foi possível concluir o envio"). Se fizer falta, passar um título por mutação (`meta`). Também: conferir no navegador, em 375×740, que a faixa do modal rola à vista (o jsdom só confere a chamada). | Se uma equipe reclamar do texto, ou na próxima conferência visual dos modais |
 | História 11, 2026-12-07 | No histórico, o filtro por ambiente de um slug que existe como ativo e como arquivado mostra só os eventos do ativo (o plano manda assim). Se fizer falta, separar os dois no filtro. | Se uma equipe reclamar de eventos de um ambiente recriado com o mesmo nome |
 | História 09, 2026-12-07 | A tela `App-Liberar` ainda tem o board antigo ao fundo; no app o modal abre por cima do drawer do ambiente. Redesenhar o fundo com o drawer (`App-Drawer-Reservado`). (`App-Reservar` foi refeita na 11 da fase 2.) | Próxima história que mexer nela (`App-Bloquear` e `App-Reservar` servem de modelo) |
