@@ -1,6 +1,6 @@
 # 19 — Ticket pela branch deployada
 
-**Estado:** a implementar · **Branch:** `feat/19-ticket-pela-branch-deployada` · **Depende de:** 10, 11 · **Antes de:** 12 · **Spec:** fase 2, §5.4 (detectado × manual), §6 (regex do ticket por projeto), §7 (consistência), §11 · **Tela:** alterada (aviso no drawer)
+**Estado:** concluída · **Branch:** `feat/19-ticket-pela-branch-deployada` · **Depende de:** 10, 11 · **Antes de:** 12 · **Spec:** fase 2, §5.4 (detectado × manual), §6 (regex do ticket por projeto), §7 (consistência), §11 · **Tela:** alterada (aviso no drawer)
 
 Como pessoa da equipe, quero que o ambiente ganhe sozinho o ticket da branch que foi deployada nele, para não precisar digitá-lo e para a liberação pelo status do ticket (história 12) ter um ticket para acompanhar.
 
@@ -32,30 +32,32 @@ Como pessoa da equipe, quero que o ambiente ganhe sozinho o ticket da branch que
 - **Estado do ambiente:** preenche em qualquer estado, menos arquivado. Uso, reserva e bloqueio não mudam (status automático é da 12).
 - **Aviso derivado, sem coluna nova:** `EnvironmentView` ganha `ticketNotice` calculado no `toView` com o extrator do projeto, que já é criado uma vez por resposta.
 - **Editar sem mexer no ticket mantém a origem dele:** hoje, editar só o Dev de um ambiente cujo ticket veio de um deploy passaria o ticket a `manual`. `ticketToSave` passa a manter a origem gravada (`pipeline`/`code`) quando chave, título e status chegam iguais e sem ligação.
+- **Vazio é sem chave, sem título e sem status** (revisão): um status digitado sozinho também é ticket e não é apagado.
+- **Versão:** o preenchimento sobe a `version` também no caso raro em que a branch vai e volta na mesma rodada e o visível termina igual (revisão).
 - **Restaurar** (história 10) não preenche o ticket: é ação de pessoa, e quem restaura pode editar o ticket na mesma hora.
 
 ## Tela
 
-Drawer, no topo do corpo, junto dos avisos que já existem (`Note`, como "Serviços divergentes"):
-- **"Deploy em outro ticket"**: "`api` está na branch do ticket `KAN-2`; o ticket do ambiente é `KAN-1`." (vários serviços: lista curta).
-- **"Ticket não preenchido"**: "Os serviços estão em tickets diferentes: `KAN-1`, `KAN-2`. Escolha o ticket em Editar."
+Drawer, no topo do corpo, depois do aviso "Serviços divergentes" (`Note`, `TriangleAlert`):
+- **"Deploy em outro ticket"**: "Fora do ticket do ambiente (`PAY-88`): `batch` em `PAY-91`. Para trocar o ticket, use Editar."
+- **"Ticket não preenchido"**: "Os serviços estão em tickets diferentes: `ui`, `server` e `menu` em `PAY-88`; `batch` em `PAY-91`. Escolha o ticket em Editar."
 
-No card do board, uma linha curta abaixo da frase de divergência, no mesmo estilo (`text-bloqueado`, ícone de alerta): "Deploy no ticket `KAN-2`" ou "Serviços nos tickets `KAN-1` e `KAN-2`" (até dois, depois "mais n"). Um componente só (`TicketNotice`) dá as palavras ao card e ao drawer.
+No card do board, uma linha curta depois da frase de divergência, no mesmo estilo (`text-[13px] text-bloqueado`, sem ícone, como ela): "Serviço em outro ticket: `PAY-91`." ou "Serviços em tickets diferentes: `PAY-88` e `PAY-91`." (até duas chaves, depois "mais n"; singular ou plural pelo número de serviços). Um componente só (`TicketNotice`) dá as palavras ao card e ao drawer.
 
 Chaves e nomes de serviço em mono. Design: `App-Drawer-Ticket-Deploy.html` (os dois avisos, desktop e 375px, chaves longas), a partir de `App-Drawer-Divergencia.html`, e `App-Drawer-Ticket-Varios.html` (sem ticket e tickets diferentes; as duas telas trazem o board ao fundo com o card do aviso), só tokens existentes; `SCREENS.md` e `COMPONENTS.md`.
 
 ## Critérios de aceite
 
-- [ ] Deploy numa branch com ticket preenche o ticket vazio do ambiente, com evento sem autor e a origem da fonte.
-- [ ] Ambiente com ticket (de qualquer origem) nunca tem o ticket trocado por deploy; o drawer avisa quando um serviço está em outro ticket.
-- [ ] Serviços em tickets diferentes: não preenche e o drawer mostra os tickets.
-- [ ] Serviço na própria branch base não conta; branch sem ticket não conta.
-- [ ] Com conexão de tarefas: origem `tracker`, e título e status chegam pela consulta seguinte.
-- [ ] Ambiente arquivado não muda; uso, reserva e bloqueio não mudam.
-- [ ] Editar só Dev ou QA não muda a origem do ticket preenchido pelo deploy.
-- [ ] Isolamento por equipe (o aplicador já filtra por projeto; teste de integração).
-- [ ] Tela: os dois avisos no drawer e no card, teclado, 375px, chave e nome longos.
-- [ ] Varredura de neutralidade verde; portões verdes.
+- [x] Deploy numa branch com ticket preenche o ticket vazio do ambiente, com evento sem autor e a origem da fonte.
+- [x] Ambiente com ticket (de qualquer origem) nunca tem o ticket trocado por deploy; o drawer avisa quando um serviço está em outro ticket.
+- [x] Serviços em tickets diferentes: não preenche e o drawer mostra os tickets.
+- [x] Serviço na própria branch base não conta; branch sem ticket não conta.
+- [x] Com conexão de tarefas: origem `tracker`, e título e status chegam pela consulta seguinte.
+- [x] Ambiente arquivado não muda; uso, reserva e bloqueio não mudam.
+- [x] Editar só Dev ou QA não muda a origem do ticket preenchido pelo deploy.
+- [x] Isolamento por equipe (o aplicador já filtra por projeto; teste de integração).
+- [x] Tela: os dois avisos no drawer e no card, teclado, 375px, chave e nome longos.
+- [x] Varredura de neutralidade verde; portões verdes.
 
 ## Fora de escopo
 
@@ -81,4 +83,4 @@ Trocar o ticket automático por deploy em outro ticket; liberação pelo status 
 8. e2e: aviso do pipeline numa branch com ticket preenche o ticket no board e no drawer.
 
 ### Fim
-9. Docs (README da fase, esta história), portões, revisor, PR.
+9. Docs (README da fase, esta história), portões, revisor, PR. **Feito:** `pnpm gates` com os specs da área verde; revisor pediu mudança (status digitado sozinho era apagado), corrigida com teste; sugestões com destino no PR.
