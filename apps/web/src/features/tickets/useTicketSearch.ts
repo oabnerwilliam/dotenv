@@ -2,6 +2,7 @@
 // digitar a chave continua valendo quando a busca não existe ou falha.
 import { ticketSearchSchema, type TrackerTicket } from '@env/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { apiFetch } from '../../lib/api';
 import { useSession } from '../../lib/auth';
 import { queryKeys } from '../../lib/queryKeys';
@@ -30,7 +31,11 @@ export function useTicketSearch(text: string, active: boolean): TicketSearchStat
   const hasTracker = useProjectConnections().data?.tracker != null;
   const typed = text.trim();
   const query = useDebouncedValue(typed, WAIT_MS);
-  const enabled = userId !== null && hasTracker && active && query.length >= SEARCH_MIN;
+  // Uma vez que a API disse "sem busca", o campo fica de texto simples e o texto novo não é
+  // mais enviado.
+  const [noSearch, setNoSearch] = useState(false);
+  const enabled =
+    !noSearch && userId !== null && hasTracker && active && query.length >= SEARCH_MIN;
   const result = useQuery({
     queryKey: queryKeys.ticketSearch(userId, slug, query),
     queryFn: ({ signal }) =>
@@ -46,7 +51,10 @@ export function useTicketSearch(text: string, active: boolean): TicketSearchStat
     retry: false,
   });
   // A API diz que a plataforma não tem busca: daí em diante o campo é o de texto simples.
-  const searchable = hasTracker && result.data?.available !== false;
+  const unavailable = result.data?.available === false;
+  const searchable = hasTracker && !noSearch && !unavailable;
+  // Guardado durante o render, como o React recomenda para "informação de renders anteriores".
+  if (unavailable && !noSearch) setNoSearch(true);
   const waiting = typed !== query || result.isFetching;
   let status: TicketSearchState['status'] = 'idle';
   if (typed.length >= SEARCH_MIN) {

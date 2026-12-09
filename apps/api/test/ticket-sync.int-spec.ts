@@ -116,7 +116,11 @@ describe('consulta periódica dos tickets ligados', () => {
       ],
     });
     const project = await prisma.project.findUniqueOrThrow({ where: { id: teams.a.project.id } });
-    expect(project).toMatchObject({ ticketsTriedAt: START, ticketsError: null, ticketsClaimUntil: null });
+    expect(project).toMatchObject({
+      ticketsTriedAt: START,
+      ticketsError: null,
+      ticketsClaimUntil: null,
+    });
   });
 
   it('sem mudança não grava nada nem sobe a versão', async () => {
@@ -154,7 +158,10 @@ describe('consulta periódica dos tickets ligados', () => {
     await connectTracker(send, teams.a.admin, teams.a.project.slug);
     const env = await environment('atlas', 'TAREFA-9');
     await sync.readDue();
-    expect(await reload(env.id)).toMatchObject({ ticketTitle: 'Título antigo', version: env.version });
+    expect(await reload(env.id)).toMatchObject({
+      ticketTitle: 'Título antigo',
+      version: env.version,
+    });
   });
 
   it('só relê depois do intervalo', async () => {
@@ -189,6 +196,34 @@ describe('consulta periódica dos tickets ligados', () => {
     expect((await reload(env.id)).ticketTitle).toBe('Título antigo');
     const project = await prisma.project.findUniqueOrThrow({ where: { id: teams.a.project.id } });
     expect(project).toMatchObject({ ticketsTriedAt: START, ticketsError: 'unavailable' });
+  });
+
+  it('prazo estourado grava o que já chegou e deixa o resto para a próxima rodada', async () => {
+    await connectTracker(send, teams.a.admin, teams.a.project.slug);
+    const keys = ['TAREFA-1', 'TAREFA-2', 'TAREFA-3', 'TAREFA-4'];
+    const envs = await Promise.all(keys.map((key, index) => environment(`amb-${index + 1}`, key)));
+    fakeTickets.byKey = Object.fromEntries(
+      keys.map((key) => [key, fakeTicket(key, `Novo ${key}`)]),
+    );
+    // Os três primeiros chegam juntos (um lote); o quarto não responde nunca.
+    fakeTickets.duringRead = () =>
+      fakeTickets.reads.length === 4 ? new Promise<void>(() => {}) : Promise.resolve();
+    sync.readTimeoutMs = 200;
+    try {
+      expect(await sync.readDue()).toBe(1);
+    } finally {
+      sync.readTimeoutMs = 90_000;
+    }
+
+    const stuck = fakeTickets.reads[3];
+    for (const env of envs) {
+      const saved = await reload(env.id);
+      expect(saved.ticketTitle).toBe(
+        env.ticketKey === stuck ? 'Título antigo' : `Novo ${env.ticketKey}`,
+      );
+    }
+    const project = await prisma.project.findUniqueOrThrow({ where: { id: teams.a.project.id } });
+    expect(project.ticketsError).toBe('unavailable');
   });
 
   it('token recusado grava o motivo da plataforma', async () => {

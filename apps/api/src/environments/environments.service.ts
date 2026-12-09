@@ -369,7 +369,11 @@ export class EnvironmentsService {
         throw error;
       }
 
-      const hasTicket = !ticket.unchanged && (ticket.key !== null || ticket.title !== null);
+      // O mesmo ticket ligado não é reescrito (a consulta periódica pode tê-lo atualizado), se
+      // ninguém o trocou desde a leitura de fora da transação; trocado, grava o que foi lido.
+      const kept =
+        ticket.unchanged && view.ticket?.origin === 'tracker' && view.ticket.key === ticket.key;
+      const hasTicket = !kept && (ticket.key !== null || ticket.title !== null);
       await tx.environment.update({
         where: { id: view.id },
         data: {

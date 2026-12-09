@@ -40,6 +40,9 @@ type Answers = Map<string, { title: string | null; status: string } | null>;
 export class TicketSyncService {
   private readonly logger = new Logger(TicketSyncService.name);
 
+  /** Prazo da leitura de um projeto. Os testes o encurtam. */
+  readTimeoutMs = READ_TIMEOUT_MS;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly connections: ConnectionsService,
@@ -141,7 +144,7 @@ export class TicketSyncService {
       }
     };
     try {
-      await withTimeout(readAll(), READ_TIMEOUT_MS);
+      await withTimeout(readAll(), this.readTimeoutMs);
     } catch {
       // Prazo estourado: grava o que já chegou, e a próxima rodada tenta o resto.
       failure ??= 'unavailable';

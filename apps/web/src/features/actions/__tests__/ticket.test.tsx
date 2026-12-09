@@ -175,6 +175,42 @@ describe('busca de ticket ao reservar', () => {
     expect(input).toHaveValue('AC-12');
   });
 
+  it('plataforma sem busca: continuar digitando não traz a busca de volta nem pede de novo', async () => {
+    reserveBackend();
+    const api = ticketsBackend([], { available: false });
+    const { app, dialog } = await openReserve();
+    const input = await within(dialog).findByRole('combobox');
+    await app.user.type(input, 'AC-12');
+    await waitFor(() => expect(within(dialog).queryByRole('combobox')).toBeNull());
+
+    for (const char of '345') {
+      await app.user.type(input, char);
+      expect(within(dialog).queryByRole('combobox')).toBeNull();
+    }
+    // Passa a espera da busca: nada é pedido de novo.
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(within(dialog).queryByRole('combobox')).toBeNull();
+    expect(api.queries).toEqual(['AC-12']);
+  });
+
+  it('erro do servidor no ticket ligado leva o foco a "Digitar à mão"', async () => {
+    const message = 'Este ticket não foi encontrado no gerenciador de tarefas.';
+    reserveBackend({
+      status: 400,
+      body: { code: 'VALIDATION', message, fields: { ticketKey: message } },
+    });
+    ticketsBackend();
+    const { app, dialog } = await openReserve();
+
+    await app.user.type(await within(dialog).findByRole('combobox'), 'AC-1234');
+    await app.user.click(await within(dialog).findByRole('option', { name: /AC-1234/ }));
+    await app.user.click(confirm(dialog));
+
+    const group = await within(dialog).findByRole('group', { name: 'Ticket (opcional)' });
+    expect(await within(group).findByText(message)).toBeInTheDocument();
+    expect(within(group).getByRole('button', { name: 'Digitar à mão' })).toHaveFocus();
+  });
+
   it('"Digitar à mão" desfaz a ligação, mantém o texto e devolve o foco ao campo', async () => {
     const sent = reserveBackend();
     ticketsBackend();
