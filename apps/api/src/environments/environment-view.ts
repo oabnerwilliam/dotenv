@@ -1,5 +1,12 @@
 // Como um ambiente sai da API: o mesmo formato no board e nas ações sobre um ambiente.
-import { analisarBranches, calcularStatus, type EnvironmentView } from '@env/shared';
+import {
+  analisarBranches,
+  avisoDeTicket,
+  calcularStatus,
+  createTicketExtractor,
+  type EnvironmentView,
+  ticketsDasBranches,
+} from '@env/shared';
 import type { Prisma } from '../generated/prisma/client';
 import { toDeployState } from './deploy-state';
 
@@ -64,6 +71,8 @@ export function toView(
     };
   });
 
+  const extractTicket = project.extractTicket ?? createTicketExtractor(project.ticketRegex);
+
   // Roda mesmo com a validação desligada: é a análise que escolhe o serviço principal.
   const { principal, total, alinhados, divergentes } = analisarBranches({
     servicos: services.map((service) => ({
@@ -74,7 +83,7 @@ export function toView(
     })),
     regexTicket: project.ticketRegex,
     ticketDoAmbiente: environment.ticketKey,
-    extrair: project.extractTicket,
+    extrair: extractTicket,
   });
 
   // Datas no formato ISO, em UTC, ordenam como texto.
@@ -83,6 +92,19 @@ export function toView(
   const key = environment.ticketKey || null;
   const title = environment.ticketTitle || null;
   const ticketStatus = environment.ticketStatus || null;
+  // O ticket das branches que não combina com o do ambiente (história 19). Como a branch, vale
+  // mesmo com a validação de consistência desligada: é sobre o ticket, não sobre as branches.
+  const ticketNotice = avisoDeTicket(
+    { key, title },
+    ticketsDasBranches(
+      services.map((service) => ({
+        nome: service.name,
+        branch: service.branch,
+        branchBase: service.baseBranch,
+      })),
+      extractTicket,
+    ),
+  );
 
   // Uma reserva que já passou do prazo e ainda não foi encerrada (quem lê encerra antes) não vale.
   const open = environment.reservations[0];
@@ -149,6 +171,7 @@ export function toView(
     lastDeployAt: deploys.at(-1) ?? null,
     consistency:
       project.validateConsistency && total > 0 ? { total, alinhados, divergentes } : null,
+    ticketNotice,
     reservation,
     block,
   };
