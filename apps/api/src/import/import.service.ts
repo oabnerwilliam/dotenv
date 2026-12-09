@@ -13,6 +13,7 @@ import { ConnectionsService } from '../connections/connections.service';
 import { EnvironmentsService } from '../environments/environments.service';
 import { ProjectServicesService } from '../project-services/project-services.service';
 import { ProjectsService } from '../projects/projects.service';
+import { withTimeout } from '../common/with-timeout';
 
 // Quantas consultas à plataforma andam ao mesmo tempo e quanto cada uma pode levar: a lista é
 // pedida por uma pessoa, na tela, mas a plataforma tem limite de requisições.
@@ -177,12 +178,4 @@ export class ImportService {
     const created = await this.environments.createMany(actor, projectSlug, input.items);
     return { created };
   }
-}
-
-function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
-  let timer: NodeJS.Timeout;
-  const limit = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error('Tempo esgotado.')), ms);
-  });
-  return Promise.race([work, limit]).finally(() => clearTimeout(timer));
 }

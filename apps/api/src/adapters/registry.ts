@@ -5,7 +5,7 @@ import type { ConnectionKind, ProviderInfo } from '@env/shared';
 import type { SafeFetch } from '../common/safe-fetch';
 import { GitHubCodeProvider } from './github/github-code-provider';
 import { JiraTrackerProvider } from './jira/jira-tracker-provider';
-import { isCodeProvider, type ProviderEntry } from './types';
+import { isCodeProvider, isTrackerProvider, type ProviderEntry } from './types';
 
 // Sem o `safeFetch` não há adaptador: só o cadastro. Os testes unitários usam este.
 export const DEFAULT_PROVIDERS: ProviderEntry[] = createProviders();
@@ -55,6 +55,14 @@ export class ProviderRegistry {
   readableCodeProviderIds(): string[] {
     return this.entries
       .filter((entry) => entry.meta.kind === 'code' && isCodeProvider(entry.adapter))
+      .map((entry) => entry.meta.id);
+  }
+
+  // As plataformas de tarefas cujo adaptador busca e lê tickets: as que a busca e a consulta
+  // periódica de tickets atendem.
+  readableTrackerProviderIds(): string[] {
+    return this.entries
+      .filter((entry) => entry.meta.kind === 'tracker' && isTrackerProvider(entry.adapter))
       .map((entry) => entry.meta.id);
   }
 

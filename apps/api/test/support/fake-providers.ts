@@ -6,6 +6,7 @@ import {
   ProviderError,
   type ProviderEntry,
   type RepositoryList,
+  type TicketInfo,
 } from '../../src/adapters/types';
 
 // O resultado da próxima validação é escolhido pelo token: `valido`, `invalido`, `sem-acesso` ou
@@ -68,6 +69,38 @@ export const fakeEnvironments = {
   delayMs: 0,
 };
 
+// Os tickets da plataforma falsa de tarefas, por chave, e as consultas feitas. O token escolhe a
+// recusa, como no código (`valido` responde); `down` faz toda consulta lançar, como uma plataforma
+// fora do ar.
+export const fakeTickets = {
+  byKey: {} as Record<string, TicketInfo>,
+  down: false,
+  searches: [] as string[],
+  reads: [] as string[],
+  // Roda no meio da leitura de um ticket: simula algo que acontece enquanto a consulta anda.
+  duringRead: null as (() => Promise<void>) | null,
+  reset() {
+    this.byKey = {};
+    this.down = false;
+    this.searches = [];
+    this.reads = [];
+    this.duringRead = null;
+  },
+};
+
+export const fakeTicket = (key: string, title: string, status = 'Em teste'): TicketInfo => ({
+  key,
+  title,
+  status,
+  assignee: null,
+  url: `https://tarefas.acme.example/${key}`,
+});
+
+function trackerAnswers(token: string): void {
+  if (fakeTickets.down) throw new Error('plataforma fora do ar');
+  if (token !== 'valido') fakeRepositories(token);
+}
+
 export const fakeProviders: ProviderEntry[] = [
   {
     meta: {
@@ -125,8 +158,21 @@ export const fakeProviders: ProviderEntry[] = [
     },
     adapter: {
       validateCredential: async ({ token }) => FAKE_CHECKS[token] ?? 'invalid_credential',
-      searchTickets: async () => [],
-      getTicket: async () => null,
+      searchTickets: async ({ token }, query) => {
+        fakeTickets.searches.push(query);
+        trackerAnswers(token);
+        const text = query.toLowerCase();
+        return Object.values(fakeTickets.byKey).filter(
+          (ticket) =>
+            ticket.key.toLowerCase().includes(text) || ticket.title.toLowerCase().includes(text),
+        );
+      },
+      getTicket: async ({ token }, key) => {
+        fakeTickets.reads.push(key);
+        await fakeTickets.duringRead?.();
+        trackerAnswers(token);
+        return fakeTickets.byKey[key.toUpperCase()] ?? null;
+      },
       listStatuses: async () => [],
     },
   },

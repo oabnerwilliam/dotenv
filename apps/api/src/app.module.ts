@@ -25,6 +25,7 @@ import { ProjectServicesModule } from './project-services/project-services.modul
 import { ProjectsModule } from './projects/projects.module';
 import { RulesModule } from './rules/rules.module';
 import { TeamModule } from './team/team.module';
+import { TicketsModule } from './tickets/tickets.module';
 
 @Module({
   imports: [
@@ -41,6 +42,7 @@ import { TeamModule } from './team/team.module';
     TeamModule,
     ProjectsModule,
     ConnectionsModule,
+    TicketsModule,
     MembersModule,
     EventsModule,
     HistoryModule,
