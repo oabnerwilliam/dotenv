@@ -24,6 +24,8 @@ Roteiro: [2026-12-04-env-fase2.md](../../superpowers/plans/2026-12-04-env-fase2.
 | 14 a 17 Adaptadores (GitLab, Azure DevOps, Bitbucket, Taiga) | a planejar |
 | 18 Ligar deploys guardados a ambientes e serviços novos | a implementar |
 | 19 Ticket pela branch deployada (antes da 12) | concluída |
-| 20 Botão "Usar" no drawer | a planejar |
+| 20 Botão "Usar" no drawer (com a regra "em uso exige Dev") | a planejar |
+| 21 Dev pelo ticket e combobox de Dev e QA | a planejar |
+| 22 Várias branches base por serviço | a planejar |
 
 A divisão e a ordem de execução (inclusive as pendentes da fase 1 e a infra em VPS) estão no [roteiro](../../superpowers/plans/2026-12-04-env-fase2.md), seção "Divisão do restante".

@@ -189,6 +189,8 @@ Vale a regra da Fase 1 (§7 da spec da Fase 1, atualizada em 2026-12-01): duas b
 
 Na Fase 2 isso pesa mais, porque as branches passam a chegar sozinhas: a branch base de cada serviço vem do **padrão do repositório** na plataforma (`main`, `master`, `develop`...), e o código do ticket vem da regex do projeto, cujo padrão depende da plataforma de tarefas (§6). O ajuste de `analisarBranches` ainda está pendente em `docs/backlog/pendencias.md` e **entra antes** da primeira integração que alimente branches.
 
+**Atualização (2026-12-09):** a branch base de cada serviço passa a ser uma **lista**; o serviço em qualquer uma delas é neutro. A regra "o serviço na própria base nunca diverge" vale para todas. Ver [ADR 0007](../../adr/0007-varias-branches-base-por-servico.md) e a história 22.
+
 ### Importação **(proposta)**
 Ao conectar, o .env **sugere** repositórios (viram serviços; branch base = padrão do repositório) e ambientes da plataforma (viram ambientes, tipo a escolher). **Nada é criado sem confirmação**, e respeita o limite de 50 ambientes ativos por projeto.
 
