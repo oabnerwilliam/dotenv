@@ -45,8 +45,10 @@ const LINKED_HINT = 'Título e status vêm do gerenciador de tarefas e se atuali
 export function TicketField(props: TicketFieldProps) {
   const { linked, onUnlink, label, linkedLabel = label, error } = props;
   const id = useId();
-  // Depois de "Digitar à mão", o foco vai para o campo assim que ele reaparece.
+  // Depois de "Digitar à mão", o foco vai para o campo assim que ele reaparece; depois de escolher
+  // um ticket, para "Digitar à mão" (o campo some, e o foco não pode se perder).
   const focusWhenShown = useRef(false);
+  const focusUnlinkWhenShown = useRef(false);
 
   if (linked) {
     const labelId = `${id}-label`;
@@ -73,6 +75,12 @@ export function TicketField(props: TicketFieldProps) {
           </div>
           <button
             type="button"
+            ref={(node) => {
+              if (node && focusUnlinkWhenShown.current) {
+                focusUnlinkWhenShown.current = false;
+                node.focus();
+              }
+            }}
             className={buttonClass({ variant: 'ghost', size: 'sm' })}
             onClick={() => {
               focusWhenShown.current = true;
@@ -93,6 +101,10 @@ export function TicketField(props: TicketFieldProps) {
   return (
     <SearchInput
       {...props}
+      onLink={(ticket) => {
+        focusUnlinkWhenShown.current = true;
+        props.onLink(ticket);
+      }}
       id={id}
       inputRef={(node) => {
         assignRef(props.inputRef, node);
@@ -230,7 +242,7 @@ function SearchInput({
             role="listbox"
             aria-label="Tickets encontrados"
             hidden={!expanded}
-            className="absolute top-[calc(100%+4px)] left-0 z-10 flex max-h-66 w-full min-w-[min(360px,calc(100vw-48px))] flex-col gap-0.5 overflow-y-auto rounded-md border border-line-strong bg-surface p-1.5 shadow-[0_16px_40px_rgb(0_0_0/.55)]"
+            className="absolute top-[calc(100%+4px)] left-0 z-10 flex max-h-66 w-max max-w-[min(360px,calc(100vw-80px))] min-w-full flex-col gap-0.5 overflow-y-auto rounded-md border border-line-strong bg-surface p-1.5 shadow-[0_16px_40px_rgb(0_0_0/.55)]"
           >
             {expanded && status === 'loading' && (
               <Note icon={<Search aria-hidden="true" size={16} strokeWidth={2} />}>

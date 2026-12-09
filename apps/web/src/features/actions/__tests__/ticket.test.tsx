@@ -82,8 +82,9 @@ describe('busca de ticket ao reservar', () => {
     );
     await app.user.keyboard('{Enter}');
 
-    // O modal continua aberto, agora com o ticket ligado.
+    // O modal continua aberto, agora com o ticket ligado, e o foco não se perde.
     const group = within(dialog).getByRole('group', { name: 'Ticket (opcional)' });
+    expect(within(group).getByRole('button', { name: 'Digitar à mão' })).toHaveFocus();
     expect(within(group).getByText('AC-1236')).toBeInTheDocument();
     expect(within(group).getByText('Em andamento')).toBeInTheDocument();
     expect(within(group).getByText('Checkout: cupom de desconto')).toBeInTheDocument();
