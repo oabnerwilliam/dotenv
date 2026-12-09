@@ -140,8 +140,14 @@ export class TicketSyncService {
         });
       }
     };
-    await withTimeout(readAll(), READ_TIMEOUT_MS);
-    await this.save(projectId, teamId, answers, now);
+    try {
+      await withTimeout(readAll(), READ_TIMEOUT_MS);
+    } catch {
+      // Prazo estourado: grava o que já chegou, e a próxima rodada tenta o resto.
+      failure ??= 'unavailable';
+    }
+    // Uma cópia: respostas que chegarem depois do prazo não entram no meio da gravação.
+    await this.save(projectId, teamId, new Map(answers), now);
     return failure;
   }
 
@@ -169,7 +175,7 @@ export class TicketSyncService {
 
         // A versão sobe: quem está editando com a anterior cai em conflito e recarrega, em vez
         // de apagar o dado novo.
-        await tx.environment.updateMany({
+        const { count } = await tx.environment.updateMany({
           where: { id: environment.id, version: environment.version },
           data: {
             ticketTitle: answer.title,
@@ -177,6 +183,9 @@ export class TicketSyncService {
             version: { increment: 1 },
           },
         });
+        // A expiração de reservas grava sem a trava do projeto: se ela mudou o ambiente no meio,
+        // nada foi gravado aqui, e não há o que registrar.
+        if (count === 0) continue;
         await this.events.record(tx, {
           projectId,
           environmentId: environment.id,

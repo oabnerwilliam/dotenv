@@ -2,7 +2,7 @@
 // não existe no teste: a resposta da busca é interceptada. A API não consegue ler o ticket ao
 // salvar (a plataforma fictícia não tem adaptador) e grava o que a tela mandou.
 import { expect, test, type Page } from '@playwright/test';
-import { expectAccessibleScreen } from './support/a11y';
+import { expectAccessibleScreen, seriousViolations } from './support/a11y';
 import { resetDb, withTestDb } from './support/db';
 import { loginAs } from './support/login';
 import { seedProject } from './support/seed';
@@ -22,7 +22,6 @@ const ticket = (key: string, title: string, status: string) => ({
   key,
   title,
   status,
-  url: `https://tarefas.acme.example/${key}`,
 });
 
 test.beforeEach(async () => {
@@ -82,6 +81,7 @@ test('em 375px, só com o teclado: busca, escolhe, reserva com o ticket ligado',
   const list = dialog.getByRole('listbox', { name: 'Tickets encontrados' });
   await expect(list.getByRole('option')).toHaveCount(2);
   await page.screenshot({ path: `${SHOTS}-busca-375.png` });
+  expect(await seriousViolations(page), 'lista aberta').toEqual([]);
   // Uma busca, depois da espera: não uma por tecla.
   expect(queries).toEqual(['AC-123']);
 
@@ -98,7 +98,7 @@ test('em 375px, só com o teclado: busca, escolhe, reserva com o ticket ligado',
   await expect(group.getByRole('button', { name: 'Digitar à mão' })).toBeFocused();
   await page.screenshot({ path: `${SHOTS}-ligado-375.png` });
   await expectAccessibleScreen(page, 'reservar com ticket ligado');
-
+  // `expectAccessibleScreen` termina em 375 x 667: volta à altura do teste.
   await page.setViewportSize({ width: 375, height: 740 });
   await dialog.getByRole('button', { name: /Confirmar reserva/ }).focus();
   await page.keyboard.press('Enter');
@@ -115,13 +115,24 @@ test('Esc fecha a lista e mantém o modal; Enter sem opção ativa envia o que f
   const { dialog } = await openReserve(page);
 
   await page.keyboard.type('AC-9');
-  await expect(dialog.getByText(/Nenhum ticket encontrado para “AC-9”/)).toBeVisible();
+  // O aviso aparece na caixa (só visual) e é anunciado pela região de status.
+  const notice = dialog
+    .locator('[aria-hidden="true"]')
+    .getByText(/Nenhum ticket encontrado para “AC-9”/);
+  await expect(notice).toBeVisible();
+  await expect(
+    dialog.getByRole('status').filter({ hasText: /Nenhum ticket encontrado/ }),
+  ).toHaveCount(1);
   await page.screenshot({ path: `${SHOTS}-vazia-desktop.png` });
+  expect(await seriousViolations(page), 'aviso aberto').toEqual([]);
   await page.keyboard.press('Escape');
   await expect(dialog).toBeVisible();
+  await expect(notice).toBeHidden();
   await expect(dialog.getByRole('combobox')).toHaveAttribute('aria-expanded', 'false');
 
   await page.keyboard.press('Enter');
   await expect(dialog).toBeHidden();
-  await expect(page.getByRole('dialog', { name: 'Ambiente Vega' }).getByText('AC-9').first()).toBeVisible();
+  await expect(
+    page.getByRole('dialog', { name: 'Ambiente Vega' }).getByText('AC-9').first(),
+  ).toBeVisible();
 });

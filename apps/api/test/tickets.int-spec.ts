@@ -68,7 +68,6 @@ describe('busca de ticket na conexão de tarefas do projeto', () => {
           key: 'TAREFA-1',
           title: 'Corrigir o relatório',
           status: 'Em teste',
-          url: 'https://tarefas.acme.example/TAREFA-1',
         },
       ],
     });

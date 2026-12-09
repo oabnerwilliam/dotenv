@@ -17,12 +17,12 @@ export const ticketSearchQuerySchema = z.object({
     .regex(TEXT_PATTERN, 'A busca tem caracteres que não são permitidos.'),
 });
 
-// Um ticket como a busca o devolve. `status` é o nome exato que a plataforma usa.
+// Um ticket como a busca o devolve. `status` é o nome exato que a plataforma usa. Sem o endereço
+// do ticket: a tela não o usa, e um endereço vindo da plataforma precisaria ser validado.
 export const trackerTicketSchema = z.object({
   key: z.string(),
   title: z.string(),
   status: z.string(),
-  url: z.string(),
 });
 
 // `available` falso: o projeto não tem conexão de tarefas, ou a plataforma ainda não tem busca. A

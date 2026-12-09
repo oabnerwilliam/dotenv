@@ -29,18 +29,21 @@ Como pessoa da equipe, quero buscar o ticket no gerenciador de tarefas ao reserv
 - **Textos da plataforma** são aparados ao tamanho dos campos (título 200, status 40) e tratados como texto (spec §11).
 - **Rota de busca** `GET /projects/:project/tickets?q=`: membro; `q` de 2 a 100 caracteres; até 20 resultados. Sem conexão de tarefas com adaptador: `{ available: false, tickets: [] }`. Falha da plataforma: `CONFLICT` com a mensagem de conexão já usada na lista de repositórios.
 - **Combobox acessível** (padrão ARIA 1.2, lista com `aria-activedescendant`), com a aparência do Select aberto (`App-Select-Aberto`). Busca com espera de 300 ms depois da última tecla.
+- **Esc com a lista aberta fecha só a lista** (decidido na implementação): o `Modal` e o `Drawer` ignoram o Esc quando o foco está num combobox expandido (`components/ui/popupEscape.ts`), porque o Radix ouve o Esc no documento antes do campo.
+- **Foco:** escolher um ticket leva o foco a "Digitar à mão" (o campo some); "Digitar à mão" devolve o foco ao campo.
+- **`withTimeout`** passou para `common/with-timeout.ts`: havia duas cópias iguais e esta história precisaria de uma terceira.
 
 ## Critérios de aceite
 
-- [ ] Em Reservar e Editar, com conexão de tarefas, digitar 2 ou mais caracteres mostra os tickets da plataforma (chave em mono, título e status); ↑↓, Enter, Esc e Tab funcionam; estados buscando, nenhum resultado e falha.
-- [ ] Escolher um ticket preenche chave, título e status e os trava; "Digitar à mão" os libera.
-- [ ] Digitar a chave sem escolher continua valendo (ticket manual).
-- [ ] Sem conexão de tarefas, o campo é o de hoje.
-- [ ] A API lê o ticket ligado ao salvar; não confia no título enviado; ticket inexistente recusa com erro no campo; plataforma fora do ar não impede reservar nem editar.
-- [ ] A consulta periódica atualiza título e status dos tickets ligados, grava "Editado" com origem Tarefas, nunca mexe em ticket manual, reserva, bloqueio ou uso, e é segura com duas instâncias.
-- [ ] Busca e consulta filtradas pela equipe (teste de isolamento); token nunca em log, erro ou resposta.
-- [ ] `App-Reservar` refeita com o drawer ao fundo; telas novas da busca em `docs/design/screens/`.
-- [ ] Varredura de neutralidade verde.
+- [x] Em Reservar e Editar, com conexão de tarefas, digitar 2 ou mais caracteres mostra os tickets da plataforma (chave em mono, título e status); ↑↓, Enter, Esc e Tab funcionam; estados buscando, nenhum resultado e falha.
+- [x] Escolher um ticket preenche chave, título e status e os trava; "Digitar à mão" os libera.
+- [x] Digitar a chave sem escolher continua valendo (ticket manual).
+- [x] Sem conexão de tarefas, o campo é o de hoje.
+- [x] A API lê o ticket ligado ao salvar; não confia no título enviado; ticket inexistente recusa com erro no campo; plataforma fora do ar não impede reservar nem editar.
+- [x] A consulta periódica atualiza título e status dos tickets ligados, grava "Editado" com origem Tarefas, nunca mexe em ticket manual, reserva, bloqueio ou uso, e é segura com duas instâncias.
+- [x] Busca e consulta filtradas pela equipe (teste de isolamento); token nunca em log, erro ou resposta.
+- [x] `App-Reservar` refeita com o drawer ao fundo; telas novas da busca em `docs/design/screens/`.
+- [x] Varredura de neutralidade verde.
 - [ ] Conferência ao vivo do Jira (`/myself`, `/search/jql`, `/issue`, `/project/{chave}/statuses`) num site do usuário, antes do merge.
 - [ ] Portões verdes.
 

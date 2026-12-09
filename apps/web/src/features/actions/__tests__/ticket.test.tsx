@@ -137,7 +137,9 @@ describe('busca de ticket ao reservar', () => {
 
     await app.user.type(await within(dialog).findByRole('combobox'), 'AC-9999');
     expect(
-      await within(dialog).findByText(/Nenhum ticket encontrado para “AC-9999”/),
+      await within(dialog).findByText(/Nenhum ticket encontrado para “AC-9999”/, {
+        selector: '[role="status"]',
+      }),
     ).toBeInTheDocument();
 
     await app.user.click(confirm(dialog));
@@ -153,7 +155,9 @@ describe('busca de ticket ao reservar', () => {
     await app.user.type(await within(dialog).findByRole('combobox'), 'AC-12');
 
     expect(
-      await within(dialog).findByText(/Não foi possível buscar no gerenciador de tarefas/),
+      await within(dialog).findByText(/Não foi possível buscar no gerenciador de tarefas/, {
+        selector: '[role="status"]',
+      }),
     ).toBeInTheDocument();
     expect(within(dialog).getByLabelText('Título do ticket (opcional)')).toBeEnabled();
   });

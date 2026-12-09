@@ -4,14 +4,7 @@
 // sempre. Digitar a chave sem escolher continua valendo (ticket manual).
 import type { TrackerTicket } from '@env/shared';
 import { Link2, Search, TriangleAlert } from 'lucide-react';
-import {
-  useId,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type ReactNode,
-  type Ref,
-} from 'react';
+import { useId, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react';
 import { cn } from '../../lib/cn';
 import { SEARCH_MIN, useTicketSearch } from '../../features/tickets/useTicketSearch';
 import { buttonClass } from '../ui/buttonClass';
@@ -40,6 +33,10 @@ type TicketFieldProps = {
   onUnlink: () => void;
 };
 
+// A caixa que abre embaixo do campo: a lista e o aviso.
+const POPUP_CLASS =
+  'absolute top-[calc(100%+4px)] left-0 z-10 w-max max-w-[min(360px,calc(100vw-80px))] min-w-full rounded-md border border-line-strong bg-surface shadow-[0_16px_40px_rgb(0_0_0/.55)]';
+
 const LINKED_HINT = 'Título e status vêm do gerenciador de tarefas e se atualizam sozinhos.';
 
 export function TicketField(props: TicketFieldProps) {
@@ -67,7 +64,12 @@ export function TicketField(props: TicketFieldProps) {
         <div className="flex flex-col items-stretch gap-3 rounded-sm border border-line-strong bg-surface-2 px-3 py-2.5 sm:flex-row sm:items-center">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <span className="flex min-w-0 flex-wrap items-center gap-2">
-              <Link2 aria-hidden="true" size={14} strokeWidth={2} className="shrink-0 text-accent" />
+              <Link2
+                aria-hidden="true"
+                size={14}
+                strokeWidth={2}
+                className="shrink-0 text-accent"
+              />
               <span className="font-mono text-sm font-semibold wrap-anywhere">{linked.key}</span>
               {linked.status && <StatusTag status={linked.status} />}
             </span>
@@ -76,6 +78,8 @@ export function TicketField(props: TicketFieldProps) {
           <button
             type="button"
             ref={(node) => {
+              // O formulário leva o foco ao campo com erro: com o ticket ligado, é este botão.
+              assignRef(props.inputRef, node as unknown as HTMLInputElement | null);
               if (node && focusUnlinkWhenShown.current) {
                 focusUnlinkWhenShown.current = false;
                 node.focus();
@@ -150,6 +154,23 @@ function SearchInput({
   const typedEnough = value.trim().length >= SEARCH_MIN;
   const expanded = searchable && open && typedEnough && status !== 'idle';
   const options = expanded && status === 'ready' ? tickets : [];
+  // Sem opções para mostrar, a lista aberta vira um aviso.
+  const notice =
+    !expanded || options.length > 0
+      ? null
+      : status === 'ready'
+        ? 'empty'
+        : status === 'error'
+          ? 'error'
+          : 'loading';
+  const noticeText =
+    notice === 'loading'
+      ? 'Buscando no gerenciador de tarefas…'
+      : notice === 'error'
+        ? 'Não foi possível buscar no gerenciador de tarefas. Digite a chave e o título.'
+        : notice === 'empty'
+          ? `Nenhum ticket encontrado para “${search.query}”. A chave digitada vale mesmo assim.`
+          : '';
   const listId = `${id}-list`;
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
@@ -214,7 +235,9 @@ function SearchInput({
             ? {
                 role: 'combobox',
                 'aria-autocomplete': 'list' as const,
-                'aria-expanded': expanded,
+                'aria-expanded': options.length > 0,
+                // Lista ou aviso aberto: o Esc fecha o aviso antes do modal (`popupEscape`).
+                'data-popup-open': expanded,
                 'aria-controls': listId,
                 'aria-activedescendant':
                   expanded && active >= 0 && options[active] ? optionId(active) : undefined,
@@ -233,42 +256,39 @@ function SearchInput({
             CONTROL_CLASS,
             'h-12 font-mono placeholder:font-sans placeholder:text-fg-muted',
             searchable && 'pl-9',
-            error ? 'border-uso' : expanded ? 'border-accent ring-3 ring-accent/15' : 'border-line-strong',
+            error
+              ? 'border-uso'
+              : expanded
+                ? 'border-accent ring-3 ring-accent/15'
+                : 'border-line-strong',
           )}
         />
+        {notice && (
+          // O aviso é só visual: o leitor de tela o ouve pela região de status abaixo. Fica fora
+          // da lista, que só pode ter opções.
+          <div aria-hidden="true" className={cn(POPUP_CLASS, 'p-1.5')}>
+            <Note
+              icon={
+                notice === 'error' ? (
+                  <TriangleAlert size={16} strokeWidth={2} className="text-bloqueado" />
+                ) : notice === 'loading' ? (
+                  <Search size={16} strokeWidth={2} />
+                ) : undefined
+              }
+              strong={notice === 'error'}
+            >
+              {noticeText}
+            </Note>
+          </div>
+        )}
         {searchable && (
           <ul
             id={listId}
             role="listbox"
             aria-label="Tickets encontrados"
-            hidden={!expanded}
-            className="absolute top-[calc(100%+4px)] left-0 z-10 flex max-h-66 w-max max-w-[min(360px,calc(100vw-80px))] min-w-full flex-col gap-0.5 overflow-y-auto rounded-md border border-line-strong bg-surface p-1.5 shadow-[0_16px_40px_rgb(0_0_0/.55)]"
+            hidden={options.length === 0}
+            className={cn(POPUP_CLASS, 'flex max-h-66 flex-col gap-0.5 overflow-y-auto p-1.5')}
           >
-            {expanded && status === 'loading' && (
-              <Note icon={<Search aria-hidden="true" size={16} strokeWidth={2} />}>
-                Buscando no gerenciador de tarefas…
-              </Note>
-            )}
-            {expanded && status === 'error' && (
-              <Note
-                icon={
-                  <TriangleAlert
-                    aria-hidden="true"
-                    size={16}
-                    strokeWidth={2}
-                    className="text-bloqueado"
-                  />
-                }
-                strong
-              >
-                Não foi possível buscar no gerenciador de tarefas. Digite a chave e o título.
-              </Note>
-            )}
-            {expanded && status === 'ready' && tickets.length === 0 && (
-              <Note>
-                Nenhum ticket encontrado para “{search.query}”. A chave digitada vale mesmo assim.
-              </Note>
-            )}
             {options.map((ticket, index) => (
               // O teclado fica no campo (`aria-activedescendant`, padrão ARIA do combobox): a
               // opção só precisa do clique.
@@ -307,9 +327,9 @@ function SearchInput({
       </div>
       {searchable && (
         <span role="status" className="sr-only">
-          {expanded && status === 'ready' && tickets.length > 0
-            ? `${tickets.length} ${tickets.length === 1 ? 'ticket encontrado' : 'tickets encontrados'}`
-            : ''}
+          {options.length > 0
+            ? `${options.length} ${options.length === 1 ? 'ticket encontrado' : 'tickets encontrados'}`
+            : noticeText}
         </span>
       )}
       {hint && (
@@ -332,8 +352,7 @@ function Note({
   children: ReactNode;
 }) {
   return (
-    <li
-      role="status"
+    <div
       className={cn(
         'flex min-h-11 items-center gap-2 px-3 py-1.5 text-[13px] leading-snug wrap-anywhere',
         strong ? 'text-fg' : 'text-fg-muted',
@@ -341,7 +360,7 @@ function Note({
     >
       {icon && <span className="flex shrink-0 text-fg-muted">{icon}</span>}
       <span>{children}</span>
-    </li>
+    </div>
   );
 }
 

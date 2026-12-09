@@ -1,7 +1,7 @@
 // A busca de tickets na conexão de tarefas do projeto, enquanto a pessoa digita. É só uma ajuda:
 // digitar a chave continua valendo quando a busca não existe ou falha.
 import { ticketSearchSchema, type TrackerTicket } from '@env/shared';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { apiFetch } from '../../lib/api';
 import { useSession } from '../../lib/auth';
 import { queryKeys } from '../../lib/queryKeys';
@@ -39,6 +39,9 @@ export function useTicketSearch(text: string, active: boolean): TicketSearchStat
       }),
     enabled,
     staleTime: 30_000,
+    // Enquanto a próxima busca não chega, vale a resposta anterior: um "sem busca" da plataforma
+    // não pisca de volta para combobox a cada texto novo.
+    placeholderData: keepPreviousData,
     // Uma recusa da plataforma não melhora na hora: a pessoa digita.
     retry: false,
   });

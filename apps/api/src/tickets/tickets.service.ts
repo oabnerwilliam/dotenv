@@ -129,6 +129,5 @@ export function toTrackerTicket(ticket: TicketInfo): TrackerTicket | null {
     key,
     title: platformText(ticket.title, TICKET_TITLE_MAX),
     status,
-    url: ticket.url,
   };
 }

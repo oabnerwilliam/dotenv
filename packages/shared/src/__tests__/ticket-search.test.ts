@@ -31,19 +31,18 @@ describe('ticketSearchSchema', () => {
     const parsed = ticketSearchSchema.parse({
       available: true,
       tickets: [
-        { key: 'AC-1', title: 'Corrigir', status: 'Em teste', url: 'https://x', extra: 1 },
+        { key: 'AC-1', title: 'Corrigir', status: 'Em teste', url: 'https://x' },
       ],
     });
     expect(parsed.tickets[0]).toEqual({
       key: 'AC-1',
       title: 'Corrigir',
       status: 'Em teste',
-      url: 'https://x',
     });
   });
 
   it(`aceita no máximo ${TICKET_SEARCH_MAX} tickets`, () => {
-    const ticket = { key: 'AC-1', title: 't', status: 's', url: 'https://x' };
+    const ticket = { key: 'AC-1', title: 't', status: 's' };
     const many = Array.from({ length: TICKET_SEARCH_MAX + 1 }, () => ticket);
     expect(ticketSearchSchema.safeParse({ available: true, tickets: many }).success).toBe(false);
   });

@@ -61,6 +61,10 @@ interface TicketToSave {
   title: string | null;
   status: string | null;
   origin: 'manual' | 'tracker';
+  // O ambiente já segue esta chave: os valores são os gravados, lidos fora da transação. Quem
+  // grava sem conferir a versão (a reserva) não deve reescrevê-los: a consulta periódica pode
+  // tê-los atualizado nesse meio-tempo.
+  unchanged?: true;
 }
 
 // O `teamId` de quem chama resolve o projeto (`findOwned`), e toda consulta de ambiente filtra
@@ -192,7 +196,10 @@ export class EnvironmentsService {
       input.ticket,
       'ticket.key',
     );
-    const sent: EditEnvironment = { ...input, ticket: { ...input.ticket, ...ticket } };
+    const sent: EditEnvironment = {
+      ...input,
+      ticket: { ...input.ticket, key: ticket.key, title: ticket.title, status: ticket.status },
+    };
 
     return this.write(actor.teamId, projectSlug, async (tx, projectId, project) => {
       const environment = await tx.environment.findFirst({
@@ -362,7 +369,7 @@ export class EnvironmentsService {
         throw error;
       }
 
-      const hasTicket = ticket.key !== null || ticket.title !== null;
+      const hasTicket = !ticket.unchanged && (ticket.key !== null || ticket.title !== null);
       await tx.environment.update({
         where: { id: view.id },
         data: {
@@ -636,6 +643,7 @@ export class EnvironmentsService {
         title: stored.ticketTitle,
         status: stored.ticketStatus,
         origin: 'tracker',
+        unchanged: true,
       };
     }
 

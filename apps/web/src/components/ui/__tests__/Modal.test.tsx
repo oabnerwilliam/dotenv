@@ -83,6 +83,27 @@ describe('Modal', () => {
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
+  it('Esc num combobox com um aviso aberto no lugar da lista não fecha', async () => {
+    const onOpenChange = vi.fn();
+    render(
+      <Modal open onOpenChange={onOpenChange} title="Reservar Vega">
+        <input
+          role="combobox"
+          aria-label="Ticket"
+          aria-controls="lista"
+          aria-expanded="false"
+          data-popup-open="true"
+        />
+      </Modal>,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('combobox', { name: 'Ticket' }));
+
+    await user.keyboard('{Escape}');
+
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
   it('Esc num combobox com a lista fechada fecha', async () => {
     const onOpenChange = vi.fn();
     render(

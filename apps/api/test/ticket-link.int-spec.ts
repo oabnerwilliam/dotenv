@@ -128,6 +128,23 @@ describe('ticket ligado ao gerenciador', () => {
       expect(fakeTickets.reads).toEqual([]);
     });
 
+    it('o mesmo ticket já ligado não é reescrito nem consultado', async () => {
+      await connect();
+      await prisma.environment.update({
+        where: { id: environment.id },
+        data: {
+          ticketKey: 'TAREFA-1',
+          ticketTitle: 'Atualizado pela consulta',
+          ticketStatus: 'Em teste',
+          ticketOrigin: 'tracker',
+        },
+      });
+      const res = await reserve({ ticketKey: 'TAREFA-1', ticketTitle: 'Velho', ticketLinked: true });
+      expect(res.status).toBe(201);
+      expect(fakeTickets.reads).toEqual([]);
+      expect((await ticketOf()).ticketTitle).toBe('Atualizado pela consulta');
+    });
+
     it('ticket digitado continua manual e não consulta a plataforma', async () => {
       await connect();
       const res = await reserve({ ticketKey: 'TAREFA-1', ticketTitle: 'Digitado' });
@@ -180,6 +197,19 @@ describe('ticket ligado ao gerenciador', () => {
       const after = await row();
       expect(after.ticketOrigin).toBe('manual');
       expect(after.version).toBe(before.version + 1);
+    });
+
+    it('plataforma fora do ar não impede editar: fica ligado com o que a tela mandou', async () => {
+      await connect();
+      fakeTickets.down = true;
+      const res = await edit({ key: 'TAREFA-1', title: 'Da busca', status: 'Em teste', linked: true });
+      expect(res.status).toBe(200);
+      expect(await ticketOf()).toEqual({
+        ticketKey: 'TAREFA-1',
+        ticketTitle: 'Da busca',
+        ticketStatus: 'Em teste',
+        ticketOrigin: 'tracker',
+      });
     });
 
     it('ticket que a plataforma não tem é recusado no campo', async () => {

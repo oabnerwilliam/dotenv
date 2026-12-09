@@ -18,7 +18,6 @@ export const ticket = (key: string, title: string, status = 'Em teste'): Tracker
   key,
   title,
   status,
-  url: `https://tarefas.acme.example/${key}`,
 });
 
 export const TICKETS: TrackerTicket[] = [
