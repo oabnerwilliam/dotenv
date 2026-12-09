@@ -1,5 +1,6 @@
 // Consulta periódica dos tickets ligados ao gerenciador: título e status acompanham a plataforma.
 import type { INestApplication } from '@nestjs/common';
+import request from 'supertest';
 import { ProviderRegistry } from '../src/adapters/registry';
 import { IdentityVerifier } from '../src/auth/identity-verifier';
 import { JWKS } from '../src/auth/token-verifier';
@@ -120,6 +121,52 @@ describe('consulta periódica dos tickets ligados', () => {
       ticketsTriedAt: START,
       ticketsError: null,
       ticketsClaimUntil: null,
+    });
+  });
+
+  // História 19: o deploy numa branch com ticket preenche o ambiente vazio, e com a conexão de
+  // tarefas o ticket segue o gerenciador; a consulta seguinte traz título e status.
+  it('ticket vindo de um deploy segue o gerenciador e é lido na próxima rodada', async () => {
+    await connectTracker(send, teams.a.admin, teams.a.project.slug);
+    const env = await prisma.environment.create({
+      data: { projectId: teams.a.project.id, name: 'atlas', slug: 'atlas', type: 'internal' },
+    });
+    await prisma.service.create({
+      data: { projectId: teams.a.project.id, name: 'api', baseBranch: 'main', order: 0 },
+    });
+    // A rodada anterior acabou de passar: sem o deploy, o projeto só voltaria daqui a 5 minutos.
+    await prisma.project.update({
+      where: { id: teams.a.project.id },
+      data: { ticketsTriedAt: START },
+    });
+    const generated = await send(
+      teams.a.admin,
+      'post',
+      `/projects/${teams.a.project.slug}/pipeline-notice/token`,
+      { replace: true },
+    );
+    expect(generated.status).toBe(200);
+    const notice = await request(app.getHttpServer())
+      .post('/ingest/deploys')
+      .set('Authorization', `Bearer ${generated.body.token as string}`)
+      .send({ environment: 'atlas', service: 'api', branch: 'feat/TAREFA-1-relatorio' });
+    expect(notice.status).toBe(202);
+
+    expect(await reload(env.id)).toMatchObject({
+      ticketKey: 'TAREFA-1',
+      ticketTitle: null,
+      ticketStatus: null,
+      ticketOrigin: 'tracker',
+    });
+    expect(
+      (await prisma.project.findUniqueOrThrow({ where: { id: teams.a.project.id } })).ticketsTriedAt,
+    ).toBeNull();
+
+    expect(await sync.readDue()).toBe(1);
+    expect(await reload(env.id)).toMatchObject({
+      ticketTitle: 'Corrigir o relatório',
+      ticketStatus: 'Em teste',
+      ticketOrigin: 'tracker',
     });
   });
 

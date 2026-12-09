@@ -472,6 +472,18 @@ describe('leitura de deploys da plataforma de código', () => {
       // Os dois deploys, na ordem: o mais antigo preenche, o mais novo troca a branch.
       expect(events).toHaveLength(2);
       expect(events.every((event) => event.origin === 'code' && event.actorId === null)).toBe(true);
+      // O ambiente estava sem ticket: recebe o da branch que ficou, com a origem da leitura, no
+      // evento do deploy mais novo (história 19).
+      expect(
+        await prisma.environment.findUniqueOrThrow({
+          where: { id: lyra.id },
+          select: { ticketKey: true, ticketOrigin: true },
+        }),
+      ).toEqual({ ticketKey: 'ACME-13', ticketOrigin: 'code' });
+      const newest = events.find((event) => JSON.stringify(event.data).includes('"to":"feat/ACME-13"'));
+      const oldest = events.find((event) => event !== newest);
+      expect(JSON.stringify(newest!.data)).toContain('"field":"ticketKey"');
+      expect(JSON.stringify(oldest!.data)).not.toContain('ticketKey');
       // Ler de novo os mesmos deploys não muda nada.
       advance(10 * MINUTE);
       await reader.readDue();
