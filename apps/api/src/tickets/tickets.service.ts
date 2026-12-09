@@ -64,7 +64,7 @@ export class TicketsService {
       found = await withTimeout(adapter.searchTickets(connection, query), SEARCH_TIMEOUT_MS);
     } catch (error) {
       this.logger.warn(
-        `Falha ao buscar tickets da conexão ${connectionId}: ${(error as Error).name}.`,
+        `Falha ao buscar tickets da conexão ${connectionId}: ${describe(error)}`,
       );
       const reason = error instanceof ProviderError ? error.reason : 'unavailable';
       throw new AppError('CONFLICT', FAILURE_MESSAGE[reason]);
@@ -95,7 +95,7 @@ export class TicketsService {
       const ticket = await withTimeout(adapter.getTicket(connection, key), READ_TIMEOUT_MS);
       return { found: ticket ? toTrackerTicket(ticket) : null };
     } catch (error) {
-      this.logger.warn(`Falha ao ler um ticket da conexão ${connectionId}: ${(error as Error).name}.`);
+      this.logger.warn(`Falha ao ler um ticket da conexão ${connectionId}: ${describe(error)}`);
       return { unavailable: 'failed' };
     }
   }
@@ -130,4 +130,10 @@ export function toTrackerTicket(ticket: TicketInfo): TrackerTicket | null {
     title: platformText(ticket.title, TICKET_TITLE_MAX),
     status,
   };
+}
+
+// Para o log: o motivo de uma recusa da plataforma (sem token nem dado) ou só o tipo do erro.
+function describe(error: unknown): string {
+  if (error instanceof ProviderError) return error.message;
+  return error instanceof Error ? `${error.name}.` : 'erro desconhecido.';
 }

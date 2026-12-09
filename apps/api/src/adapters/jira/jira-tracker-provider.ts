@@ -45,7 +45,7 @@ function parseJson(response: SafeResponse): unknown {
   try {
     return JSON.parse(response.body);
   } catch {
-    throw new ProviderError('unavailable');
+    throw new ProviderError('unavailable', 'resposta que não é JSON');
   }
 }
 
@@ -94,7 +94,8 @@ export class JiraTrackerProvider implements TrackerProvider {
     try {
       response = await this.get(connection, '/myself');
     } catch (error) {
-      if (error instanceof ProviderError && error.reason === 'invalid_credential') return error.reason;
+      if (error instanceof ProviderError && error.reason === 'invalid_credential')
+        return error.reason;
       throw error;
     }
     if (response.status === 200) {
@@ -111,45 +112,94 @@ export class JiraTrackerProvider implements TrackerProvider {
     return reason;
   }
 
+  // Duas chamadas: o autocompletar do Jira (o da caixa de busca dele) sugere as chaves, pelo
+  // começo da chave (`KAN`, `KAN-1`) ou de palavras do título; a busca por JQL traz título e status,
+  // que o autocompletar não devolve. A ordem é a das sugestões.
   async searchTickets(connection: ProviderConnection, query: string): Promise<TicketInfo[]> {
     // Quebras de linha e tabulações viram espaço: a busca é de uma linha só.
     const text = query.replace(/\s+/g, ' ').trim();
     if (text === '') return [];
     const site = siteOf(connection);
-    const condition = ISSUE_KEY.test(text)
-      ? `issuekey = ${quote(text.toUpperCase())}`
-      : `text ~ ${quote(text)}`;
+    const keys = await this.suggestedKeys(connection, text);
+    if (keys.length === 0) return [];
+
     const params = new URLSearchParams({
-      jql: `${condition} ORDER BY updated DESC`,
+      // As chaves já passaram pelo formato; as aspas são só por garantia.
+      jql: `key in (${keys.map(quote).join(', ')})`,
       maxResults: String(SEARCH_LIMIT),
       fields: FIELDS,
     });
     const response = await this.get(connection, `/search/jql?${params}`);
-    // 400: o Jira recusou a sintaxe do texto (curingas e operadores soltos); sem resultados.
+    // 400: uma chave sugerida deixou de existir (ou de ser visível) no meio; sem resultados.
     if (response.status === 400) return [];
-    if (response.status !== 200) throw new ProviderError(statusReason(response.status) ?? 'unavailable');
+    if (response.status !== 200)
+      throw new ProviderError(
+        statusReason(response.status) ?? 'unavailable',
+        `HTTP ${response.status}`,
+      );
     const body = parseJson(response);
-    if (!isRecord(body) || !Array.isArray(body.issues)) throw new ProviderError('unavailable');
-    return body.issues.flatMap((item: unknown) => {
+    if (!isRecord(body) || !Array.isArray(body.issues)) {
+      throw new ProviderError('unavailable', 'busca sem a lista de tickets');
+    }
+    const byKey = new Map<string, TicketInfo>();
+    for (const item of body.issues) {
       const ticket = toTicket(site, item);
-      return ticket ? [ticket] : [];
-    });
+      if (ticket) byKey.set(ticket.key, ticket);
+    }
+    return keys.flatMap((key) => byKey.get(key) ?? []);
+  }
+
+  // As chaves sugeridas, sem repetir (o histórico e a busca atual podem trazer a mesma), no
+  // máximo `SEARCH_LIMIT`.
+  private async suggestedKeys(connection: ProviderConnection, text: string): Promise<string[]> {
+    const params = new URLSearchParams({ query: text, showSubTasks: 'true' });
+    const response = await this.get(connection, `/issue/picker?${params}`);
+    if (response.status !== 200)
+      throw new ProviderError(
+        statusReason(response.status) ?? 'unavailable',
+        `HTTP ${response.status}`,
+      );
+    const body = parseJson(response);
+    if (!isRecord(body) || !Array.isArray(body.sections)) {
+      throw new ProviderError('unavailable', 'autocompletar sem a lista de sugestões');
+    }
+    const keys = new Set<string>();
+    for (const section of body.sections) {
+      if (!isRecord(section) || !Array.isArray(section.issues)) continue;
+      for (const item of section.issues) {
+        if (isRecord(item) && typeof item.key === 'string' && ISSUE_KEY.test(item.key)) {
+          keys.add(item.key);
+        }
+      }
+    }
+    return [...keys].slice(0, SEARCH_LIMIT);
   }
 
   async getTicket(connection: ProviderConnection, key: string): Promise<TicketInfo | null> {
     if (!ISSUE_KEY.test(key)) return null;
     const site = siteOf(connection);
-    const response = await this.get(connection, `/issue/${key}?${new URLSearchParams({ fields: FIELDS })}`);
+    const response = await this.get(
+      connection,
+      `/issue/${key}?${new URLSearchParams({ fields: FIELDS })}`,
+    );
     // O Jira também responde 404 quando o token não pode ver o ticket.
     if (response.status === 404) return null;
-    if (response.status !== 200) throw new ProviderError(statusReason(response.status) ?? 'unavailable');
+    if (response.status !== 200)
+      throw new ProviderError(
+        statusReason(response.status) ?? 'unavailable',
+        `HTTP ${response.status}`,
+      );
     return toTicket(site, parseJson(response));
   }
 
   async listStatuses(connection: ProviderConnection, projectKey: string): Promise<string[]> {
     if (!PROJECT_KEY.test(projectKey)) throw new ProviderError('unavailable');
     const response = await this.get(connection, `/project/${projectKey}/statuses`);
-    if (response.status !== 200) throw new ProviderError(statusReason(response.status) ?? 'unavailable');
+    if (response.status !== 200)
+      throw new ProviderError(
+        statusReason(response.status) ?? 'unavailable',
+        `HTTP ${response.status}`,
+      );
     const body = parseJson(response);
     if (!Array.isArray(body)) throw new ProviderError('unavailable');
 

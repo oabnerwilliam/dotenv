@@ -17,6 +17,7 @@ Como pessoa da equipe, quero buscar o ticket no gerenciador de tarefas ao reserv
 3. **Redesenhar o fundo de `App-Reservar`** com o drawer (pendência da 09); `App-Liberar` continua na pendência.
 4. **Conferência ao vivo do Jira no fim**, antes do merge, com um site que o usuário providenciar (pendência da 08, movida para cá). A história é construída com a plataforma falsa.
 5. **Sessão autônoma.**
+6. **Busca pelo começo da chave ou de palavras** (decidido na conferência ao vivo): `KAN` acha os tickets do projeto KAN e `KAN-1` acha KAN-1, KAN-10…, como na caixa de busca do Jira. A busca da história 08 (`issuekey =` exato ou `text ~` por palavras inteiras) não achava nada nesses casos.
 
 ## Decisões técnicas
 
@@ -31,6 +32,8 @@ Como pessoa da equipe, quero buscar o ticket no gerenciador de tarefas ao reserv
 - **Combobox acessível** (padrão ARIA 1.2, lista com `aria-activedescendant`), com a aparência do Select aberto (`App-Select-Aberto`). Busca com espera de 300 ms depois da última tecla.
 - **Esc com a lista aberta fecha só a lista** (decidido na implementação): o `Modal` e o `Drawer` ignoram o Esc quando o foco está num combobox expandido (`components/ui/popupEscape.ts`), porque o Radix ouve o Esc no documento antes do campo.
 - **Foco:** escolher um ticket leva o foco a "Digitar à mão" (o campo some); "Digitar à mão" devolve o foco ao campo.
+- **Busca no Jira em duas chamadas:** o autocompletar (`GET /issue/picker`, só leitura) sugere as chaves; `GET /search/jql` com `key in (...)` traz título e status, que o autocompletar não devolve. Sugestões sem repetir, no máximo 20, na ordem do Jira. Sem sugestão, não há segunda chamada; 400 na segunda (chave que sumiu no meio) vale como "nenhum resultado".
+- **Log das falhas da plataforma** com o motivo e o status HTTP (`ProviderError` ganhou um detalhe opcional), nunca token nem dado do ticket: o log dizia só "ProviderError", o que não ajudou na conferência ao vivo.
 - **`withTimeout`** passou para `common/with-timeout.ts`: havia duas cópias iguais e esta história precisaria de uma terceira.
 
 ## Critérios de aceite
@@ -44,7 +47,7 @@ Como pessoa da equipe, quero buscar o ticket no gerenciador de tarefas ao reserv
 - [x] Busca e consulta filtradas pela equipe (teste de isolamento); token nunca em log, erro ou resposta.
 - [x] `App-Reservar` refeita com o drawer ao fundo; telas novas da busca em `docs/design/screens/`.
 - [x] Varredura de neutralidade verde.
-- [ ] Conferência ao vivo do Jira (`/myself`, `/search/jql`, `/issue`, `/project/{chave}/statuses`) num site do usuário, antes do merge.
+- [ ] Conferência ao vivo do Jira (`/myself`, `/issue/picker`, `/search/jql`, `/issue`, `/project/{chave}/statuses`) num site do usuário, antes do merge.
 - [ ] Portões verdes.
 
 ## Fora de escopo
