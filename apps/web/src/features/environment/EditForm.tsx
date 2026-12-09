@@ -4,13 +4,15 @@ import { STATUS_LABEL, type EditEnvironment, type EnvironmentView } from '@env/s
 import { Check, Info, RefreshCw } from 'lucide-react';
 import { RadioGroup } from 'radix-ui';
 import { useId, type FormEvent } from 'react';
-import { Controller, useFieldArray, type UseFormReturn } from 'react-hook-form';
+import { Controller, useFieldArray, useWatch, type UseFormReturn } from 'react-hook-form';
+import { TicketField } from '../../components/env/TicketField';
 import { Banner } from '../../components/ui/Banner';
 import { Button } from '../../components/ui/Button';
 import { Field } from '../../components/ui/Field';
 import { Tag } from '../../components/ui/Tag';
 import { fromLocalInput, toLocalInput } from '../../lib/tempo';
 import { useMembers } from '../members/useMembers';
+import { useProjectConnections } from '../projects/useProjectConnections';
 import { DrawerSection } from './DrawerSection';
 import type { EditValues } from './editValues';
 
@@ -54,7 +56,13 @@ export function EditForm({
   onReload,
   failed,
 }: EditFormProps) {
-  const { control, register, formState } = form;
+  const { control, register, formState, setValue } = form;
+  const ticket = useWatch({ control, name: 'ticket' });
+  const hasTracker = useProjectConnections().data?.tracker != null;
+  const linked =
+    ticket.linked && ticket.key
+      ? { key: ticket.key, title: ticket.title || null, status: ticket.status || null }
+      : null;
   const { errors } = formState;
   const { fields } = useFieldArray({ control, name: 'services' });
   const members = useMembers();
@@ -164,28 +172,58 @@ export function EditForm({
 
       <DrawerSection title="Ticket">
         <div className="flex flex-wrap gap-4">
+          <Controller
+            control={control}
+            name="ticket.key"
+            render={({ field }) => (
+              <div className={linked ? 'flex-auto' : 'flex-[0_1_180px] max-md:flex-auto'}>
+                <TicketField
+                  label="Chave"
+                  linkedLabel="Ticket"
+                  placeholder="AC-1234"
+                  hint={hasTracker ? 'Busque pela chave ou pelo título, ou digite.' : ''}
+                  name={field.name}
+                  value={field.value ?? ''}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  inputRef={field.ref}
+                  error={errors.ticket?.key?.message}
+                  linked={linked}
+                  onLink={(chosen) => {
+                    const dirty = { shouldDirty: true };
+                    setValue('ticket.key', chosen.key, dirty);
+                    setValue('ticket.title', chosen.title, dirty);
+                    setValue('ticket.status', chosen.status, dirty);
+                    setValue('ticket.linked', true, dirty);
+                  }}
+                  onUnlink={() => setValue('ticket.linked', false, { shouldDirty: true })}
+                />
+              </div>
+            )}
+          />
+          {!linked && (
+            <Field
+              {...TEXT_FIELD}
+              label="Título"
+              className="flex-[1_1_220px]"
+              error={errors.ticket?.title?.message}
+              {...register('ticket.title')}
+            />
+          )}
+        </div>
+        {!linked && (
           <Field
             {...DATA_FIELD}
-            label="Chave"
-            className="flex-[0_1_180px] max-md:flex-auto"
-            error={errors.ticket?.key?.message}
-            {...register('ticket.key')}
+            label="Status do ticket"
+            hint={
+              hasTracker
+                ? 'Digitado à mão. Escolha o ticket na busca para o status vir do gerenciador.'
+                : 'Digitado à mão.'
+            }
+            error={errors.ticket?.status?.message}
+            {...register('ticket.status')}
           />
-          <Field
-            {...TEXT_FIELD}
-            label="Título"
-            className="flex-[1_1_220px]"
-            error={errors.ticket?.title?.message}
-            {...register('ticket.title')}
-          />
-        </div>
-        <Field
-          {...DATA_FIELD}
-          label="Status do ticket"
-          hint="Digitado à mão; ainda não consultamos o gerenciador de tarefas."
-          error={errors.ticket?.status?.message}
-          {...register('ticket.status')}
-        />
+        )}
       </DrawerSection>
 
       <DrawerSection title="Pessoas">

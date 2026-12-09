@@ -10,6 +10,8 @@ import { useProject } from '../projects/ProjectScope';
 import { useProjectConnections } from '../projects/useProjectConnections';
 
 const WAIT_MS = 300;
+// A mesma lista vazia a cada render: quem compara a lista por identidade não vê "lista nova".
+const NONE: TrackerTicket[] = [];
 export const SEARCH_MIN = 2;
 
 export type TicketSearchState = {
@@ -49,5 +51,5 @@ export function useTicketSearch(text: string, active: boolean): TicketSearchStat
     else if (result.isError) status = 'error';
     else if (result.data) status = 'ready';
   }
-  return { searchable, query: typed, status, tickets: result.data?.tickets ?? [] };
+  return { searchable, query: typed, status, tickets: result.data?.tickets ?? NONE };
 }

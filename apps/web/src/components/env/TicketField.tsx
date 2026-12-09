@@ -5,7 +5,6 @@
 import type { TrackerTicket } from '@env/shared';
 import { Link2, Search, TriangleAlert } from 'lucide-react';
 import {
-  useEffect,
   useId,
   useRef,
   useState,
@@ -23,7 +22,9 @@ export type LinkedTicket = { key: string; title: string | null; status: string |
 
 type TicketFieldProps = {
   label: string;
-  /** Dica do campo de texto (o ticket ligado tem a sua). */
+  /** O rótulo do ticket ligado, quando não é o mesmo do campo (na edição, "Ticket" e não "Chave"). */
+  linkedLabel?: string;
+  /** Dica do campo de texto (o ticket ligado tem a sua); vazia, não aparece. */
   hint: string;
   placeholder: string;
   name: string;
@@ -42,18 +43,10 @@ type TicketFieldProps = {
 const LINKED_HINT = 'Título e status vêm do gerenciador de tarefas e se atualizam sozinhos.';
 
 export function TicketField(props: TicketFieldProps) {
-  const { linked, onUnlink, label, error } = props;
+  const { linked, onUnlink, label, linkedLabel = label, error } = props;
   const id = useId();
-  // Depois de "Digitar à mão", o foco vai para o campo que reaparece.
-  const [focusInput, setFocusInput] = useState(false);
-  const inputRef = useRef<HTMLInputElement | null>(null);
-
-  useEffect(() => {
-    if (focusInput && !linked) {
-      inputRef.current?.focus();
-      setFocusInput(false);
-    }
-  }, [focusInput, linked]);
+  // Depois de "Digitar à mão", o foco vai para o campo assim que ele reaparece.
+  const focusWhenShown = useRef(false);
 
   if (linked) {
     const labelId = `${id}-label`;
@@ -67,7 +60,7 @@ export function TicketField(props: TicketFieldProps) {
         className="flex min-w-0 flex-col gap-1.5"
       >
         <span id={labelId} className={LABEL_CLASS}>
-          {label}
+          {linkedLabel}
         </span>
         <div className="flex flex-col items-stretch gap-3 rounded-sm border border-line-strong bg-surface-2 px-3 py-2.5 sm:flex-row sm:items-center">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -82,8 +75,8 @@ export function TicketField(props: TicketFieldProps) {
             type="button"
             className={buttonClass({ variant: 'ghost', size: 'sm' })}
             onClick={() => {
+              focusWhenShown.current = true;
               onUnlink();
-              setFocusInput(true);
             }}
           >
             Digitar à mão
@@ -102,8 +95,11 @@ export function TicketField(props: TicketFieldProps) {
       {...props}
       id={id}
       inputRef={(node) => {
-        inputRef.current = node;
         assignRef(props.inputRef, node);
+        if (node && focusWhenShown.current) {
+          focusWhenShown.current = false;
+          node.focus();
+        }
       }}
     />
   );
@@ -132,9 +128,13 @@ function SearchInput({
   onLink,
 }: TicketFieldProps & { id: string }) {
   const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(-1);
   const search = useTicketSearch(value, open);
   const { searchable, status, tickets } = search;
+  // A opção ativa vale para a lista em que foi escolhida: lista nova começa sem nenhuma ativa
+  // (até a pessoa descer com as setas).
+  const [cursor, setCursor] = useState({ list: tickets, index: -1 });
+  const active = cursor.list === tickets ? cursor.index : -1;
+  const setActive = (index: number) => setCursor({ list: tickets, index });
   const typedEnough = value.trim().length >= SEARCH_MIN;
   const expanded = searchable && open && typedEnough && status !== 'idle';
   const options = expanded && status === 'ready' ? tickets : [];
@@ -142,9 +142,6 @@ function SearchInput({
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
   const optionId = (index: number) => `${id}-option-${index}`;
-
-  // Lista nova: nenhuma opção ativa até a pessoa descer com as setas.
-  useEffect(() => setActive(-1), [tickets]);
 
   const pick = (ticket: TrackerTicket) => {
     setOpen(false);
@@ -174,7 +171,7 @@ function SearchInput({
     }
   };
 
-  const describedBy = cn(hintId, error && errorId);
+  const describedBy = cn(hint && hintId, error && errorId) || undefined;
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <label htmlFor={id} className={LABEL_CLASS}>
@@ -261,6 +258,9 @@ function SearchInput({
               </Note>
             )}
             {options.map((ticket, index) => (
+              // O teclado fica no campo (`aria-activedescendant`, padrão ARIA do combobox): a
+              // opção só precisa do clique.
+              // eslint-disable-next-line jsx-a11y/click-events-have-key-events
               <li
                 key={ticket.key}
                 id={optionId(index)}
@@ -300,9 +300,11 @@ function SearchInput({
             : ''}
         </span>
       )}
-      <p id={hintId} className="text-[12.5px] wrap-anywhere text-fg-muted">
-        {hint}
-      </p>
+      {hint && (
+        <p id={hintId} className="text-[12.5px] wrap-anywhere text-fg-muted">
+          {hint}
+        </p>
+      )}
       {error && <FieldError id={errorId}>{error}</FieldError>}
     </div>
   );

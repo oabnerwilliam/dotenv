@@ -18,6 +18,8 @@ export function toEditValues(environment: EnvironmentView): EditValues {
       key: environment.ticket?.key ?? '',
       title: environment.ticket?.title ?? '',
       status: environment.ticket?.status ?? '',
+      // Segue o gerenciador: a tela mostra o ticket ligado, sem campos para digitar.
+      linked: environment.ticket?.origin === 'tracker' && !!environment.ticket.key,
     },
     devName: environment.dev?.name ?? '',
     qaName: environment.qa?.name ?? '',

@@ -134,7 +134,7 @@ describe('salvar', () => {
     expect(app.board.edits[0]).toEqual({
       version: 1,
       usage: 'in_use',
-      ticket: { key: 'AC-12', title: 'Filtros novos', status: null },
+      ticket: { key: 'AC-12', title: 'Filtros novos', status: null, linked: false },
       devName: null,
       qaName: null,
       services: [
