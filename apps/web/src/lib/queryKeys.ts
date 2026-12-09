@@ -15,6 +15,8 @@ export const queryKeys = {
   projectConnections: (userId: string | null, slug: string) =>
     ['project-connections', userId, slug] as const,
   repositories: (userId: string | null, slug: string) => ['repositories', userId, slug] as const,
+  ticketSearch: (userId: string | null, slug: string, query: string) =>
+    ['ticket-search', userId, slug, query] as const,
   importEnvironments: (userId: string | null, slug: string) =>
     ['import-environments', userId, slug] as const,
   pipelineNotice: (userId: string | null, slug: string) =>

@@ -11,6 +11,7 @@ import { useEffect, useState, type RefObject } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import type { z } from 'zod';
 import { EnvName } from '../../components/env/EnvName';
+import { type LinkedTicket, TicketField } from '../../components/env/TicketField';
 import { ChipRadioGroup } from '../../components/ui/ChipRadioGroup';
 import { Field } from '../../components/ui/Field';
 import { useModalClose } from '../../components/ui/useModalClose';
@@ -51,12 +52,15 @@ export function ReserveModal({
       duration: defaultDuration ?? 'D1',
       ticketKey: '',
       ticketTitle: '',
+      ticketLinked: false,
       note: '',
     },
   });
   const { register, control, setFocus, setValue } = form;
   const { errors, dirtyFields } = form.formState;
   const duration = useWatch({ control, name: 'duration' });
+  // Ticket escolhido na busca: o status só serve para mostrar (a API relê tudo na plataforma).
+  const [linked, setLinked] = useState<LinkedTicket | null>(null);
   // A hora em que o modal abriu: o "até ..." da prévia não anda sozinho.
   const [openedAt] = useState(() => new Date());
 
@@ -92,24 +96,42 @@ export function ReserveModal({
       close={close}
       sectionHeading={sectionHeading}
     >
-      <Field
-        label="Ticket (opcional)"
-        mono
-        autoComplete="off"
-        autoCapitalize="none"
-        autoCorrect="off"
-        spellCheck={false}
-        placeholder="AC-1234"
-        hint="Sem ticket, o ambiente fica reservado só no seu nome."
-        error={errors.ticketKey?.message}
-        {...register('ticketKey')}
+      <Controller
+        control={control}
+        name="ticketKey"
+        render={({ field }) => (
+          <TicketField
+            label="Ticket (opcional)"
+            placeholder="AC-1234"
+            hint="Busque pela chave ou pelo título, ou digite. Sem ticket, o ambiente fica reservado só no seu nome."
+            name={field.name}
+            value={field.value ?? ''}
+            onChange={field.onChange}
+            onBlur={field.onBlur}
+            inputRef={field.ref}
+            error={errors.ticketKey?.message}
+            linked={linked}
+            onLink={(ticket) => {
+              setValue('ticketKey', ticket.key, { shouldDirty: true });
+              setValue('ticketTitle', ticket.title, { shouldDirty: true });
+              setValue('ticketLinked', true);
+              setLinked({ key: ticket.key, title: ticket.title || null, status: ticket.status });
+            }}
+            onUnlink={() => {
+              setValue('ticketLinked', false);
+              setLinked(null);
+            }}
+          />
+        )}
       />
-      <Field
-        label="Título do ticket (opcional)"
-        autoComplete="off"
-        error={errors.ticketTitle?.message}
-        {...register('ticketTitle')}
-      />
+      {!linked && (
+        <Field
+          label="Título do ticket (opcional)"
+          autoComplete="off"
+          error={errors.ticketTitle?.message}
+          {...register('ticketTitle')}
+        />
+      )}
       <Controller
         control={control}
         name="duration"

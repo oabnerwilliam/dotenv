@@ -18,8 +18,12 @@ export type CredentialCheck = Exclude<ConnectionState, 'unchecked'>;
 // conexão; `unavailable` é a plataforma fora do ar ou com resposta inesperada. Nunca traz o texto
 // da plataforma: ele poderia citar o token.
 export class ProviderError extends Error {
-  constructor(readonly reason: CredentialCheck | 'unavailable') {
-    super(`A plataforma recusou o pedido (${reason}).`);
+  /** `detail`: o que ajuda a investigar pelo log (status HTTP, formato), nunca token ou dado. */
+  constructor(
+    readonly reason: CredentialCheck | 'unavailable',
+    detail?: string,
+  ) {
+    super(`A plataforma recusou o pedido (${reason}${detail ? `; ${detail}` : ''}).`);
     this.name = 'ProviderError';
   }
 }

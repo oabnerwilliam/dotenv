@@ -115,7 +115,13 @@ describe('reservar', () => {
 
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Reservar Vega' })).toBeNull());
     expect(api.calls.reserve).toEqual([
-      { duration: 'H4', ticketKey: 'AC-9', ticketTitle: null, note: 'Teste do frete' },
+      {
+        duration: 'H4',
+        ticketKey: 'AC-9',
+        ticketTitle: null,
+        ticketLinked: false,
+        note: 'Teste do frete',
+      },
     ]);
     expect(app.router.state.location.search).toBe('');
     // O drawer agora oferece liberar, não reservar.

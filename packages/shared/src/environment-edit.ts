@@ -6,6 +6,7 @@ import { APPLIED_BRANCH_MAX } from './deploy-apply';
 import type { Change } from './events';
 import { SERVICE_LIMIT } from './settings';
 import { optionalTextSchema } from './text';
+import { TICKET_LINK_NEEDS_KEY } from './ticket-search';
 
 const deployedAtSchema = z.iso.datetime({ error: 'Data de deploy inválida.' }).nullable();
 
@@ -14,11 +15,19 @@ const deployedAtSchema = z.iso.datetime({ error: 'Data de deploy inválida.' }).
 export const editEnvironmentSchema = z.object({
   version: z.number({ error: 'Informe a versão.' }).int().min(0),
   usage: z.enum(['free', 'in_use'], { error: 'Escolha o uso.' }),
-  ticket: z.object({
-    key: optionalTextSchema('A chave do ticket', 40),
-    title: optionalTextSchema('O título do ticket', 200),
-    status: optionalTextSchema('O status do ticket', 40),
-  }),
+  // `linked`: o ticket foi escolhido na busca e segue o gerenciador. A API lê título e status na
+  // plataforma e não confia nos enviados.
+  ticket: z
+    .object({
+      key: optionalTextSchema('A chave do ticket', 40),
+      title: optionalTextSchema('O título do ticket', 200),
+      status: optionalTextSchema('O status do ticket', 40),
+      linked: z.boolean().default(false),
+    })
+    .refine((ticket) => !ticket.linked || ticket.key !== null, {
+      path: ['key'],
+      message: TICKET_LINK_NEEDS_KEY,
+    }),
   devName: optionalTextSchema('O nome do Dev', 80),
   qaName: optionalTextSchema('O nome do QA', 80),
   services: z

@@ -20,3 +20,4 @@ export * from './status';
 export * from './team';
 export * from './text';
 export * from './ticket';
+export * from './ticket-search';

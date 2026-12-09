@@ -480,7 +480,7 @@ Todos os artboards de drawer (menos os de editar) têm o rodapé com "Editar". O
 | Campo | Mostra | Vazio |
 |---|---|---|
 | Status | "Livre", "Reservado", "Em uso" ou "Bloqueado"; só reservado acrescenta "· há 3 horas" (`tempoRelativo` de `statusSince`) | sempre há |
-| Ticket | chave (mono) "·" título; só um deles, se faltar o outro | "—" em reservado e em uso; em livre e bloqueado a linha some |
+| Ticket | título (mono 700) "·" chave (mono); só um deles, se faltar o outro | "—" em reservado e em uso; em livre e bloqueado a linha some |
 | Branch | branch do `mainServiceId`, uma linha com reticências e `title` | "—" |
 | Deploy | `tempoRelativo` de `lastDeployAt`, em `<time>` com `title` de `dataHora` | "—" |
 | Serviços | resumo de consistência | a linha some se `consistency` for `null` (validação desligada, sem branch ou sem serviços) |
@@ -539,7 +539,7 @@ Nomes de serviço e branches em mono, como gravados. A referência é a branch d
 
 | Linha | Quando | Conteúdo | Origem |
 |---|---|---|---|
-| Ticket | sempre | chave "·" título, ou "—" | a do ticket |
+| Ticket | sempre | título (mono 700) "·" chave (mono), ou "—" | a do ticket |
 | Status do ticket | sempre | texto em mono, ou "—" | a do ticket |
 | Branch | sempre | branch de referência, inteira, ou "—" | a do serviço de referência |
 | Reserva | há reserva | ":nome · até :dataHora" ou ":nome · até liberar" | Manual |
@@ -752,3 +752,20 @@ Rota `/p/:projeto/historico`. Só reusa componentes e tokens existentes. Referê
 - **Páginas:** botão "Carregar mais" (`Button ghost`) abaixo da lista, que some na última página. O mesmo dia dividido entre páginas continua num grupo só.
 - **Estados:** carregando (esqueleto da tabela, `role="status"`), vazio (`env log --project=:projeto` · "Nenhum evento no período"), filtro sem resultado ("Nenhum evento com esses filtros" e "Limpar filtros"), erro (faixa vermelha com "Tentar de novo"; os filtros continuam na tela) e erro ao carregar mais (faixa abaixo da lista, que fica).
 - **Select:** passa a ter setas de rolagem nas pontas da lista longa e mensagem na lista vazia (`emptyText`).
+
+## Ticket vindo do gerenciador (fase 2, história 11)
+
+Reservar e Editar ganham a busca de ticket na conexão de tarefas do projeto. Componente: COMPONENTS.md > "Campo de ticket com busca (TicketField)". Sem conexão de tarefas, as telas ficam como antes.
+
+| Tela | Artboard | O que muda |
+|---|---|---|
+| Reservar, busca aberta | `App-Reservar` | Refeita com o drawer do ambiente livre ao fundo (como `App-Bloquear`). "Ticket (opcional)" vira combobox; a dica passa a "Busque pela chave ou pelo título. Sem ticket, o ambiente fica reservado só no seu nome." |
+| Reservar, buscando | `App-Reservar-Buscando` | Linha "Buscando no gerenciador de tarefas…" na lista |
+| Reservar, sem resultado | `App-Reservar-Busca-Vazia` | "Nenhum ticket encontrado para “AC-9999”. A chave digitada vale mesmo assim." |
+| Reservar, falha da busca | `App-Reservar-Busca-Falha` | Ícone de alerta e "Não foi possível buscar no gerenciador de tarefas. Digite a chave e o título." Os campos seguem valendo |
+| Reservar, ticket escolhido | `App-Reservar-Ticket-Ligado` | O bloco do ticket ligado no lugar de "Ticket" e "Título do ticket"; "Digitar à mão" volta aos campos |
+| Editar, busca aberta | `App-Drawer-Editar-Busca` | O campo "Chave" da seção Ticket vira combobox; a lista é mais larga que o campo |
+| Editar, ticket ligado | `App-Drawer-Editar-Ticket-Ligado` | A seção Ticket mostra o bloco do ticket ligado (chave, status e título) no lugar dos três campos |
+
+- Escolher um ticket na lista o **liga** ao gerenciador: título e status não são digitados e a API os relê de tempos em tempos (mudanças entram no Histórico como "Editado", origem Tarefas). Ticket digitado é manual e nunca é consultado.
+- Ticket que a plataforma não encontra ao salvar: erro no campo "Este ticket não foi encontrado no gerenciador de tarefas." Plataforma fora do ar não impede reservar nem editar.

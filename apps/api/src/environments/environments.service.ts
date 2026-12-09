@@ -29,6 +29,7 @@ import { EventsService } from '../events/events.service';
 import { Prisma, type Project } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProjectsService } from '../projects/projects.service';
+import { TicketsService } from '../tickets/tickets.service';
 import { deployStateColumns, toDeployState } from './deploy-state';
 import { ENVIRONMENT_VIEW_INCLUDE, toView } from './environment-view';
 import { ExpirationService } from './expiration.service';
@@ -52,6 +53,19 @@ const STATE_CHANGED = 'O ambiente mudou enquanto você decidia. Confira o estado
 const RELEASE_FORBIDDEN = 'Só quem reservou ou um admin pode liberar esta reserva.';
 const RESERVED_ARCHIVE = 'Este ambiente está reservado. Libere a reserva antes de arquivar.';
 const BLOCKED_ARCHIVE = 'Este ambiente está bloqueado. Desbloqueie antes de arquivar.';
+const TICKET_NOT_FOUND = 'Este ticket não foi encontrado no gerenciador de tarefas.';
+
+// O ticket como será gravado, com a origem: `tracker` segue o gerenciador.
+interface TicketToSave {
+  key: string | null;
+  title: string | null;
+  status: string | null;
+  origin: 'manual' | 'tracker';
+  // O ambiente já segue esta chave: os valores são os gravados, lidos fora da transação. Quem
+  // grava sem conferir a versão (a reserva) não deve reescrevê-los: a consulta periódica pode
+  // tê-los atualizado nesse meio-tempo.
+  unchanged?: true;
+}
 
 // O `teamId` de quem chama resolve o projeto (`findOwned`), e toda consulta de ambiente filtra
 // pelo `projectId` obtido e por `archivedAt: null`.
@@ -62,6 +76,7 @@ export class EnvironmentsService {
     private readonly projects: ProjectsService,
     private readonly events: EventsService,
     private readonly expiration: ExpirationService,
+    private readonly tickets: TicketsService,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
@@ -173,6 +188,18 @@ export class EnvironmentsService {
     input: EditEnvironment,
   ): Promise<EnvironmentView> {
     assertSlug(slug);
+    // Antes da transação: a consulta à plataforma não segura a trava do projeto.
+    const ticket = await this.ticketToSave(
+      actor.teamId,
+      projectSlug,
+      slug,
+      input.ticket,
+      'ticket.key',
+    );
+    const sent: EditEnvironment = {
+      ...input,
+      ticket: { ...input.ticket, key: ticket.key, title: ticket.title, status: ticket.status },
+    };
 
     return this.write(actor.teamId, projectSlug, async (tx, projectId, project) => {
       const environment = await tx.environment.findFirst({
@@ -205,13 +232,18 @@ export class EnvironmentsService {
         extractTicket: createTicketExtractor(project.ticketRegex),
       };
       const before = toView(environment, viewProject, now);
-      const resolved = resolveDeploys(before, input, now);
+      const resolved = resolveDeploys(before, sent, now);
       const changes = diffEnvironment(before, resolved);
-      if (changes.length === 0) return before;
+      // Ligar ou desligar o mesmo ticket muda só a origem: grava, mas não é uma mudança visível.
+      const originChanged = environment.ticketOrigin !== ticket.origin;
+      if (changes.length === 0 && !originChanged) return before;
 
       const { count } = await tx.environment.updateMany({
         where: { id: environment.id, projectId, archivedAt: null, version: environment.version },
-        data: { ...environmentColumns(changes, resolved, now), version: { increment: 1 } },
+        data: {
+          ...environmentColumns(changes, resolved, ticket.origin, originChanged, now),
+          version: { increment: 1 },
+        },
       });
       // Defesa em profundidade: a trava do projeto já serializa, mas a gravação também confere.
       if (count === 0) throw versionConflict();
@@ -231,13 +263,15 @@ export class EnvironmentsService {
         });
       }
 
-      await this.events.record(tx, {
-        projectId,
-        environmentId: environment.id,
-        actorId: actor.userId,
-        data: { type: 'edited', changes },
-        occurredAt: now,
-      });
+      if (changes.length > 0) {
+        await this.events.record(tx, {
+          projectId,
+          environmentId: environment.id,
+          actorId: actor.userId,
+          data: { type: 'edited', changes },
+          occurredAt: now,
+        });
+      }
 
       const saved = await tx.environment.findFirstOrThrow({
         where: { id: environment.id, projectId },
@@ -303,6 +337,14 @@ export class EnvironmentsService {
     input: ReserveInput,
   ): Promise<EnvironmentView> {
     assertSlug(slug);
+    // Antes da transação: a consulta à plataforma não segura a trava do projeto.
+    const ticket = await this.ticketToSave(
+      actor.teamId,
+      projectSlug,
+      slug,
+      { key: input.ticketKey, title: input.ticketTitle, status: null, linked: input.ticketLinked },
+      'ticketKey',
+    );
 
     return this.write(actor.teamId, projectSlug, async (tx, projectId, project) => {
       const { view } = await this.loadView(tx, projectId, project, slug);
@@ -327,17 +369,21 @@ export class EnvironmentsService {
         throw error;
       }
 
-      const hasTicket = input.ticketKey !== null || input.ticketTitle !== null;
+      // O mesmo ticket ligado não é reescrito (a consulta periódica pode tê-lo atualizado), se
+      // ninguém o trocou desde a leitura de fora da transação; trocado, grava o que foi lido.
+      const kept =
+        ticket.unchanged && view.ticket?.origin === 'tracker' && view.ticket.key === ticket.key;
+      const hasTicket = !kept && (ticket.key !== null || ticket.title !== null);
       await tx.environment.update({
         where: { id: view.id },
         data: {
           version: { increment: 1 },
           ...(hasTicket
             ? {
-                ticketKey: input.ticketKey,
-                ticketTitle: input.ticketTitle,
-                ticketStatus: null,
-                ticketOrigin: 'manual' as const,
+                ticketKey: ticket.key,
+                ticketTitle: ticket.title,
+                ticketStatus: ticket.status,
+                ticketOrigin: ticket.origin,
               }
             : {}),
         },
@@ -349,7 +395,7 @@ export class EnvironmentsService {
         data: {
           type: 'reserved',
           expiresAt: expiresAt?.toISOString() ?? null,
-          ticketKey: input.ticketKey ?? view.ticket?.key ?? null,
+          ticketKey: ticket.key ?? view.ticket?.key ?? null,
           note: input.note,
         },
         occurredAt: now,
@@ -568,6 +614,54 @@ export class EnvironmentsService {
 
   // Toda escrita é uma transação com o projeto travado: as conferências, a gravação e o evento
   // valem juntos.
+  /**
+   * O ticket a gravar. Digitado: como veio, `manual`. Escolhido na busca (`linked`): o que a
+   * plataforma diz, lido fora da transação; se o ambiente já segue a mesma chave, mantém o gravado
+   * sem consultar. Plataforma fora do ar não impede a ação: fica ligado com o que a tela mandou, e
+   * a consulta periódica corrige. Sem conexão de tarefas com leitura, vira `manual`. `field` é o
+   * campo da chave no corpo, para o erro de ticket inexistente.
+   */
+  private async ticketToSave(
+    teamId: string,
+    projectSlug: string,
+    slug: string,
+    sent: { key: string | null; title: string | null; status: string | null; linked: boolean },
+    field: string,
+  ): Promise<TicketToSave> {
+    const manual: TicketToSave = {
+      key: sent.key,
+      title: sent.title,
+      status: sent.status,
+      origin: 'manual',
+    };
+    if (!sent.linked || !sent.key) return manual;
+
+    const project = await this.projects.findOwned(teamId, projectSlug);
+    const stored = await this.prisma.environment.findFirst({
+      where: { projectId: project.id, slug, archivedAt: null },
+      select: { ticketKey: true, ticketTitle: true, ticketStatus: true, ticketOrigin: true },
+    });
+    if (stored?.ticketOrigin === 'tracker' && stored.ticketKey === sent.key) {
+      return {
+        key: stored.ticketKey,
+        title: stored.ticketTitle,
+        status: stored.ticketStatus,
+        origin: 'tracker',
+        unchanged: true,
+      };
+    }
+
+    const lookup = await this.tickets.lookup(teamId, project.trackerConnectionId, sent.key);
+    if ('found' in lookup) {
+      if (!lookup.found) {
+        throw new AppError('VALIDATION', TICKET_NOT_FOUND, { [field]: TICKET_NOT_FOUND });
+      }
+      const { key, title, status } = lookup.found;
+      return { key, title: title || null, status, origin: 'tracker' };
+    }
+    return lookup.unavailable === 'failed' ? { ...manual, origin: 'tracker' } : manual;
+  }
+
   private async write<T>(
     teamId: string,
     projectSlug: string,
@@ -656,11 +750,13 @@ function versionConflict(): AppError {
   return new AppError('VERSION_CONFLICT', VERSION_CONFLICT);
 }
 
-// As colunas de `environments` que mudaram, cada grupo com a origem `manual`. O `usageSince` só
-// anda quando o uso muda.
+// As colunas de `environments` que mudaram, cada grupo com a origem `manual`, menos o ticket, que
+// leva a sua (`tracker` quando segue o gerenciador). O `usageSince` só anda quando o uso muda.
 function environmentColumns(
   changes: Change[],
   input: EditEnvironment,
+  ticketOrigin: TicketToSave['origin'],
+  ticketOriginChanged: boolean,
   now: Date,
 ): Prisma.EnvironmentUpdateManyMutationInput {
   const changed = (...fields: Change['field'][]) =>
@@ -672,11 +768,11 @@ function environmentColumns(
     data.usageSince = now;
     data.usageOrigin = 'manual';
   }
-  if (changed('ticketKey', 'ticketTitle', 'ticketStatus')) {
+  if (ticketOriginChanged || changed('ticketKey', 'ticketTitle', 'ticketStatus')) {
     data.ticketKey = input.ticket.key;
     data.ticketTitle = input.ticket.title;
     data.ticketStatus = input.ticket.status;
-    data.ticketOrigin = 'manual';
+    data.ticketOrigin = ticketOrigin;
   }
   if (changed('dev')) {
     data.devName = input.devName;

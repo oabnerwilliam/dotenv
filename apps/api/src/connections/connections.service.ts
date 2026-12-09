@@ -12,8 +12,10 @@ import { ProviderRegistry } from '../adapters/registry';
 import {
   type CodeProvider,
   isCodeProvider,
+  isTrackerProvider,
   type ProviderConnection,
   ProviderError,
+  type TrackerProvider,
   type ProviderEntry,
 } from '../adapters/types';
 import { assertStillAdmin } from '../auth/assert-still-admin';
@@ -25,6 +27,7 @@ import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertSafeBaseUrl, type Resolver } from './base-url';
 import { decryptToken, encryptToken, type KeyRing, parseKeyRing } from './crypto';
+import { withTimeout } from '../common/with-timeout';
 
 export const BASE_URL_RESOLVER = Symbol('BASE_URL_RESOLVER');
 
@@ -351,6 +354,28 @@ export class ConnectionsService {
     return { adapter, connection: { baseUrl: row.baseUrl, token } };
   }
 
+  /**
+   * O adaptador de tarefas de uma conexão e a credencial já aberta, como `openCodeProvider`. Sem
+   * busca e leitura de tickets na plataforma: `CONFLICT`.
+   */
+  async openTrackerProvider(
+    teamId: string,
+    id: string,
+  ): Promise<{ adapter: TrackerProvider; connection: ProviderConnection }> {
+    assertId(id);
+    const row = await this.prisma.connection.findFirst({
+      where: { id, teamId, kind: 'tracker' },
+      select: { provider: true, baseUrl: true, credentialCipher: true },
+    });
+    if (!row) throw connectionNotFound();
+    const adapter = this.providers.get(row.provider, 'tracker')?.adapter;
+    if (!isTrackerProvider(adapter)) {
+      throw new AppError('CONFLICT', 'Esta plataforma ainda não tem busca de tickets.');
+    }
+    const token = this.openToken(row.credentialCipher, id);
+    return { adapter, connection: { baseUrl: row.baseUrl, token } };
+  }
+
   private async findOwned(teamId: string, id: string): Promise<Row> {
     const row = await this.prisma.connection.findFirst({
       where: { id, teamId },
@@ -450,12 +475,4 @@ function assertId(id: string): void {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
     throw connectionNotFound();
   }
-}
-
-function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
-  let timer: NodeJS.Timeout;
-  const limit = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error('Tempo esgotado.')), ms);
-  });
-  return Promise.race([work, limit]).finally(() => clearTimeout(timer));
 }

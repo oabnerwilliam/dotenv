@@ -66,7 +66,9 @@ describe('validar o token', () => {
   it('token com e-mail vazio ou sem segredo também é inválido', async () => {
     const { provider, calls } = fakeJira(() => json({ accountId: 'x' }));
     for (const token of [':segredo', 'alex@acme.example:']) {
-      expect(await provider.validateCredential({ ...CONNECTION, token })).toBe('invalid_credential');
+      expect(await provider.validateCredential({ ...CONNECTION, token })).toBe(
+        'invalid_credential',
+      );
     }
     expect(calls).toHaveLength(0);
   });
@@ -92,9 +94,7 @@ describe('validar o token', () => {
     const { provider, calls } = fakeJira(() => json({ accountId: 'x' }));
     await provider.validateCredential(CONNECTION);
     expect(calls[0]!.url).toBe('https://acme.atlassian.net/rest/api/3/myself');
-    expect(calls[0]!.headers.Authorization).toBe(
-      `Basic ${Buffer.from(TOKEN).toString('base64')}`,
-    );
+    expect(calls[0]!.headers.Authorization).toBe(`Basic ${Buffer.from(TOKEN).toString('base64')}`);
     expect(calls[0]!.headers.Accept).toBe('application/json');
   });
 
@@ -107,46 +107,74 @@ describe('validar o token', () => {
 });
 
 describe('buscar tickets', () => {
-  it('texto livre: busca por texto, entre aspas, com o que é perigoso escapado', async () => {
-    const { provider, calls } = fakeJira(() => json({ issues: [issue('ACME-1')] }));
-    const found = await provider.searchTickets(CONNECTION, 'login "x" \\ y');
-    const url = new URL(calls[0]!.url);
-    expect(url.pathname).toBe('/rest/api/3/search/jql');
-    expect(url.searchParams.get('jql')).toBe(
-      'text ~ "login \\"x\\" \\\\ y" ORDER BY updated DESC',
+  // O autocompletar do Jira sugere as chaves (começo da chave ou de palavras do título); a busca
+  // por JQL traz título e status delas.
+  const picker = (...sections: string[][]) =>
+    json({
+      sections: sections.map((keys, index) => ({
+        id: index === 0 ? 'hs' : 'cs',
+        issues: keys.map((key) => ({ key, summaryText: `Título de ${key}` })),
+      })),
+    });
+  const route =
+    (suggestions: Partial<SafeResponse>, found: Partial<SafeResponse>) => (url: string) =>
+      new URL(url).pathname === '/rest/api/3/issue/picker' ? suggestions : found;
+
+  it('pede sugestões ao autocompletar e lê título e status delas, na ordem sugerida', async () => {
+    const { provider, calls } = fakeJira(
+      route(
+        picker(['ACME-12'], ['ACME-1', 'ACME-12']),
+        json({ issues: [issue('ACME-1'), issue('ACME-12')] }),
+      ),
     );
-    expect(url.searchParams.get('maxResults')).toBe('20');
-    expect(url.searchParams.get('fields')).toBe('summary,status,assignee');
+    const found = await provider.searchTickets(CONNECTION, 'acme-1');
+
+    const suggest = new URL(calls[0]!.url);
+    expect(suggest.pathname).toBe('/rest/api/3/issue/picker');
+    expect(suggest.searchParams.get('query')).toBe('acme-1');
+    expect(suggest.searchParams.get('showSubTasks')).toBe('true');
+    const read = new URL(calls[1]!.url);
+    expect(read.pathname).toBe('/rest/api/3/search/jql');
+    expect(read.searchParams.get('jql')).toBe('key in ("ACME-12", "ACME-1")');
+    expect(read.searchParams.get('maxResults')).toBe('20');
+    expect(read.searchParams.get('fields')).toBe('summary,status,assignee');
     expect(found).toEqual([
       {
-        key: 'ACME-1',
-        title: 'Título de ACME-1',
+        key: 'ACME-12',
+        title: 'Título de ACME-12',
         status: 'Em teste',
         assignee: 'Alex Souza',
-        url: 'https://acme.atlassian.net/browse/ACME-1',
+        url: 'https://acme.atlassian.net/browse/ACME-12',
       },
+      expect.objectContaining({ key: 'ACME-1' }),
     ]);
   });
 
-  it('texto em forma de chave: busca pela chave', async () => {
-    const { provider, calls } = fakeJira(() => json({ issues: [] }));
-    await provider.searchTickets(CONNECTION, ' acme-12 ');
-    expect(new URL(calls[0]!.url).searchParams.get('jql')).toBe(
-      'issuekey = "ACME-12" ORDER BY updated DESC',
+  it('no máximo 20 sugestões; chave fora do formato é ignorada', async () => {
+    const keys = Array.from({ length: 25 }, (_, index) => `ACME-${index + 1}`);
+    const { provider, calls } = fakeJira(
+      route(picker(['nao é chave', ...keys]), json({ issues: [] })),
     );
+    await provider.searchTickets(CONNECTION, 'acme');
+    const jql = new URL(calls[1]!.url).searchParams.get('jql')!;
+    expect(jql).toBe(
+      `key in (${keys
+        .slice(0, 20)
+        .map((key) => `"${key}"`)
+        .join(', ')})`,
+    );
+  });
+
+  it('sem sugestões: não faz a segunda chamada', async () => {
+    const { provider, calls } = fakeJira(route(picker([], []), json({ issues: [] })));
+    expect(await provider.searchTickets(CONNECTION, 'nada')).toEqual([]);
+    expect(calls).toHaveLength(1);
   });
 
   it('quebras de linha e tabulações viram espaço', async () => {
-    const { provider, calls } = fakeJira(() => json({ issues: [] }));
+    const { provider, calls } = fakeJira(route(picker([]), json({ issues: [] })));
     await provider.searchTickets(CONNECTION, 'a\nb\tc');
-    expect(new URL(calls[0]!.url).searchParams.get('jql')).toBe(
-      'text ~ "a b c" ORDER BY updated DESC',
-    );
-  });
-
-  it('400 (sintaxe recusada pelo Jira): sem resultados, não "indisponível"', async () => {
-    const { provider } = fakeJira(() => ({ status: 400 }));
-    expect(await provider.searchTickets(CONNECTION, 'foo*')).toEqual([]);
+    expect(new URL(calls[0]!.url).searchParams.get('query')).toBe('a b c');
   });
 
   it('texto vazio não chama a plataforma', async () => {
@@ -155,17 +183,28 @@ describe('buscar tickets', () => {
     expect(calls).toHaveLength(0);
   });
 
-  it('sem responsável: nulo; item mal formado é ignorado', async () => {
-    const { provider } = fakeJira(() =>
-      json({ issues: [issue('ACME-2', { assignee: null }), { key: 'ACME-3' }, 'lixo'] }),
+  it('sugestão que a leitura não trouxe (sumiu no meio) fica de fora; item mal formado também', async () => {
+    const { provider } = fakeJira(
+      route(
+        picker(['ACME-2', 'ACME-3', 'ACME-4']),
+        json({ issues: [issue('ACME-2', { assignee: null }), { key: 'ACME-4' }, 'lixo'] }),
+      ),
     );
     const found = await provider.searchTickets(CONNECTION, 'algo');
     expect(found.map((t) => [t.key, t.assignee])).toEqual([['ACME-2', null]]);
   });
 
+  it('400 na leitura (uma chave deixou de existir): sem resultados, não "indisponível"', async () => {
+    const { provider } = fakeJira(route(picker(['ACME-1']), { status: 400 }));
+    expect(await provider.searchTickets(CONNECTION, 'acme')).toEqual([]);
+  });
+
   it('recusas viram ProviderError com o motivo; formato inesperado, unavailable', async () => {
-    const reason = async (answer: Partial<SafeResponse>) =>
-      fakeJira(() => answer)
+    const reason = async (
+      suggestions: Partial<SafeResponse>,
+      found: Partial<SafeResponse> = json({ issues: [] }),
+    ) =>
+      fakeJira(route(suggestions, found))
         .provider.searchTickets(CONNECTION, 'x')
         .catch((e: ProviderError) => e.reason);
     expect(await reason({ status: 401 })).toBe('invalid_credential');
@@ -173,7 +212,9 @@ describe('buscar tickets', () => {
     expect(await reason({ status: 403 })).toBe('no_access');
     expect(await reason({ status: 500 })).toBe('unavailable');
     expect(await reason({ body: 'não é json' })).toBe('unavailable');
-    expect(await reason(json({ issues: 'não é lista' }))).toBe('unavailable');
+    expect(await reason(json({ sections: 'não é lista' }))).toBe('unavailable');
+    expect(await reason(picker(['ACME-1']), { status: 401 })).toBe('invalid_credential');
+    expect(await reason(picker(['ACME-1']), json({ issues: 'não é lista' }))).toBe('unavailable');
   });
 });
 
@@ -218,7 +259,10 @@ describe('ler um ticket', () => {
 
 describe('listar status', () => {
   const statuses = [
-    { name: 'Task', statuses: [{ name: 'A fazer' }, { name: 'Em andamento' }, { name: 'Em teste' }] },
+    {
+      name: 'Task',
+      statuses: [{ name: 'A fazer' }, { name: 'Em andamento' }, { name: 'Em teste' }],
+    },
     { name: 'Bug', statuses: [{ name: 'A fazer' }, { name: 'Concluído' }, { name: '' }, {}] },
   ];
 

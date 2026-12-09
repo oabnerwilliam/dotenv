@@ -38,4 +38,14 @@ describe('ProviderRegistry', () => {
       ['jira', true],
     ]);
   });
+
+  it('as plataformas com leitura: de código e de tarefas, cada uma na sua lista', () => {
+    expect(registry.readableCodeProviderIds()).toEqual([]);
+    expect(registry.readableTrackerProviderIds()).toEqual([]);
+    const wired = new ProviderRegistry(
+      createProviders(async () => ({ status: 200, headers: {}, body: '' })),
+    );
+    expect(wired.readableCodeProviderIds()).toEqual(['github']);
+    expect(wired.readableTrackerProviderIds()).toEqual(['jira']);
+  });
 });

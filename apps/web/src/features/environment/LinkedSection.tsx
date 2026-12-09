@@ -22,11 +22,11 @@ function rows(environment: EnvironmentView, now: Date): Row[] {
       label: 'Ticket',
       value: (ticket?.key || ticket?.title) && (
         <span>
-          {ticket.key && <span className="font-mono font-bold">{ticket.key}</span>}
-          {ticket.title && (
+          {ticket.title && <span className="font-mono font-bold">{ticket.title}</span>}
+          {ticket.key && (
             <span className="text-fg-soft">
-              {ticket.key ? ' · ' : ''}
-              {ticket.title}
+              {ticket.title ? ' · ' : ''}
+              <span className="font-mono">{ticket.key}</span>
             </span>
           )}
         </span>

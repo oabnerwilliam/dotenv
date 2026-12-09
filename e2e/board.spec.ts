@@ -123,7 +123,7 @@ test('board mostra colunas, contagens, alinhados e divergência', async ({ page 
   await expect(column(page, 'Em uso').getByRole('article')).toHaveText([/Hydra/, /Lyra/]);
 
   const lyra = page.getByRole('article', { name: 'Lyra' });
-  await expect(lyra).toContainText('AC-1234 · Nova tela de checkout');
+  await expect(lyra).toContainText('Nova tela de checkout · AC-1234');
   await expect(lyra).toContainText('feat/AC-1234-checkout');
   await expect(lyra).toContainText('há 40 min');
   await expect(lyra).toContainText('3/3 alinhados');

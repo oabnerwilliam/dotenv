@@ -48,6 +48,8 @@ export default defineConfig({
         RATE_LIMIT_PER_MINUTE: '10000',
         // Sem leitura automática de deploys: nenhum teste fala com uma plataforma de verdade.
         CODE_SYNC_INTERVAL_SECONDS: '0',
+        // Nem consulta automática de tickets.
+        TRACKER_SYNC_INTERVAL_SECONDS: '0',
       },
     },
     {

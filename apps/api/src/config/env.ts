@@ -47,6 +47,13 @@ const envSchema = z
       .int()
       .refine((value) => value === 0 || value >= 60, 'Use 0 (desligado) ou 60 segundos ou mais.')
       .default(300),
+    // De quanto em quanto tempo os tickets ligados ao gerenciador têm título e status relidos, por
+    // projeto. 0 desliga. O mínimo evita martelar a plataforma.
+    TRACKER_SYNC_INTERVAL_SECONDS: z.coerce
+      .number()
+      .int()
+      .refine((value) => value === 0 || value >= 60, 'Use 0 (desligado) ou 60 segundos ou mais.')
+      .default(300),
     NODE_ENV: z.string().optional(),
   })
   // O modo de teste aceita login por senha. Ligado no ar, seria uma porta aberta: a API só sobe
