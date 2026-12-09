@@ -1,0 +1,53 @@
+// A busca de tickets na conexão de tarefas do projeto, enquanto a pessoa digita. É só uma ajuda:
+// digitar a chave continua valendo quando a busca não existe ou falha.
+import { ticketSearchSchema, type TrackerTicket } from '@env/shared';
+import { useQuery } from '@tanstack/react-query';
+import { apiFetch } from '../../lib/api';
+import { useSession } from '../../lib/auth';
+import { queryKeys } from '../../lib/queryKeys';
+import { useDebouncedValue } from '../../lib/useDebouncedValue';
+import { useProject } from '../projects/ProjectScope';
+import { useProjectConnections } from '../projects/useProjectConnections';
+
+const WAIT_MS = 300;
+export const SEARCH_MIN = 2;
+
+export type TicketSearchState = {
+  /** O projeto tem conexão de tarefas e a plataforma dela busca tickets. */
+  searchable: boolean;
+  /** O texto que a lista mostra (já com a espera). */
+  query: string;
+  status: 'idle' | 'loading' | 'ready' | 'error';
+  tickets: TrackerTicket[];
+};
+
+/** `active`: a lista está aberta. Fechada, nada é pedido. */
+export function useTicketSearch(text: string, active: boolean): TicketSearchState {
+  const { userId } = useSession();
+  const { slug } = useProject();
+  const hasTracker = useProjectConnections().data?.tracker != null;
+  const typed = text.trim();
+  const query = useDebouncedValue(typed, WAIT_MS);
+  const enabled = userId !== null && hasTracker && active && query.length >= SEARCH_MIN;
+  const result = useQuery({
+    queryKey: queryKeys.ticketSearch(userId, slug, query),
+    queryFn: ({ signal }) =>
+      apiFetch(`/projects/${slug}/tickets?q=${encodeURIComponent(query)}`, ticketSearchSchema, {
+        signal,
+      }),
+    enabled,
+    staleTime: 30_000,
+    // Uma recusa da plataforma não melhora na hora: a pessoa digita.
+    retry: false,
+  });
+  // A API diz que a plataforma não tem busca: daí em diante o campo é o de texto simples.
+  const searchable = hasTracker && result.data?.available !== false;
+  const waiting = typed !== query || result.isFetching;
+  let status: TicketSearchState['status'] = 'idle';
+  if (typed.length >= SEARCH_MIN) {
+    if (waiting) status = 'loading';
+    else if (result.isError) status = 'error';
+    else if (result.data) status = 'ready';
+  }
+  return { searchable, query: typed, status, tickets: result.data?.tickets ?? [] };
+}

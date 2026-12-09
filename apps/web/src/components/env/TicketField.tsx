@@ -1,0 +1,337 @@
+// O campo "Ticket" de Reservar e Editar (fase 2, história 11). Com conexão de tarefas, é um
+// combobox que busca tickets no gerenciador enquanto a pessoa digita; escolher um o liga ao
+// gerenciador (título e status deixam de ser digitados). Sem conexão, é o campo de texto de
+// sempre. Digitar a chave sem escolher continua valendo (ticket manual).
+import type { TrackerTicket } from '@env/shared';
+import { Link2, Search, TriangleAlert } from 'lucide-react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+  type Ref,
+} from 'react';
+import { cn } from '../../lib/cn';
+import { SEARCH_MIN, useTicketSearch } from '../../features/tickets/useTicketSearch';
+import { buttonClass } from '../ui/buttonClass';
+import { CONTROL_CLASS, FieldError, LABEL_CLASS } from '../ui/fieldParts';
+
+/** O ticket ligado, como o formulário o guarda. */
+export type LinkedTicket = { key: string; title: string | null; status: string | null };
+
+type TicketFieldProps = {
+  label: string;
+  /** Dica do campo de texto (o ticket ligado tem a sua). */
+  hint: string;
+  placeholder: string;
+  name: string;
+  value: string;
+  onChange: (value: string) => void;
+  onBlur: () => void;
+  inputRef: Ref<HTMLInputElement>;
+  error?: string;
+  /** O ticket escolhido na busca; `null` enquanto é digitado. */
+  linked: LinkedTicket | null;
+  onLink: (ticket: TrackerTicket) => void;
+  /** "Digitar à mão": volta ao texto com os mesmos valores. */
+  onUnlink: () => void;
+};
+
+const LINKED_HINT = 'Título e status vêm do gerenciador de tarefas e se atualizam sozinhos.';
+
+export function TicketField(props: TicketFieldProps) {
+  const { linked, onUnlink, label, error } = props;
+  const id = useId();
+  // Depois de "Digitar à mão", o foco vai para o campo que reaparece.
+  const [focusInput, setFocusInput] = useState(false);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (focusInput && !linked) {
+      inputRef.current?.focus();
+      setFocusInput(false);
+    }
+  }, [focusInput, linked]);
+
+  if (linked) {
+    const labelId = `${id}-label`;
+    const hintId = `${id}-hint`;
+    const errorId = `${id}-error`;
+    return (
+      <div
+        role="group"
+        aria-labelledby={labelId}
+        aria-describedby={cn(hintId, error && errorId)}
+        className="flex min-w-0 flex-col gap-1.5"
+      >
+        <span id={labelId} className={LABEL_CLASS}>
+          {label}
+        </span>
+        <div className="flex flex-col items-stretch gap-3 rounded-sm border border-line-strong bg-surface-2 px-3 py-2.5 sm:flex-row sm:items-center">
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className="flex min-w-0 flex-wrap items-center gap-2">
+              <Link2 aria-hidden="true" size={14} strokeWidth={2} className="shrink-0 text-accent" />
+              <span className="font-mono text-sm font-semibold wrap-anywhere">{linked.key}</span>
+              {linked.status && <StatusTag status={linked.status} />}
+            </span>
+            {linked.title && <span className="text-sm wrap-anywhere">{linked.title}</span>}
+          </div>
+          <button
+            type="button"
+            className={buttonClass({ variant: 'ghost', size: 'sm' })}
+            onClick={() => {
+              onUnlink();
+              setFocusInput(true);
+            }}
+          >
+            Digitar à mão
+          </button>
+        </div>
+        <p id={hintId} className="text-[12.5px] wrap-anywhere text-fg-muted">
+          {LINKED_HINT}
+        </p>
+        {error && <FieldError id={errorId}>{error}</FieldError>}
+      </div>
+    );
+  }
+
+  return (
+    <SearchInput
+      {...props}
+      id={id}
+      inputRef={(node) => {
+        inputRef.current = node;
+        assignRef(props.inputRef, node);
+      }}
+    />
+  );
+}
+
+function StatusTag({ status }: { status: string }) {
+  return (
+    <span className="inline-block rounded-sm border border-line-strong px-2 py-0.5 font-mono text-xs font-medium wrap-anywhere text-fg-soft">
+      <span className="sr-only">Status: </span>
+      {status}
+    </span>
+  );
+}
+
+function SearchInput({
+  id,
+  label,
+  hint,
+  placeholder,
+  name,
+  value,
+  onChange,
+  onBlur,
+  inputRef,
+  error,
+  onLink,
+}: TicketFieldProps & { id: string }) {
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const search = useTicketSearch(value, open);
+  const { searchable, status, tickets } = search;
+  const typedEnough = value.trim().length >= SEARCH_MIN;
+  const expanded = searchable && open && typedEnough && status !== 'idle';
+  const options = expanded && status === 'ready' ? tickets : [];
+  const listId = `${id}-list`;
+  const hintId = `${id}-hint`;
+  const errorId = `${id}-error`;
+  const optionId = (index: number) => `${id}-option-${index}`;
+
+  // Lista nova: nenhuma opção ativa até a pessoa descer com as setas.
+  useEffect(() => setActive(-1), [tickets]);
+
+  const pick = (ticket: TrackerTicket) => {
+    setOpen(false);
+    onLink(ticket);
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (!searchable) return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (!open) {
+        setOpen(true);
+        return;
+      }
+      if (options.length === 0) return;
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      const last = options.length - 1;
+      // Da primeira para cima vai à última, e da última para baixo volta à primeira.
+      if (active < 0) setActive(step > 0 ? 0 : last);
+      else setActive((active + step + options.length) % options.length);
+    } else if (event.key === 'Enter' && expanded && active >= 0 && options[active]) {
+      // Escolher não envia o formulário.
+      event.preventDefault();
+      pick(options[active]);
+    } else if (event.key === 'Escape' && expanded) {
+      setOpen(false);
+    }
+  };
+
+  const describedBy = cn(hintId, error && errorId);
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <label htmlFor={id} className={LABEL_CLASS}>
+        {label}
+      </label>
+      <div className="relative">
+        {searchable && (
+          <Search
+            aria-hidden="true"
+            size={16}
+            strokeWidth={2}
+            className="pointer-events-none absolute top-4 left-3 text-fg-muted"
+          />
+        )}
+        <input
+          id={id}
+          ref={inputRef}
+          name={name}
+          value={value}
+          placeholder={placeholder}
+          autoComplete="off"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy}
+          {...(searchable
+            ? {
+                role: 'combobox',
+                'aria-autocomplete': 'list' as const,
+                'aria-expanded': expanded,
+                'aria-controls': listId,
+                'aria-activedescendant':
+                  expanded && active >= 0 && options[active] ? optionId(active) : undefined,
+              }
+            : {})}
+          onChange={(event) => {
+            onChange(event.target.value);
+            setOpen(true);
+          }}
+          onKeyDown={onKeyDown}
+          onBlur={() => {
+            setOpen(false);
+            onBlur();
+          }}
+          className={cn(
+            CONTROL_CLASS,
+            'h-12 font-mono placeholder:font-sans placeholder:text-fg-muted',
+            searchable && 'pl-9',
+            error ? 'border-uso' : expanded ? 'border-accent ring-3 ring-accent/15' : 'border-line-strong',
+          )}
+        />
+        {searchable && (
+          <ul
+            id={listId}
+            role="listbox"
+            aria-label="Tickets encontrados"
+            hidden={!expanded}
+            className="absolute top-[calc(100%+4px)] left-0 z-10 flex max-h-66 w-full min-w-[min(360px,calc(100vw-48px))] flex-col gap-0.5 overflow-y-auto rounded-md border border-line-strong bg-surface p-1.5 shadow-[0_16px_40px_rgb(0_0_0/.55)]"
+          >
+            {expanded && status === 'loading' && (
+              <Note icon={<Search aria-hidden="true" size={16} strokeWidth={2} />}>
+                Buscando no gerenciador de tarefas…
+              </Note>
+            )}
+            {expanded && status === 'error' && (
+              <Note
+                icon={
+                  <TriangleAlert
+                    aria-hidden="true"
+                    size={16}
+                    strokeWidth={2}
+                    className="text-bloqueado"
+                  />
+                }
+                strong
+              >
+                Não foi possível buscar no gerenciador de tarefas. Digite a chave e o título.
+              </Note>
+            )}
+            {expanded && status === 'ready' && tickets.length === 0 && (
+              <Note>
+                Nenhum ticket encontrado para “{search.query}”. A chave digitada vale mesmo assim.
+              </Note>
+            )}
+            {options.map((ticket, index) => (
+              <li
+                key={ticket.key}
+                id={optionId(index)}
+                role="option"
+                aria-selected={index === active}
+                // Clicar não tira o foco do campo antes de escolher.
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => pick(ticket)}
+                className={cn(
+                  'flex min-h-13 cursor-pointer flex-col justify-center gap-0.5 rounded-sm px-3 py-1.5 hover:bg-surface-hover-2',
+                  index === active && 'bg-accent/10 hover:bg-accent/10',
+                )}
+              >
+                <span className="flex min-w-0 flex-wrap items-center gap-2">
+                  <span
+                    className={cn(
+                      'font-mono text-sm font-semibold',
+                      index === active && 'text-accent',
+                    )}
+                  >
+                    {ticket.key}
+                  </span>
+                  <StatusTag status={ticket.status} />
+                </span>
+                {ticket.title && (
+                  <span className="truncate text-[13px] text-fg-soft">{ticket.title}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {searchable && (
+        <span role="status" className="sr-only">
+          {expanded && status === 'ready' && tickets.length > 0
+            ? `${tickets.length} ${tickets.length === 1 ? 'ticket encontrado' : 'tickets encontrados'}`
+            : ''}
+        </span>
+      )}
+      <p id={hintId} className="text-[12.5px] wrap-anywhere text-fg-muted">
+        {hint}
+      </p>
+      {error && <FieldError id={errorId}>{error}</FieldError>}
+    </div>
+  );
+}
+
+function Note({
+  icon,
+  strong = false,
+  children,
+}: {
+  icon?: ReactNode;
+  strong?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <li
+      role="status"
+      className={cn(
+        'flex min-h-11 items-center gap-2 px-3 py-1.5 text-[13px] leading-snug wrap-anywhere',
+        strong ? 'text-fg' : 'text-fg-muted',
+      )}
+    >
+      {icon && <span className="flex shrink-0 text-fg-muted">{icon}</span>}
+      <span>{children}</span>
+    </li>
+  );
+}
+
+function assignRef<T>(ref: Ref<T> | undefined, value: T | null) {
+  if (typeof ref === 'function') ref(value);
+  else if (ref) (ref as { current: T | null }).current = value;
+}
