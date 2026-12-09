@@ -1,6 +1,6 @@
 # 11 — Ticket vindo do gerenciador
 
-**Estado:** em andamento · **Branch:** `feat/11-ticket-do-gerenciador` · **Depende de:** 08; fase 1: 08, 09 · **Spec:** fase 2, §5.1 (porta de tarefas), §5.3 ("Para tarefas"), §5.4, §7 (Reservar e Editar), §11, §12 · **Tela:** alterada (`App-Reservar`, `App-Drawer-Editar`: busca de ticket)
+**Estado:** concluída · **Branch:** `feat/11-ticket-do-gerenciador` · **Depende de:** 08; fase 1: 08, 09 · **Spec:** fase 2, §5.1 (porta de tarefas), §5.3 ("Para tarefas"), §5.4, §7 (Reservar e Editar), §11, §12 · **Tela:** alterada (`App-Reservar`, `App-Drawer-Editar`: busca de ticket)
 
 Como pessoa da equipe, quero buscar o ticket no gerenciador de tarefas ao reservar ou editar um ambiente, para não digitar chave e título à mão e para o board mostrar título e status sempre atualizados.
 
@@ -47,8 +47,8 @@ Como pessoa da equipe, quero buscar o ticket no gerenciador de tarefas ao reserv
 - [x] Busca e consulta filtradas pela equipe (teste de isolamento); token nunca em log, erro ou resposta.
 - [x] `App-Reservar` refeita com o drawer ao fundo; telas novas da busca em `docs/design/screens/`.
 - [x] Varredura de neutralidade verde.
-- [ ] Conferência ao vivo do Jira (`/myself`, `/issue/picker`, `/search/jql`, `/issue`, `/project/{chave}/statuses`) num site do usuário, antes do merge.
-- [ ] Portões verdes.
+- [x] Conferência ao vivo do Jira (`/myself`, `/issue/picker`, `/search/jql`, `/issue`, `/project/{chave}/statuses`) num site do usuário, antes do merge.
+- [x] Portões verdes.
 
 ## Fora de escopo
 
@@ -77,4 +77,4 @@ Dev e QA vindos do responsável do ticket; webhooks; status que liberam o ambien
 10. e2e: reservar escolhendo um ticket da busca, só com teclado, em 375px (respostas da plataforma interceptadas).
 
 ### Fim
-11. Conferência ao vivo do Jira (parar e pedir o site ao usuário). Portões, revisor, PR.
+11. Conferência ao vivo do Jira (parar e pedir o site ao usuário). Portões, revisor, PR. **Feito:** conferência no Jira do usuário (busca trocada para o autocompletar, decisão 6), `pnpm gates --all` verde, revisor APROVADO depois de três rodadas.

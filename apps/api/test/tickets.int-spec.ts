@@ -1,5 +1,5 @@
 import { apiErrorSchema, ticketSearchSchema } from '@env/shared';
-import type { INestApplication } from '@nestjs/common';
+import { type INestApplication, Logger } from '@nestjs/common';
 import { ProviderRegistry } from '../src/adapters/registry';
 import { IdentityVerifier } from '../src/auth/identity-verifier';
 import { JWKS } from '../src/auth/token-verifier';
@@ -104,6 +104,20 @@ describe('busca de ticket na conexão de tarefas do projeto', () => {
     expect(apiErrorSchema.parse(res.body).message).toMatch(message);
     // O token falso `limite` é uma palavra comum; o que importa é não ecoar o `invalido`.
     if (token === 'invalido') expect(JSON.stringify(res.body)).not.toContain(token);
+  });
+
+  it('a falha vai para o log com o motivo, sem o token nem o texto buscado', async () => {
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    try {
+      await connectTracker(send, teams.a.admin, teams.a.project.slug, 'invalido');
+      await send(teams.a.member, 'get', search('Checkout secreto'));
+      const logged = warn.mock.calls.map((call) => String(call[0])).join('\n');
+      expect(logged).toMatch(/Falha ao buscar tickets.*invalid_credential/);
+      expect(logged).not.toContain('invalido');
+      expect(logged).not.toContain('Checkout secreto');
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it('plataforma fora do ar responde CONFLICT', async () => {

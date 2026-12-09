@@ -539,7 +539,7 @@ Nomes de serviço e branches em mono, como gravados. A referência é a branch d
 
 | Linha | Quando | Conteúdo | Origem |
 |---|---|---|---|
-| Ticket | sempre | chave "·" título, ou "—" | a do ticket |
+| Ticket | sempre | título (mono 700) "·" chave (mono), ou "—" | a do ticket |
 | Status do ticket | sempre | texto em mono, ou "—" | a do ticket |
 | Branch | sempre | branch de referência, inteira, ou "—" | a do serviço de referência |
 | Reserva | há reserva | ":nome · até :dataHora" ou ":nome · até liberar" | Manual |
