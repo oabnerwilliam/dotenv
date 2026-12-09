@@ -449,6 +449,7 @@ Rotas `/p/:projeto` (board) e `/p/:projeto/ambientes/:ambiente` (board montado, 
 | limite recusado pela API no modal | `App-Board-Limite-Recusa` |
 | drawer em uso; livre com campos vazios; reservado; bloqueado com reserva por baixo | `App-Drawer`, `-Livre`, `-Reservado`, `-Bloqueado` |
 | drawer com divergência e serviço sem branch | `App-Drawer-Divergencia` |
+| card e drawer com deploy em outro ticket; sem ticket e tickets diferentes | `App-Drawer-Ticket-Deploy`, `-Ticket-Varios` |
 | drawer com validação desligada; projeto sem serviços | `App-Drawer-Validacao-Desligada`, `-Sem-Servicos` |
 | drawer com falha ao atualizar; textos longos | `App-Drawer-Atualizacao-Falha`, `-Longos` |
 | formulário de editar (em uso, como abre) | `App-Drawer-Editar` |
@@ -532,7 +533,7 @@ Nomes de serviço e branches em mono, como gravados. A referência é a branch d
 ### Drawer
 - Abre pelo card ou pelo endereço. Enquanto o board não tem dados, valem o carregando e a falha do board. Fecha por X ("Fechar painel"), Esc, scrim e voltar do navegador; fechar mantém o `?destaque`. No menu lateral, "Board" continua como página atual.
 - Nome do painel: "Ambiente :nome". Cabeçalho: `EnvName lg`, `Tag` do tipo e "Status: :status · desde :dataHora" ("desde hoje, 09:03", "desde 22/11, 14:20").
-- Corpo, nesta ordem: faixa de falha ao atualizar (a mesma do board; a de trás fica sob o scrim), aviso de bloqueio, aviso de divergência, "Ligado a", "Serviços" e "Pessoas".
+- Corpo, nesta ordem: faixa de falha ao atualizar (a mesma do board; a de trás fica sob o scrim), aviso de bloqueio, aviso de divergência, aviso de ticket (fase 2, história 19), "Ligado a", "Serviços" e "Pessoas".
 - Aviso de bloqueio (status bloqueado): `Lock`, "Ambiente bloqueado", a descrição e "Não faça deploy neste ambiente até o desbloqueio.".
 - Aviso de divergência: `TriangleAlert`, "Serviços divergentes" e a frase. Os dois avisos não são `role="alert"`.
 - **Ligado a**, com a origem em `Tag` ao lado de cada dado preenchido (vazio não tem origem):
@@ -742,6 +743,20 @@ Muda só a seção "Serviços" do drawer. Reusa `Tag`, `Button` e os tokens; nen
 - **Bloco do detectado:** só aparece quando o serviço está em manual e o último deploy difere da branch ou da data digitadas. Borda esquerda `line-strong`, "Detectado · há 5 min" em `fg-muted` 12px, a branch em mono com a `Tag` da fonte e o botão secundário "Restaurar" (44px). O rótulo acessível do botão leva o nome do serviço ("Restaurar a branch de server").
 - **Restaurando:** o botão fica desativado com "Restaurando…" (clique duplo envia um só). Se o ambiente mudou nesse meio-tempo, ou falhou, os avisos de sempre (`Banner` no drawer) e o board se atualiza.
 - **375px:** a branch detectada quebra linha como a outra; o botão fica abaixo dela.
+
+## Ticket pela branch deployada (fase 2, história 19)
+
+Um deploy numa branch com ticket preenche o ticket **vazio** do ambiente (origem da fonte, ou Tarefas com a conexão de tarefas). Ticket que já existe nunca é trocado; quando não combina, card e drawer avisam. Reusa `Note`, a frase de divergência e os tokens; nenhuma cor nova.
+
+| Estado | Artboard | O que mostra |
+|---|---|---|
+| Serviço em outro ticket | `App-Drawer-Ticket-Deploy` | Hydra no PAY-88 com `batch` deployado em `feat/PAY-91-estorno`: card com "Serviço em outro ticket: PAY-91." e drawer com o aviso "Deploy em outro ticket" |
+| Sem ticket, tickets diferentes | `App-Drawer-Ticket-Varios` | Hydra sem ticket, serviços no PAY-88 e no PAY-91: card com "Serviços em tickets diferentes: PAY-88 e PAY-91." e drawer com o aviso "Ticket não preenchido" |
+
+- **Card:** depois da frase de divergência, no mesmo estilo (`text-[13px] text-bloqueado`), chaves em mono. Até duas chaves; com mais, a primeira e "mais n".
+- **Drawer:** aviso no topo do corpo, depois do de divergência, com `TriangleAlert`. "Deploy em outro ticket": "Fora do ticket do ambiente (PAY-88): batch em PAY-91. Para trocar o ticket, use Editar." "Ticket não preenchido": "Os serviços estão em tickets diferentes: ui, server e menu em PAY-88; batch em PAY-91. Escolha o ticket em Editar." Serviços e chaves em mono, todos listados.
+- O aviso vale mesmo com a validação de consistência desligada (é sobre o ticket). Serviço na própria branch base não conta.
+- **375px:** as frases quebram linha (`wrap-anywhere`), como a de divergência.
 
 ## Histórico (fase 1, história 11)
 

@@ -42,7 +42,7 @@ Drawer, no topo do corpo, junto dos avisos que já existem (`Note`, como "Servi�
 
 No card do board, uma linha curta abaixo da frase de divergência, no mesmo estilo (`text-bloqueado`, ícone de alerta): "Deploy no ticket `KAN-2`" ou "Serviços nos tickets `KAN-1` e `KAN-2`" (até dois, depois "mais n"). Um componente só (`TicketNotice`) dá as palavras ao card e ao drawer.
 
-Chaves e nomes de serviço em mono. Design: `App-Drawer-Ticket-Deploy.html` (os dois avisos, desktop e 375px, chaves longas), a partir de `App-Drawer-Divergencia.html`, e `App-Board-Ticket-Deploy.html` (cards com os dois avisos), só tokens existentes; `SCREENS.md` e `COMPONENTS.md`.
+Chaves e nomes de serviço em mono. Design: `App-Drawer-Ticket-Deploy.html` (os dois avisos, desktop e 375px, chaves longas), a partir de `App-Drawer-Divergencia.html`, e `App-Drawer-Ticket-Varios.html` (sem ticket e tickets diferentes; as duas telas trazem o board ao fundo com o card do aviso), só tokens existentes; `SCREENS.md` e `COMPONENTS.md`.
 
 ## Critérios de aceite
 
@@ -74,7 +74,7 @@ Trocar o ticket automático por deploy em outro ticket; liberação pelo status 
 5. `ticketToSave` mantém a origem do ticket automático sem mudança. Integração em `environment-edit.int-spec.ts`.
 
 ### Design
-6. `App-Drawer-Ticket-Deploy.html`, `App-Board-Ticket-Deploy.html`, `SCREENS.md` e `COMPONENTS.md`.
+6. `App-Drawer-Ticket-Deploy.html`, `App-Drawer-Ticket-Varios.html`, `SCREENS.md` e `COMPONENTS.md`.
 
 ### Web
 7. `TicketNotice` (card e drawer) no `EnvCard` e no `EnvironmentDrawer`. Testes de comportamento.
