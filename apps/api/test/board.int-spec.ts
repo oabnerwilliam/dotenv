@@ -165,6 +165,7 @@ describe('board do projeto', () => {
       mainServiceId: null,
       lastDeployAt: null,
       consistency: null,
+      ticketNotice: null,
       reservation: null,
       block: null,
     });
@@ -343,6 +344,50 @@ describe('board do projeto', () => {
       await expect(onlyEnvironment()).resolves.toMatchObject({
         consistency: { total: 3, alinhados: 1, divergentes: ['api', 'batch'] },
       });
+    });
+  });
+
+  describe('aviso de ticket (fase 2, história 19)', () => {
+    it('ambiente com ticket: aponta o serviço em outro ticket, mesmo com a validação desligada', async () => {
+      await updateProject({ validateConsistency: false });
+      const web = await addService('web', 0);
+      const api = await addService('api', 1);
+      const batch = await addService('batch', 2);
+      const atlas = await addEnvironment('Atlas', 'atlas', { ticketKey: 'acme-1' });
+      await addBranch(atlas, web, 'feat/ACME-1-tela');
+      await addBranch(atlas, api, 'feat/ACME-2');
+      // Na própria base, o serviço é neutro.
+      await addBranch(atlas, batch, 'main');
+
+      await expect(onlyEnvironment()).resolves.toMatchObject({
+        ticketNotice: { kind: 'other', tickets: [{ key: 'ACME-2', services: ['api'] }] },
+      });
+    });
+
+    it('ambiente sem ticket e serviços em tickets diferentes: aviso de vários', async () => {
+      const web = await addService('web', 0);
+      const api = await addService('api', 1);
+      const atlas = await addEnvironment('Atlas', 'atlas');
+      await addBranch(atlas, web, 'feat/ACME-1');
+      await addBranch(atlas, api, 'feat/ACME-2');
+
+      await expect(onlyEnvironment()).resolves.toMatchObject({
+        ticketNotice: {
+          kind: 'several',
+          tickets: [
+            { key: 'ACME-1', services: ['web'] },
+            { key: 'ACME-2', services: ['api'] },
+          ],
+        },
+      });
+    });
+
+    it('tudo no ticket do ambiente: sem aviso', async () => {
+      const web = await addService('web', 0);
+      const atlas = await addEnvironment('Atlas', 'atlas', { ticketKey: 'ACME-1' });
+      await addBranch(atlas, web, 'feat/ACME-1');
+
+      await expect(onlyEnvironment()).resolves.toMatchObject({ ticketNotice: null });
     });
   });
 

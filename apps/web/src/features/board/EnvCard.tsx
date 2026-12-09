@@ -8,6 +8,7 @@ import { NotInformed } from '../../components/ui/NotInformed';
 import { Tag } from '../../components/ui/Tag';
 import { dataHora, tempoRelativo } from '../../lib/tempo';
 import { ConsistencyLabel, DivergenceNote } from './ConsistencyLabel';
+import { TicketNoticeLine } from './TicketNotice';
 
 /** Vai no `state` da navegação: fechar o drawer aberto por um card é voltar no histórico. */
 export const FROM_CARD = { fromCard: true };
@@ -23,7 +24,7 @@ export function EnvCard({ env, actions }: EnvCardProps) {
   // Leva o `?destaque` junto. O caminho é relativo à rota do board.
   const { search } = useLocation();
   const now = new Date();
-  const { status, ticket, consistency, block } = env;
+  const { status, ticket, consistency, block, ticketNotice } = env;
   const branch = env.services.find(({ serviceId }) => serviceId === env.mainServiceId)?.branch;
   const hasTicket = Boolean(ticket?.key || ticket?.title);
   // Em livre e bloqueado, um ticket vazio não é informação que falte.
@@ -117,6 +118,13 @@ export function EnvCard({ env, actions }: EnvCardProps) {
         environment={env}
         className="text-[13px] leading-normal wrap-anywhere text-bloqueado"
       />
+
+      {ticketNotice && (
+        <TicketNoticeLine
+          notice={ticketNotice}
+          className="text-[13px] leading-normal wrap-anywhere text-bloqueado"
+        />
+      )}
 
       {status === 'bloqueado' && block && (
         <p className="flex items-start gap-2 rounded-sm border border-bloqueado/32 bg-bloqueado/10 px-3 py-2.5 text-[13px] leading-normal wrap-anywhere">

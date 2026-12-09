@@ -509,6 +509,40 @@ describe('o conteúdo do drawer', () => {
     expect(within(ui).getByTitle('alinhado')).toBeInTheDocument();
   });
 
+  it('aviso de deploy em outro ticket, depois do de divergência', async () => {
+    const app = await openDirect({
+      ...BOARD_HYDRA,
+      ticketNotice: { kind: 'other', tickets: [{ key: 'AC-91', services: ['batch'] }] },
+    });
+
+    const note = app.panel.getByText('Deploy em outro ticket').parentElement!;
+    expect(note).toHaveTextContent(
+      'Fora do ticket do ambiente (AC-88): batch em AC-91. Para trocar o ticket, use Editar.',
+    );
+    const divergence = app.panel.getByText('Serviços divergentes');
+    // O aviso de ticket vem depois do de divergência.
+    expect(divergence.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(app.panel.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('sem ticket e serviços em tickets diferentes: "Ticket não preenchido"', async () => {
+    const app = await openDirect({
+      ...BOARD_HYDRA,
+      ticket: null,
+      ticketNotice: {
+        kind: 'several',
+        tickets: [
+          { key: 'AC-88', services: ['ui', 'server'] },
+          { key: 'AC-91', services: ['batch'] },
+        ],
+      },
+    });
+
+    expect(app.panel.getByText('Ticket não preenchido').parentElement!).toHaveTextContent(
+      'Os serviços estão em tickets diferentes: ui e server em AC-88; batch em AC-91. Escolha o ticket em Editar.',
+    );
+  });
+
   it('reservado: a reserva e a nota entram em "Ligado a", como manuais', async () => {
     const app = await openDirect(BOARD_TEMP);
 

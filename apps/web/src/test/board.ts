@@ -65,6 +65,7 @@ export const BOARD_VEGA: EnvironmentView = {
   mainServiceId: SERVICE_UI,
   lastDeployAt: '2026-11-27T12:00:00.000Z',
   consistency: { total: 3, alinhados: 3, divergentes: [] },
+  ticketNotice: null,
   reservation: null,
   block: null,
 };

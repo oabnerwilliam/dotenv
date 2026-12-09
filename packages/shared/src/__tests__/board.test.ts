@@ -32,6 +32,7 @@ const vazio: EnvironmentView = {
   mainServiceId: null,
   lastDeployAt: null,
   consistency: null,
+  ticketNotice: null,
   reservation: null,
   block: null,
 };
@@ -58,6 +59,7 @@ const cheio: EnvironmentView = {
   mainServiceId: 'srv-1',
   lastDeployAt: DATA,
   consistency: { total: 1, alinhados: 1, divergentes: [] },
+  ticketNotice: { kind: 'other', tickets: [{ key: 'ACME-2', services: ['web'] }] },
   reservation: { id: 'res-1', by: pessoa, expiresAt: null, note: null, createdAt: DATA },
   block: {
     id: 'blk-1',

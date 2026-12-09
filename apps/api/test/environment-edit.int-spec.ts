@@ -166,6 +166,25 @@ describe('edição manual de ambiente', () => {
     });
   });
 
+  // História 19: o ticket que um deploy preencheu continua com a origem dele enquanto ninguém o
+  // muda; mexer nele o passa a manual.
+  it('editar sem mexer no ticket vindo de um deploy mantém a origem dele', async () => {
+    await prisma.environment.update({
+      where: { id: environment.id },
+      data: { ticketKey: 'ATL-7', ticketOrigin: 'pipeline' },
+    });
+    const ticket = { key: 'ATL-7', title: null, status: null };
+
+    const kept = await ok(await edit(body({ ticket, devName: 'Dev Acme' })));
+    expect(kept.ticket).toEqual({ ...ticket, origin: 'pipeline' });
+    await expect(row()).resolves.toMatchObject({ ticketOrigin: 'pipeline' });
+
+    const changed = await ok(
+      await edit(body({ version: 1, ticket: { ...ticket, title: 'Filtros' }, devName: 'Dev Acme' })),
+    );
+    expect(changed.ticket).toMatchObject({ key: 'ATL-7', title: 'Filtros', origin: 'manual' });
+  });
+
   it('admin e membro podem editar', async () => {
     await ok(await edit(body({ devName: 'Dev Acme' }), teams.a.admin));
     await ok(await edit(body({ version: 1, qaName: 'QA Acme' }, [web, api]), teams.a.member));

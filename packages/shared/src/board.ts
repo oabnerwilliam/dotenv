@@ -5,6 +5,7 @@ import { blockReasonSchema } from './block';
 import { originSchema } from './events';
 import { envTypeSchema } from './settings';
 import { envStatusSchema } from './status';
+import { ticketNoticeSchema } from './ticket-from-deploy';
 
 // Data e hora em ISO 8601 UTC, como `2026-11-29T12:00:00.000Z`.
 const dateTimeSchema = z.iso.datetime();
@@ -94,6 +95,9 @@ export const environmentViewSchema = z.object({
   lastDeployAt: dateTimeSchema.nullable(),
   // `null` com a validação desligada no projeto ou sem nenhuma branch.
   consistency: consistencySchema.nullable(),
+  // O ticket das branches não combina com o do ambiente (fase 2, história 19). Calculado a cada
+  // leitura, como a consistência; vale mesmo com a validação desligada.
+  ticketNotice: ticketNoticeSchema.nullable(),
   reservation: reservationSchema.nullable(),
   block: blockViewSchema.nullable(),
 });

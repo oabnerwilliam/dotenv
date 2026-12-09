@@ -92,6 +92,7 @@ Estrutura, nesta ordem: cabeçalho (`EnvName md` + `Tag`), lista de campos `dl` 
 Campos: **Status**, **Ticket** (título em mono 700 + `·` + chave em mono `fg-soft`; escolha do usuário na história 11), **Branch** (ícone + mono, truncar com reticências), **Deploy** (relativo), **Serviços** (`ConsistencyLabel`). Quando cada um aparece: SCREENS.md > "Board e drawer (fase 1)".
 Depois dos campos:
 - divergência (qualquer status): frase `text-[13px] text-bloqueado wrap-anywhere` ("O serviço batch está em main e não combina com feat/PAY-88-pix."), serviços e branches em mono.
+- ticket das branches (`TicketNotice`, fase 2, história 19; qualquer status): frase no mesmo estilo da divergência, chaves em mono. "Serviço em outro ticket: PAY-91." ou "Serviços em tickets diferentes: PAY-88 e PAY-91." (até duas chaves, depois "mais n").
 - bloqueado: caixa `rounded-sm border border-bloqueado/32 bg-bloqueado/10 px-3 py-2.5 text-[13px]` com "!" em laranja e a **descrição**.
 - pessoas (Dev, QA; qualquer status): lista com borda superior tracejada `status/45`, `Avatar` 32 com o status, papel 12px `fg-muted` sobre o nome 14px.
 - ações (prop `actions`, vazia até as histórias de ação): no fim, em `card-action` (no design, no livre, botão `green` de largura total `> Reservar ambiente`).
@@ -134,7 +135,7 @@ Sem ações, o drawer não tem rodapé. Desde a história 08 o rodapé existe co
 | reservado | Liberar (green), Editar (accent), Bloquear |
 | em uso | Liberar (green), Editar (accent), Bloquear |
 | bloqueado | Desbloquear (green), Editar (accent) |
-Avisos no topo do corpo quando houver: bloqueio (descrição) e divergência de serviços.
+Avisos no topo do corpo quando houver: bloqueio (descrição), divergência de serviços e ticket das branches (`TicketNotice` completo: "Deploy em outro ticket" ou "Ticket não preenchido").
 
 ## Formulário de edição do ambiente (`features/environment/EditForm`)
 Só primitivos e tokens existentes (`Field`, `Button`, `Banner`, `Tag`, `EnvName`, `Modal`). Textos, estados e foco em SCREENS.md > "Editar informações do ambiente".

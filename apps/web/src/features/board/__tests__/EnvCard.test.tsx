@@ -50,6 +50,7 @@ const EMPTY: EnvironmentView = {
   mainServiceId: null,
   lastDeployAt: null,
   consistency: null,
+  ticketNotice: null,
 };
 
 describe('EnvCard', () => {
@@ -208,6 +209,21 @@ describe('EnvCard', () => {
     expect(card.getByText(/não combina com/)).toHaveTextContent(
       'O serviço batch está em main e não combina com feat/AC-88-recorrencia.',
     );
+  });
+
+  it('ticket das branches diferente do ambiente: uma linha curta, mesmo sem a validação', () => {
+    const { card } = open({
+      ...BOARD_HYDRA,
+      consistency: null,
+      ticketNotice: { kind: 'other', tickets: [{ key: 'AC-91', services: ['batch'] }] },
+    });
+
+    expect(card.getByText(/outro ticket/)).toHaveTextContent('Serviço em outro ticket: AC-91.');
+  });
+
+  it('sem aviso de ticket, nenhuma linha', () => {
+    const { card } = open(BOARD_HYDRA);
+    expect(card.queryByText(/outros? tickets?|tickets diferentes/)).not.toBeInTheDocument();
   });
 
   it('validação desligada não mostra o resumo nem a frase', () => {

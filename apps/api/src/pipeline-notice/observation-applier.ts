@@ -1,5 +1,13 @@
-import { aplicarObservacao, type DeployState } from '@env/shared';
+import {
+  aplicarObservacao,
+  type Change,
+  createTicketExtractor,
+  type DeployState,
+  ticketParaPreencher,
+  ticketsDasBranches,
+} from '@env/shared';
 import { Injectable } from '@nestjs/common';
+import { ProviderRegistry } from '../adapters/registry';
 import {
   deployStateColumns,
   toDeployState,
@@ -38,9 +46,16 @@ export interface SavedObservation {
 // mais novo, o que é manual) é a de `aplicarObservacao`. Quando o visível muda, a `version` do
 // ambiente cresce (quem estava editando recebe o aviso de conflito) e cada observação que mudou
 // branch ou data vira um evento sem autor, com a origem da fonte.
+//
+// Depois, o ambiente sem ticket cuja branch mudou recebe o ticket das branches, se elas apontam
+// para um só (história 19, regra em `ticketParaPreencher`). A mudança entra no evento da última
+// observação que mudou a branch dele.
 @Injectable()
 export class ObservationApplier {
-  constructor(private readonly events: EventsService) {}
+  constructor(
+    private readonly events: EventsService,
+    private readonly providers: ProviderRegistry,
+  ) {}
 
   async apply(
     tx: Prisma.TransactionClient,
@@ -86,6 +101,8 @@ export class ObservationApplier {
     );
     const current = new Map(original);
 
+    // Os eventos ficam para o fim: o do ticket entra no último evento do ambiente.
+    const pending: { observation: (typeof usable)[number]; changes: Change[] }[] = [];
     for (const observation of usable) {
       const { environmentId, serviceId } = observation;
       const name = names.get(serviceId);
@@ -102,18 +119,7 @@ export class ObservationApplier {
         name,
       );
       current.set(key, state);
-      if (changes.length > 0) {
-        await this.events.record(tx, {
-          projectId,
-          environmentId,
-          actorId: null,
-          data: { type: 'edited', changes },
-          origin: observation.source,
-          occurredAt: now,
-          // A mesma observação nunca vira dois eventos.
-          dedupeKey: `observation:${observation.id}`,
-        });
-      }
+      if (changes.length > 0) pending.push({ observation, changes });
     }
 
     const bumped = new Set<string>();
@@ -134,6 +140,117 @@ export class ObservationApplier {
         where: { id: { in: [...bumped] }, projectId },
         data: { version: { increment: 1 } },
       });
+    }
+
+    await this.fillTickets(tx, projectId, pending, bumped);
+
+    for (const { observation, changes } of pending) {
+      await this.events.record(tx, {
+        projectId,
+        environmentId: observation.environmentId,
+        actorId: null,
+        data: { type: 'edited', changes },
+        origin: observation.source,
+        occurredAt: now,
+        // A mesma observação nunca vira dois eventos.
+        dedupeKey: `observation:${observation.id}`,
+      });
+    }
+  }
+
+  // Ticket pela branch deployada (história 19): só nos ambientes cuja branch visível mudou agora,
+  // e só se estiverem sem ticket. As branches já gravadas acima são lidas de novo, na transação.
+  // Com uma conexão de tarefas que a API sabe ler, o ticket segue o gerenciador (`tracker`) e a
+  // consulta periódica (história 11) traz título e status na próxima rodada do agendador.
+  private async fillTickets(
+    tx: Prisma.TransactionClient,
+    projectId: string,
+    pending: { observation: SavedObservation & { environmentId: string }; changes: Change[] }[],
+    bumped: ReadonlySet<string>,
+  ): Promise<void> {
+    // O último evento que mudou a branch de cada ambiente: o ticket entra nele.
+    const lastBranchEvent = new Map<string, (typeof pending)[number]>();
+    for (const entry of pending) {
+      if (entry.changes.some((change) => change.field === 'branch')) {
+        lastBranchEvent.set(entry.observation.environmentId, entry);
+      }
+    }
+    if (lastBranchEvent.size === 0) return;
+
+    const environmentIds = [...lastBranchEvent.keys()];
+    const [project, environments, services, rows] = await Promise.all([
+      tx.project.findUniqueOrThrow({
+        where: { id: projectId },
+        select: { ticketRegex: true, trackerConnection: { select: { provider: true } } },
+      }),
+      tx.environment.findMany({
+        where: { id: { in: environmentIds }, projectId, archivedAt: null },
+        select: { id: true, ticketKey: true, ticketTitle: true, ticketStatus: true },
+      }),
+      tx.service.findMany({
+        where: { projectId },
+        select: { id: true, name: true, baseBranch: true, order: true },
+        orderBy: [{ order: 'asc' }, { name: 'asc' }],
+      }),
+      tx.environmentService.findMany({
+        where: { environmentId: { in: environmentIds } },
+        select: { environmentId: true, serviceId: true, branch: true },
+      }),
+    ]);
+
+    const extract = createTicketExtractor(project.ticketRegex);
+    const provider = project.trackerConnection?.provider;
+    const followsTracker =
+      !!provider && this.providers.readableTrackerProviderIds().includes(provider);
+    const branchOf = new Map(
+      rows.map((row) => [`${row.environmentId}:${row.serviceId}`, row.branch]),
+    );
+
+    let filled = false;
+    for (const environment of environments) {
+      const key = ticketParaPreencher(
+        {
+          key: environment.ticketKey,
+          title: environment.ticketTitle,
+          status: environment.ticketStatus,
+        },
+        ticketsDasBranches(
+          services.map((service) => ({
+            nome: service.name,
+            branch: branchOf.get(`${environment.id}:${service.id}`) ?? null,
+            branchBase: service.baseBranch,
+          })),
+          extract,
+        ),
+      );
+      if (!key) continue;
+      const entry = lastBranchEvent.get(environment.id)!;
+      // A condição repete "sem ticket": o que foi lido acima vale até aqui (projeto travado), mas
+      // a gravação nunca passa por cima de um ticket.
+      const { count } = await tx.environment.updateMany({
+        where: {
+          id: environment.id,
+          projectId,
+          ticketKey: null,
+          ticketTitle: null,
+          ticketStatus: null,
+        },
+        data: {
+          ticketKey: key,
+          ticketOrigin: followsTracker ? 'tracker' : entry.observation.source,
+          // A branch pode ter ido e voltado na mesma rodada (A, B, A): o visível não mudou e a
+          // versão não subiu acima. O ticket novo sobe a versão do mesmo jeito.
+          ...(bumped.has(environment.id) ? {} : { version: { increment: 1 } }),
+        },
+      });
+      if (count === 0) continue;
+      entry.changes.push({ field: 'ticketKey', from: null, to: key });
+      filled = true;
+    }
+
+    // A consulta dos tickets passa a valer já: o agendador pega o projeto na próxima volta.
+    if (filled && followsTracker) {
+      await tx.project.update({ where: { id: projectId }, data: { ticketsTriedAt: null } });
     }
   }
 }

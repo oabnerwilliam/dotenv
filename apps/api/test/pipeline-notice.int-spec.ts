@@ -649,6 +649,8 @@ describe('aviso do pipeline', () => {
           changes: [
             { field: 'branch', service: 'api', from: null, to: NOTICE.branch },
             { field: 'deployedAt', service: 'api', from: null, to: '2026-12-06T11:00:00.000Z' },
+            // A branch tem ticket e o ambiente estava sem: o mesmo evento o traz (história 19).
+            { field: 'ticketKey', from: null, to: 'ABC-12' },
           ],
         },
       });
@@ -786,6 +788,128 @@ describe('aviso do pipeline', () => {
       const after = await board();
       expect(after).toMatchObject({ status: 'reservado', usage: 'in_use' });
       expect(after.services[0].branch).toBe(NOTICE.branch);
+    });
+
+    describe('ticket pela branch deployada (história 19)', () => {
+      const ticketOf = (id: string) =>
+        prisma.environment.findUniqueOrThrow({
+          where: { id },
+          select: { ticketKey: true, ticketTitle: true, ticketStatus: true, ticketOrigin: true },
+        });
+
+      it('ambiente sem ticket recebe o da branch, com a origem do aviso; o board o mostra', async () => {
+        const { token, env } = await setup();
+        await notify(token, { ...NOTICE, deployedAt: T2 });
+
+        expect(await ticketOf(env.id)).toEqual({
+          ticketKey: 'ABC-12',
+          ticketTitle: null,
+          ticketStatus: null,
+          ticketOrigin: 'pipeline',
+        });
+        expect(await board()).toMatchObject({
+          ticket: { key: 'ABC-12', title: null, status: null, origin: 'pipeline' },
+          ticketNotice: null,
+        });
+      });
+
+      it('nunca troca o ticket que já existe, nem o que um deploy preencheu; o board avisa', async () => {
+        const { token, env } = await setup();
+        await prisma.environment.update({
+          where: { id: env.id },
+          data: { ticketKey: 'ABC-1', ticketTitle: 'Frete grátis' },
+        });
+        await notify(token, { ...NOTICE, deployedAt: T2 });
+        expect(await ticketOf(env.id)).toMatchObject({ ticketKey: 'ABC-1', ticketOrigin: 'manual' });
+        expect((await board()).ticketNotice).toEqual({
+          kind: 'other',
+          tickets: [{ key: 'ABC-12', services: ['api'] }],
+        });
+        // O evento traz só a branch e a data.
+        const [event] = await prisma.event.findMany();
+        expect(JSON.stringify(event!.data)).not.toContain('ticketKey');
+
+        // Ticket que veio de um deploy anterior também fica.
+        await prisma.environment.update({
+          where: { id: env.id },
+          data: { ticketKey: 'ABC-12', ticketTitle: null, ticketOrigin: 'pipeline' },
+        });
+        await notify(token, { ...NOTICE, branch: 'feat/ABC-13', deployedAt: T3 });
+        expect(await ticketOf(env.id)).toMatchObject({ ticketKey: 'ABC-12' });
+      });
+
+      it('status digitado sozinho também é ticket: o deploy não o apaga', async () => {
+        const { token, env } = await setup();
+        await prisma.environment.update({
+          where: { id: env.id },
+          data: { ticketStatus: 'Em teste' },
+        });
+        await notify(token, { ...NOTICE, deployedAt: T2 });
+        expect(await ticketOf(env.id)).toMatchObject({ ticketKey: null, ticketStatus: 'Em teste' });
+      });
+
+      it('serviços em tickets diferentes: não preenche e o board mostra os tickets', async () => {
+        const { token, env } = await setup();
+        const web = await seedService('web', 0);
+        await prisma.environmentService.create({
+          data: { environmentId: env.id, serviceId: web.id, branch: 'feat/ABC-13' },
+        });
+        await notify(token, { ...NOTICE, deployedAt: T2 });
+
+        expect(await ticketOf(env.id)).toMatchObject({ ticketKey: null });
+        expect((await board()).ticketNotice).toEqual({
+          kind: 'several',
+          tickets: [
+            { key: 'ABC-13', services: ['web'] },
+            { key: 'ABC-12', services: ['api'] },
+          ],
+        });
+      });
+
+      it('serviço na própria base não conta; branch sem ticket não preenche', async () => {
+        const { token, env } = await setup();
+        const web = await seedService('web', 0);
+        await prisma.environmentService.create({
+          data: { environmentId: env.id, serviceId: web.id, branch: 'main' },
+        });
+        await notify(token, { ...NOTICE, branch: 'feat/sem-ticket', deployedAt: T1 });
+        expect(await ticketOf(env.id)).toMatchObject({ ticketKey: null });
+
+        await notify(token, { ...NOTICE, deployedAt: T2 });
+        expect(await ticketOf(env.id)).toMatchObject({ ticketKey: 'ABC-12' });
+      });
+
+      it('deploy que não muda a branch visível (manual protegido) não preenche', async () => {
+        const { token, env } = await setup({ branch: 'feat/sem-ticket', deployedAt: new Date(T1) });
+        await notify(token, { ...NOTICE, deployedAt: T2 });
+        expect(await ticketOf(env.id)).toMatchObject({ ticketKey: null });
+      });
+
+      it('com o padrão do projeto: o mesmo texto que a consistência usa', async () => {
+        await prisma.project.update({
+          where: { id: teams.a.project.id },
+          data: { ticketRegex: String.raw`FRETE_\d+` },
+        });
+        const { token, env } = await setup();
+        await notify(token, { ...NOTICE, branch: 'feat/ABC-12-frete_7', deployedAt: T2 });
+        expect(await ticketOf(env.id)).toMatchObject({ ticketKey: 'FRETE_7' });
+      });
+
+      it('reserva, bloqueio e uso não mudam; o ambiente de outra equipe também não', async () => {
+        const { token, env } = await setup();
+        await prisma.reservation.create({
+          data: { environmentId: env.id, userId: teams.a.member.id, expiresAt: null },
+        });
+        const other = await seedEnvironment({ projectId: teams.b.project.id });
+        await notify(token, { ...NOTICE, deployedAt: T2 });
+
+        expect(await board()).toMatchObject({
+          status: 'reservado',
+          usage: 'free',
+          ticket: { key: 'ABC-12' },
+        });
+        expect(await ticketOf(other.id)).toMatchObject({ ticketKey: null });
+      });
     });
 
     describe('Restaurar', () => {
