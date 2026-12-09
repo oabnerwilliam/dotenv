@@ -521,7 +521,9 @@ describe('o conteúdo do drawer', () => {
     );
     const divergence = app.panel.getByText('Serviços divergentes');
     // O aviso de ticket vem depois do de divergência.
-    expect(divergence.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      divergence.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(app.panel.queryByRole('alert')).not.toBeInTheDocument();
   });
 
@@ -818,6 +820,8 @@ describe('editar', () => {
       await app.user.type(dev(), 'Maria');
       await app.user.clear(dev());
 
+      // Campo vazio: a lista de membros está aberta, e o primeiro Esc a fecha.
+      await app.user.keyboard('{Escape}');
       await app.user.keyboard('{Escape}');
 
       await noDrawer();

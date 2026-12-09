@@ -4,6 +4,7 @@ export * from './board';
 export * from './connections';
 export * from './consistency';
 export * from './deploy-apply';
+export * from './dev-detected';
 export * from './duration';
 export * from './environment-edit';
 export * from './errors';

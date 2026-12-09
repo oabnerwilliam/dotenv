@@ -220,6 +220,7 @@ describe('reservar e liberar', () => {
         reservation: null,
         ticket: null,
         dev: null,
+        devDetected: null,
         qa: null,
       });
       expect(view.services[0]?.branch).toBe('feat/frete');

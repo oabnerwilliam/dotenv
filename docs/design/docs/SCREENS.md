@@ -731,6 +731,14 @@ Dois modais novos, abertos por um botão "Importar da plataforma" nos painéis S
 - **Nada é criado sem a confirmação:** todas as caixas começam **desmarcadas**.
 - Desativado com `aria-disabled`, sem perder o foco. O resumo e o estado de envio ficam em região `status`.
 
+## Dev detectado e Restaurar (fase 2, história 20)
+
+Com o ticket ligado ao gerenciador (origem Tarefas), o Dev é o responsável (`assignee`) do ticket, relido a cada consulta periódica; o QA continua só manual (depende da subtask de homologação, que muda de projeto para projeto).
+
+- **Modos do Dev:** automático (`Tag` "Tarefas"; a troca de responsável no gerenciador muda o Dev e grava "Editado" com origem Tarefas) e manual (`Tag` "Manual"; o responsável fica só como detectado). Editar o Dev leva ao manual, a não ser que o novo nome seja o do responsável; "Restaurar" volta ao automático. Desligar o ticket do gerenciador mantém o nome e passa o Dev a manual.
+- **Bloco do detectado**, na linha do Dev do drawer: só aparece com o Dev manual diferente do responsável. Mesmo desenho do detectado de deploy (borda esquerda `line-strong`): "Responsável do ticket" em `fg-muted` 12px, o nome com a `Tag` "Tarefas" e o botão "Restaurar" (rótulo acessível "Restaurar o Dev do ticket"). No sucesso o foco vai ao nome do Dev.
+- **Dev apagado à mão** não volta sozinho enquanto o responsável for o mesmo; volta quando ele mudar.
+
 ## Deploy detectado e Restaurar (fase 2, história 10)
 
 Muda só a seção "Serviços" do drawer. Reusa `Tag`, `Button` e os tokens; nenhuma cor nova.

@@ -159,7 +159,8 @@ describe('consulta periódica dos tickets ligados', () => {
       ticketOrigin: 'tracker',
     });
     expect(
-      (await prisma.project.findUniqueOrThrow({ where: { id: teams.a.project.id } })).ticketsTriedAt,
+      (await prisma.project.findUniqueOrThrow({ where: { id: teams.a.project.id } }))
+        .ticketsTriedAt,
     ).toBeNull();
 
     expect(await sync.readDue()).toBe(1);
@@ -305,5 +306,108 @@ describe('consulta periódica dos tickets ligados', () => {
     await sync.readDue();
     expect((await reload(own.id)).ticketTitle).toBe('Corrigir o relatório');
     expect((await reload(other.id)).ticketTitle).toBe('Título antigo');
+  });
+
+  // História 20: o responsável do ticket vira o Dev.
+  describe('Dev pelo responsável do ticket', () => {
+    const assign = (assignee: string | null) => {
+      fakeTickets.byKey = {
+        'TAREFA-1': { ...fakeTicket('TAREFA-1', 'Corrigir o relatório'), assignee },
+      };
+    };
+
+    it('preenche o Dev vazio, grava o detectado e registra o evento com origem Tarefas', async () => {
+      await connectTracker(send, teams.a.admin, teams.a.project.slug);
+      const env = await environment('atlas', 'TAREFA-1');
+      assign('Alex Souza');
+
+      await sync.readDue();
+
+      expect(await reload(env.id)).toMatchObject({
+        devName: 'Alex Souza',
+        devOrigin: 'tracker',
+        devDetected: 'Alex Souza',
+      });
+      const [event] = await edited();
+      expect(event?.data).toEqual({
+        changes: [
+          { field: 'ticketTitle', from: 'Título antigo', to: 'Corrigir o relatório' },
+          { field: 'ticketStatus', from: 'A fazer', to: 'Em teste' },
+          { field: 'dev', from: null, to: 'Alex Souza' },
+        ],
+      });
+    });
+
+    it('nunca sobrescreve o Dev manual: só guarda o detectado, sem evento', async () => {
+      await connectTracker(send, teams.a.admin, teams.a.project.slug);
+      const env = await environment('atlas', 'TAREFA-1');
+      await prisma.environment.update({
+        where: { id: env.id },
+        data: {
+          devName: 'Bia Lima',
+          ticketTitle: 'Corrigir o relatório',
+          ticketStatus: 'Em teste',
+        },
+      });
+      assign('Alex Souza');
+
+      await sync.readDue();
+
+      const after = await reload(env.id);
+      expect(after).toMatchObject({
+        devName: 'Bia Lima',
+        devOrigin: 'manual',
+        devDetected: 'Alex Souza',
+        version: env.version + 1,
+      });
+      expect(await edited()).toHaveLength(0);
+    });
+
+    it('acompanha a troca do responsável e a falta dele', async () => {
+      await connectTracker(send, teams.a.admin, teams.a.project.slug);
+      const env = await environment('atlas', 'TAREFA-1');
+      assign('Alex Souza');
+      await sync.readDue();
+
+      advance(6 * MINUTE);
+      assign('Bia Lima');
+      await sync.readDue();
+      expect(await reload(env.id)).toMatchObject({ devName: 'Bia Lima', devDetected: 'Bia Lima' });
+
+      advance(6 * MINUTE);
+      assign(null);
+      await sync.readDue();
+      expect(await reload(env.id)).toMatchObject({
+        devName: null,
+        devOrigin: 'manual',
+        devDetected: null,
+      });
+    });
+
+    it('não devolve o Dev que a pessoa apagou enquanto o responsável é o mesmo', async () => {
+      await connectTracker(send, teams.a.admin, teams.a.project.slug);
+      const env = await environment('atlas', 'TAREFA-1');
+      assign('Alex Souza');
+      await sync.readDue();
+      await prisma.environment.update({
+        where: { id: env.id },
+        data: { devName: null, devOrigin: 'manual' },
+      });
+
+      advance(6 * MINUTE);
+      await sync.readDue();
+
+      expect(await reload(env.id)).toMatchObject({ devName: null, devDetected: 'Alex Souza' });
+    });
+
+    it('ticket que não segue o gerenciador não mexe no Dev', async () => {
+      await connectTracker(send, teams.a.admin, teams.a.project.slug);
+      const env = await environment('atlas', 'TAREFA-1', 'manual');
+      assign('Alex Souza');
+
+      await sync.readDue();
+
+      expect(await reload(env.id)).toMatchObject({ devName: null, devDetected: null });
+    });
   });
 });

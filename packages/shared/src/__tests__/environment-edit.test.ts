@@ -37,6 +37,7 @@ const antes: EnvironmentView = {
   usage: 'free',
   ticket: null,
   dev: null,
+  devDetected: null,
   qa: null,
   services: [servico(ID_WEB, 'web', 0), servico(ID_API, 'api', 1)],
   mainServiceId: null,

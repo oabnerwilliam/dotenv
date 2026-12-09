@@ -180,7 +180,9 @@ describe('edição manual de ambiente', () => {
     await expect(row()).resolves.toMatchObject({ ticketOrigin: 'pipeline' });
 
     const changed = await ok(
-      await edit(body({ version: 1, ticket: { ...ticket, title: 'Filtros' }, devName: 'Dev Acme' })),
+      await edit(
+        body({ version: 1, ticket: { ...ticket, title: 'Filtros' }, devName: 'Dev Acme' }),
+      ),
     );
     expect(changed.ticket).toMatchObject({ key: 'ATL-7', title: 'Filtros', origin: 'manual' });
   });
@@ -318,6 +320,165 @@ describe('edição manual de ambiente', () => {
       );
 
       await expect(serviceRows()).resolves.toMatchObject([{ branchOrigin: 'code' }]);
+    });
+  });
+
+  // História 20: o Dev que vem do responsável do ticket.
+  describe('Dev pelo ticket', () => {
+    const followed = {
+      ticketKey: 'ACME-1',
+      ticketTitle: 'Relatório',
+      ticketStatus: 'Em teste',
+      ticketOrigin: 'tracker' as const,
+      devName: 'Alex Souza',
+      devOrigin: 'tracker' as const,
+      devDetected: 'Alex Souza',
+    };
+    const linkedTicket = { key: 'ACME-1', title: 'Relatório', status: 'Em teste', linked: true };
+    const restoreDev = (version: number, person: Person = teams.a.member) =>
+      send(
+        person,
+        'post',
+        `/projects/${teams.a.project.slug}/environments/${environment.slug}/dev/restore`,
+        { version },
+      );
+
+    beforeEach(async () => {
+      await prisma.environment.update({ where: { id: environment.id }, data: followed });
+    });
+
+    it('a view traz o Dev, a origem e o detectado', async () => {
+      const response = await edit(body({ ticket: linkedTicket, devName: 'Alex Souza' }));
+      const view = await ok(response);
+      expect(view.dev).toEqual({ name: 'Alex Souza', origin: 'tracker' });
+      expect(view.devDetected).toBe('Alex Souza');
+      expect(view.version).toBe(0);
+    });
+
+    it('trocar o Dev o passa para manual e guarda o detectado', async () => {
+      const view = await ok(await edit(body({ ticket: linkedTicket, devName: 'Bia Lima' })));
+      expect(view.dev).toEqual({ name: 'Bia Lima', origin: 'manual' });
+      expect(view.devDetected).toBe('Alex Souza');
+      expect(await row()).toMatchObject({ ticketOrigin: 'tracker' });
+    });
+
+    it('escolher o próprio responsável do ticket volta a seguir o ticket', async () => {
+      await prisma.environment.update({
+        where: { id: environment.id },
+        data: { devName: 'Bia Lima', devOrigin: 'manual' },
+      });
+      const view = await ok(await edit(body({ ticket: linkedTicket, devName: 'Alex Souza' })));
+      expect(view.dev).toEqual({ name: 'Alex Souza', origin: 'tracker' });
+    });
+
+    it('desligar o ticket do gerenciador mantém o Dev, mas ele deixa de seguir ninguém', async () => {
+      const view = await ok(
+        await edit(
+          body({
+            ticket: { key: 'ACME-1', title: 'Relatório', status: 'Em teste', linked: false },
+            devName: 'Alex Souza',
+          }),
+        ),
+      );
+      expect(view.dev).toEqual({ name: 'Alex Souza', origin: 'manual' });
+      expect(view.devDetected).toBeNull();
+      expect(view.ticket?.origin).toBe('manual');
+    });
+
+    it('trocar para outro ticket do gerenciador esquece o responsável do anterior', async () => {
+      const view = await ok(
+        await edit(
+          body({
+            ticket: { key: 'ACME-1', title: 'Relatório', status: 'Em teste', linked: true },
+            devName: 'Alex Souza',
+          }),
+        ),
+      );
+      expect(view.devDetected).toBe('Alex Souza');
+      // Outro ticket, sem conexão para lê-lo: fica manual, e o Dev que o seguia é esvaziado.
+      const swapped = await ok(
+        await edit(
+          body({
+            version: view.version,
+            ticket: { key: 'ACME-2', title: 'Outro', status: 'Em teste', linked: false },
+            devName: 'Alex Souza',
+          }),
+        ),
+      );
+      expect(swapped.devDetected).toBeNull();
+      expect(swapped.dev).toEqual({ name: 'Alex Souza', origin: 'manual' });
+    });
+
+    it('liberar o ambiente apaga o detectado', async () => {
+      await prisma.environment.update({ where: { id: environment.id }, data: { usage: 'in_use' } });
+      const res = await send(
+        teams.a.member,
+        'post',
+        `/projects/${teams.a.project.slug}/environments/${environment.slug}/release`,
+        { version: 0, expectedReservationId: null, note: null },
+      );
+      expect(res.status).toBe(200);
+      expect(await row()).toMatchObject({ devName: null, devOrigin: 'manual', devDetected: null });
+    });
+
+    describe('Restaurar', () => {
+      beforeEach(async () => {
+        await prisma.environment.update({
+          where: { id: environment.id },
+          data: { devName: 'Bia Lima', devOrigin: 'manual' },
+        });
+      });
+
+      it('volta ao responsável do ticket, passa a origem para tarefas e grava o evento', async () => {
+        const res = await restoreDev(0);
+        const view = await ok(res);
+        expect(view.dev).toEqual({ name: 'Alex Souza', origin: 'tracker' });
+        expect(view.version).toBe(1);
+        const [event] = await events();
+        expect(event).toMatchObject({
+          actorId: teams.a.member.id,
+          type: 'edited',
+          origin: 'manual',
+          data: { changes: [{ field: 'dev', from: 'Bia Lima', to: 'Alex Souza' }] },
+        });
+        // Já no automático: restaurar de novo não tem o que fazer.
+        expect((await restoreDev(1)).status).toBe(409);
+      });
+
+      it('versão velha: 409 sem mudar nada', async () => {
+        const res = await restoreDev(7);
+        expect(res.status).toBe(409);
+        expect(await row()).toMatchObject({ devName: 'Bia Lima', devOrigin: 'manual', version: 0 });
+        expect(await events()).toEqual([]);
+      });
+
+      it('sem detectado: 409', async () => {
+        await prisma.environment.update({
+          where: { id: environment.id },
+          data: { devDetected: null },
+        });
+        expect((await restoreDev(0)).status).toBe(409);
+      });
+
+      it('outra equipe não enxerga o ambiente', async () => {
+        const res = await send(
+          teams.b.member,
+          'post',
+          `/projects/${teams.a.project.slug}/environments/${environment.slug}/dev/restore`,
+          { version: 0 },
+        );
+        expect(res.status).toBe(404);
+      });
+
+      it('corpo sem versão: 400', async () => {
+        const res = await send(
+          teams.a.member,
+          'post',
+          `/projects/${teams.a.project.slug}/environments/${environment.slug}/dev/restore`,
+          {},
+        );
+        expect(res.status).toBe(400);
+      });
     });
   });
 

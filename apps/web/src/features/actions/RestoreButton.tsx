@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { Button } from '../../components/ui/Button';
 import { ApiError } from '../../lib/api';
 import { displayError, isGone } from '../../lib/mutations';
-import { useRestoreService } from './useEnvironmentAction';
+import { useRestoreDev, useRestoreService } from './useEnvironmentAction';
 
 type RestoreButtonProps = {
   environment: EnvironmentView;
@@ -17,12 +17,58 @@ type RestoreButtonProps = {
  * volta a seguir os deploys. No sucesso o botão some (o serviço sai do manual).
  */
 export function RestoreButton({ environment, service, onChanged }: RestoreButtonProps) {
+  const restore = useRestoreService(environment, service.serviceId, { onChanged });
+  return (
+    <RestoreAction
+      environment={environment}
+      restore={restore}
+      rescueKey={service.serviceId}
+      label={`Restaurar a branch de ${service.name}`}
+    />
+  );
+}
+
+/** O mesmo para o Dev: ele volta ao responsável do ticket e volta a segui-lo. */
+export function RestoreDevButton({
+  environment,
+  onChanged,
+}: {
+  environment: EnvironmentView;
+  onChanged: () => void;
+}) {
+  const restore = useRestoreDev(environment, { onChanged });
+  return (
+    <RestoreAction
+      environment={environment}
+      restore={restore}
+      rescueKey="dev"
+      label="Restaurar o Dev do ticket"
+    />
+  );
+}
+
+type Restore = {
+  isPending: boolean;
+  mutate: (input: { version: number }, options: MutateOptions) => void;
+};
+type MutateOptions = { onSettled: () => void; onError: (error: unknown) => void };
+
+function RestoreAction({
+  environment,
+  restore,
+  rescueKey,
+  label,
+}: {
+  environment: EnvironmentView;
+  restore: Restore;
+  /** O resgate do foco sabe para qual linha voltar. */
+  rescueKey: string;
+  label: string;
+}) {
   // Uma referência, e não a situação da mutação: vale já no segundo clique, antes de a tela mudar.
   const locked = useRef(false);
   // O que não é "o ambiente mudou" (rede, servidor): a pessoa vê e pode tentar de novo.
   const [failure, setFailure] = useState<string | null>(null);
-  const restore = useRestoreService(environment, service.serviceId, { onChanged });
-
   return (
     <>
       <Button
@@ -31,7 +77,7 @@ export function RestoreButton({ environment, service, onChanged }: RestoreButton
         // `aria-disabled`, e não `disabled`: o botão não perde o foco durante o envio.
         aria-disabled={restore.isPending}
         // O resgate do foco sabe para qual linha voltar.
-        data-restore={service.serviceId}
+        data-restore={rescueKey}
         onClick={() => {
           if (locked.current) return;
           locked.current = true;
@@ -53,7 +99,7 @@ export function RestoreButton({ environment, service, onChanged }: RestoreButton
         }}
         // O nome fica o mesmo durante o envio (o `aria-disabled` diz que está ocupado) e leva o
         // serviço: numa tabela com vários, "Restaurar" sozinho não diz qual.
-        aria-label={`Restaurar a branch de ${service.name}`}
+        aria-label={label}
         className="text-[13px]"
       >
         {restore.isPending ? 'Restaurando…' : 'Restaurar'}

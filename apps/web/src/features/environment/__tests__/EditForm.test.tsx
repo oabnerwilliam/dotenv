@@ -98,24 +98,55 @@ describe('abrir o formulário', () => {
 });
 
 describe('Dev e QA', () => {
-  it('sugerem os membros e aceitam texto livre', async () => {
+  it('sugerem os membros num combobox e aceitam texto livre', async () => {
     const app = await openEdit(BOARD_VEGA);
 
-    await waitFor(() =>
-      expect(
-        Array.from(document.querySelectorAll('datalist option')).map((option) =>
-          option.getAttribute('value'),
-        ),
-      ).toEqual(['Alex Souza', 'Bruno Lima', 'Carla Nunes']),
-    );
-    expect(field('Dev')).toHaveAttribute('list', document.querySelector('datalist')!.id);
-    expect(field('QA')).toHaveAttribute('list', document.querySelector('datalist')!.id);
+    expect(field('Dev')).toHaveAttribute('aria-expanded', 'false');
+    await app.user.click(field('Dev'));
+    const options = await screen.findAllByRole('option');
+    expect(options.map((option) => option.textContent)).toEqual([
+      'Alex Souza',
+      'Bruno Lima',
+      'Carla Nunes',
+    ]);
+    expect(field('Dev')).toHaveAttribute('aria-expanded', 'true');
 
     await app.user.type(field('Dev'), 'Pessoa Sem Conta');
+    expect(screen.queryByRole('option')).not.toBeInTheDocument();
     await app.user.click(saveButton());
 
     await waitFor(() => expect(app.board.edits).toHaveLength(1));
     expect(app.board.edits[0]!.devName).toBe('Pessoa Sem Conta');
+  });
+
+  it('filtra pelo texto e escolhe com o teclado, sem enviar o formulário', async () => {
+    const app = await openEdit(BOARD_VEGA);
+
+    await app.user.type(field('QA'), 'lima');
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Bruno Lima',
+    ]);
+
+    await app.user.keyboard('{ArrowDown}');
+    expect(field('QA')).toHaveAttribute('aria-activedescendant', screen.getByRole('option').id);
+    await app.user.keyboard('{Enter}');
+
+    expect(field('QA')).toHaveValue('Bruno Lima');
+    expect(screen.queryByRole('option')).not.toBeInTheDocument();
+    expect(app.board.edits).toHaveLength(0);
+    await app.user.click(saveButton());
+    await waitFor(() => expect(app.board.edits).toHaveLength(1));
+    expect(app.board.edits[0]!.qaName).toBe('Bruno Lima');
+  });
+
+  it('escolhe uma sugestão com o clique', async () => {
+    const app = await openEdit(BOARD_VEGA);
+
+    await app.user.type(field('Dev'), 'carla');
+    await app.user.click(await screen.findByRole('option', { name: 'Carla Nunes' }));
+
+    expect(field('Dev')).toHaveValue('Carla Nunes');
+    expect(field('Dev')).toHaveFocus();
   });
 });
 

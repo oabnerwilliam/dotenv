@@ -60,6 +60,7 @@ export const BOARD_VEGA: EnvironmentView = {
   usage: 'free',
   ticket: null,
   dev: null,
+  devDetected: null,
   qa: null,
   services: boardServices(['main', 'main', 'master'], '2026-11-27T12:00:00.000Z'),
   mainServiceId: SERVICE_UI,

@@ -5,6 +5,7 @@ import { Check, Info, RefreshCw } from 'lucide-react';
 import { RadioGroup } from 'radix-ui';
 import { useId, type FormEvent } from 'react';
 import { Controller, useFieldArray, useWatch, type UseFormReturn } from 'react-hook-form';
+import { PersonField } from '../../components/env/PersonField';
 import { TicketField } from '../../components/env/TicketField';
 import { Banner } from '../../components/ui/Banner';
 import { Button } from '../../components/ui/Button';
@@ -70,7 +71,7 @@ export function EditForm({
   const usageHintId = useId();
   const peopleHintId = useId();
   const servicesHintId = useId();
-  const membersId = useId();
+  const memberNames = members.data?.members.map((member) => member.name) ?? [];
   const serviceName = (serviceId: string) =>
     environment.services.find((service) => service.serviceId === serviceId)?.name ?? '';
   const reserved = environment.status === 'reservado';
@@ -228,34 +229,36 @@ export function EditForm({
 
       <DrawerSection title="Pessoas">
         <div className="flex flex-wrap gap-4">
-          <Field
-            {...TEXT_FIELD}
-            label="Dev"
-            list={membersId}
-            aria-describedby={peopleHintId}
-            className="flex-[1_1_220px]"
-            error={errors.devName?.message}
-            {...register('devName')}
-          />
-          <Field
-            {...TEXT_FIELD}
-            label="QA"
-            list={membersId}
-            aria-describedby={peopleHintId}
-            className="flex-[1_1_220px]"
-            error={errors.qaName?.message}
-            {...register('qaName')}
-          />
+          {(
+            [
+              { name: 'devName', label: 'Dev' },
+              { name: 'qaName', label: 'QA' },
+            ] as const
+          ).map((person) => (
+            <Controller
+              key={person.name}
+              control={control}
+              name={person.name}
+              render={({ field }) => (
+                <PersonField
+                  label={person.label}
+                  name={field.name}
+                  value={field.value ?? ''}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  inputRef={field.ref}
+                  suggestions={memberNames}
+                  describedBy={peopleHintId}
+                  className="flex-[1_1_220px]"
+                  error={errors[person.name]?.message}
+                />
+              )}
+            />
+          ))}
         </div>
         <p id={peopleHintId} className={HINT}>
           Escolha um membro ou digite outro nome.
         </p>
-        {/* A lista é a do navegador; texto livre sempre vale. */}
-        <datalist id={membersId}>
-          {members.data?.members.map((member) => (
-            <option key={member.id} value={member.name} />
-          ))}
-        </datalist>
       </DrawerSection>
 
       <DrawerSection

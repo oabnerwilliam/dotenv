@@ -10,6 +10,7 @@ import {
   type EnvironmentView,
   type ReleaseInput,
   type ReserveInput,
+  type RestoreDevInput,
   type RestoreServiceInput,
 } from '@env/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -28,7 +29,8 @@ type Callbacks = {
 
 function useEnvironmentAction<Input extends object>(
   environment: Pick<EnvironmentView, 'slug'>,
-  action: 'reservation' | 'release' | 'block' | 'unblock' | `services/${string}/restore`,
+  action:
+    'reservation' | 'release' | 'block' | 'unblock' | `services/${string}/restore` | 'dev/restore',
   { onDone, onChanged }: Callbacks,
 ) {
   const { userId } = useSession();
@@ -88,6 +90,10 @@ export const useRestoreService = (
     `services/${encodeURIComponent(serviceId)}/restore`,
     callbacks,
   );
+
+/** "Restaurar" o Dev: ele volta ao responsável do ticket no gerenciador de tarefas. */
+export const useRestoreDev = (environment: Pick<EnvironmentView, 'slug'>, callbacks: Callbacks) =>
+  useEnvironmentAction<RestoreDevInput>(environment, 'dev/restore', callbacks);
 
 /** O que o board anuncia quando o ambiente mudou durante a decisão. */
 export const STATE_CHANGED_NOTICE = 'O ambiente mudou enquanto você decidia.';

@@ -87,6 +87,9 @@ export const environmentViewSchema = z.object({
   usage: z.enum(['free', 'in_use']),
   ticket: ticketSchema.nullable(),
   dev: personSchema.nullable(),
+  // O responsável do ticket no gerenciador (fase 2, história 20), à parte do Dev visível; `null`
+  // sem ticket ligado ou sem responsável.
+  devDetected: z.string().nullable(),
   qa: personSchema.nullable(),
   // Todos os serviços do projeto, na ordem deles.
   services: z.array(environmentServiceSchema),
