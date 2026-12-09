@@ -33,6 +33,7 @@ describe('reserveSchema', () => {
       duration: 'D1',
       ticketKey: null,
       ticketTitle: null,
+      ticketLinked: false,
       note: null,
     });
   });

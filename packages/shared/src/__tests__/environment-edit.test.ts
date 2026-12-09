@@ -50,7 +50,7 @@ const antes: EnvironmentView = {
 const igual: EditEnvironment = {
   version: 2,
   usage: 'free',
-  ticket: { key: null, title: null, status: null },
+  ticket: { key: null, title: null, status: null, linked: false },
   devName: null,
   qaName: null,
   services: [
@@ -79,7 +79,7 @@ describe('editEnvironmentSchema', () => {
   const completo = {
     version: 3,
     usage: 'in_use',
-    ticket: { key: 'ATL-12', title: 'Filtros', status: 'Em andamento' },
+    ticket: { key: 'ATL-12', title: 'Filtros', status: 'Em andamento', linked: false },
     devName: 'Dev Acme',
     qaName: 'QA Acme',
     services: [{ serviceId: ID_WEB, branch: 'feat/atl-12', deployedAt: DATA }],
@@ -97,7 +97,7 @@ describe('editEnvironmentSchema', () => {
       qaName: '',
       services: [{ serviceId: ID_WEB, branch: '  ', deployedAt: null }],
     });
-    expect(corpo.ticket).toEqual({ key: null, title: null, status: null });
+    expect(corpo.ticket).toEqual({ key: null, title: null, status: null, linked: false });
     expect(corpo.devName).toBeNull();
     expect(corpo.qaName).toBeNull();
     expect(corpo.services[0]!.branch).toBeNull();
@@ -226,7 +226,7 @@ describe('diffEnvironment', () => {
     const campos = diffEnvironment(antes, {
       version: 2,
       usage: 'in_use',
-      ticket: { key: 'ATL-1', title: 'T', status: 'S' },
+      ticket: { key: 'ATL-1', title: 'T', status: 'S', linked: false },
       devName: 'D',
       qaName: 'Q',
       // Enviados fora da ordem do projeto.

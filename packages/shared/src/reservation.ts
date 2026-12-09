@@ -5,6 +5,7 @@ import type { Role } from './auth';
 import type { EnvironmentView } from './board';
 import { type Duration, durationSchema } from './duration';
 import { optionalTextSchema } from './text';
+import { TICKET_LINK_NEEDS_KEY } from './ticket-search';
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -22,12 +23,20 @@ export function expiresAtFor(duration: Duration, now: Date): Date | null {
 }
 
 // Corpo de `POST environments/:env/reservation`. O ticket informado passa a ser o do ambiente.
-export const reserveSchema = z.object({
-  duration: durationSchema,
-  ticketKey: optionalTextSchema('A chave do ticket', 40),
-  ticketTitle: optionalTextSchema('O título do ticket', 200),
-  note: optionalTextSchema('A nota', 500),
-});
+// `ticketLinked`: a pessoa escolheu o ticket na busca. A API então lê o título na plataforma e não
+// confia no enviado.
+export const reserveSchema = z
+  .object({
+    duration: durationSchema,
+    ticketKey: optionalTextSchema('A chave do ticket', 40),
+    ticketTitle: optionalTextSchema('O título do ticket', 200),
+    ticketLinked: z.boolean().default(false),
+    note: optionalTextSchema('A nota', 500),
+  })
+  .refine((input) => !input.ticketLinked || input.ticketKey !== null, {
+    path: ['ticketKey'],
+    message: TICKET_LINK_NEEDS_KEY,
+  });
 
 // Corpo de `POST environments/:env/release`. `expectedReservationId` é a reserva que a pessoa
 // viu (`null` ao liberar um uso manual) e `version` é a do ambiente: se algo mudou, a API recusa.
