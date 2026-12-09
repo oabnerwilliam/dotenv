@@ -16,6 +16,7 @@ export function releasedColumns(at: Date): Prisma.EnvironmentUpdateInput {
     ticketOrigin: 'manual',
     devName: null,
     devOrigin: 'manual',
+    devDetected: null,
     qaName: null,
     qaOrigin: 'manual',
     version: { increment: 1 },

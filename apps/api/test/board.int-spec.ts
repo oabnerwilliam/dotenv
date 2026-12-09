@@ -160,6 +160,7 @@ describe('board do projeto', () => {
       usage: 'free',
       ticket: null,
       dev: null,
+      devDetected: null,
       qa: null,
       services: [],
       mainServiceId: null,

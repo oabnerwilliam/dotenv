@@ -11,7 +11,9 @@ import {
   environmentInputSchema,
   type ReleaseInput,
   type ReserveInput,
+  type RestoreDevInput,
   type RestoreServiceInput,
+  restoreDevSchema,
   releaseSchema,
   reserveSchema,
   restoreServiceSchema,
@@ -120,6 +122,18 @@ export class EnvironmentsController {
     @Body(new ZodValidationPipe(restoreServiceSchema)) body: RestoreServiceInput,
   ): Promise<EnvironmentView> {
     return this.environments.restoreService(member, project, env, service, body);
+  }
+
+  // "Restaurar" o Dev: ele volta ao responsável do ticket.
+  @HttpCode(200)
+  @Post(':env/dev/restore')
+  restoreDev(
+    @CurrentMember() member: Member,
+    @Param('project') project: string,
+    @Param('env') env: string,
+    @Body(new ZodValidationPipe(restoreDevSchema)) body: RestoreDevInput,
+  ): Promise<EnvironmentView> {
+    return this.environments.restoreDev(member, project, env, body);
   }
 
   @HttpCode(200)

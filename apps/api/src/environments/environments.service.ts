@@ -9,13 +9,16 @@ import {
   type EnvironmentInput,
   type EnvironmentUpdate,
   type EnvironmentView,
+  type Origin,
   diffEnvironment,
   expiresAtFor,
   type ReleaseInput,
   type ReserveInput,
+  type RestoreDevInput,
   type RestoreServiceInput,
   resolveDeploys,
   restaurarDetectado,
+  restaurarDev,
   slugSchema,
   type UnblockInput,
 } from '@env/shared';
@@ -242,7 +245,11 @@ export class EnvironmentsService {
       const { count } = await tx.environment.updateMany({
         where: { id: environment.id, projectId, archivedAt: null, version: environment.version },
         data: {
-          ...environmentColumns(changes, resolved, ticket.origin, originChanged, now),
+          ...environmentColumns(changes, resolved, ticket.origin, originChanged, now, {
+            devOrigin: environment.devOrigin,
+            devDetected: environment.devDetected,
+            ticketKey: environment.ticketKey,
+          }),
           version: { increment: 1 },
         },
       });
@@ -583,6 +590,53 @@ export class EnvironmentsService {
     });
   }
 
+  /**
+   * "Restaurar" o Dev editado à mão: ele volta ao responsável do ticket e a origem passa para
+   * tarefas, que volta a atualizá-lo sozinha. Mesmas regras do restaurar de serviço: qualquer
+   * membro pode, e `STATE_CHANGED` se o ambiente mudou ou se não há mais o que restaurar.
+   */
+  async restoreDev(
+    actor: Actor,
+    projectSlug: string,
+    slug: string,
+    input: RestoreDevInput,
+  ): Promise<EnvironmentView> {
+    assertSlug(slug);
+
+    return this.write(actor.teamId, projectSlug, async (tx, projectId, project) => {
+      const environment = await tx.environment.findFirst({
+        where: { projectId, slug, archivedAt: null },
+        select: { id: true, version: true, devName: true, devOrigin: true, devDetected: true },
+      });
+      if (!environment) throw environmentNotFound();
+      if (input.version !== environment.version) throw stateChanged();
+
+      const restored = restaurarDev({
+        name: environment.devName,
+        origin: environment.devOrigin,
+        detected: environment.devDetected,
+      });
+      if (!restored) throw stateChanged();
+
+      await tx.environment.update({
+        where: { id: environment.id },
+        data: {
+          devName: restored.state.name,
+          devOrigin: restored.state.origin,
+          version: { increment: 1 },
+        },
+      });
+      await this.events.record(tx, {
+        projectId,
+        environmentId: environment.id,
+        actorId: actor.userId,
+        data: { type: 'edited', changes: restored.changes },
+        occurredAt: this.clock.now(),
+      });
+      return (await this.loadView(tx, projectId, project, slug)).view;
+    });
+  }
+
   // O ambiente ativo como a tela o vê. Chamar com o projeto travado.
   private async loadView(
     tx: Prisma.TransactionClient,
@@ -772,6 +826,7 @@ function environmentColumns(
   ticketOrigin: TicketToSave['origin'],
   ticketOriginChanged: boolean,
   now: Date,
+  stored: { devOrigin: Origin; devDetected: string | null; ticketKey: string | null },
 ): Prisma.EnvironmentUpdateManyMutationInput {
   const changed = (...fields: Change['field'][]) =>
     changes.some((change) => fields.includes(change.field));
@@ -788,10 +843,30 @@ function environmentColumns(
     data.ticketStatus = input.ticket.status;
     data.ticketOrigin = ticketOrigin;
   }
-  if (changed('dev')) {
-    data.devName = input.devName;
+  const following = ticketOrigin === 'tracker';
+  // Outro ticket: o responsável detectado era do anterior. Ele é esquecido, e o Dev que o seguia
+  // volta a vazio até a consulta ler o novo (um Dev escolhido nesta edição vale como está).
+  const ticketSwapped = following && changed('ticketKey') && stored.ticketKey !== null;
+  const knownDetected = ticketSwapped ? null : stored.devDetected;
+  if (ticketSwapped && stored.devDetected !== null) data.devDetected = null;
+  if (ticketSwapped && !changed('dev') && stored.devOrigin === 'tracker') {
+    data.devName = null;
     data.devOrigin = 'manual';
   }
+  if (changed('dev')) {
+    data.devName = input.devName;
+    // Escolher o próprio responsável do ticket volta a seguir o ticket; qualquer outro valor,
+    // inclusive apagar, é manual.
+    data.devOrigin =
+      following && input.devName !== null && input.devName === knownDetected
+        ? 'tracker'
+        : 'manual';
+  } else if (!following && stored.devOrigin === 'tracker') {
+    // O ticket deixou de seguir o gerenciador: o Dev fica como está, mas não segue mais ninguém.
+    data.devOrigin = 'manual';
+  }
+  // O detectado é do ticket que segue o gerenciador; sem ele não há de onde vir.
+  if (!following && stored.devDetected !== null) data.devDetected = null;
   if (changed('qa')) {
     data.qaName = input.qaName;
     data.qaOrigin = 'manual';

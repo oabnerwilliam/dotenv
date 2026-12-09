@@ -260,6 +260,8 @@ model Environment {
   ticketOrigin        Origin           @default(manual) @map("ticket_origin")
   devName             String?          @map("dev_name")
   devOrigin           Origin           @default(manual) @map("dev_origin")
+  // O responsável do ticket no gerenciador, guardado à parte do Dev visível (história 20 da fase 2).
+  devDetected         String?          @map("dev_detected")
   qaName              String?          @map("qa_name")
   qaOrigin            Origin           @default(manual) @map("qa_origin")
   // Cresce a cada edição dos dados, para recusar quem editou uma versão antiga.

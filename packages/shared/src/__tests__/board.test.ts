@@ -16,6 +16,7 @@ const vazio: EnvironmentView = {
   usage: 'free',
   ticket: null,
   dev: null,
+  devDetected: null,
   qa: null,
   services: [
     {

@@ -164,6 +164,7 @@ export function toView(
         ? { key, title, status: ticketStatus, origin: environment.ticketOrigin }
         : null,
     dev: person(environment.devName, environment.devOrigin),
+    devDetected: environment.devDetected,
     qa: person(environment.qaName, environment.qaOrigin),
     services,
     // O nome é único no projeto, então aponta um serviço só.

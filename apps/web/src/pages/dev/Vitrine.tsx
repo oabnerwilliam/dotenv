@@ -297,6 +297,7 @@ const FREE_CARD: EnvironmentView = {
   usage: 'free',
   ticket: null,
   dev: null,
+  devDetected: null,
   qa: null,
   services: cardServices(['main', 'main', 'main']),
   mainServiceId: 'ui',

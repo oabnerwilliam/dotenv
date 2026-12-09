@@ -1,4 +1,4 @@
-import type { Change } from '@env/shared';
+import { aplicarResponsavel, type Change } from '@env/shared';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ProviderRegistry } from '../adapters/registry';
 import { ProviderError } from '../adapters/types';
@@ -9,6 +9,7 @@ import { ENV, type Env } from '../config/env';
 import { ConnectionsService } from '../connections/connections.service';
 import { EventsService } from '../events/events.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { platformText } from './ticket-text';
 import { toTrackerTicket } from './tickets.service';
 
 const MINUTE_MS = 60_000;
@@ -29,12 +30,18 @@ interface ProjectToRead {
   trackerConnectionId: string | null;
 }
 
-// O que a plataforma disse de cada chave: o título e o status (já limpos) ou nulo se o ticket
-// não existe mais. Chave que falhou não entra.
-type Answers = Map<string, { title: string | null; status: string } | null>;
+// O que a plataforma disse de cada chave: o título, o status e o responsável (já limpos) ou nulo se
+// o ticket não existe mais. Chave que falhou não entra.
+type Answers = Map<
+  string,
+  { title: string | null; status: string; assignee: string | null } | null
+>;
+
+// O Dev tem o mesmo limite da edição (`devName` em `@env/shared`).
+const DEV_MAX = 80;
 
 // Relê, de tempos em tempos, os tickets que seguem o gerenciador (origem `tracker`) nos ambientes
-// ativos e atualiza título e status. Nunca mexe em ticket manual, uso, reserva ou bloqueio. O log
+// ativos e atualiza título, status e o Dev (o responsável do ticket). Nunca mexe em ticket manual, uso, reserva ou bloqueio. O log
 // traz só ids e o tipo do erro: a mensagem de uma plataforma poderia citar o token.
 @Injectable()
 export class TicketSyncService {
@@ -139,7 +146,18 @@ export class TicketSyncService {
             return;
           }
           const ticket = result.value ? toTrackerTicket(result.value) : null;
-          answers.set(key, ticket ? { title: ticket.title || null, status: ticket.status } : null);
+          answers.set(
+            key,
+            ticket
+              ? {
+                  title: ticket.title || null,
+                  status: ticket.status,
+                  assignee: result.value?.assignee
+                    ? platformText(result.value.assignee, DEV_MAX) || null
+                    : null,
+                }
+              : null,
+          );
         });
       }
     };
@@ -161,7 +179,16 @@ export class TicketSyncService {
       await lockProject(tx, teamId, projectId);
       const environments = await tx.environment.findMany({
         where: { projectId, ...LINKED },
-        select: { id: true, ticketKey: true, ticketTitle: true, ticketStatus: true, version: true },
+        select: {
+          id: true,
+          ticketKey: true,
+          ticketTitle: true,
+          ticketStatus: true,
+          devName: true,
+          devOrigin: true,
+          devDetected: true,
+          version: true,
+        },
       });
       for (const environment of environments) {
         const answer = environment.ticketKey ? answers.get(environment.ticketKey) : undefined;
@@ -174,7 +201,18 @@ export class TicketSyncService {
         if (answer.status !== environment.ticketStatus) {
           changes.push({ field: 'ticketStatus', from: environment.ticketStatus, to: answer.status });
         }
-        if (changes.length === 0) continue;
+        // O Dev: o detectado acompanha o responsável; o visível só quando a regra manda.
+        const dev = aplicarResponsavel(
+          {
+            name: environment.devName,
+            origin: environment.devOrigin,
+            detected: environment.devDetected,
+          },
+          answer.assignee,
+        );
+        changes.push(...dev.changes);
+        const devDetectedChanged = dev.state.detected !== environment.devDetected;
+        if (changes.length === 0 && !devDetectedChanged) continue;
 
         // A versão sobe: quem está editando com a anterior cai em conflito e recarrega, em vez
         // de apagar o dado novo.
@@ -183,12 +221,16 @@ export class TicketSyncService {
           data: {
             ticketTitle: answer.title,
             ticketStatus: answer.status,
+            devName: dev.state.name,
+            devOrigin: dev.state.origin,
+            devDetected: dev.state.detected,
             version: { increment: 1 },
           },
         });
         // A expiração de reservas grava sem a trava do projeto: se ela mudou o ambiente no meio,
         // nada foi gravado aqui, e não há o que registrar.
-        if (count === 0) continue;
+        // Só o detectado mudou: a tela o mostra, mas não houve edição a registrar.
+        if (count === 0 || changes.length === 0) continue;
         await this.events.record(tx, {
           projectId,
           environmentId: environment.id,
