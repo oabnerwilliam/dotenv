@@ -67,6 +67,21 @@ describe('Drawer', () => {
     expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
   });
 
+  it('Esc num combobox com a lista aberta não fecha o drawer', async () => {
+    const onOpenChange = vi.fn();
+    render(
+      <Drawer open onOpenChange={onOpenChange} label="Ambiente Vega" header="Cabeçalho">
+        <input role="combobox" aria-label="Chave" aria-controls="lista" aria-expanded="true" />
+      </Drawer>,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('combobox', { name: 'Chave' }));
+
+    await user.keyboard('{Escape}');
+
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
   it('o X fecha', async () => {
     const { user, onOpenChange } = renderOpen();
 

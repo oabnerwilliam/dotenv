@@ -4,6 +4,7 @@ import { Dialog } from 'radix-ui';
 import type { ReactNode, Ref } from 'react';
 import { cn } from '../../lib/cn';
 import { IconButton } from './IconButton';
+import { keepOpenForPopup } from './popupEscape';
 import { useReturnFocus } from './useReturnFocus';
 
 type DrawerProps = {
@@ -50,6 +51,7 @@ export function Drawer({
         <Dialog.Overlay data-scrim="" className="fixed inset-0 z-20 bg-scrim/62" />
         <Dialog.Content
           {...returnFocus}
+          onEscapeKeyDown={keepOpenForPopup}
           aria-describedby={undefined}
           data-status={status}
           className="fixed inset-y-0 right-0 z-20 flex w-full max-w-drawer flex-col border-l border-line-strong bg-surface-2 shadow-[-24px_0_64px_rgb(0_0_0/.5)]"

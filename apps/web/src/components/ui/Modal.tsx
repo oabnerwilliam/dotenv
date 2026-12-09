@@ -2,6 +2,7 @@ import { X } from 'lucide-react';
 import { Dialog } from 'radix-ui';
 import type { ReactNode } from 'react';
 import { IconButton } from './IconButton';
+import { keepOpenForPopup } from './popupEscape';
 import { useReturnFocus } from './useReturnFocus';
 
 type ModalProps = {
@@ -40,6 +41,7 @@ export function Modal({
             event.preventDefault();
             focusOnOpen();
           }}
+          onEscapeKeyDown={keepOpenForPopup}
           // Sem texto de descrição: avisa o Radix para não procurar um.
           aria-describedby={undefined}
           // A 96px do topo, com 16px de margem; se faltar altura, só o corpo rola.
