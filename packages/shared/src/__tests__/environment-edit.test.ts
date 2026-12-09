@@ -42,6 +42,7 @@ const antes: EnvironmentView = {
   mainServiceId: null,
   lastDeployAt: null,
   consistency: null,
+  ticketNotice: null,
   reservation: null,
   block: null,
 };
