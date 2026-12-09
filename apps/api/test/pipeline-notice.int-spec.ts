@@ -838,6 +838,16 @@ describe('aviso do pipeline', () => {
         expect(await ticketOf(env.id)).toMatchObject({ ticketKey: 'ABC-12' });
       });
 
+      it('status digitado sozinho também é ticket: o deploy não o apaga', async () => {
+        const { token, env } = await setup();
+        await prisma.environment.update({
+          where: { id: env.id },
+          data: { ticketStatus: 'Em teste' },
+        });
+        await notify(token, { ...NOTICE, deployedAt: T2 });
+        expect(await ticketOf(env.id)).toMatchObject({ ticketKey: null, ticketStatus: 'Em teste' });
+      });
+
       it('serviços em tickets diferentes: não preenche e o board mostra os tickets', async () => {
         const { token, env } = await setup();
         const web = await seedService('web', 0);

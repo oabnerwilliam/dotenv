@@ -55,7 +55,7 @@ const dois = [
   { key: 'ACME-1', services: ['api'] },
   { key: 'ACME-2', services: ['web'] },
 ];
-const vazio = { key: null, title: null };
+const vazio = { key: null, title: null, status: null };
 
 describe('ticketParaPreencher', () => {
   it('ambiente sem ticket e um ticket só: preenche', () => {
@@ -68,18 +68,20 @@ describe('ticketParaPreencher', () => {
   });
 
   it('nunca troca o ticket que o ambiente já tem, nem um só com título', () => {
-    expect(ticketParaPreencher({ key: 'ACME-7', title: null }, um)).toBeNull();
-    expect(ticketParaPreencher({ key: null, title: 'Tela de login' }, um)).toBeNull();
+    expect(ticketParaPreencher({ key: 'ACME-7', title: null, status: null }, um)).toBeNull();
+    expect(ticketParaPreencher({ key: null, title: 'Tela de login', status: null }, um)).toBeNull();
+    // Só o status digitado também é um ticket a proteger.
+    expect(ticketParaPreencher({ key: null, title: null, status: 'Em teste' }, um)).toBeNull();
   });
 });
 
 describe('avisoDeTicket', () => {
   it('ambiente com ticket: aponta só os tickets diferentes dele, sem caixa', () => {
-    expect(avisoDeTicket({ key: 'acme-1', title: null }, dois)).toEqual({
+    expect(avisoDeTicket({ key: 'acme-1', title: null, status: null }, dois)).toEqual({
       kind: 'other',
       tickets: [{ key: 'ACME-2', services: ['web'] }],
     });
-    expect(avisoDeTicket({ key: 'ACME-1', title: null }, um)).toBeNull();
+    expect(avisoDeTicket({ key: 'ACME-1', title: null, status: null }, um)).toBeNull();
   });
 
   it('ambiente sem ticket e tickets diferentes: aviso de vários', () => {
@@ -89,7 +91,7 @@ describe('avisoDeTicket', () => {
   });
 
   it('ticket só com título não tem chave para comparar: sem aviso', () => {
-    expect(avisoDeTicket({ key: null, title: 'Tela de login' }, dois)).toBeNull();
+    expect(avisoDeTicket({ key: null, title: 'Tela de login', status: null }, dois)).toBeNull();
   });
 });
 

@@ -10,10 +10,11 @@ export interface BranchTicket {
   services: string[];
 }
 
-/** O ticket gravado no ambiente: só a chave e o título importam aqui. */
+/** O ticket gravado no ambiente. */
 interface TicketDoAmbiente {
   key: string | null;
   title: string | null;
+  status: string | null;
 }
 
 const branchTicketSchema = z.object({ key: z.string(), services: z.array(z.string()) });
@@ -47,8 +48,9 @@ export function ticketsDasBranches(
   return [...found].map(([key, services]) => ({ key, services }));
 }
 
-// Vazio é sem chave e sem título: um título digitado sozinho também é um ticket a proteger.
-const vazio = (ticket: TicketDoAmbiente) => !ticket.key && !ticket.title;
+// Vazio é sem chave, sem título e sem status: qualquer um deles digitado sozinho também é um
+// ticket a proteger (a tela o mostra como ticket).
+const vazio = (ticket: TicketDoAmbiente) => !ticket.key && !ticket.title && !ticket.status;
 
 /** A chave a gravar no ambiente: só com ele vazio e as branches num único ticket. */
 export function ticketParaPreencher(

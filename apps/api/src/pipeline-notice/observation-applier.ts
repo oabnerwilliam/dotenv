@@ -142,7 +142,7 @@ export class ObservationApplier {
       });
     }
 
-    await this.fillTickets(tx, projectId, pending);
+    await this.fillTickets(tx, projectId, pending, bumped);
 
     for (const { observation, changes } of pending) {
       await this.events.record(tx, {
@@ -166,6 +166,7 @@ export class ObservationApplier {
     tx: Prisma.TransactionClient,
     projectId: string,
     pending: { observation: SavedObservation & { environmentId: string }; changes: Change[] }[],
+    bumped: ReadonlySet<string>,
   ): Promise<void> {
     // O último evento que mudou a branch de cada ambiente: o ticket entra nele.
     const lastBranchEvent = new Map<string, (typeof pending)[number]>();
@@ -184,7 +185,7 @@ export class ObservationApplier {
       }),
       tx.environment.findMany({
         where: { id: { in: environmentIds }, projectId, archivedAt: null },
-        select: { id: true, ticketKey: true, ticketTitle: true },
+        select: { id: true, ticketKey: true, ticketTitle: true, ticketStatus: true },
       }),
       tx.service.findMany({
         where: { projectId },
@@ -208,7 +209,11 @@ export class ObservationApplier {
     let filled = false;
     for (const environment of environments) {
       const key = ticketParaPreencher(
-        { key: environment.ticketKey, title: environment.ticketTitle },
+        {
+          key: environment.ticketKey,
+          title: environment.ticketTitle,
+          status: environment.ticketStatus,
+        },
         ticketsDasBranches(
           services.map((service) => ({
             nome: service.name,
@@ -223,12 +228,19 @@ export class ObservationApplier {
       // A condição repete "sem ticket": o que foi lido acima vale até aqui (projeto travado), mas
       // a gravação nunca passa por cima de um ticket.
       const { count } = await tx.environment.updateMany({
-        where: { id: environment.id, projectId, ticketKey: null, ticketTitle: null },
-        data: {
-          ticketKey: key,
+        where: {
+          id: environment.id,
+          projectId,
+          ticketKey: null,
           ticketTitle: null,
           ticketStatus: null,
+        },
+        data: {
+          ticketKey: key,
           ticketOrigin: followsTracker ? 'tracker' : entry.observation.source,
+          // A branch pode ter ido e voltado na mesma rodada (A, B, A): o visível não mudou e a
+          // versão não subiu acima. O ticket novo sobe a versão do mesmo jeito.
+          ...(bumped.has(environment.id) ? {} : { version: { increment: 1 } }),
         },
       });
       if (count === 0) continue;

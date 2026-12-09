@@ -29,13 +29,12 @@ type LineProps = { notice: TicketNotice; className?: string };
 /** A linha curta do card: só as chaves, até duas; com mais, a primeira e "mais n". */
 export function TicketNoticeLine({ notice, className }: LineProps) {
   const keys = notice.tickets.map(({ key }) => key);
+  const services = notice.tickets.reduce((total, ticket) => total + ticket.services.length, 0);
   const shown = keys.length > 2 ? [data(keys[0]!), `mais ${keys.length - 1}`] : keys.map(data);
   const lead =
     notice.kind === 'several'
       ? 'Serviços em tickets diferentes'
-      : keys.length === 1
-        ? 'Serviço em outro ticket'
-        : 'Serviços em outros tickets';
+      : `${services === 1 ? 'Serviço' : 'Serviços'} em ${keys.length === 1 ? 'outro ticket' : 'outros tickets'}`;
   return (
     <p className={className}>
       {lead}: {sentence(shown)}.

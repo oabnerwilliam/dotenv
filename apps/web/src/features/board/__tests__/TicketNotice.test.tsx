@@ -24,6 +24,10 @@ describe('TicketNoticeLine (card)', () => {
     [other('PAY-91', 'PAY-92'), 'Serviços em outros tickets: PAY-91 e PAY-92.'],
     [other('PAY-91', 'PAY-92', 'PAY-93'), 'Serviços em outros tickets: PAY-91 e mais 2.'],
     [several, 'Serviços em tickets diferentes: PAY-88 e PAY-91.'],
+    [
+      { kind: 'other', tickets: [{ key: 'PAY-91', services: ['web', 'worker'] }] } as TicketNotice,
+      'Serviços em outro ticket: PAY-91.',
+    ],
   ])('%j', (notice, expected) => {
     expect(text(<TicketNoticeLine notice={notice} />)).toBe(expected);
   });

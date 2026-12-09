@@ -95,7 +95,7 @@ export function toView(
   // O ticket das branches que não combina com o do ambiente (história 19). Como a branch, vale
   // mesmo com a validação de consistência desligada: é sobre o ticket, não sobre as branches.
   const ticketNotice = avisoDeTicket(
-    { key, title },
+    { key, title, status: ticketStatus },
     ticketsDasBranches(
       services.map((service) => ({
         nome: service.name,
