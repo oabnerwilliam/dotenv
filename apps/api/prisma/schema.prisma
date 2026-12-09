@@ -185,6 +185,12 @@ model Project {
   // em uso não pode ser removida (a API recusa; a chave estrangeira garante).
   codeConnectionId    String?         @map("code_connection_id") @db.Uuid
   trackerConnectionId String?         @map("tracker_connection_id") @db.Uuid
+  // Consulta periódica dos tickets ligados ao gerenciador (fase 2, história 11), como a leitura de
+  // deploys dos serviços: última tentativa, motivo da última falha (nulo se deu certo) e a reserva
+  // do projeto para uma instância da API.
+  ticketsTriedAt      DateTime?       @map("tickets_tried_at") @db.Timestamptz(3)
+  ticketsError        String?         @map("tickets_error")
+  ticketsClaimUntil   DateTime?       @map("tickets_claim_until") @db.Timestamptz(3)
   archivedAt          DateTime?       @map("archived_at") @db.Timestamptz(3)
   createdAt           DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
 
