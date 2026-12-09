@@ -17,6 +17,7 @@ import { ReleaseModal } from '../actions/ReleaseModal';
 import { ReserveModal } from '../actions/ReserveModal';
 import { UnblockButton } from '../actions/UnblockButton';
 import { DivergenceNote } from '../board/ConsistencyLabel';
+import { TICKET_NOTICE_TITLE, TicketNoticeText } from '../board/TicketNotice';
 import { DiscardDialog } from './DiscardDialog';
 import { EditForm } from './EditForm';
 import { LinkedSection } from './LinkedSection';
@@ -327,6 +328,14 @@ export function EnvironmentDrawer({
           {consistency && consistency.divergentes.length > 0 && (
             <Note icon={TriangleAlert} title="Serviços divergentes">
               <DivergenceNote environment={environment} full />
+            </Note>
+          )}
+          {environment.ticketNotice && (
+            <Note icon={TriangleAlert} title={TICKET_NOTICE_TITLE[environment.ticketNotice.kind]}>
+              <TicketNoticeText
+                notice={environment.ticketNotice}
+                ticketKey={environment.ticket?.key ?? null}
+              />
             </Note>
           )}
           <LinkedSection environment={environment} />

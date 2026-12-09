@@ -302,6 +302,7 @@ const FREE_CARD: EnvironmentView = {
   mainServiceId: 'ui',
   lastDeployAt: hoursAgo(5),
   consistency: { total: 3, alinhados: 3, divergentes: [] },
+  ticketNotice: null,
   reservation: null,
   block: null,
 };
