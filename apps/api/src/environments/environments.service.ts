@@ -60,7 +60,8 @@ interface TicketToSave {
   key: string | null;
   title: string | null;
   status: string | null;
-  origin: 'manual' | 'tracker';
+  // `pipeline` e `code`: o ticket que um deploy preencheu, devolvido sem mudança.
+  origin: 'manual' | 'tracker' | 'pipeline' | 'code';
   // O ambiente já segue esta chave: os valores são os gravados, lidos fora da transação. Quem
   // grava sem conferir a versão (a reserva) não deve reescrevê-los: a consulta periódica pode
   // tê-los atualizado nesse meio-tempo.
@@ -615,7 +616,8 @@ export class EnvironmentsService {
   // Toda escrita é uma transação com o projeto travado: as conferências, a gravação e o evento
   // valem juntos.
   /**
-   * O ticket a gravar. Digitado: como veio, `manual`. Escolhido na busca (`linked`): o que a
+   * O ticket a gravar. Digitado: como veio, `manual` (o que veio de um deploy e chegou igual
+   * mantém a origem). Escolhido na busca (`linked`): o que a
    * plataforma diz, lido fora da transação; se o ambiente já segue a mesma chave, mantém o gravado
    * sem consultar. Plataforma fora do ar não impede a ação: fica ligado com o que a tela mandou, e
    * a consulta periódica corrige. Sem conexão de tarefas com leitura, vira `manual`. `field` é o
@@ -634,13 +636,25 @@ export class EnvironmentsService {
       status: sent.status,
       origin: 'manual',
     };
-    if (!sent.linked || !sent.key) return manual;
-
+    // Sem chave não há ticket a conferir.
+    if (!sent.key) return manual;
     const project = await this.projects.findOwned(teamId, projectSlug);
     const stored = await this.prisma.environment.findFirst({
       where: { projectId: project.id, slug, archivedAt: null },
       select: { ticketKey: true, ticketTitle: true, ticketStatus: true, ticketOrigin: true },
     });
+
+    if (!sent.linked) {
+      // O ticket que um deploy preencheu (história 19) e voltou igual, sem ligação: a pessoa não
+      // mexeu nele, e ele continua com a origem da fonte. Qualquer diferença o passa a manual.
+      const untouched =
+        (stored?.ticketOrigin === 'pipeline' || stored?.ticketOrigin === 'code') &&
+        stored.ticketKey === sent.key &&
+        stored.ticketTitle === sent.title &&
+        stored.ticketStatus === sent.status;
+      return untouched ? { ...manual, origin: stored.ticketOrigin } : manual;
+    }
+
     if (stored?.ticketOrigin === 'tracker' && stored.ticketKey === sent.key) {
       return {
         key: stored.ticketKey,
