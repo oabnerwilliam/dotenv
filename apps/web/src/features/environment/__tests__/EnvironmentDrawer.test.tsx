@@ -464,7 +464,7 @@ describe('o conteúdo do drawer', () => {
     });
 
     expect(app.labels()).toEqual(['Ticket:', 'Status do ticket:', 'Branch:']);
-    expect(app.linked('Ticket')).toHaveTextContent('AC-88 · Pagamento recorrente Tarefas');
+    expect(app.linked('Ticket')).toHaveTextContent('Pagamento recorrente · AC-88 Tarefas');
     expect(app.linked('Status do ticket')).toHaveTextContent('Em teste Tarefas');
     // A origem da branch é a do serviço de referência.
     expect(app.linked('Branch')).toHaveTextContent('feat/AC-88-recorrencia Código');

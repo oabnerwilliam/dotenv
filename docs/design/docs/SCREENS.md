@@ -480,7 +480,7 @@ Todos os artboards de drawer (menos os de editar) têm o rodapé com "Editar". O
 | Campo | Mostra | Vazio |
 |---|---|---|
 | Status | "Livre", "Reservado", "Em uso" ou "Bloqueado"; só reservado acrescenta "· há 3 horas" (`tempoRelativo` de `statusSince`) | sempre há |
-| Ticket | chave (mono) "·" título; só um deles, se faltar o outro | "—" em reservado e em uso; em livre e bloqueado a linha some |
+| Ticket | título (mono 700) "·" chave (mono); só um deles, se faltar o outro | "—" em reservado e em uso; em livre e bloqueado a linha some |
 | Branch | branch do `mainServiceId`, uma linha com reticências e `title` | "—" |
 | Deploy | `tempoRelativo` de `lastDeployAt`, em `<time>` com `title` de `dataHora` | "—" |
 | Serviços | resumo de consistência | a linha some se `consistency` for `null` (validação desligada, sem branch ou sem serviços) |

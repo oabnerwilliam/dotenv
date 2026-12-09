@@ -74,11 +74,11 @@ export function EnvCard({ env, actions }: EnvCardProps) {
           <Field label="Ticket">
             {hasTicket ? (
               <>
-                {ticket?.key && <span className="font-mono font-bold">{ticket.key}</span>}
-                {ticket?.title && (
+                {ticket?.title && <span className="font-mono font-bold">{ticket.title}</span>}
+                {ticket?.key && (
                   <span className="text-fg-soft">
-                    {ticket.key ? ' · ' : ''}
-                    {ticket.title}
+                    {ticket.title ? ' · ' : ''}
+                    <span className="font-mono">{ticket.key}</span>
                   </span>
                 )}
               </>

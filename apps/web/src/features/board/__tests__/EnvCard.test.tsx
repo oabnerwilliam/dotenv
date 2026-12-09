@@ -91,7 +91,7 @@ describe('EnvCard', () => {
     const { card, field } = open(BOARD_TEMP);
 
     expect(field('Status')).toHaveTextContent('Reservado · há 3 horas');
-    expect(field('Ticket')).toHaveTextContent('AC-1301 · Ajuste de filtros');
+    expect(field('Ticket')).toHaveTextContent('Ajuste de filtros · AC-1301');
     const people = card.getByRole('list', { name: 'Pessoas' });
     expect(people).toHaveTextContent('Dev');
     expect(people).toHaveTextContent('Sofia N.');
@@ -102,7 +102,7 @@ describe('EnvCard', () => {
     const { card, field } = open(BOARD_HYDRA);
 
     expect(field('Status')).toHaveTextContent(/^Em uso$/);
-    expect(field('Ticket')).toHaveTextContent('AC-88 · Pagamento recorrente');
+    expect(field('Ticket')).toHaveTextContent('Pagamento recorrente · AC-88');
     const [dev, qa] = within(card.getByRole('list', { name: 'Pessoas' })).getAllByRole('listitem');
     expect(dev).toHaveTextContent('Dev');
     expect(dev).toHaveTextContent('Caio F.');
@@ -154,7 +154,7 @@ describe('EnvCard', () => {
   it.each(['livre', 'bloqueado'] as const)('em %s com ticket, a linha aparece', (status) => {
     const { field } = open({ ...BOARD_HYDRA, status });
 
-    expect(field('Ticket')).toHaveTextContent('AC-88 · Pagamento recorrente');
+    expect(field('Ticket')).toHaveTextContent('Pagamento recorrente · AC-88');
   });
 
   it.each([

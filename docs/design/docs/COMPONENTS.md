@@ -89,7 +89,7 @@ Quadrado `rounded-sm`, fundo `avatar`, borda `status/45`, iniciais `font-bold`. 
 
 ## EnvCard (ver `.env-card` em tokens.css)
 Estrutura, nesta ordem: cabeçalho (`EnvName md` + `Tag`), lista de campos `dl` (rótulo `fg-muted text-[13px]` 84px + valor `text-sm`), aviso opcional, ação ou pessoas.
-Campos: **Status**, **Ticket** (mono 700 + título em `fg-soft`), **Branch** (ícone + mono, truncar com reticências), **Deploy** (relativo), **Serviços** (`ConsistencyLabel`). Quando cada um aparece: SCREENS.md > "Board e drawer (fase 1)".
+Campos: **Status**, **Ticket** (título em mono 700 + `·` + chave em mono `fg-soft`; escolha do usuário na história 11), **Branch** (ícone + mono, truncar com reticências), **Deploy** (relativo), **Serviços** (`ConsistencyLabel`). Quando cada um aparece: SCREENS.md > "Board e drawer (fase 1)".
 Depois dos campos:
 - divergência (qualquer status): frase `text-[13px] text-bloqueado wrap-anywhere` ("O serviço batch está em main e não combina com feat/PAY-88-pix."), serviços e branches em mono.
 - bloqueado: caixa `rounded-sm border border-bloqueado/32 bg-bloqueado/10 px-3 py-2.5 text-[13px]` com "!" em laranja e a **descrição**.
