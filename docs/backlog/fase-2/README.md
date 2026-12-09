@@ -2,9 +2,11 @@
 
 Spec: [2026-12-01-env-fase2-design.md](../../superpowers/specs/2026-12-01-env-fase2-design.md) (aprovada em 2026-12-01).
 
-As histórias desta fase aparecem aqui como `NN-slug.md`, uma por vez, cada uma com seu plano. A numeração recomeça em 01 nesta pasta. As histórias da Fase 1 estão em [../fase-1/](../fase-1/).
+As histórias desta fase aparecem aqui como `NN-slug.md`, uma por vez, cada uma com seu plano. A numeração recomeça em 01 nesta pasta. As histórias da Fase 1 estão em [../fase-1/](../fase-1/) (a fase 1 está concluída; a 12, Publicação, foi substituída pela infra em VPS).
 
-Roteiro: [2026-12-04-env-fase2.md](../../superpowers/plans/2026-12-04-env-fase2.md). As convenções da Fase 1 continuam valendo.
+Roteiro: [2026-12-04-env-fase2.md](../../superpowers/plans/2026-12-04-env-fase2.md). As convenções da Fase 1 continuam valendo. Branch `feat/f2-NN-slug` e PR `feat(fase 2): …`.
+
+As histórias sem plano têm só um breve direcionamento; o plano é escrito quando chega a vez delas.
 
 | História | Estado |
 |---|---|
@@ -19,13 +21,16 @@ Roteiro: [2026-12-04-env-fase2.md](../../superpowers/plans/2026-12-04-env-fase2.
 | 09 Importação | concluída |
 | 10 Aplicar observações ao ambiente | concluída |
 | 11 Ticket vindo do gerenciador | concluída |
-| 12 Estado do PR/MR e Regras | a planejar |
-| 13 Sync na interface | a planejar |
-| 14 a 17 Adaptadores (GitLab, Azure DevOps, Bitbucket, Taiga) | a planejar |
-| 18 Ligar deploys guardados a ambientes e serviços novos | a implementar |
+| [12 Estado do PR/MR e Regras](12-estado-do-pr-e-regras.md) | a planejar |
+| [13 Sync na interface](13-sync-na-interface.md) | a planejar |
+| [14 Adaptador GitLab](14-adaptador-gitlab.md) | a planejar |
+| [15 Adaptador Azure DevOps](15-adaptador-azure-devops.md) | a planejar |
+| [16 Adaptador Bitbucket](16-adaptador-bitbucket.md) | a planejar |
+| [17 Adaptador Taiga](17-adaptador-taiga.md) | a planejar |
 | 19 Ticket pela branch deployada (antes da 12) | concluída |
-| 20 Botão "Usar" no drawer (com a regra "em uso exige Dev") | a planejar |
-| 21 Dev pelo ticket e combobox de Dev e QA | a planejar |
-| 22 Várias branches base por serviço | a planejar |
+| [20 Dev pelo ticket e combobox de Dev e QA](20-dev-pelo-ticket.md) | a planejar |
+| [21 Botão "Usar" no drawer (com a regra "em uso exige Dev")](21-botao-usar.md) | a planejar |
+| [22 Várias branches base por serviço](22-varias-branches-base.md) | a planejar |
+| [23 Ligar deploys guardados a ambientes e serviços novos](23-ligar-observacoes-guardadas.md) | a implementar |
 
-A divisão e a ordem de execução (inclusive as pendentes da fase 1 e a infra em VPS) estão no [roteiro](../../superpowers/plans/2026-12-04-env-fase2.md), seção "Divisão do restante".
+A 18 deixou de existir: virou a 23 em 2026-12-09. A divisão e a ordem de execução estão no [roteiro](../../superpowers/plans/2026-12-04-env-fase2.md), seção "Divisão do restante".

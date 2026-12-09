@@ -1,6 +1,6 @@
 # 19 — Aviso de conflito nas Configurações
 
-**Estado:** concluída (aguardando merge) · **Depende de:** 08 · **Spec:** §6, §8 · **Origem:** história 06 (revisão), decidido na revisão das pendências de 2026-12-01
+**Estado:** concluída (merge no PR #64) · **Depende de:** 08 · **Spec:** §6, §8 · **Origem:** história 06 (revisão), decidido na revisão das pendências de 2026-12-01
 
 Como membro, quero ser avisado quando outra pessoa mudou o que estou editando, para não apagar a mudança dela.
 
