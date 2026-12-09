@@ -1,6 +1,6 @@
 # 22 — Várias branches base por serviço
 
-**Estado:** a planejar · **Depende de:** 04, 09 · **Sem ordem fixa** · **Spec:** fase 2 §7 (consistência de branches); **muda uma regra da história 04** · **ADR:** [0007](../../adr/0007-varias-branches-base-por-servico.md) · **Tela:** alterada (formulário de serviço: Branch base vira lista)
+**Estado:** a planejar · **Branch:** `feat/f2-22-varias-branches-base` · **Depende de:** 04, 09 · **Sem ordem fixa** · **Spec:** fase 2 §7 (consistência de branches); **muda uma regra da história 04** · **ADR:** [0007](../../adr/0007-varias-branches-base-por-servico.md) · **Tela:** alterada (formulário de serviço: Branch base vira lista)
 
 Como pessoa da equipe, quero declarar mais de uma branch base para um serviço (por exemplo `main` e `master`), para que um serviço mantido à mão numa delas não apareça como divergente.
 

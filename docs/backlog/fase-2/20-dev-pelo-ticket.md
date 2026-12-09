@@ -1,6 +1,6 @@
-# 21 — Dev pelo ticket e combobox de Dev e QA
+# 20 — Dev pelo ticket e combobox de Dev e QA
 
-**Estado:** a planejar · **Depende de:** 11, 19 · **Sem ordem fixa**, mas **antes da 20** (a regra "em uso exige Dev" fica mais leve com o Dev já preenchido) · **Spec:** fase 1 §6 (origem de cada dado); fase 2 §5.4 (detectado × manual) · **Tela:** alterada (Editar e Reservar: campos Dev e QA; drawer: origem das pessoas)
+**Estado:** a planejar · **Branch:** `feat/f2-20-dev-pelo-ticket` · **Depende de:** 11, 19 · **Vem antes da 21** (a regra "em uso exige Dev" fica mais leve com o Dev já preenchido) · **Spec:** fase 1 §6 (origem de cada dado); fase 2 §5.4 (detectado × manual) · **Tela:** alterada (Editar e Reservar: campos Dev e QA; drawer: origem das pessoas)
 
 Como pessoa da equipe, quero que o Dev do ambiente venha do responsável do ticket no gerenciador de tarefas, e escolher Dev e QA numa lista pesquisável, para não digitar o nome à mão.
 
@@ -26,4 +26,4 @@ Pedido do usuário em 2026-12-09.
 
 ## Fora de escopo
 
-QA pelo ticket; webhooks; regra "em uso exige Dev" (história 20).
+QA pelo ticket; webhooks; regra "em uso exige Dev" (história 21).
