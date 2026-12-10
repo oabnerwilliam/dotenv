@@ -1,0 +1,95 @@
+# Fix 07 — Redeploy é deploy novo; "mesmo deploy" só dentro da janela
+
+**Estado:** a implementar · **Branch:** `fix/f2-redeploy-e-mesmo-deploy` · **Depende de:** 10, 12 · **Spec:** fase 2, §5.4 (detectado × manual) · **Tela:** sem mudança · **Decidido em 2026-12-10** · **Substitui** a primeira versão desta chore ("deploy idêntico com a branch apagada"), que vira um caso da regra geral.
+
+## O problema
+
+Dois relatos do usuário, mesma causa:
+
+1. **Branch apagada.** O usuário apaga a branch de um serviço na edição manual e refaz o deploy da mesma branch, sem commit novo. Esperava o fluxo completo (a branch volta, o evento é gravado, o ambiente livre vira "em uso", o ticket é preenchido pela branch). Nada acontece.
+2. **Ambiente liberado.** O usuário passa um ambiente "em uso" (com branch detectada) para livre e refaz o deploy da mesma branch, no mesmo commit. O ambiente continua livre. Em teste local o usuário passou exatamente por esse fluxo.
+
+**Causa.** `aplicarObservacao` (`packages/shared/src/deploy-apply.ts`) trata "mesma branch e mesmo commit do detectado" como **o mesmo deploy lido de novo** (decisão 7 da [história 10](../fase-2/10-aplicar-observacoes.md)) e devolve `unchanged`, sem olhar a hora. Sem mudança no visível, o deploy não conta para `markInUse`, para o evento nem para o ticket. "Liberar" não apaga as branches dos serviços (`releasedColumns`), então o atalho continua valendo.
+
+Esse atalho existe para a leitura do GitHub e o aviso do pipeline não contarem o mesmo deploy duas vezes. Mas "mesmo commit na mesma branch" é só uma aproximação de "mesmo deploy": um redeploy posterior, para a pessoa que olha o ambiente, é deploy novo.
+
+## Decisões (usuário, 2026-12-10)
+
+1. **Um deploy posterior é deploy novo**, mesmo na mesma branch e no mesmo commit.
+2. **Vale para todos os efeitos:** evento no histórico, data visível, `version`, `markInUse` e ticket pela branch. Não só para o status.
+3. **Janela de 10 minutos** para decidir se duas fontes diferentes (leitura do GitHub e aviso do pipeline) viram o mesmo deploy.
+4. **O caso da branch apagada é absorvido** por esta regra: não há atalho próprio para "serviço sem branch".
+5. **O detectado continua guardado na edição manual.** Apagá-lo quebraria o "Restaurar", a linha "Detectado" ao lado do valor manual e a volta automática quando o deploy traz a mesma branch digitada (spec §5.4, história 10).
+
+## A regra
+
+Para um deploy observado com a mesma branch e o mesmo commit (prefixo, como na 07) do detectado guardado:
+
+| Fonte do observado × fonte do detectado | Hora do observado | Resultado |
+|---|---|---|
+| Mesma (`code`×`code` ou `pipeline`×`pipeline`) | posterior | **Deploy novo**: fluxo completo |
+| Mesma | igual ou anterior | `unchanged` |
+| Diferentes | a até 10 min do detectado (para mais ou para menos) | **O mesmo deploy**: `unchanged`; o aviso toma o lugar da leitura como fonte, nunca o contrário (como hoje) |
+| Diferentes | posterior e a mais de 10 min | **Deploy novo**: fluxo completo |
+| Diferentes | anterior e a mais de 10 min | `unchanged` (deploy antigo lido de novo) |
+
+Branch ou commit diferentes seguem o caminho normal: precisa ser mais novo que o detectado (`newer`). Branch acima de 200 caracteres continua não aplicada.
+
+"Deploy novo" significa: o visível recebe a branch e a data, o evento `edited` é gravado, a `version` sobe, `markInUse` roda (se o ambiente está livre e o deploy é posterior a `usageSince`) e o ticket é preenchido pela branch se o ambiente não tem um. Em serviço manual, vale o que já vale: o deploy novo só muda o detectado, salvo vazio ou branch igual à digitada.
+
+## O que muda
+
+- Em `aplicarObservacao`, o atalho do "mesmo deploy" passa a olhar a **fonte** e a **hora**, conforme a tabela. A janela é uma constante nomeada em `packages/shared` (`SAME_DEPLOY_WINDOW_MS`, 10 min).
+- Ajuste da decisão 7 e da regra 2 da [história 10](../fase-2/10-aplicar-observacoes.md) (já feito nesta documentação).
+- Nada muda no modelo, na API, no contrato nem na tela.
+
+## Por que não vira laço
+
+- O redeploy é um deployment novo no GitHub, com hora posterior, e passa na checagem de "mais novo".
+- A leitura repetida do mesmo deployment continua barrada pela deduplicação na gravação (`dedupeKey` por `externalId`, em `deploy-reader.service.ts`) e pela hora igual (não é "mais novo").
+- Um deploy mais antigo ou da mesma hora do detectado segue como `unchanged`.
+
+## A conferir antes de implementar
+
+- Como `deployedAt` é derivado em `deploy-reader.service.ts` e na ingestão do aviso (`IngestService`): se a mesma leitura do mesmo deployment sempre traz a mesma hora. Se a hora mudar entre leituras (por exemplo, hora do último status), a regra "mesma fonte, hora posterior" contaria a mesma leitura duas vezes.
+- Se o aviso do pipeline reenviado (nova tentativa da action) traz a hora original ou uma nova. Com hora nova, é contado como redeploy.
+- A diferença real de horas entre a leitura do GitHub e o aviso do mesmo deploy, nos eventos do teste local do usuário, para confirmar que 10 minutos bastam.
+
+Se alguma conferência mostrar o contrário, parar e voltar ao usuário antes de implementar.
+
+## Testes (TDD)
+
+Unidade, em `packages/shared/src/__tests__/deploy-apply.test.ts` (junto dos de `aplicarObservacao`):
+
+- Mesma fonte, mesma branch e commit, hora posterior: deploy novo (visível, detectado e mudanças).
+- Mesma fonte, mesmo commit, hora igual ou anterior: `unchanged`.
+- Fontes diferentes, mesmo commit, dentro de 10 min (hora um pouco posterior e um pouco anterior): `unchanged`, e o aviso toma a fonte do detectado da leitura.
+- Fontes diferentes, mesmo commit, posterior e fora da janela: deploy novo.
+- Fontes diferentes, mesmo commit, anterior e fora da janela: `unchanged`.
+- Serviço sem branch (apagada à mão), deploy idêntico e posterior: recebe a branch (caso 1 do problema).
+
+Integração da API, em `apps/api/test/`:
+
+- Ambiente "em uso" com detectado, liberado, redeploy idêntico posterior lido do GitHub: branch igual, evento gravado, `version` incrementada, ambiente "em uso" de novo, ticket preenchido se faltava (caso 2 do problema).
+- Branch apagada pela edição manual, redeploy idêntico lido do GitHub: branch de volta, ambiente "em uso", evento, `version`, ticket.
+- Leitura do GitHub seguida do aviso do pipeline do mesmo deploy (a poucos segundos): um evento só, sem reabrir ambiente liberado entre eles.
+
+## Limite conhecido
+
+Fontes diferentes com o mesmo commit e a mais de 10 minutos de distância contam como deploy novo. Um aviso do pipeline que chega depois de mais de 10 minutos da leitura do mesmo deploy (pipeline muito lento) gera um segundo evento. Raro e inofensivo; se a conferência acima mostrar o contrário, a janela sobe. A "mesma branch em dois ambientes" não é tratada aqui: cada ambiente é avaliado sozinho.
+
+## Critérios de aceite
+
+- [ ] Redeploy da mesma branch e commit, posterior ao detectado, gera o fluxo completo, em ambiente liberado e em serviço sem branch.
+- [ ] A leitura do GitHub e o aviso do pipeline do mesmo deploy, a até 10 minutos um do outro, contam como um deploy só (sem evento duplicado e sem reabrir o ambiente).
+- [ ] O detectado não é apagado pela edição manual; "Restaurar" continua funcionando.
+- [ ] A decisão 7 e a regra 2 da história 10 registram a regra nova.
+- [ ] Portões verdes e parecer do revisor.
+
+## Plano de implementação
+
+1. Fazer as conferências acima (leitura do código e dos eventos do teste local) e registrar o resultado nesta história.
+2. Testes de unidade falhando em `packages/shared`.
+3. Ajustar o atalho em `deploy-apply.ts` com `SAME_DEPLOY_WINDOW_MS`; testes passando.
+4. Testes de integração da API (liberado e branch apagada).
+5. `pnpm gates`, revisor, PR `fix(fase 2): redeploy da mesma branch e commit é deploy novo`.
