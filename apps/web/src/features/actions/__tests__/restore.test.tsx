@@ -62,10 +62,7 @@ function restoreBackend() {
   let gate: Promise<void> | null = null;
   server.use(
     http.post(RESTORE_URL, async ({ params, request }) => {
-      calls.push({
-        service: String(params.service),
-        body: (await request.json()) as RestoreServiceInput,
-      });
+      calls.push({ service: String(params.service), body: (await request.json()) as RestoreServiceInput });
       await gate;
       if (failure) return HttpResponse.json(failure.body, { status: failure.status });
       board.set([RESTORED]);
@@ -138,7 +135,9 @@ describe('deploy detectado no drawer', () => {
     await waitFor(() => expect(server.queryByText(/^Detectado/)).toBeNull());
     expect(server.getByText('Pipeline')).toBeInTheDocument();
     expect(server.queryByText('Manual')).toBeNull();
-    await waitFor(() => expect(screen.getByRole('rowheader', { name: 'server' })).toHaveFocus());
+    await waitFor(() =>
+      expect(screen.getByRole('rowheader', { name: 'server' })).toHaveFocus(),
+    );
   });
 
   it('enquanto envia, o botão fica desativado e o clique duplo manda um pedido só', async () => {
