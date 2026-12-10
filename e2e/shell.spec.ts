@@ -1,7 +1,7 @@
 // A casca presa (nav que some e volta, menu lateral preso) e o menu redimensionável, de ponta a
 // ponta: navegador, web, API e banco de testes.
 import { expect, test, type Page } from '@playwright/test';
-import { expectAccessibleScreen } from './support/a11y';
+import { expectAccessibleScreen, expectNoHorizontalScroll } from './support/a11y';
 import { resetDb } from './support/db';
 import { loginAs } from './support/login';
 import { goToProject, openNewProject } from './support/projectSelect';
@@ -23,6 +23,16 @@ const sidebar = (page: Page) => page.getByRole('complementary', { name: 'Menu la
 const banner = (page: Page) => page.getByRole('banner');
 const resizer = (page: Page) => page.getByRole('separator', { name: 'Largura do menu lateral' });
 
+/** Equipe Acme com o projeto Atlas, no board. */
+async function createAcme(page: Page) {
+  await loginAs(page, OWNER);
+  await page.goto('/onboarding/equipe');
+  await textbox(page, 'Nome da equipe').fill('Acme');
+  await textbox(page, 'Primeiro projeto').fill('Atlas');
+  await button(page, 'Criar equipe').click();
+  await expect(heading(page, 'Board')).toBeVisible();
+}
+
 /** Equipe Acme com o projeto Atlas e ambientes de sobra: a página passa de 3 telas. */
 async function longPage(page: Page) {
   await loginAs(page, OWNER);
@@ -40,8 +50,9 @@ async function longPage(page: Page) {
       ticket: { key: `ATL-${100 + index}`, title: 'Ajuste fictício de cadastro' },
     })),
   });
-  await page.goto('/p/atlas/configuracoes');
-  await expect(heading(page, 'Configurações')).toBeVisible();
+  // Com 40 ambientes, a subpágina Ambientes é longa.
+  await page.goto('/p/atlas/configuracoes/ambientes');
+  await expect(heading(page, 'Ambientes')).toBeVisible();
   // Os painéis chegam aos poucos: espera a página crescer.
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollHeight), {
@@ -139,6 +150,60 @@ test.describe('desktop', () => {
     await expect(button(page, 'Alternar menu lateral')).toBeInViewport();
   });
 
+  test('Configurações pelo menu, aberto e recolhido, só com teclado', async ({ page }) => {
+    await createAcme(page);
+
+    // O endereço antigo (a página única) leva à primeira subpágina.
+    await page.goto('/p/atlas/configuracoes');
+    await expect(page).toHaveURL('/p/atlas/configuracoes/projeto');
+    await expect(heading(page, 'Projeto')).toBeVisible();
+
+    // Menu aberto: o grupo abre pelo teclado e o foco fica no subitem escolhido.
+    await page.goto('/p/atlas');
+    await expect(heading(page, 'Board')).toBeVisible();
+    const group = sidebar(page).getByRole('button', { name: 'Configurações' });
+    await expect(group).toHaveAttribute('aria-expanded', 'false');
+    await group.focus();
+    await page.keyboard.press('Enter');
+    await expect(group).toHaveAttribute('aria-expanded', 'true');
+    for (let step = 0; step < 4; step += 1) await page.keyboard.press('Tab');
+    const rules = sidebar(page).getByRole('link', { name: 'Regras' });
+    await expect(rules).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL('/p/atlas/configuracoes/regras');
+    await expect(heading(page, 'Regras')).toBeVisible();
+    await expect(rules).toBeFocused();
+    await expect(rules).toHaveAttribute('aria-current', 'page');
+    await expectAccessibleScreen(page, 'grupo Configurações aberto');
+    await page.screenshot({ path: 'test-results/homologacao/nav-02/grupo-aberto.png' });
+
+    // Menu recolhido: o ícone abre o painel; escolher leva o foco ao título.
+    await button(page, 'Recolher menu lateral').focus();
+    await page.keyboard.press('Enter');
+    const icon = sidebar(page).getByRole('button', { name: 'Configurações' });
+    await icon.focus();
+    await page.keyboard.press('Enter');
+    const menu = page.getByRole('menu', { name: 'Configurações' });
+    await expect(menu.getByRole('menuitem', { name: 'Projeto' })).toBeFocused();
+    await expectAccessibleScreen(page, 'painel de Configurações no menu recolhido');
+    await page.screenshot({ path: 'test-results/homologacao/nav-02/painel-recolhido.png' });
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL('/p/atlas/configuracoes/servicos');
+    await expect(heading(page, 'Serviços')).toBeFocused();
+    await expect(menu).toHaveCount(0);
+
+    // Esc fecha e devolve o foco ao ícone.
+    await icon.focus();
+    await page.keyboard.press('Enter');
+    await expect(menu).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+    await expect(icon).toBeFocused();
+    await expect(page).toHaveURL('/p/atlas/configuracoes/servicos');
+  });
+
   test('o título focado por programa não fica sob a nav', async ({ page }) => {
     await longPage(page);
     // Um segundo projeto, criado pelo seletor; depois, de volta ao Atlas.
@@ -147,15 +212,16 @@ test.describe('desktop', () => {
     await textbox(page, 'Nome do projeto').press('Enter');
     await expect(heading(page, 'Board')).toBeFocused();
     await goToProject(page, 'atlas');
-    await sidebar(page).getByRole('link', { name: 'Configurações' }).click();
-    await expect(heading(page, 'Configurações')).toBeVisible();
+    await sidebar(page).getByRole('button', { name: 'Configurações' }).click();
+    await sidebar(page).getByRole('link', { name: 'Ambientes' }).click();
+    await expect(heading(page, 'Ambientes')).toBeVisible();
 
     // Rolada para baixo, o foco levado ao título o traz para baixo da nav.
     await scrollBy(page, 2000);
-    await heading(page, 'Configurações').focus();
+    await heading(page, 'Ambientes').focus();
     await page.waitForTimeout(400);
     let nav = await box(page, banner(page));
-    expect((await box(page, heading(page, 'Configurações'))).y).toBeGreaterThanOrEqual(
+    expect((await box(page, heading(page, 'Ambientes'))).y).toBeGreaterThanOrEqual(
       nav.y + nav.height,
     );
 
@@ -186,9 +252,11 @@ test.describe('desktop', () => {
     expect(scrolls).toBe(true);
     await expect(button(page, 'Recolher menu lateral')).toBeInViewport();
 
-    // A última seção, alcançada pelo teclado, entra na área visível do miolo.
-    await sidebar(page).getByRole('link', { name: 'Configurações' }).focus();
-    await expect(sidebar(page).getByRole('link', { name: 'Configurações' })).toBeInViewport();
+    // O último item (o grupo Configurações está aberto), alcançado pelo teclado, entra na área
+    // visível do miolo.
+    const last = sidebar(page).getByRole('link', { name: 'Leitura do código' });
+    await last.focus();
+    await expect(last).toBeInViewport();
     await expect(button(page, 'Recolher menu lateral')).toBeInViewport();
   });
 
@@ -223,7 +291,7 @@ test.describe('desktop', () => {
 
     // Recarregar mantém.
     await page.reload();
-    await expect(heading(page, 'Configurações')).toBeVisible();
+    await expect(heading(page, 'Ambientes')).toBeVisible();
     expect((await box(page, aside)).width).toBe(360);
     await expectAccessibleScreen(page, 'Casca com o menu largo');
     // A conferência termina em 375px, onde a alça não existe.
@@ -242,6 +310,25 @@ test.describe('desktop', () => {
 
 test.describe('375px', () => {
   test.use({ viewport: PHONE });
+
+  test('o grupo Configurações abre em linha no menu empilhado', async ({ page }) => {
+    await createAcme(page);
+    await button(page, 'Alternar menu lateral').click();
+    const group = sidebar(page).getByRole('button', { name: 'Configurações' });
+
+    await group.click();
+
+    await expect(group).toHaveAttribute('aria-expanded', 'true');
+    await expect(sidebar(page).getByRole('link', { name: 'Leitura do código' })).toBeVisible();
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await expectNoHorizontalScroll(page, 'grupo Configurações, 375px');
+    await page.screenshot({ path: 'test-results/homologacao/nav-02/grupo-375.png' });
+
+    await sidebar(page).getByRole('link', { name: 'Ambientes' }).click();
+    await expect(page).toHaveURL('/p/atlas/configuracoes/ambientes');
+    await expect(heading(page, 'Ambientes')).toBeVisible();
+    await expectAccessibleScreen(page, 'subpágina Ambientes, 375px');
+  });
 
   test('sem alça; o menu rola com a página e só a nav some e volta', async ({ page }) => {
     await longPage(page);

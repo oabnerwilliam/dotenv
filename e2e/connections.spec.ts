@@ -129,7 +129,7 @@ test('projeto escolhe a conexão, o serviço aponta o repositório e a conexão 
   await createConnection(page, 'Código da Acme');
 
   // Painel Projeto: escolher a conexão de código.
-  await page.goto('/p/atlas/configuracoes');
+  await page.goto('/p/atlas/configuracoes/projeto');
   const project = page.getByRole('region', { name: 'Projeto' });
   const code = project.getByRole('combobox', { name: 'Conexão de código' });
   await expect(code).toContainText('Nenhuma');
@@ -180,11 +180,12 @@ test('projeto escolhe a conexão, o serviço aponta o repositório e a conexão 
   await remove.getByRole('button', { name: 'Cancelar' }).click();
 
   // Tirar a conexão do projeto libera a remoção.
-  await page.goto('/p/atlas/configuracoes');
+  await page.goto('/p/atlas/configuracoes/projeto');
   await project.getByRole('combobox', { name: 'Conexão de código' }).click();
   await page.getByRole('option', { name: 'Nenhuma' }).click();
   await expect(project.getByRole('status')).toContainText('Conexões salvas.');
   // O repositório do serviço continua salvo, só que somente leitura.
+  await page.goto('/p/atlas/configuracoes/servicos');
   await expect(page.getByRole('region', { name: 'Serviços' })).toContainText('acme/atlas-ui');
   await openConnections(page);
   await page.getByRole('button', { name: 'Remover Código da Acme' }).click();

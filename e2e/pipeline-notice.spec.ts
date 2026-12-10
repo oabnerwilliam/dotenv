@@ -33,9 +33,14 @@ async function createTeam(page: Page) {
 }
 
 async function openPanel(page: Page) {
-  await page.goto('/p/atlas/configuracoes');
-  await expect(heading(page, 'Configurações')).toBeVisible();
+  await page.goto('/p/atlas/configuracoes/aviso-do-pipeline');
+  await expect(heading(page, 'Aviso do pipeline')).toBeVisible();
   await expect(panel(page)).toBeVisible();
+}
+
+async function openReading(page: Page) {
+  await page.goto('/p/atlas/configuracoes/leituras');
+  await expect(heading(page, 'Leitura do código')).toBeVisible();
 }
 
 /** Gera o token pela tela e devolve o valor mostrado. */
@@ -161,7 +166,7 @@ test('sem conexão de código, a leitura do código explica o que fazer, em desk
   await createTeam(page);
   for (const { name, size } of VIEWPORTS) {
     await page.setViewportSize(size);
-    await openPanel(page);
+    await openReading(page);
     await expect(readingPanel(page)).toBeVisible();
     await expect(readingPanel(page).getByText(/ainda não lê os deploys/)).toBeVisible();
     await expect(button(page, 'Atualizar agora')).toHaveCount(0);
