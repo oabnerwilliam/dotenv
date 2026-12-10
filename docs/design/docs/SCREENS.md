@@ -138,9 +138,16 @@ Vale sobre o que as seções acima descrevem para busca, menu da equipe e menu l
 - Larga: menu lateral ao lado do conteúdo, sem quebra de linha (`flex-nowrap`, conteúdo `flex-1 min-w-0`). Conteúdo com `px-6 pt-5 pb-12`.
 - Estreita: `px-4` na nav e no conteúdo. A nav tem duas linhas: botão do menu e logo; depois seletor (largura `calc(100% - 56px)`) e avatar. A ordem visual segue a do Tab. Menu lateral recolhido não é exibido (resta o botão da nav); aberto ocupa a largura toda, acima do conteúdo, com borda inferior, e empurra a página.
 - Uma única escolha salva para as duas larguras. Sem escolha: expandido na larga, fechado na estreita. Navegar não fecha o menu.
+- **Largura do menu aberto** (larga, navegação 01): arrastando a alça na borda direita, entre **244px** (padrão) e **360px**, e nunca a ponto de deixar o conteúdo com menos de 480px. O conteúdo muda de largura junto. Guardada no navegador com a escolha (`env.sidebar`); valor inválido volta ao padrão. Recolhido continua em 68px, sem alça. Estreita: sem alça.
 
 ### Casca
-- Ordem do Tab: botão do menu, logo, seletor, avatar, menu lateral, conteúdo. Sem busca.
+- Ordem do Tab: botão do menu, logo, seletor, avatar, menu lateral (com a alça de largura depois do "Recolher"), conteúdo. Sem busca.
+- **Casca presa** (navegação 01; telas `App-Casca-Nav-Escondida` e `App-Casca-Menu-Largo`): nav e menu ficam no fluxo (`sticky`, nunca `fixed`), para o conteúdo não ficar por baixo. A nav ganha fundo `bg`, para o conteúdo não aparecer por baixo.
+  - Nav: some ao rolar 12px para baixo (só depois de passar a própria altura) e volta ao rolar 12px para cima. Não some com o foco dentro dela; o foco entrando nela a mostra. Com `prefers-reduced-motion`, não some e não anima.
+  - Menu lateral (larga): preso na altura da janela, com a mesma borda e fundo; o topo é a base da nav visível, ou o topo da janela quando ela some, e anima junto com a nav (200ms). Nunca passa por cima da nav. O bloco da equipe fica no alto e o "Recolher"/"Expandir" sempre à vista na base; o miolo (projetos, seções) rola por dentro.
+  - Estreita: o menu continua empilhado e rola com a página; só a nav some e volta.
+  - O foco levado por programa (o título) não fica sob a nav (`scroll-padding-top`).
+- **Alça de largura:** área de ~12px na borda direita do menu (exceção à regra de 44px, com equivalente completo por teclado), linha de 1px em `line-strong`, `accent` em hover, foco e arraste; cursor `col-resize`. `role="separator"`, vertical, nome "Largura do menu lateral", com valor atual, mínimo e máximo. Setas ±16px (com Shift ±64px), `Home` = mínimo, `End` = máximo; duplo clique volta a 244px.
 - Logo é link para `/`, nome acessível ".env, início", altura 44.
 - Foco: anel de acento (`:focus-visible`) em todos os controles.
 - Bloco da equipe é estático (sem chevron, sem foco). Nome longo corta com reticências e tem `title`.
