@@ -121,6 +121,13 @@ describe('liberação automática', () => {
     expect(
       await app.rulesPanel.findByText(/Não foi possível listar os status/),
     ).toBeInTheDocument();
+    // Sem a lista, o que está escolhido continua à vista.
+    expect(
+      within(app.rulesPanel.getByRole('group', { name: 'Escolhidos agora' })).getByRole(
+        'checkbox',
+        { name: 'Concluído' },
+      ),
+    ).toBeChecked();
     server.use(http.get(RULES_STATUSES_URL, () => HttpResponse.json(OK)));
     await app.user.click(app.rulesPanel.getByRole('button', { name: 'Tentar de novo' }));
 

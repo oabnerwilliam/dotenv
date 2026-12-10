@@ -161,6 +161,24 @@ function StatusChoice({ control, error, rules, onChange }: StatusChoiceProps) {
         <Button variant="ghost" className="self-start" onClick={() => void query.refetch()}>
           Tentar de novo
         </Button>
+        {/* Sem a lista, o que já está escolhido continua à vista e pode ser desmarcado. */}
+        {chosen.length > 0 && (
+          <Controller
+            control={control}
+            name="releaseStatuses"
+            rules={{ onChange }}
+            render={({ field }) => (
+              <ChipCheckboxGroup
+                label="Escolhidos agora"
+                mono
+                options={chosen.map((value) => ({ value }))}
+                value={field.value}
+                onValueChange={field.onChange}
+                describedBy={error ? 'release-statuses-error' : undefined}
+              />
+            )}
+          />
+        )}
       </>
     );
   } else if (data?.state === 'no_tracker') {
@@ -191,6 +209,7 @@ function StatusChoice({ control, error, rules, onChange }: StatusChoiceProps) {
               options={options}
               value={field.value}
               onValueChange={field.onChange}
+              describedBy={error ? 'release-statuses-error' : undefined}
             />
           )}
         />
