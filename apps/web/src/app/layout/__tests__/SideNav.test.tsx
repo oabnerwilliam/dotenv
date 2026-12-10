@@ -256,4 +256,23 @@ describe('SideNav', () => {
     expect(within(projectsNav()).getByText('Nenhum projeto.')).toBeInTheDocument();
     expect(within(projectsNav()).getByRole('button', { name: 'Novo projeto' })).toBeEnabled();
   });
+
+  it('o rodapé do menu fica fora da região que rola', async () => {
+    projectsAnswers([ATLAS, HYDRA]);
+    const app = await openAsMember();
+    const region = () => projectsNav().closest('[data-scroll-region]');
+
+    expect(region()).not.toBeNull();
+    const collapse = screen.getByRole('button', { name: 'Recolher menu lateral' });
+    expect(region()).not.toContainElement(collapse);
+
+    await app.user.click(collapse);
+
+    expect(region()).not.toBeNull();
+    const expand = screen.getByRole('button', { name: 'Expandir menu lateral' });
+    expect(region()).not.toContainElement(expand);
+    expect(region()).toContainElement(
+      within(sidebar()).getByRole('navigation', { name: 'Seções do projeto' }),
+    );
+  });
 });

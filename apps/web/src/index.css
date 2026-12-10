@@ -81,6 +81,10 @@
 }
 
 @layer base {
+  /* A nav fica presa no topo: o foco levado por programa (o título) não pode ficar sob ela. */
+  html {
+    scroll-padding-top: calc(var(--nav-height, 4rem) + 1rem);
+  }
   body {
     @apply bg-bg text-fg font-sans antialiased;
   }

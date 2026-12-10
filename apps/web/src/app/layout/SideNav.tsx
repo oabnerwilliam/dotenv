@@ -117,7 +117,7 @@ function ExpandedSideNav({
   return (
     <aside
       aria-label="Menu lateral"
-      className="flex shrink-0 flex-col gap-4 border-line-subtle bg-surface-3 p-3 max-md:w-full max-md:border-b md:w-sidebar md:border-r"
+      className="flex shrink-0 flex-col gap-4 border-line-subtle bg-surface-3 p-3 max-md:w-full max-md:border-b md:w-sidebar md:border-r md:sticky md:top-(--nav-offset) md:h-[calc(100dvh-var(--nav-offset))] md:self-start md:transition-[top,height] motion-reduce:transition-none duration-200"
     >
       <div
         title={team.name}
@@ -132,73 +132,82 @@ function ExpandedSideNav({
         <span className="min-w-0 truncate">{team.name}</span>
       </div>
 
-      <nav aria-label="Projetos" aria-busy={loading || undefined} className="flex flex-col gap-0.5">
-        <span aria-hidden="true" className="px-2.5 pb-1.5 text-xs font-semibold text-fg-muted">
-          Projetos
-        </span>
-        {loading && (
-          <>
-            <span className="sr-only">Carregando projetos</span>
-            {['w-[70%]', 'w-1/2', 'w-[60%]'].map((width) => (
-              <span key={width} aria-hidden="true" className="flex h-11 items-center pr-2.5 pl-7">
-                <Skeleton className={cn('h-3.5', width)} />
-              </span>
-            ))}
-          </>
-        )}
-        {failed && (
-          <p className="px-2.5 text-[13.5px] text-fg-muted">
-            Não foi possível carregar os projetos.
-          </p>
-        )}
-        {projects?.length === 0 && (
-          <p className="px-2.5 text-[13.5px] text-fg-muted">Nenhum projeto.</p>
-        )}
-        {projects && projects.length > 0 && (
-          <ul className="flex flex-col gap-0.5">
-            {projects.map((project) => (
-              <li key={project.id} className="flex min-w-0 flex-col gap-0.5">
-                {project.id === current?.id ? (
-                  <CurrentProject project={project} />
-                ) : (
-                  // O link vira o item do projeto atual, que não é focável: o foco vai ao
-                  // título da página que chega.
-                  <Link
-                    to={`/p/${project.slug}`}
-                    title={project.name}
-                    onClick={focusTitleOnClick(`/p/${project.slug}`)}
-                    className={ITEM_CLASS}
-                  >
-                    <span aria-hidden="true" className="w-2.5 shrink-0" />
-                    <span className="min-w-0 truncate">{project.name}</span>
-                  </Link>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-        <button
-          type="button"
-          disabled={!projects}
-          onClick={onCreate}
-          className={cn(
-            ITEM_CLASS,
-            'cursor-pointer text-fg-muted disabled:cursor-not-allowed disabled:opacity-50',
-          )}
+      <div
+        data-scroll-region
+        className="-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1"
+      >
+        <nav
+          aria-label="Projetos"
+          aria-busy={loading || undefined}
+          className="flex flex-col gap-0.5"
         >
-          <span aria-hidden="true" className="flex w-2.5 shrink-0 justify-center">
-            <Plus {...iconProps} size={14} />
+          <span aria-hidden="true" className="px-2.5 pb-1.5 text-xs font-semibold text-fg-muted">
+            Projetos
           </span>
-          Novo projeto
-        </button>
-      </nav>
+          {loading && (
+            <>
+              <span className="sr-only">Carregando projetos</span>
+              {['w-[70%]', 'w-1/2', 'w-[60%]'].map((width) => (
+                <span key={width} aria-hidden="true" className="flex h-11 items-center pr-2.5 pl-7">
+                  <Skeleton className={cn('h-3.5', width)} />
+                </span>
+              ))}
+            </>
+          )}
+          {failed && (
+            <p className="px-2.5 text-[13.5px] text-fg-muted">
+              Não foi possível carregar os projetos.
+            </p>
+          )}
+          {projects?.length === 0 && (
+            <p className="px-2.5 text-[13.5px] text-fg-muted">Nenhum projeto.</p>
+          )}
+          {projects && projects.length > 0 && (
+            <ul className="flex flex-col gap-0.5">
+              {projects.map((project) => (
+                <li key={project.id} className="flex min-w-0 flex-col gap-0.5">
+                  {project.id === current?.id ? (
+                    <CurrentProject project={project} />
+                  ) : (
+                    // O link vira o item do projeto atual, que não é focável: o foco vai ao
+                    // título da página que chega.
+                    <Link
+                      to={`/p/${project.slug}`}
+                      title={project.name}
+                      onClick={focusTitleOnClick(`/p/${project.slug}`)}
+                      className={ITEM_CLASS}
+                    >
+                      <span aria-hidden="true" className="w-2.5 shrink-0" />
+                      <span className="min-w-0 truncate">{project.name}</span>
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          <button
+            type="button"
+            disabled={!projects}
+            onClick={onCreate}
+            className={cn(
+              ITEM_CLASS,
+              'cursor-pointer text-fg-muted disabled:cursor-not-allowed disabled:opacity-50',
+            )}
+          >
+            <span aria-hidden="true" className="flex w-2.5 shrink-0 justify-center">
+              <Plus {...iconProps} size={14} />
+            </span>
+            Novo projeto
+          </button>
+        </nav>
+      </div>
 
       <button
         ref={toggleRef}
         type="button"
         aria-label="Recolher menu lateral"
         onClick={onCollapse}
-        className="mt-auto flex h-11 shrink-0 cursor-pointer items-center gap-2.5 rounded-sm border border-line px-2.5 text-[13px] font-medium text-fg-muted hover:bg-surface-hover"
+        className="flex h-11 shrink-0 cursor-pointer items-center gap-2.5 rounded-sm border border-line px-2.5 text-[13px] font-medium text-fg-muted hover:bg-surface-hover"
       >
         <ChevronsLeft {...iconProps} size={16} />
         Recolher
@@ -262,7 +271,7 @@ function CollapsedSideNav({
     // Na tela estreita o menu recolhido não ocupa espaço: resta o botão da nav.
     <aside
       aria-label="Menu lateral"
-      className="flex w-sidebar-collapsed shrink-0 flex-col items-center gap-3 border-r border-line-subtle bg-surface-3 px-2.5 py-3 max-md:hidden"
+      className="flex w-sidebar-collapsed shrink-0 flex-col items-center gap-3 border-r border-line-subtle bg-surface-3 px-2.5 py-3 max-md:hidden md:sticky md:top-(--nav-offset) md:h-[calc(100dvh-var(--nav-offset))] md:self-start md:transition-[top,height] motion-reduce:transition-none duration-200"
     >
       <span
         role="img"
@@ -273,84 +282,89 @@ function CollapsedSideNav({
         {sigla(team.name)}
       </span>
       <Rule />
-      <nav
-        aria-label="Projetos"
-        aria-busy={loading || undefined}
-        className="flex flex-col items-center gap-1"
+      <div
+        data-scroll-region
+        className="-mx-1 flex min-h-0 flex-1 flex-col items-center gap-3 overflow-y-auto overscroll-contain px-1"
       >
-        {loading && <span className="sr-only">Carregando projetos</span>}
-        {failed && <span className="sr-only">Não foi possível carregar os projetos.</span>}
-        {projects && projects.length > 0 && (
-          <ul className="flex flex-col gap-1">
-            {projects.map((project) => (
-              <li key={project.id}>
-                <Link
-                  to={`/p/${project.slug}`}
-                  title={project.name}
-                  // "page" fica só na seção aberta: aqui é "o projeto atual".
-                  aria-current={project.id === current?.id ? 'true' : undefined}
-                  className={cn(
-                    SQUARE_CLASS,
-                    project.id === current?.id
-                      ? 'border-line-strong bg-surface-hover text-fg'
-                      : idle,
-                  )}
-                >
-                  <span aria-hidden="true">{sigla(project.name)}</span>
-                  <span className="sr-only">{project.name}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-        <button
-          type="button"
-          aria-label="Novo projeto"
-          title="Novo projeto"
-          disabled={!projects}
-          onClick={onCreate}
-          className={cn(
-            SQUARE_CLASS,
-            idle,
-            'cursor-pointer disabled:cursor-not-allowed disabled:opacity-50',
-          )}
+        <nav
+          aria-label="Projetos"
+          aria-busy={loading || undefined}
+          className="flex flex-col items-center gap-1"
         >
-          <Plus {...iconProps} size={16} />
-        </button>
-      </nav>
-      {current && (
-        <>
-          <Rule />
-          <nav aria-label="Seções do projeto">
+          {loading && <span className="sr-only">Carregando projetos</span>}
+          {failed && <span className="sr-only">Não foi possível carregar os projetos.</span>}
+          {projects && projects.length > 0 && (
             <ul className="flex flex-col gap-1">
-              {sections.map(({ path, label, icon: Icon, end }) => (
-                <li key={label}>
-                  <NavLink
-                    to={`/p/${current.slug}${path}`}
-                    end={end}
-                    aria-label={label}
-                    title={label}
+              {projects.map((project) => (
+                <li key={project.id}>
+                  <Link
+                    to={`/p/${project.slug}`}
+                    title={project.name}
+                    // "page" fica só na seção aberta: aqui é "o projeto atual".
+                    aria-current={project.id === current?.id ? 'true' : undefined}
                     className={cn(
                       SQUARE_CLASS,
-                      idle,
-                      'aria-[current=page]:bg-surface-hover aria-[current=page]:text-accent',
+                      project.id === current?.id
+                        ? 'border-line-strong bg-surface-hover text-fg'
+                        : idle,
                     )}
                   >
-                    <Icon {...iconProps} size={16} />
-                  </NavLink>
+                    <span aria-hidden="true">{sigla(project.name)}</span>
+                    <span className="sr-only">{project.name}</span>
+                  </Link>
                 </li>
               ))}
             </ul>
-          </nav>
-        </>
-      )}
+          )}
+          <button
+            type="button"
+            aria-label="Novo projeto"
+            title="Novo projeto"
+            disabled={!projects}
+            onClick={onCreate}
+            className={cn(
+              SQUARE_CLASS,
+              idle,
+              'cursor-pointer disabled:cursor-not-allowed disabled:opacity-50',
+            )}
+          >
+            <Plus {...iconProps} size={16} />
+          </button>
+        </nav>
+        {current && (
+          <>
+            <Rule />
+            <nav aria-label="Seções do projeto">
+              <ul className="flex flex-col gap-1">
+                {sections.map(({ path, label, icon: Icon, end }) => (
+                  <li key={label}>
+                    <NavLink
+                      to={`/p/${current.slug}${path}`}
+                      end={end}
+                      aria-label={label}
+                      title={label}
+                      className={cn(
+                        SQUARE_CLASS,
+                        idle,
+                        'aria-[current=page]:bg-surface-hover aria-[current=page]:text-accent',
+                      )}
+                    >
+                      <Icon {...iconProps} size={16} />
+                    </NavLink>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </>
+        )}
+      </div>
       <button
         ref={toggleRef}
         type="button"
         aria-label="Expandir menu lateral"
         title="Expandir"
         onClick={onExpand}
-        className="mt-auto flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-sm border border-line text-fg-muted hover:bg-surface-hover"
+        className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-sm border border-line text-fg-muted hover:bg-surface-hover"
       >
         <ChevronsRight {...iconProps} size={16} />
       </button>
