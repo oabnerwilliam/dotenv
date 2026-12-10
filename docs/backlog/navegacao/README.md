@@ -12,12 +12,12 @@ Numeração própria (`NN-slug.md`). Branch `feat/nav-NN-slug` e PR `feat(nav): 
 |---|---|---|
 | 1 | [01 Casca fixa e menu lateral redimensionável](01-casca-fixa.md) | concluída |
 | 2 | [05 Menu lateral como menu do projeto](05-menu-do-projeto.md) | concluída |
-| 3 | [02 Configurações em subpáginas](02-configuracoes-em-subpaginas.md) | a planejar |
+| 3 | [02 Configurações em subpáginas](02-configuracoes-em-subpaginas.md) | a implementar |
 | 4 | [03 Grupo Equipe no rodapé do menu](03-grupo-equipe.md) | a planejar |
 | 5 | [04 Avatar e menu do usuário](04-menu-do-usuario.md) | a planejar |
 
 ## Relação com outras histórias
 
-- **Chore 11** (paginação dos deploys): fazer **antes** da 02. O parâmetro `?avisos=` fica na subpágina "Aviso do pipeline".
+- **Chore 11** (paginação dos deploys): fazer **depois** da 02 (decisão do usuário, 2026-12-10; antes era antes). O parâmetro `?avisos=` fica na subpágina "Aviso do pipeline" (`/configuracoes/aviso-do-pipeline`).
 - **História 24** (leituras das conexões): fazer **depois** da 02. O plano dela precisa trocar o caminho e o nome do painel (`/configuracoes/leituras`); o `?leitura=` continua.
 - Pendência registrada em [`../pendencias.md`](../pendencias.md): tela de configurações do usuário.

@@ -71,11 +71,11 @@ Rotas (filhas de `/p/:projeto/configuracoes`, dentro da casca e do `ProjectScope
 | Leitura do código | `/leituras` | `CodeReadingPanel` (a história 24 troca o rótulo para "Leituras das conexões") |
 
 - `/p/:projeto/configuracoes` **redireciona** (replace) para `/projeto`. Os endereços antigos continuam válidos.
-- Cada subpágina tem um `PageHeader` (`~/projetos/:slug/configuracoes/<painel>`) e **um `h1`**. O foco vai ao `h1` ao trocar de subpágina pelo menu, como já acontece com as outras seções (`focusTitleOnClick`). Como o painel já tem o próprio título, o desenho da tela evita `h1` e `h2` repetidos; o formato exato é detalhe da etapa de design.
+- Cada subpágina tem um `PageHeader` (`~/projetos/:slug/configuracoes/<painel>`) e **um `h1`**, que é o nome do painel ("Ambientes"); o card perde o próprio `h2` e é nomeado pelo `h1` (decisão do usuário, 2026-12-10). **Foco** (corrigido em 2026-12-10: as seções do menu não levam o foco ao `h1`, ele fica no link): no menu aberto o foco fica no subitem escolhido; no menu recolhido o painel flutuante fecha e o foco vai ao `h1` da subpágina.
 - Menu lateral: "Configurações" deixa de ser um link e vira um botão de grupo (`aria-expanded`) com a lista de subitens embaixo (mesma indentação dos itens do projeto). O grupo abre sozinho quando o endereço está dentro de Configurações e pode ser fechado à mão. O subitem aberto leva `aria-current="page"`.
 - Menu recolhido: o ícone de Configurações abre um painel flutuante (Radix, como o menu do avatar) com os subitens como links; Esc e clique fora fecham e o foco volta ao ícone.
 - Abaixo de `md`: o grupo abre em linha no menu empilhado; conferir a 375px.
-- Links que citam Configurações passam a apontar para o subitem certo: o vazio do board e os avisos de "Nenhum serviço cadastrado" (`BoardStates`, `EditForm`, `ServicesTable`) e a dica do `ServiceModal` ("Configurações > Projeto"), que vira um link para `/projeto`.
+- Links que citam Configurações passam a apontar para o subitem certo: o vazio do board (`BoardStates`, para `/ambientes`) e o aviso "Nenhum serviço cadastrado" do drawer (`ServicesTable`, link "Configurações > Serviços"). Onde um link tiraria a pessoa de uma edição sem salvar, fica só o texto com o caminho (decisão do usuário, 2026-12-10): no `EditForm` ("Configurações > Serviços") e na dica do `ServiceModal` ("Configurações > Projeto").
 - `?avisos=` (chore 11) fica na subpágina Aviso do pipeline, e `?leitura=` (história 24) na de Leituras.
 
 ### 2. Rodapé da equipe e página Visão geral
@@ -122,7 +122,7 @@ Ajustes em relação ao que foi conversado: (a) entrou uma fatia nova, a **casca
 3. **Grupo Equipe no rodapé**, com a Visão geral. Membros e Conexões continuam no dropdown até o PR 4, para ninguém ficar sem acesso.
 4. **Avatar e dropdown do usuário**: tira Membros e Conexões do dropdown, troca o avatar e o cabeçalho.
 
-Quanto às outras histórias já planejadas: fazer a **chore 11** antes, e a **história 24** depois da fatia 1 (o plano da 24 precisa atualizar o caminho e o nome do painel). Fica registrado na hora de planejar a fatia 1.
+Quanto às outras histórias já planejadas: fazer a **chore 11** depois da fatia 2 (decisão do usuário, 2026-12-10; antes era antes), e a **história 24** depois da fatia 1 (o plano da 24 precisa atualizar o caminho e o nome do painel). Fica registrado na hora de planejar a fatia 1.
 
 ## O que cada fatia toca (levantado em 2026-12-10)
 

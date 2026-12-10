@@ -1,6 +1,6 @@
 # 24 — Leituras das conexões (código e tarefas)
 
-**Estado:** a implementar (plano aprovado em 2026-12-10) · **Branch:** `feat/f2-24-leituras-das-conexoes` · **Depende de:** 07, 08, 11 · **Spec:** fase 2, §5.4 e §9 · **Tela:** alterada (Configurações)
+**Estado:** a implementar (plano aprovado em 2026-12-10) · **Branch:** `feat/f2-24-leituras-das-conexoes` · **Depende de:** 07, 08, 11; nav 02 · **Spec:** fase 2, §5.4 e §9 · **Tela:** alterada (subpágina `/p/:projeto/configuracoes/leituras`, desde a nav 02)
 
 Como membro, quero ver, nas Configurações, se o .env está conseguindo ler os deploys **e** os tickets da plataforma, para saber se confio no que o board mostra.
 
@@ -30,7 +30,7 @@ A leitura de deploys mostra o estado de cada serviço no painel "Leitura do cód
 
 ### 3. Interface (`apps/web`)
 - **`Tabs`** em `components/ui/` (não existe primitivo): `role="tablist"`/`tab`/`tabpanel`, `aria-selected`, `aria-controls`, foco por setas, Home e End, alvos ≥ 44px, foco visível, só tokens. Testes de teclado e de ARIA em `ui/__tests__/`. Entra no `COMPONENTS.md`.
-- **`ConnectionReadingsPanel`** (em `features/pipeline-notice/`) substitui o `CodeReadingPanel` em `SettingsPage`. O conteúdo da aba Código é o atual (`CodeReadingPanel` vira o corpo da aba); título do painel "Leituras das conexões".
+- **`ConnectionReadingsPanel`** (em `features/pipeline-notice/`) substitui o `CodeReadingPanel` na subpágina `leituras` (nav 02; a rota continua `/configuracoes/leituras`). O conteúdo da aba Código é o atual (`CodeReadingPanel` vira o corpo da aba); o título (`h1` da subpágina, desde a nav 02) e o rótulo do subitem no menu (`SETTINGS_PAGES`) passam a "Leituras das conexões".
 - **Aba na URL:** parser `leituraParser` em `lib/urlState.ts` (`?leitura=codigo|tarefas`, valor desconhecido vira Código); quem grava usa `history: 'replace'`.
 - **Aba Tarefas:** nome da conexão, "N tickets acompanhados", `Tag` com "Lido", "Falhou" ou "Aguardando a primeira leitura" (status nunca só por cor), o motivo em palavras de quem usa (texto próprio de tarefas, sem "repositório") e `<time>` relativo (`tempoRelativo`). Estados: carregando (`Skeleton`), erro com `RetryButton`, indisponível ("sem conexão de tarefas com leitura: escolha no painel Projeto"), sem tickets ligados ("nenhum ambiente segue um ticket do gerenciador") e atualizando.
 - Dados do servidor no React Query (consulta própria da aba Tarefas, para o erro de uma não esconder a outra); a mutação de "Atualizar agora" grava a resposta no cache, como `useRefreshReading`.
