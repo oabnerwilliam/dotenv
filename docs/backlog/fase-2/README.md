@@ -32,5 +32,6 @@ As histórias sem plano têm só um breve direcionamento; o plano é escrito qua
 | [21 Botão "Usar" no drawer (com a regra "em uso exige Dev")](21-botao-usar.md) | a planejar |
 | [22 Várias branches base por serviço](22-varias-branches-base.md) | a planejar |
 | [23 Ligar deploys guardados a ambientes e serviços novos](23-ligar-observacoes-guardadas.md) | a implementar |
+| [24 Leituras das conexões (código e tarefas, em abas)](24-leituras-das-conexoes.md) | a implementar |
 
 A 18 deixou de existir: virou a 23 em 2026-12-09. A divisão e a ordem de execução estão no [roteiro](../../superpowers/plans/2026-12-04-env-fase2.md), seção "Divisão do restante".
