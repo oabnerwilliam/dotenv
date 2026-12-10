@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { expectAccessibleScreen } from './support/a11y';
 import { resetDb } from './support/db';
 import { loginAs } from './support/login';
+import { goToProject, openNewProject, projectSelect } from './support/projectSelect';
 import { archiveEnvironment, archiveProject, seedProject, type SeedOptions } from './support/seed';
 
 const OWNER = { email: 'dono@acme.example', name: 'Dona Acme' };
@@ -301,17 +302,18 @@ test('falha de rede mantém os dados no board e no drawer, e "Tentar de novo" re
   await expectKeepsFocus(page, button(page, 'Fechar painel'));
 });
 
-test('o foco vai ao título ao trocar de projeto pelo menu e ao projeto sumir', async ({ page }) => {
+test('trocar de projeto pelo seletor mantém o foco nele, e o projeto sumir leva ao título', async ({
+  page,
+}) => {
   await openBoard(page);
-  await button(page, 'Novo projeto').click();
+  await openNewProject(page);
   await textbox(page, 'Nome do projeto').fill('Lyra Web');
   await textbox(page, 'Nome do projeto').press('Enter');
   await expect(page).toHaveURL('/p/lyra-web');
 
-  const projects = page.getByRole('navigation', { name: 'Projetos' });
-  await projects.getByRole('link', { name: 'Atlas' }).press('Enter');
-  await expect(page).toHaveURL('/p/atlas');
-  await expectKeepsFocus(page, heading(page, 'Board'));
+  // O seletor continua na tela: o foco volta a ele, e não se perde.
+  await goToProject(page, 'atlas');
+  await expectKeepsFocus(page, projectSelect(page));
 
   await card(page, 'Vega').click();
   await expect(drawer(page, 'Vega')).toBeVisible();
