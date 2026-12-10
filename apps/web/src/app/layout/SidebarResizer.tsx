@@ -115,7 +115,9 @@ export function SidebarResizer({ width, max, onChange, onCommit, onReset }: Side
       onPointerCancel={endDrag}
       onLostPointerCapture={endDrag}
       // Sem o anel de foco global (três linhas numa faixa de 12px): o foco engrossa a linha.
-      className="group absolute inset-y-0 -right-1.5 z-10 w-3 cursor-col-resize touch-none focus-visible:outline-none"
+      // `max-md:hidden`: ao estreitar a janela, some antes de o React desmontá-la (ela passa 6px da
+      // borda do menu, que na estreita ocupa a largura toda).
+      className="group absolute inset-y-0 -right-1.5 z-10 w-3 cursor-col-resize touch-none focus-visible:outline-none max-md:hidden"
     >
       <span
         aria-hidden="true"
