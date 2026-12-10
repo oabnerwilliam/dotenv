@@ -97,7 +97,9 @@ test('criar 4 serviços e 2 ambientes, salvar uma regra e recarregar mantém tud
   const rules = panel(page, 'Regras');
   const pattern = textbox(rules, 'Padrão do código do ticket na branch');
   await pattern.fill('AC-\\d+');
-  await rules.getByRole('switch').click();
+  await rules
+    .getByRole('switch', { name: 'Validar consistência de branch entre os serviços' })
+    .click();
   await rules.getByRole('combobox', { name: 'Prazo padrão da reserva' }).click();
   await page.getByRole('option', { name: '3 dias' }).click();
   await button(page, 'Salvar alterações').click();
@@ -117,7 +119,9 @@ test('criar 4 serviços e 2 ambientes, salvar uma regra e recarregar mantém tud
     /Vega.*Interno.*vega/,
   ]);
   await expect(pattern).toHaveValue('AC-\\d+');
-  await expect(rules.getByRole('switch')).not.toBeChecked();
+  await expect(
+    rules.getByRole('switch', { name: 'Validar consistência de branch entre os serviços' }),
+  ).not.toBeChecked();
   await expect(rules.getByRole('combobox')).toHaveText('3 dias');
   await expect(button(page, 'Salvar alterações')).toHaveAttribute('aria-disabled', 'true');
 
@@ -289,7 +293,9 @@ test('outra pessoa alterou o serviço e as regras: o envio é recusado e Recarre
 
   // Regras: a mesma conversa, no próprio painel.
   const rules = panel(page, 'Regras');
-  await rules.getByRole('switch').click();
+  await rules
+    .getByRole('switch', { name: 'Validar consistência de branch entre os serviços' })
+    .click();
   await withTestDb(async (client) => {
     await client.query(
       `UPDATE projects SET default_duration = 'D3', rules_version = rules_version + 1`,
@@ -298,9 +304,13 @@ test('outra pessoa alterou o serviço e as regras: o envio é recusado e Recarre
   await rules.getByRole('button', { name: 'Salvar alterações' }).click();
 
   await expect(rules.getByRole('alert')).toContainText('Outra pessoa alterou as regras');
-  await expect(rules.getByRole('switch')).not.toBeChecked();
+  await expect(
+    rules.getByRole('switch', { name: 'Validar consistência de branch entre os serviços' }),
+  ).not.toBeChecked();
   await rules.getByRole('button', { name: 'Recarregar' }).click();
-  await expect(rules.getByRole('switch')).toBeChecked();
+  await expect(
+    rules.getByRole('switch', { name: 'Validar consistência de branch entre os serviços' }),
+  ).toBeChecked();
   await expect(rules.getByRole('combobox', { name: 'Prazo padrão da reserva' })).toHaveText(
     '3 dias',
   );
