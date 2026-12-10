@@ -134,6 +134,7 @@ describe('ProjectArchiveModal', () => {
     expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
       'hydra',
       'vega',
+      'Novo projeto',
     ]);
   });
 

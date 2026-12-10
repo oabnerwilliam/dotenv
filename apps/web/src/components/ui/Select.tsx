@@ -1,6 +1,6 @@
 import { Check, ChevronDown, ChevronUp } from 'lucide-react';
 import { Select as SelectPrimitive } from 'radix-ui';
-import { useId, useState, type Ref } from 'react';
+import { useId, useRef, useState, type ReactNode, type Ref } from 'react';
 import { cn } from '../../lib/cn';
 import { Backdrop } from './Backdrop';
 import { CONTROL_CLASS, FieldError, LABEL_CLASS } from './fieldParts';
@@ -10,6 +10,15 @@ const COMPACT_CLASS =
   'h-11 w-full min-w-0 rounded-sm border bg-surface pr-2.5 pl-3 text-[13px] font-semibold text-fg disabled:cursor-not-allowed disabled:opacity-50 md:min-w-[220px]';
 
 const SCROLL_CLASS = 'flex h-6 items-center justify-center text-fg-muted';
+
+const ITEM_CLASS =
+  'flex min-h-11 shrink-0 cursor-pointer items-center justify-between gap-3 rounded-sm px-3 py-1.5 text-sm select-none focus-visible:-outline-offset-2 data-highlighted:bg-surface-hover-2';
+
+/**
+ * O valor interno da linha de ação. Tem sublinhado, que nenhum slug aceita, então não colide com
+ * uma opção de verdade.
+ */
+const ACTION_VALUE = '__acao__';
 
 type SelectProps = {
   label: string;
@@ -30,6 +39,11 @@ type SelectProps = {
   emptyText?: string;
   /** Gatilho de 44px, mono e do tamanho do valor: o seletor de projeto da nav. */
   compact?: boolean;
+  /**
+   * Uma linha no fim da lista, depois de um separador, que faz algo em vez de escolher um valor
+   * (o "Novo projeto" da nav). Escolhê-la não muda o valor nem chama `onValueChange`.
+   */
+  action?: { label: string; icon?: ReactNode; onSelect: () => void };
   ref?: Ref<HTMLButtonElement>;
   onBlur?: () => void;
 };
@@ -47,12 +61,15 @@ export function Select({
   placeholder,
   emptyText = 'Nenhuma opção.',
   compact,
+  action,
   ref,
   onBlur,
 }: SelectProps) {
   const id = useId();
   const errorId = `${id}-error`;
   const [open, setOpen] = useState(false);
+  // A ação espera a lista fechar: assim o que ela abrir já encontra o foco de volta no gatilho.
+  const actionChosen = useRef(false);
 
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
@@ -61,7 +78,10 @@ export function Select({
       </label>
       <SelectPrimitive.Root
         value={value}
-        onValueChange={onValueChange}
+        onValueChange={(next) => {
+          if (next === ACTION_VALUE) actionChosen.current = true;
+          else onValueChange(next);
+        }}
         open={open}
         onOpenChange={setOpen}
         disabled={disabled}
@@ -120,6 +140,11 @@ export function Select({
             // `popper` põe a lista abaixo do gatilho (o padrão do Radix a sobrepõe).
             position="popper"
             sideOffset={6}
+            onCloseAutoFocus={() => {
+              if (!actionChosen.current) return;
+              actionChosen.current = false;
+              action?.onSelect();
+            }}
             className={cn(
               // `z-50` fica acima de drawer e modal.
               'z-50 max-h-(--radix-select-content-available-height) w-(--radix-select-trigger-width) overflow-hidden rounded-md border border-line-strong bg-surface p-1.5 text-fg shadow-[0_16px_40px_rgb(0_0_0/.55)]',
@@ -134,7 +159,7 @@ export function Select({
               <ChevronUp aria-hidden="true" size={16} strokeWidth={1.8} />
             </SelectPrimitive.ScrollUpButton>
             <SelectPrimitive.Viewport className="flex flex-col gap-0.5">
-              {options.length === 0 && (
+              {options.length === 0 && !action && (
                 <p className="px-3 py-2.5 text-sm font-normal text-fg-muted">{emptyText}</p>
               )}
               {options.map((option) => (
@@ -142,7 +167,10 @@ export function Select({
                   key={option.value}
                   value={option.value}
                   // O contorno de foco entra para dentro, senão a lista o corta.
-                  className="flex min-h-11 shrink-0 cursor-pointer items-center justify-between gap-3 rounded-sm px-3 py-1.5 text-sm select-none focus-visible:-outline-offset-2 data-highlighted:bg-surface-hover-2 data-[state=checked]:bg-accent/10 data-[state=checked]:font-semibold data-[state=checked]:text-accent"
+                  className={cn(
+                    ITEM_CLASS,
+                    'data-[state=checked]:bg-accent/10 data-[state=checked]:font-semibold data-[state=checked]:text-accent',
+                  )}
                 >
                   {/* O Radix descarta o `className` do `ItemText`: a quebra vai na caixa. */}
                   <span className="min-w-0 wrap-anywhere">
@@ -153,6 +181,25 @@ export function Select({
                   </SelectPrimitive.ItemIndicator>
                 </SelectPrimitive.Item>
               ))}
+              {action && (
+                <>
+                  {options.length > 0 && (
+                    // O Radix o esconde do leitor de tela; o papel é para quem testa a lista.
+                    <SelectPrimitive.Separator role="separator" className="my-1 h-px bg-line" />
+                  )}
+                  <SelectPrimitive.Item
+                    value={ACTION_VALUE}
+                    // A ação é texto de interface, não dado: Inter, mesmo numa lista mono.
+                    className={cn(
+                      ITEM_CLASS,
+                      'justify-start gap-2 font-sans font-medium break-normal text-fg-muted',
+                    )}
+                  >
+                    {action.icon}
+                    <SelectPrimitive.ItemText>{action.label}</SelectPrimitive.ItemText>
+                  </SelectPrimitive.Item>
+                </>
+              )}
             </SelectPrimitive.Viewport>
             <SelectPrimitive.ScrollDownButton className={SCROLL_CLASS}>
               <ChevronDown aria-hidden="true" size={16} strokeWidth={1.8} />
