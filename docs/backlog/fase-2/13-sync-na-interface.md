@@ -8,7 +8,7 @@ Como membro, quero ver quando e de onde cada dado veio e se a leitura está falh
 
 ## Direção
 
-- Indicador e erro de sync no board e no drawer (leitura de deploys e consulta de tickets já guardam o último erro).
+- Indicador e erro de sync no board e no drawer (leitura de deploys e consulta de tickets já guardam o último erro). A API do estado da consulta de tickets nasce na [24](24-leituras-das-conexoes.md) (painel "Leituras das conexões" nas Configurações); esta história a reaproveita.
 - Estado vazio do board com atalho para "Importar".
 - Origem visível de cada dado (código, tarefas, pipeline, manual) e "Restaurar" onde houver valor detectado.
 
