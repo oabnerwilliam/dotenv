@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { expectAccessibleScreen, expectNoHorizontalScroll } from './support/a11y';
 import { resetDb } from './support/db';
 import { loginAs } from './support/login';
+import { openNewProject, projectSelect } from './support/projectSelect';
 
 const OWNER = { email: 'dono@acme.example', name: 'Dona Acme' };
 
@@ -19,7 +20,7 @@ const button = (page: Page, name: string) => page.getByRole('button', { name, ex
 const textbox = (page: Page, name: string) => page.getByRole('textbox', { name });
 const dialog = (page: Page, name: string) => page.getByRole('dialog', { name });
 const sidebar = (page: Page) => page.getByRole('complementary', { name: 'Menu lateral' });
-const projectsNav = (page: Page) => page.getByRole('navigation', { name: 'Projetos' });
+const sectionsNav = (page: Page) => page.getByRole('navigation', { name: 'Seções do projeto' });
 const toggle = (page: Page) => button(page, 'Alternar menu lateral');
 
 /** Entra como dona e cria a equipe pela tela, chegando ao primeiro projeto. */
@@ -32,9 +33,9 @@ async function createTeam(page: Page, team: string, project: string) {
   await expect(heading(page, 'Board')).toBeVisible();
 }
 
-/** Cria um projeto pelo modal, enviando com Enter (o botão fica fora do `<form>`). */
+/** Cria um projeto pelo seletor da nav, enviando com Enter (o botão fica fora do `<form>`). */
 async function createProject(page: Page, name: string, slug?: string) {
-  await button(page, 'Novo projeto').click();
+  await openNewProject(page);
   await expect(textbox(page, 'Nome do projeto')).toBeFocused();
   await textbox(page, 'Nome do projeto').fill(name);
   if (slug) await textbox(page, 'Endereço').fill(slug);
@@ -52,7 +53,7 @@ async function expectTitleKeepsFocus(page: Page) {
   await expect(heading(page, 'Board')).toBeFocused();
 }
 
-test('criar pelo menu leva o foco ao título, de qualquer tela e largura', async ({ page }) => {
+test('criar pelo seletor leva o foco ao título, de qualquer tela e largura', async ({ page }) => {
   await createTeam(page, 'Acme', 'Atlas');
 
   // Menu recolhido, a partir de outra seção do projeto.
@@ -64,7 +65,7 @@ test('criar pelo menu leva o foco ao título, de qualquer tela e largura', async
 
   // Fora de um projeto, enviando pelo botão do rodapé.
   await page.goto('/equipe/membros');
-  await button(page, 'Novo projeto').click();
+  await openNewProject(page);
   await textbox(page, 'Nome do projeto').fill('Lyra');
   await button(page, 'Criar projeto').press('Enter');
   await expect(page).toHaveURL('/p/lyra');
@@ -94,7 +95,7 @@ test('criar, renomear e arquivar um projeto', async ({ page }) => {
   // O botão do menu continua na tela: o modal não pode devolver o foco a ele.
   await expectTitleKeepsFocus(page);
   await page.reload();
-  await expect(projectsNav(page).getByTitle('Draco')).toBeVisible();
+  await expect(sectionsNav(page).getByTitle('Draco')).toBeVisible();
 
   // O endereço é único na equipe: a repetição volta no próprio campo.
   await createProject(page, 'Outro Draco', 'draco');
@@ -102,9 +103,9 @@ test('criar, renomear e arquivar um projeto', async ({ page }) => {
     /Este endereço já é usado por um projeto, mesmo que arquivado\./,
   );
   await page.keyboard.press('Escape');
-  await expect(button(page, 'Novo projeto')).toBeFocused();
+  await expect(projectSelect(page)).toBeFocused();
 
-  await projectsNav(page).getByRole('link', { name: 'Configurações' }).click();
+  await sectionsNav(page).getByRole('link', { name: 'Configurações' }).click();
   await button(page, 'Renomear').click();
   await expect(textbox(page, 'Nome do projeto')).toHaveValue('Draco');
   await textbox(page, 'Nome do projeto').fill('Draco Web');
@@ -112,17 +113,21 @@ test('criar, renomear e arquivar um projeto', async ({ page }) => {
   await expect(dialog(page, 'Renomear projeto')).toBeHidden();
   await expect(button(page, 'Renomear')).toBeFocused();
   await page.reload();
-  await expect(projectsNav(page).getByTitle('Draco Web')).toBeVisible();
+  await expect(sectionsNav(page).getByTitle('Draco Web')).toBeVisible();
   await expect(page).toHaveURL('/p/draco/configuracoes');
 
   await button(page, 'Arquivar').click();
   await button(page, 'Arquivar projeto').click();
   await expect(page).toHaveURL('/p/atlas');
   await expect(heading(page, 'Board')).toBeFocused();
-  await expect(projectsNav(page).getByText('Draco Web')).toHaveCount(0);
+  await expect(sectionsNav(page).getByTitle('Atlas')).toBeVisible();
   await page.reload();
-  await expect(projectsNav(page).getByTitle('Atlas')).toBeVisible();
-  await expect(projectsNav(page).getByText('Draco Web')).toHaveCount(0);
+  await expect(sectionsNav(page).getByTitle('Atlas')).toBeVisible();
+  // O arquivado sai do seletor.
+  await projectSelect(page).click();
+  await expect(page.getByRole('option', { name: 'atlas', exact: true })).toBeVisible();
+  await expect(page.getByRole('option', { name: 'draco', exact: true })).toHaveCount(0);
+  await page.keyboard.press('Escape');
 
   await page.goto('/p/draco');
   await expect(heading(page, 'Projeto não encontrado')).toBeVisible();
@@ -130,7 +135,7 @@ test('criar, renomear e arquivar um projeto', async ({ page }) => {
   await expect(page).toHaveURL('/p/atlas');
 
   // O último também pode ser arquivado; a equipe fica sem projeto até criar outro.
-  await projectsNav(page).getByRole('link', { name: 'Configurações' }).click();
+  await sectionsNav(page).getByRole('link', { name: 'Configurações' }).click();
   await button(page, 'Arquivar').click();
   await expect(dialog(page, 'Arquivar projeto')).toContainText('último projeto da equipe');
   await button(page, 'Arquivar projeto').click();
@@ -144,6 +149,34 @@ test('criar, renomear e arquivar um projeto', async ({ page }) => {
   await textbox(page, 'Nome do projeto').press('Enter');
   await expect(page).toHaveURL('/p/lyra');
   await expect(heading(page, 'Board')).toBeFocused();
+});
+
+test('equipe sem projeto cria o primeiro pelo seletor, só com teclado', async ({ page }) => {
+  await createTeam(page, 'Acme', 'Atlas');
+  await sectionsNav(page).getByRole('link', { name: 'Configurações' }).click();
+  await button(page, 'Arquivar').click();
+  await button(page, 'Arquivar projeto').click();
+  await expect(heading(page, 'Nenhum projeto ainda')).toBeFocused();
+  // Sem projeto, o seletor fica ativo só para criar, e o menu lateral não tem seções.
+  await expect(projectSelect(page)).toBeEnabled();
+  await expect(projectSelect(page)).toContainText('nenhum');
+  await expect(sectionsNav(page)).toHaveCount(0);
+
+  // Do começo da página, Tab passa pelo botão do menu e pelo logo até o seletor.
+  await page.reload();
+  await expect(heading(page, 'Nenhum projeto ainda')).toBeVisible();
+  for (let step = 0; step < 3; step += 1) await page.keyboard.press('Tab');
+  await expect(projectSelect(page)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('option', { name: 'Novo projeto' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(textbox(page, 'Nome do projeto')).toBeFocused();
+  await page.keyboard.type('Lyra');
+  await page.keyboard.press('Enter');
+
+  await expect(page).toHaveURL('/p/lyra');
+  await expectTitleKeepsFocus(page);
+  await expect(sectionsNav(page).getByTitle('Lyra')).toBeVisible();
 });
 
 test('o menu lateral recolhido continua assim ao recarregar', async ({ page }) => {
@@ -241,7 +274,7 @@ test('casca, menu da equipe e modais são acessíveis', async ({ page }) => {
   }
 
   await page.setViewportSize(DESKTOP);
-  await button(page, 'Novo projeto').click();
+  await openNewProject(page);
   await expectAccessibleScreen(page, 'novo projeto');
   await button(page, 'Criar projeto').click();
   await expect(textbox(page, 'Nome do projeto')).toHaveAttribute('aria-invalid', 'true');
@@ -249,12 +282,12 @@ test('casca, menu da equipe e modais são acessíveis', async ({ page }) => {
   await page.keyboard.press('Escape');
 
   await page.setViewportSize(DESKTOP);
-  await projectsNav(page).getByRole('link', { name: 'Histórico' }).click();
+  await sectionsNav(page).getByRole('link', { name: 'Histórico' }).click();
   await expect(heading(page, 'Histórico')).toBeVisible();
   await expectAccessibleScreen(page, 'histórico');
 
   await page.setViewportSize(DESKTOP);
-  await projectsNav(page).getByRole('link', { name: 'Configurações' }).click();
+  await sectionsNav(page).getByRole('link', { name: 'Configurações' }).click();
   await expect(heading(page, 'Configurações')).toBeVisible();
   await expectAccessibleScreen(page, 'configurações');
 

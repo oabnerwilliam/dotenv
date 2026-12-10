@@ -71,7 +71,7 @@ export function ProjectCreateModal({ onClose }: { onClose: () => void }) {
       onOpenChange={dismiss}
       title="Novo projeto"
       focusOnOpen={() => setFocus('name')}
-      // O botão do menu lateral continua na tela e tiraria o foco do título.
+      // O seletor de projeto da nav, que abriu o modal, continua na tela e tiraria o foco do título.
       focusOnClose={(opener) => (created.current ? null : opener)}
       footer={
         <ModalFooter onCancel={dismiss} status={sending ? 'Criando o projeto…' : null}>

@@ -1,12 +1,5 @@
 import type { Project } from '@env/shared';
-import {
-  ChevronsLeft,
-  ChevronsRight,
-  History,
-  LayoutDashboard,
-  Plus,
-  Settings,
-} from 'lucide-react';
+import { ChevronsLeft, ChevronsRight, History, LayoutDashboard, Settings } from 'lucide-react';
 import {
   useRef,
   useState,
@@ -16,12 +9,10 @@ import {
   type RefObject,
 } from 'react';
 import { flushSync } from 'react-dom';
-import { Link, NavLink, useMatch } from 'react-router';
+import { NavLink, useMatch } from 'react-router';
 import { Skeleton } from '../../components/ui/Skeleton';
-import { ProjectCreateModal } from '../../features/projects/ProjectCreateModal';
 import { cn } from '../../lib/cn';
 import { sigla } from '../../lib/sigla';
-import { focusTitleOnClick } from '../../lib/titleFocus';
 import { TERMO_EQUIPE_TITULO } from '../../lib/termos';
 import { useIsNarrow } from '../../lib/useIsNarrow';
 import { clampSidebarWidth, sidebarMaxFor, useSidebar } from '../../lib/useSidebar';
@@ -88,29 +79,10 @@ export function SideNav({
     flushSync(toggle);
     (hides ? menuButtonRef : ownButton).current?.focus();
   }
-  // O modal fica aqui para sobreviver à troca entre menu aberto e recolhido.
-  const [creating, setCreating] = useState(false);
-  const create = () => setCreating(true);
-
-  return (
-    <>
-      {collapsed ? (
-        <CollapsedSideNav
-          {...props}
-          onCreate={create}
-          onExpand={toggleFromMenu}
-          toggleRef={ownButton}
-        />
-      ) : (
-        <ExpandedSideNav
-          {...props}
-          onCreate={create}
-          onCollapse={toggleFromMenu}
-          toggleRef={ownButton}
-        />
-      )}
-      {creating && <ProjectCreateModal onClose={() => setCreating(false)} />}
-    </>
+  return collapsed ? (
+    <CollapsedSideNav {...props} onExpand={toggleFromMenu} toggleRef={ownButton} />
+  ) : (
+    <ExpandedSideNav {...props} onCollapse={toggleFromMenu} toggleRef={ownButton} />
   );
 }
 
@@ -119,15 +91,13 @@ function ExpandedSideNav({
   projects,
   failed,
   current,
-  onCreate,
   onCollapse,
   toggleRef,
 }: SideNavProps & {
-  onCreate: () => void;
   onCollapse: () => void;
   toggleRef: Ref<HTMLButtonElement>;
 }) {
-  const loading = !projects && !failed;
+  const loading = useProjectLoading(projects, failed);
   const { width: saved, setWidth } = useSidebar();
   const narrow = useIsNarrow();
   const viewport = useViewportWidth();
@@ -158,70 +128,8 @@ function ExpandedSideNav({
       </div>
 
       <div data-scroll-region className="-m-1 min-h-0 flex-1 p-1 md:overflow-y-auto">
-        <nav
-          aria-label="Projetos"
-          aria-busy={loading || undefined}
-          className="flex flex-col gap-0.5"
-        >
-          <span aria-hidden="true" className="px-2.5 pb-1.5 text-xs font-semibold text-fg-muted">
-            Projetos
-          </span>
-          {loading && (
-            <>
-              <span className="sr-only">Carregando projetos</span>
-              {['w-[70%]', 'w-1/2', 'w-[60%]'].map((width) => (
-                <span key={width} aria-hidden="true" className="flex h-11 items-center pr-2.5 pl-7">
-                  <Skeleton className={cn('h-3.5', width)} />
-                </span>
-              ))}
-            </>
-          )}
-          {failed && (
-            <p className="px-2.5 text-[13.5px] text-fg-muted">
-              Não foi possível carregar os projetos.
-            </p>
-          )}
-          {projects?.length === 0 && (
-            <p className="px-2.5 text-[13.5px] text-fg-muted">Nenhum projeto.</p>
-          )}
-          {projects && projects.length > 0 && (
-            <ul className="flex flex-col gap-0.5">
-              {projects.map((project) => (
-                <li key={project.id} className="flex min-w-0 flex-col gap-0.5">
-                  {project.id === current?.id ? (
-                    <CurrentProject project={project} />
-                  ) : (
-                    // O link vira o item do projeto atual, que não é focável: o foco vai ao
-                    // título da página que chega.
-                    <Link
-                      to={`/p/${project.slug}`}
-                      title={project.name}
-                      onClick={focusTitleOnClick(`/p/${project.slug}`)}
-                      className={ITEM_CLASS}
-                    >
-                      <span aria-hidden="true" className="w-2.5 shrink-0" />
-                      <span className="min-w-0 truncate">{project.name}</span>
-                    </Link>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-          <button
-            type="button"
-            disabled={!projects}
-            onClick={onCreate}
-            className={cn(
-              ITEM_CLASS,
-              'cursor-pointer text-fg-muted disabled:cursor-not-allowed disabled:opacity-50',
-            )}
-          >
-            <span aria-hidden="true" className="flex w-2.5 shrink-0 justify-center">
-              <Plus {...iconProps} size={14} />
-            </span>
-            Novo projeto
-          </button>
-        </nav>
+        {loading && <ProjectSkeleton />}
+        {current && <ProjectMenu project={current} />}
       </div>
 
       <button
@@ -253,22 +161,19 @@ function ExpandedSideNav({
   );
 }
 
-/** O projeto aberto não é link: embaixo dele ficam as seções. */
-function CurrentProject({ project }: { project: Project }) {
+const PROJECT_TITLE_CLASS =
+  'flex h-11 min-w-0 shrink-0 items-center px-2.5 text-sm font-semibold text-fg';
+
+/** O menu do projeto aberto: o nome como título (não é link) e as seções como itens principais. */
+function ProjectMenu({ project }: { project: Project }) {
   const sections = useSections();
 
   return (
-    <>
-      <div
-        title={project.name}
-        className="flex h-11 min-w-0 shrink-0 items-center gap-2 px-2.5 text-sm font-semibold text-fg"
-      >
-        <span aria-hidden="true" className="w-2.5 shrink-0 font-mono text-accent">
-          ›
-        </span>
+    <nav aria-label="Seções do projeto" className="flex flex-col gap-0.5">
+      <div title={project.name} className={PROJECT_TITLE_CLASS}>
         <span className="min-w-0 truncate">{project.name}</span>
       </div>
-      <ul className="ml-3.5 flex flex-col gap-0.5 border-l border-dashed border-line-dashed pl-2">
+      <ul className="flex flex-col gap-0.5">
         {sections.map(({ path, label, icon: Icon, end }) => (
           <li key={label}>
             <NavLink to={`/p/${project.slug}${path}`} end={end} className={ITEM_CLASS}>
@@ -278,8 +183,32 @@ function CurrentProject({ project }: { project: Project }) {
           </li>
         ))}
       </ul>
-    </>
+    </nav>
   );
+}
+
+/** Enquanto a lista não chega, o lugar do título e das três seções. */
+function ProjectSkeleton() {
+  return (
+    <nav aria-label="Seções do projeto" aria-busy="true" className="flex flex-col gap-0.5">
+      <span className="sr-only">Carregando projeto</span>
+      <span aria-hidden="true" className={PROJECT_TITLE_CLASS}>
+        <Skeleton className="h-3.5 w-[60%]" />
+      </span>
+      {['w-1/2', 'w-[45%]', 'w-[65%]'].map((width) => (
+        <span key={width} aria-hidden="true" className="flex h-11 items-center gap-2 px-2.5">
+          <Skeleton className="size-4 shrink-0" />
+          <Skeleton className={cn('h-3.5', width)} />
+        </span>
+      ))}
+    </nav>
+  );
+}
+
+/** A lista está a caminho e o endereço é de um projeto: o menu dele vai aparecer. */
+function useProjectLoading(projects: Project[] | undefined, failed: boolean) {
+  const inProject = useMatch('/p/:projeto/*') !== null;
+  return inProject && !projects && !failed;
 }
 
 function Rule() {
@@ -291,15 +220,13 @@ function CollapsedSideNav({
   projects,
   failed,
   current,
-  onCreate,
   onExpand,
   toggleRef,
 }: SideNavProps & {
-  onCreate: () => void;
   onExpand: () => void;
   toggleRef: Ref<HTMLButtonElement>;
 }) {
-  const loading = !projects && !failed;
+  const loading = useProjectLoading(projects, failed);
   const teamLabel = `${TERMO_EQUIPE_TITULO} ${team.name}`;
   const idle = 'border-transparent text-fg-soft hover:bg-surface-hover';
   const sections = useSections();
@@ -323,76 +250,33 @@ function CollapsedSideNav({
         data-scroll-region
         className="-m-1 flex min-h-0 flex-1 flex-col items-center gap-3 p-1 md:overflow-y-auto"
       >
-        <nav
-          aria-label="Projetos"
-          aria-busy={loading || undefined}
-          className="flex flex-col items-center gap-1"
-        >
-          {loading && <span className="sr-only">Carregando projetos</span>}
-          {failed && <span className="sr-only">Não foi possível carregar os projetos.</span>}
-          {projects && projects.length > 0 && (
+        {loading && (
+          <nav aria-label="Seções do projeto" aria-busy="true">
+            <span className="sr-only">Carregando projeto</span>
+          </nav>
+        )}
+        {current && (
+          <nav aria-label="Seções do projeto">
             <ul className="flex flex-col gap-1">
-              {projects.map((project) => (
-                <li key={project.id}>
-                  <Link
-                    to={`/p/${project.slug}`}
-                    title={project.name}
-                    // "page" fica só na seção aberta: aqui é "o projeto atual".
-                    aria-current={project.id === current?.id ? 'true' : undefined}
+              {sections.map(({ path, label, icon: Icon, end }) => (
+                <li key={label}>
+                  <NavLink
+                    to={`/p/${current.slug}${path}`}
+                    end={end}
+                    aria-label={label}
+                    title={label}
                     className={cn(
                       SQUARE_CLASS,
-                      project.id === current?.id
-                        ? 'border-line-strong bg-surface-hover text-fg'
-                        : idle,
+                      idle,
+                      'aria-[current=page]:bg-surface-hover aria-[current=page]:text-accent',
                     )}
                   >
-                    <span aria-hidden="true">{sigla(project.name)}</span>
-                    <span className="sr-only">{project.name}</span>
-                  </Link>
+                    <Icon {...iconProps} size={16} />
+                  </NavLink>
                 </li>
               ))}
             </ul>
-          )}
-          <button
-            type="button"
-            aria-label="Novo projeto"
-            title="Novo projeto"
-            disabled={!projects}
-            onClick={onCreate}
-            className={cn(
-              SQUARE_CLASS,
-              idle,
-              'cursor-pointer disabled:cursor-not-allowed disabled:opacity-50',
-            )}
-          >
-            <Plus {...iconProps} size={16} />
-          </button>
-        </nav>
-        {current && (
-          <>
-            <Rule />
-            <nav aria-label="Seções do projeto">
-              <ul className="flex flex-col gap-1">
-                {sections.map(({ path, label, icon: Icon, end }) => (
-                  <li key={label}>
-                    <NavLink
-                      to={`/p/${current.slug}${path}`}
-                      end={end}
-                      aria-label={label}
-                      title={label}
-                      className={cn(
-                        SQUARE_CLASS,
-                        idle,
-                        'aria-[current=page]:bg-surface-hover aria-[current=page]:text-accent',
-                      )}
-                    >
-                      <Icon {...iconProps} size={16} />
-                    </NavLink>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          </>
+          </nav>
         )}
       </div>
       <button

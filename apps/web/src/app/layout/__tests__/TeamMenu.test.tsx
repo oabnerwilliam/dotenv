@@ -126,7 +126,9 @@ describe('TeamMenu', () => {
     expect(within(people).getByText('alex@acme.example')).toBeInTheDocument();
     // Dentro da casca, sem projeto atual.
     const sidebar = screen.getByRole('complementary', { name: 'Menu lateral' });
-    expect(within(sidebar).getByRole('link', { name: 'Atlas' })).toBeInTheDocument();
+    expect(
+      within(sidebar).queryByRole('navigation', { name: 'Seções do projeto' }),
+    ).not.toBeInTheDocument();
     expect(within(sidebar).queryByRole('link', { name: 'Board' })).not.toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
     await waitFor(() => expect(avatar()).toHaveFocus());

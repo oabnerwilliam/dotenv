@@ -109,7 +109,8 @@ test('convite ponta a ponta', async ({ page, browser }) => {
   await expect(textbox(guest, 'E-mail')).toHaveCount(0);
   await expect(guest.getByRole('main').getByRole('button')).toHaveCount(0);
   // A convidada sai de "Membros": voltar para lá, depois, consulta a API de novo.
-  await guest.getByRole('navigation', { name: 'Projetos' }).getByRole('link').first().click();
+  await guest.getByRole('combobox', { name: 'Projeto' }).click();
+  await guest.getByRole('option').first().click();
   await expect(heading(guest, 'Board')).toBeVisible();
 
   // Para a dona, o pendente virou membro.

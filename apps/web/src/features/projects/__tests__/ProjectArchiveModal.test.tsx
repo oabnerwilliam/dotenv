@@ -124,7 +124,8 @@ describe('ProjectArchiveModal', () => {
     expect(app.path()).toBe('/p/hydra');
     await waitFor(() => expect(title).toHaveFocus());
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    const menu = within(screen.getByRole('navigation', { name: 'Projetos' }));
+    const menu = within(screen.getByRole('complementary', { name: 'Menu lateral' }));
+    expect(menu.getByTitle('Hydra')).toBeInTheDocument();
     expect(menu.queryByText('Atlas')).not.toBeInTheDocument();
 
     const select = screen.getByRole('combobox', { name: 'Projeto' });
@@ -134,6 +135,7 @@ describe('ProjectArchiveModal', () => {
     expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
       'hydra',
       'vega',
+      'Novo projeto',
     ]);
   });
 
@@ -269,12 +271,16 @@ describe('ProjectArchiveModal', () => {
     const { confirm, cancel } = await openModal(app);
     await app.user.click(confirm);
     await app.user.click(cancel);
-    await app.user.click(screen.getByRole('link', { name: 'Vega' }));
+    // Sai para outro projeto pelo seletor da nav.
+    await app.user.click(screen.getByRole('combobox', { name: 'Projeto' }));
+    await app.user.click(await screen.findByRole('option', { name: 'vega' }));
+    await waitFor(() => expect(app.path()).toBe('/p/vega'));
+    const readsBefore = app.backend.reads.count;
 
     release();
 
-    const menu = within(screen.getByRole('navigation', { name: 'Projetos' }));
-    await waitFor(() => expect(menu.queryByText('Atlas')).not.toBeInTheDocument());
+    // A lista é consultada de novo, sem o arquivado, e a pessoa fica onde está.
+    await waitFor(() => expect(app.backend.reads.count).toBeGreaterThan(readsBefore));
     expect(app.path()).toBe('/p/vega');
   });
 

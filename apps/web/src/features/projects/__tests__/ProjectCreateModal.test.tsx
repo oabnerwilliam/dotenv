@@ -17,10 +17,21 @@ async function openBoard() {
 
 type App = Awaited<ReturnType<typeof openBoard>>;
 
-const trigger = () => screen.getByRole('button', { name: 'Novo projeto' });
+/** O seletor de projeto da nav: a última linha dele, "Novo projeto", abre o modal. */
+const trigger = () => screen.getByRole('combobox', { name: 'Projeto' });
+
+/** Pelo teclado: abre a lista do seletor, vai à última linha e confirma. */
+async function chooseNewProject(app: App) {
+  trigger().focus();
+  await app.user.keyboard('{Enter}');
+  const option = await screen.findByRole('option', { name: 'Novo projeto' });
+  await app.user.keyboard('{End}');
+  await waitFor(() => expect(option).toHaveFocus());
+  await app.user.keyboard('{Enter}');
+}
 
 async function openModal(app: App) {
-  await app.user.click(trigger());
+  await chooseNewProject(app);
   const dialog = await screen.findByRole('dialog', { name: 'Novo projeto' });
   const modal = within(dialog);
   return {
@@ -48,13 +59,14 @@ function createAnswers(respond: () => Response | Promise<Response>) {
 
 const ADDRESS_FORMAT = 'Use letras minúsculas, números e hífens, sem hífen no começo ou no fim.';
 
-const menuLinks = () => within(screen.getByRole('navigation', { name: 'Projetos', hidden: true }));
+/** O título do menu lateral é o nome do projeto aberto. */
+const menuTitle = (name: string) =>
+  within(screen.getByRole('complementary', { name: 'Menu lateral', hidden: true })).getByTitle(
+    name,
+  );
 
 // O fechamento do modal mexe no foco num passo à parte: sem esperar, o teste olharia cedo demais.
 const afterModalFocus = () => new Promise((resolve) => setTimeout(resolve, 50));
-
-const collapse = (app: App) =>
-  app.user.click(screen.getByRole('button', { name: 'Recolher menu lateral' }));
 
 /** Segura o `POST /projects` até o teste soltar, e então cria o Draco. */
 function createHeld(app: App) {
@@ -115,7 +127,7 @@ describe('ProjectCreateModal', () => {
       { method: 'POST', path: '/projects', body: { name: 'Draco', slug: 'draco' } },
     ]);
     expect(await screen.findByText('env list --project=draco')).toBeInTheDocument();
-    expect(menuLinks().getByTitle('Draco')).toBeInTheDocument();
+    expect(menuTitle('Draco')).toBeInTheDocument();
     // A lista e o `/me` são consultados de novo.
     await waitFor(() => expect(app.me.count).toBeGreaterThan(meBefore));
     await waitFor(() => expect(app.backend.reads.count).toBeGreaterThan(readsBefore));
@@ -130,11 +142,8 @@ describe('ProjectCreateModal', () => {
     await app.user.click(submit);
 
     expect(await screen.findByText('env list --project=draco')).toBeInTheDocument();
-    expect(
-      menuLinks()
-        .getAllByRole('listitem')
-        .map((item) => item.textContent),
-    ).toEqual(expect.arrayContaining(['Atlas', 'Vega']));
+    // A lista ainda não voltou, e o menu já é o do projeto novo.
+    expect(menuTitle('Draco')).toBeInTheDocument();
   });
 
   it('o estado vazio também cria, e leva ao board do primeiro projeto', async () => {
@@ -153,50 +162,33 @@ describe('ProjectCreateModal', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('o menu recolhido também abre o modal', async () => {
+  it('criar pelo seletor, no board de outro projeto, põe o foco no título do novo', async () => {
     const app = await openBoard();
-    await collapse(app);
+    const { name, submit } = await openModal(app);
+    await app.user.type(name, 'Draco');
 
-    await openModal(app);
+    await app.user.click(submit);
+
+    expect(await screen.findByText('env list --project=draco')).toBeInTheDocument();
+    await afterModalFocus();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Board' })).toHaveFocus();
   });
 
-  it.each(['aberto', 'recolhido'])(
-    'criar pelo menu %s, no board de outro projeto, põe o foco no título do novo',
-    async (menu) => {
-      const app = await openBoard();
-      if (menu === 'recolhido') await collapse(app);
-      const { name, submit } = await openModal(app);
-      await app.user.type(name, 'Draco');
+  it('só pelo teclado, o foco também vai ao título', async () => {
+    const app = await openBoard();
+    const { dialog, name } = await openModal(app);
+    await waitFor(() => expect(name).toHaveFocus());
 
-      await app.user.click(submit);
+    await app.user.keyboard('Draco{Tab}{Tab}');
+    // Nome, endereço e, no rodapé, o botão principal.
+    expect(within(dialog).getByRole('button', { name: 'Criar projeto' })).toHaveFocus();
+    await app.user.keyboard('{Enter}');
 
-      expect(await screen.findByText('env list --project=draco')).toBeInTheDocument();
-      await afterModalFocus();
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-      expect(screen.getByRole('heading', { level: 1, name: 'Board' })).toHaveFocus();
-    },
-  );
-
-  it.each(['aberto', 'recolhido'])(
-    'só pelo teclado, com o menu %s, o foco também vai ao título',
-    async (menu) => {
-      const app = await openBoard();
-      if (menu === 'recolhido') await collapse(app);
-      trigger().focus();
-      await app.user.keyboard('{Enter}');
-      const dialog = await screen.findByRole('dialog', { name: 'Novo projeto' });
-      expect(within(dialog).getByRole('textbox', { name: 'Nome do projeto' })).toHaveFocus();
-
-      await app.user.keyboard('Draco{Tab}{Tab}');
-      // Nome, endereço e, no rodapé, o botão principal.
-      expect(within(dialog).getByRole('button', { name: 'Criar projeto' })).toHaveFocus();
-      await app.user.keyboard('{Enter}');
-
-      expect(await screen.findByText('env list --project=draco')).toBeInTheDocument();
-      await afterModalFocus();
-      expect(screen.getByRole('heading', { level: 1, name: 'Board' })).toHaveFocus();
-    },
-  );
+    expect(await screen.findByText('env list --project=draco')).toBeInTheDocument();
+    await afterModalFocus();
+    expect(screen.getByRole('heading', { level: 1, name: 'Board' })).toHaveFocus();
+  });
 
   it('erros do formulário aparecem nos campos, sem enviar', async () => {
     const app = await openBoard();
@@ -267,10 +259,11 @@ describe('ProjectCreateModal', () => {
     });
     const { dialog, name, address, submit } = await openModal(app);
     await app.user.type(name, 'Draco');
+    const readsBefore = app.backend.reads.count;
 
     await app.user.click(submit);
 
-    await waitFor(() => expect(menuLinks().getByTitle('Draco')).toBeInTheDocument());
+    await waitFor(() => expect(app.backend.reads.count).toBeGreaterThan(readsBefore));
     expect(dialog).toBeInTheDocument();
     expect(address).toHaveAccessibleDescription(expect.stringContaining(message));
     expect(app.path()).toBe('/p/atlas');
@@ -355,10 +348,12 @@ describe('ProjectCreateModal', () => {
     await app.user.click(submit);
     await app.user.click(cancel);
     await waitFor(() => expect(trigger()).toHaveFocus());
+    const readsBefore = app.backend.reads.count;
 
     release();
 
-    expect(await menuLinks().findByRole('link', { name: 'Draco' })).toBeInTheDocument();
+    // O projeto criado entra na lista, que é consultada de novo.
+    await waitFor(() => expect(app.backend.reads.count).toBeGreaterThan(readsBefore));
     await afterModalFocus();
     expect(app.path()).toBe('/p/atlas');
     expect(trigger()).toHaveFocus();
@@ -390,28 +385,23 @@ describe('ProjectCreateModal', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it.each([
-    ['aberto', 'Escape'],
-    ['aberto', 'Cancelar'],
-    ['aberto', 'Fechar'],
-    ['recolhido', 'Escape'],
-    ['recolhido', 'Cancelar'],
-    ['recolhido', 'Fechar'],
-  ])('com o menu %s, %s fecha, devolve o foco e reabre limpo', async (menu, way) => {
-    const app = await openBoard();
-    if (menu === 'recolhido') await collapse(app);
-    const first = await openModal(app);
-    await app.user.type(first.name, 'Rascunho');
+  it.each(['Escape', 'Cancelar', 'Fechar'])(
+    '%s fecha, devolve o foco e reabre limpo',
+    async (way) => {
+      const app = await openBoard();
+      const first = await openModal(app);
+      await app.user.type(first.name, 'Rascunho');
 
-    if (way === 'Escape') await app.user.keyboard('{Escape}');
-    else await app.user.click(within(first.dialog).getByRole('button', { name: way }));
+      if (way === 'Escape') await app.user.keyboard('{Escape}');
+      else await app.user.click(within(first.dialog).getByRole('button', { name: way }));
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    await waitFor(() => expect(trigger()).toHaveFocus());
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      await waitFor(() => expect(trigger()).toHaveFocus());
 
-    const again = await openModal(app);
-    expect(again.name).toHaveValue('');
-    expect(again.address).toHaveValue('');
-    expect(app.backend.writes).toEqual([]);
-  });
+      const again = await openModal(app);
+      expect(again.name).toHaveValue('');
+      expect(again.address).toHaveValue('');
+      expect(app.backend.writes).toEqual([]);
+    },
+  );
 });

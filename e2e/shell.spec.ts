@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { expectAccessibleScreen } from './support/a11y';
 import { resetDb } from './support/db';
 import { loginAs } from './support/login';
+import { goToProject, openNewProject } from './support/projectSelect';
 import { seedProject } from './support/seed';
 
 const OWNER = { email: 'dono@acme.example', name: 'Dona Acme' };
@@ -140,12 +141,12 @@ test.describe('desktop', () => {
 
   test('o título focado por programa não fica sob a nav', async ({ page }) => {
     await longPage(page);
-    // Um segundo projeto, para navegar até ele pelo menu.
-    await button(page, 'Novo projeto').click();
+    // Um segundo projeto, criado pelo seletor; depois, de volta ao Atlas.
+    await openNewProject(page);
     await textbox(page, 'Nome do projeto').fill('Vega');
     await textbox(page, 'Nome do projeto').press('Enter');
     await expect(heading(page, 'Board')).toBeFocused();
-    await sidebar(page).getByRole('link', { name: 'Atlas' }).click();
+    await goToProject(page, 'atlas');
     await sidebar(page).getByRole('link', { name: 'Configurações' }).click();
     await expect(heading(page, 'Configurações')).toBeVisible();
 
@@ -158,9 +159,12 @@ test.describe('desktop', () => {
       nav.y + nav.height,
     );
 
-    // Navegar pelo menu com a página rolada: o título da página que chega também.
+    // Criar um projeto com a página rolada: o título da página que chega também.
     await scrollBy(page, 2000);
-    await sidebar(page).getByRole('link', { name: 'Vega' }).click();
+    await openNewProject(page);
+    await textbox(page, 'Nome do projeto').fill('Lyra');
+    await textbox(page, 'Nome do projeto').press('Enter');
+    await expect(page).toHaveURL('/p/lyra');
     const title = heading(page, 'Board');
     await expect(title).toBeFocused();
     await page.waitForTimeout(400);
@@ -168,17 +172,10 @@ test.describe('desktop', () => {
     expect((await box(page, title)).y).toBeGreaterThanOrEqual(nav.y + nav.height);
   });
 
-  test('janela baixa com projetos de sobra: o miolo rola e o Recolher fica à vista', async ({
-    page,
-  }) => {
+  test('janela muito baixa: o miolo rola e o Recolher fica à vista', async ({ page }) => {
     await longPage(page);
-    for (const name of ['Vega', 'Lyra', 'Hydra']) {
-      await button(page, 'Novo projeto').click();
-      await textbox(page, 'Nome do projeto').fill(name);
-      await textbox(page, 'Nome do projeto').press('Enter');
-      await expect(heading(page, 'Board')).toBeVisible();
-    }
-    await page.setViewportSize({ width: 1280, height: 400 });
+    // Só com o projeto aberto, o miolo é curto: numa janela de 300px ele ainda não cabe.
+    await page.setViewportSize({ width: 1280, height: 300 });
     // A altura do menu anima (200ms) junto com a nav.
     await page.waitForTimeout(400);
 
@@ -189,9 +186,9 @@ test.describe('desktop', () => {
     expect(scrolls).toBe(true);
     await expect(button(page, 'Recolher menu lateral')).toBeInViewport();
 
-    // O último projeto, alcançado pelo teclado, entra na área visível do miolo.
-    await sidebar(page).getByRole('link', { name: 'Vega' }).focus();
-    await expect(sidebar(page).getByRole('link', { name: 'Vega' })).toBeInViewport();
+    // A última seção, alcançada pelo teclado, entra na área visível do miolo.
+    await sidebar(page).getByRole('link', { name: 'Configurações' }).focus();
+    await expect(sidebar(page).getByRole('link', { name: 'Configurações' })).toBeInViewport();
     await expect(button(page, 'Recolher menu lateral')).toBeInViewport();
   });
 

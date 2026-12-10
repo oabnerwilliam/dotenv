@@ -13,6 +13,9 @@ function openHome(defaultProjectSlug: string | null) {
   return renderApp('/');
 }
 
+/** Um jeito de abrir "Novo projeto": pelo botão da página ou pelo seletor da nav. */
+type Opener = (app: ReturnType<typeof openHome>) => Promise<void>;
+
 // O fechamento do modal mexe no foco num passo à parte: espera ele passar.
 const modalSettles = () => new Promise((resolve) => setTimeout(resolve, 50));
 
@@ -53,27 +56,36 @@ describe('HomePage', () => {
   });
 
   /** Abre "Novo projeto" em `/`, digita um nome e faz outra pessoa criar um projeto. */
-  async function typingWhenAProjectArrives(trigger: () => HTMLElement) {
+  async function typingWhenAProjectArrives(open: Opener) {
     const backend = projectsBackend([]);
     const app = openHome(null);
     await screen.findByRole('heading', { level: 1, name: 'Nenhum projeto ainda' });
-    await app.user.click(trigger());
+    await open(app);
     const dialog = await screen.findByRole('dialog', { name: 'Novo projeto' });
     const name = within(dialog).getByRole('textbox', { name: 'Nome do projeto' });
     await app.user.type(name, 'Lyra');
 
     backend.set([ATLAS]);
     await act(() => app.client.refetchQueries({ queryKey: queryKeys.projects('user-alex') }));
-    // A lista nova já está no menu.
-    await waitFor(() => expect(screen.getAllByTitle('Atlas')).not.toHaveLength(0));
+    // A lista nova já chegou ao seletor.
+    await waitFor(() => expect(projectSelect()).toHaveTextContent('escolher'));
     return { ...app, dialog, name };
   }
 
-  const fromThePage = () => screen.getByRole('button', { name: 'Criar projeto' });
-  const fromTheMenu = () =>
-    within(screen.getByRole('complementary', { name: 'Menu lateral' })).getByRole('button', {
-      name: 'Novo projeto',
-    });
+  const createButton = () => screen.getByRole('button', { name: 'Criar projeto' });
+  // Com o modal aberto, o seletor fica escondido do leitor de tela.
+  const projectSelect = () => screen.getByRole('combobox', { name: 'Projeto', hidden: true });
+
+  const fromThePage: Opener = (app) => app.user.click(createButton());
+  /** Pelo teclado: abre a lista do seletor, vai à última linha e confirma. */
+  const fromTheSelect: Opener = async (app) => {
+    projectSelect().focus();
+    await app.user.keyboard('{Enter}');
+    const option = await screen.findByRole('option', { name: 'Novo projeto' });
+    await app.user.keyboard('{End}');
+    await waitFor(() => expect(option).toHaveFocus());
+    await app.user.keyboard('{Enter}');
+  };
 
   it('projeto que chega em segundo plano não fecha "Novo projeto"', async () => {
     const app = await typingWhenAProjectArrives(fromThePage);
@@ -100,8 +112,8 @@ describe('HomePage', () => {
     },
   );
 
-  it('o modal aberto pelo menu lateral também fica, com o digitado', async () => {
-    const app = await typingWhenAProjectArrives(fromTheMenu);
+  it('o modal aberto pelo seletor também fica, com o digitado', async () => {
+    const app = await typingWhenAProjectArrives(fromTheSelect);
 
     expect(screen.getByRole('dialog', { name: 'Novo projeto' })).toBe(app.dialog);
     expect(app.name).toHaveValue('Lyra');
@@ -116,16 +128,16 @@ describe('HomePage', () => {
     await app.user.keyboard('{Escape}');
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    await waitFor(() => expect(fromTheMenu()).toHaveFocus());
+    await waitFor(() => expect(projectSelect()).toHaveFocus());
   });
 
   /** Abre "Novo projeto" numa equipe sem projeto, envia e deixa o pedido sem resposta. */
-  async function sendingTheFirstProject(trigger: () => HTMLElement) {
+  async function sendingTheFirstProject(open: Opener) {
     projectsBackend([]);
     const creation = holdCreation();
     const app = openHome(null);
     await screen.findByRole('heading', { level: 1, name: 'Nenhum projeto ainda' });
-    await app.user.click(trigger());
+    await open(app);
     const dialog = await screen.findByRole('dialog', { name: 'Novo projeto' });
     await app.user.type(within(dialog).getByRole('textbox', { name: 'Nome do projeto' }), 'Lyra');
     await app.user.click(within(dialog).getByRole('button', { name: 'Criar projeto' }));
@@ -148,18 +160,18 @@ describe('HomePage', () => {
 
       if (way === 'Escape') await app.user.keyboard('{Escape}');
       else await app.user.click(within(app.dialog).getByRole('button', { name: way }));
-      await waitFor(() => expect(fromThePage()).toHaveFocus());
+      await waitFor(() => expect(createButton()).toHaveFocus());
       app.creation.release();
 
       await expectArrivalAtTheNewProject(app.path);
     },
   );
 
-  it('aberto pelo menu lateral e fechado durante o envio, o foco também vai ao título', async () => {
-    const app = await sendingTheFirstProject(fromTheMenu);
+  it('aberto pelo seletor e fechado durante o envio, o foco também vai ao título', async () => {
+    const app = await sendingTheFirstProject(fromTheSelect);
 
     await app.user.keyboard('{Escape}');
-    await waitFor(() => expect(fromTheMenu()).toHaveFocus());
+    await waitFor(() => expect(projectSelect()).toHaveFocus());
     app.creation.release();
 
     await expectArrivalAtTheNewProject(app.path);

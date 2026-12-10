@@ -40,7 +40,9 @@ test('reservar, bloquear e desbloquear: a reserva continua', async ({ page }) =>
 
   // Reserva pelo card.
   await page.getByRole('link', { name: 'Reservar Vega', exact: true }).click();
-  await dialog(page, 'Reservar Vega').getByRole('button', { name: /Confirmar reserva/ }).click();
+  await dialog(page, 'Reservar Vega')
+    .getByRole('button', { name: /Confirmar reserva/ })
+    .click();
   await expect(drawer(page, 'Vega').getByText('Reservado', { exact: true }).first()).toBeVisible();
 
   // Bloqueio com motivo e descrição.
