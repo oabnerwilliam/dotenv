@@ -7,7 +7,14 @@ import {
   Plus,
   Settings,
 } from 'lucide-react';
-import { useRef, useState, type Ref, type RefObject } from 'react';
+import {
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type Ref,
+  type RefObject,
+} from 'react';
 import { flushSync } from 'react-dom';
 import { Link, NavLink, useMatch } from 'react-router';
 import { Skeleton } from '../../components/ui/Skeleton';
@@ -17,7 +24,8 @@ import { sigla } from '../../lib/sigla';
 import { focusTitleOnClick } from '../../lib/titleFocus';
 import { TERMO_EQUIPE_TITULO } from '../../lib/termos';
 import { useIsNarrow } from '../../lib/useIsNarrow';
-import { useSidebar } from '../../lib/useSidebar';
+import { clampSidebarWidth, sidebarMaxFor, useSidebar } from '../../lib/useSidebar';
+import { SidebarResizer } from './SidebarResizer';
 
 type SideNavProps = {
   team: { name: string };
@@ -47,6 +55,13 @@ const ITEM_CLASS =
 /** Quadrado de 44px do menu recolhido. A borda e a cor de cada estado ficam por conta do uso. */
 const SQUARE_CLASS =
   'flex size-11 shrink-0 items-center justify-center rounded-sm border text-xs font-bold uppercase';
+
+/** A largura da janela, redesenhando quem usa quando ela muda (o máximo do menu depende dela). */
+function subscribeResize(onChange: () => void) {
+  window.addEventListener('resize', onChange);
+  return () => window.removeEventListener('resize', onChange);
+}
+const useViewportWidth = () => useSyncExternalStore(subscribeResize, () => window.innerWidth);
 
 const iconProps = { 'aria-hidden': true, strokeWidth: 1.8, className: 'shrink-0' } as const;
 
@@ -113,11 +128,19 @@ function ExpandedSideNav({
   toggleRef: Ref<HTMLButtonElement>;
 }) {
   const loading = !projects && !failed;
+  const { width: saved, setWidth } = useSidebar();
+  const narrow = useIsNarrow();
+  const viewport = useViewportWidth();
+  // Durante o arraste a largura fica aqui; só ao soltar vai ao store, para gravar uma vez.
+  const [dragWidth, setDragWidth] = useState<number | null>(null);
+  const width = clampSidebarWidth(dragWidth ?? saved, viewport);
 
   return (
     <aside
       aria-label="Menu lateral"
-      className="flex shrink-0 flex-col gap-4 border-line-subtle bg-surface-3 p-3 max-md:w-full max-md:border-b md:w-sidebar md:border-r md:sticky md:top-(--nav-offset) md:h-[calc(100dvh-var(--nav-offset))] md:self-start md:transition-[top,height] motion-reduce:transition-none duration-200"
+      style={{ '--sidebar-width': `${width}px` } as CSSProperties}
+      // O `min()` protege o conteúdo quando a janela encolhe depois de o menu ter sido alargado.
+      className="flex shrink-0 flex-col gap-4 border-line-subtle bg-surface-3 p-3 max-md:w-full max-md:border-b md:w-[min(var(--sidebar-width,var(--spacing-sidebar)),calc(100vw-480px))] md:min-w-sidebar md:border-r md:sticky md:top-(--nav-offset) md:h-[calc(100dvh-var(--nav-offset))] md:self-start md:transition-[top,height] motion-reduce:transition-none duration-200"
     >
       <div
         title={team.name}
@@ -212,6 +235,21 @@ function ExpandedSideNav({
         <ChevronsLeft {...iconProps} size={16} />
         Recolher
       </button>
+      {!narrow && (
+        <SidebarResizer
+          width={width}
+          max={sidebarMaxFor(viewport)}
+          onChange={setDragWidth}
+          onCommit={(next) => {
+            setWidth(next);
+            setDragWidth(null);
+          }}
+          onReset={() => {
+            setWidth(null);
+            setDragWidth(null);
+          }}
+        />
+      )}
     </aside>
   );
 }

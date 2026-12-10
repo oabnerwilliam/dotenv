@@ -7,7 +7,7 @@ import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
 import { seedSession } from '../../../test/session';
 
 describe('AppShell', () => {
-  it('ordem do Tab: botão do menu, logo, seletor, avatar, menu lateral, conteúdo', async () => {
+  it('ordem do Tab: botão do menu, logo, seletor, avatar, menu lateral, alça, conteúdo', async () => {
     seedSession();
     meAnswers(MEMBER);
     // No "não encontrado" o conteúdo tem um link: dá para ver o Tab chegar a ele.
@@ -22,6 +22,7 @@ describe('AppShell', () => {
       screen.getByRole('link', { name: 'Atlas' }),
       screen.getByRole('button', { name: 'Novo projeto' }),
       screen.getByRole('button', { name: 'Recolher menu lateral' }),
+      screen.getByRole('separator', { name: 'Largura do menu lateral' }),
       screen.getByRole('link', { name: 'Voltar ao início' }),
     ];
     for (const element of order) {

@@ -90,6 +90,9 @@ export function SidebarResizer({ width, max, onChange, onCommit, onReset }: Side
   }
 
   return (
+    // Um separador focável é um controle (ARIA: `separator` com valor), mas o plugin de
+    // acessibilidade o trata sempre como estático.
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <div
       role="separator"
       aria-orientation="vertical"
@@ -97,6 +100,7 @@ export function SidebarResizer({ width, max, onChange, onCommit, onReset }: Side
       aria-valuenow={width}
       aria-valuemin={SIDEBAR_MIN}
       aria-valuemax={max}
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- ver acima
       tabIndex={0}
       onKeyDown={onKeyDown}
       onDoubleClick={onReset}

@@ -1,11 +1,12 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { boardBackend } from '../../../test/board';
 import { setNarrow } from '../../../test/matchMedia';
 import { membersBackend } from '../../../test/members';
 import { ATLAS, HYDRA, projectsAnswers, projectsHeld, VEGA } from '../../../test/projects';
 import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
 import { seedSession } from '../../../test/session';
+import { useSidebarStore } from '../../../lib/useSidebar';
 
 async function openAsMember(path = '/p/atlas', title = 'Board') {
   seedSession();
@@ -274,5 +275,66 @@ describe('SideNav', () => {
     expect(region()).toContainElement(
       within(sidebar()).getByRole('navigation', { name: 'Seções do projeto' }),
     );
+  });
+
+  describe('largura', () => {
+    const resizer = () =>
+      within(sidebar()).queryByRole('separator', { name: 'Largura do menu lateral' });
+
+    // O jsdom guarda a largura da janela como propriedade da própria `window`.
+    const viewport = Object.getOwnPropertyDescriptor(window, 'innerWidth')!;
+    afterEach(() => Object.defineProperty(window, 'innerWidth', viewport));
+
+    it('a alça existe só com o menu aberto em tela larga', async () => {
+      projectsAnswers([ATLAS]);
+      const app = await openAsMember();
+      expect(resizer()).toBeInTheDocument();
+
+      await app.user.click(screen.getByRole('button', { name: 'Recolher menu lateral' }));
+      expect(resizer()).not.toBeInTheDocument();
+
+      await app.user.click(screen.getByRole('button', { name: 'Expandir menu lateral' }));
+      act(() => setNarrow(true));
+      expect(resizer()).not.toBeInTheDocument();
+    });
+
+    it('o teclado muda a largura, e ela sobrevive a recolher e expandir', async () => {
+      projectsAnswers([ATLAS]);
+      const app = await openAsMember();
+      act(() => resizer()!.focus());
+
+      await app.user.keyboard('{ArrowRight}');
+
+      expect(sidebar().style.getPropertyValue('--sidebar-width')).toBe('260px');
+      expect(resizer()).toHaveAttribute('aria-valuenow', '260');
+
+      await app.user.click(screen.getByRole('button', { name: 'Recolher menu lateral' }));
+      await app.user.click(screen.getByRole('button', { name: 'Expandir menu lateral' }));
+
+      expect(sidebar().style.getPropertyValue('--sidebar-width')).toBe('260px');
+    });
+
+    it('largura salva de 360 numa janela de 800 é limitada', async () => {
+      Object.defineProperty(window, 'innerWidth', { value: 800, configurable: true });
+      localStorage.setItem('env.sidebar', '{"state":{"choice":null,"width":360},"version":0}');
+      await useSidebarStore.persist.rehydrate();
+      projectsAnswers([ATLAS]);
+      await openAsMember();
+
+      expect(resizer()).toHaveAttribute('aria-valuemax', '320');
+      expect(resizer()).toHaveAttribute('aria-valuenow', '320');
+    });
+
+    it('duplo clique volta ao padrão', async () => {
+      projectsAnswers([ATLAS]);
+      const app = await openAsMember();
+      act(() => useSidebarStore.getState().setWidth(300));
+      expect(resizer()).toHaveAttribute('aria-valuenow', '300');
+
+      await app.user.dblClick(resizer()!);
+
+      expect(resizer()).toHaveAttribute('aria-valuenow', '244');
+      expect(useSidebarStore.getState().width).toBeNull();
+    });
   });
 });

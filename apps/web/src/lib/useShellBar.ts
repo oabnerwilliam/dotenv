@@ -53,7 +53,6 @@ export function useShellBar(): {
     // Página recarregada no meio: parte dali, sem esconder a nav só por isso.
     const y = window.scrollY;
     state.current = { hidden: false, dir: null, anchor: y, last: y };
-    setScrolledAway(false);
 
     function onScroll() {
       state.current = nextBarState(state.current, window.scrollY, heightRef.current);
