@@ -17,6 +17,7 @@ import { Select } from '../../components/ui/Select';
 import { Switch } from '../../components/ui/Switch';
 import { ApiError } from '../../lib/api';
 import { applyApiErrors } from '../../lib/forms';
+import { useMember } from '../../lib/auth';
 import { displayError, isVersionConflict } from '../../lib/mutations';
 import { ConflictBanner } from './ConflictBanner';
 import { ReleaseRulesFields } from './ReleaseRulesFields';
@@ -81,6 +82,9 @@ function RulesForm({ rules, refetch }: RulesFormProps) {
   } = useForm<Rules>({ resolver: zodResolver(rulesSchema), defaultValues: rules });
   const { errors, isDirty } = formState;
   const [saved, setSaved] = useState(false);
+  // Só admin grava as regras (a API recusa o resto); sem a sessão carregada, nada é afirmado.
+  const member = useMember();
+  const canEdit = member?.role === 'admin';
 
   // Uma busca nova só muda o formulário sem alteração: o que está sendo editado nunca é
   // sobrescrito. Se a pessoa voltar ao valor antigo, o que chegou entra nessa hora. `applied` é
@@ -180,94 +184,106 @@ function RulesForm({ rules, refetch }: RulesFormProps) {
   return (
     // `noValidate`: quem valida é o schema, com as mensagens em português.
     <form noValidate onSubmit={submit} className="flex flex-col gap-4">
-      {/* Sem alteração (a pessoa desfez tudo), o aviso não tem mais o que proteger. */}
-      {isDirty && (
-        <ConflictBanner
-          conflict={conflict}
-          changedTitle="Outra pessoa alterou as regras"
-          goneTitle="O projeto não existe mais"
-        />
-      )}
-      <Controller
-        control={control}
-        name="validateConsistency"
-        rules={{ onChange: forgetSaved }}
-        render={({ field }) => (
-          <Switch
-            label="Validar consistência de branch entre os serviços"
-            checked={field.value}
-            onCheckedChange={field.onChange}
-            onBlur={field.onBlur}
-            ref={field.ref}
+      {/* Membro vê as regras sem poder mudá-las: o `fieldset` desativa tudo o que há dentro. */}
+      <fieldset disabled={!canEdit} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
+        {/* Sem alteração (a pessoa desfez tudo), o aviso não tem mais o que proteger. */}
+        {isDirty && (
+          <ConflictBanner
+            conflict={conflict}
+            changedTitle="Outra pessoa alterou as regras"
+            goneTitle="O projeto não existe mais"
           />
         )}
-      />
-      <Field
-        label="Padrão do código do ticket na branch"
-        mono
-        autoComplete="off"
-        autoCapitalize="none"
-        autoCorrect="off"
-        spellCheck={false}
-        hint="Usado para achar o ticket quando as branches têm nomes diferentes"
-        error={errors.ticketRegex?.message}
-        {...register('ticketRegex', { onChange: forgetSaved })}
-      />
-      {showSuggestion && (
-        <div className="-mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-fg-muted">
-          <span>
-            A conexão de tarefas do projeto sugere{' '}
-            <code className="font-mono text-fg wrap-anywhere">{suggested}</code>.
-          </span>
-          <Button variant="ghost" size="sm" onClick={applySuggestion}>
-            Usar o padrão da plataforma
-          </Button>
-        </div>
-      )}
-      <div className="max-w-[260px]">
         <Controller
           control={control}
-          name="defaultDuration"
+          name="validateConsistency"
           rules={{ onChange: forgetSaved }}
           render={({ field }) => (
-            <Select
-              label="Prazo padrão da reserva"
-              options={DURATION_OPTIONS}
-              value={field.value}
-              onValueChange={field.onChange}
+            <Switch
+              label="Validar consistência de branch entre os serviços"
+              checked={field.value}
+              onCheckedChange={field.onChange}
               onBlur={field.onBlur}
               ref={field.ref}
-              error={errors.defaultDuration?.message}
             />
           )}
         />
-      </div>
-      <ReleaseRulesFields
-        control={control}
-        register={register}
-        errors={errors}
-        rules={rules}
-        onChange={forgetSaved}
-      />
-      {errors.root && (
-        <Banner status="bloqueado" title="Não foi possível salvar as regras">
-          {errors.root.message}
-        </Banner>
+        <Field
+          label="Padrão do código do ticket na branch"
+          mono
+          autoComplete="off"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          hint="Usado para achar o ticket quando as branches têm nomes diferentes"
+          error={errors.ticketRegex?.message}
+          {...register('ticketRegex', { onChange: forgetSaved })}
+        />
+        {showSuggestion && (
+          <div className="-mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-fg-muted">
+            <span>
+              A conexão de tarefas do projeto sugere{' '}
+              <code className="font-mono text-fg wrap-anywhere">{suggested}</code>.
+            </span>
+            <Button variant="ghost" size="sm" onClick={applySuggestion}>
+              Usar o padrão da plataforma
+            </Button>
+          </div>
+        )}
+        <div className="max-w-[260px]">
+          <Controller
+            control={control}
+            name="defaultDuration"
+            rules={{ onChange: forgetSaved }}
+            render={({ field }) => (
+              <Select
+                label="Prazo padrão da reserva"
+                options={DURATION_OPTIONS}
+                value={field.value}
+                onValueChange={field.onChange}
+                onBlur={field.onBlur}
+                ref={field.ref}
+                error={errors.defaultDuration?.message}
+              />
+            )}
+          />
+        </div>
+        <ReleaseRulesFields
+          control={control}
+          register={register}
+          errors={errors}
+          rules={rules}
+          onChange={forgetSaved}
+          canEdit={canEdit}
+        />
+        {errors.root && (
+          <Banner status="bloqueado" title="Não foi possível salvar as regras">
+            {errors.root.message}
+          </Banner>
+        )}
+      </fieldset>
+      {canEdit ? (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="submit"
+            variant="accent"
+            prompt
+            aria-disabled={idle}
+            className="flex-auto md:flex-none"
+          >
+            Salvar alterações
+          </Button>
+          <Button variant="ghost" aria-disabled={idle} onClick={discard}>
+            Descartar
+          </Button>
+        </div>
+      ) : (
+        member && (
+          <p className="text-[13px] text-fg-muted">
+            Só administradores alteram as regras. Você pode ver como estão.
+          </p>
+        )
       )}
-      <div className="flex flex-wrap gap-2">
-        <Button
-          type="submit"
-          variant="accent"
-          prompt
-          aria-disabled={idle}
-          className="flex-auto md:flex-none"
-        >
-          Salvar alterações
-        </Button>
-        <Button variant="ghost" aria-disabled={idle} onClick={discard}>
-          Descartar
-        </Button>
-      </div>
       {/* Existe antes de ter texto, para o leitor de tela anunciar; vazia, não ocupa espaço. */}
       <p role="status" className="text-[13.5px] leading-normal empty:-mt-4">
         {sending && <span className="text-fg-muted">Salvando as regras…</span>}

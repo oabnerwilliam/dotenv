@@ -87,7 +87,7 @@ describe('regras do projeto', () => {
   const path = (slug = teams.a.project.slug) => `/projects/${slug}/rules`;
   const read = (person: Person = teams.a.member, slug?: string) => send(person, 'get', path(slug));
   // Sem dizer outra, o corpo leva a versão inicial, a de um projeto que ninguém gravou ainda.
-  const save = (body: object, person: Person = teams.a.member, slug?: string) =>
+  const save = (body: object, person: Person = teams.a.admin, slug?: string) =>
     send(person, 'put', path(slug), { version: 0, ...body });
 
   /** As linhas como estão no banco, para provar que nada mudou. */
@@ -226,7 +226,7 @@ describe('regras do projeto', () => {
     ])('versão %s responde 400 no campo version e não grava', async (_label, version) => {
       const before = await rows();
 
-      const response = await send(teams.a.member, 'put', path(), { ...CHANGED, version });
+      const response = await send(teams.a.admin, 'put', path(), { ...CHANGED, version });
 
       expect(response.status).toBe(400);
       expect(apiErrorSchema.parse(response.body)).toMatchObject({
@@ -241,7 +241,7 @@ describe('regras do projeto', () => {
   it('corpo incompleto responde 400 nos campos que faltam', async () => {
     const before = await rows();
 
-    const response = await send(teams.a.member, 'put', path(), { version: 0 });
+    const response = await send(teams.a.admin, 'put', path(), { version: 0 });
 
     expect(response.status).toBe(400);
     expect(Object.keys(apiErrorSchema.parse(response.body).fields ?? {}).sort()).toEqual([
@@ -303,7 +303,7 @@ describe('regras do projeto', () => {
       const theirs = await add(b.team.id);
       await add(a.team.id);
 
-      expect((await save(CHANGED, a.member, 'atlas')).body).toEqual(shown(CHANGED, null, 1));
+      expect((await save(CHANGED, a.admin, 'atlas')).body).toEqual(shown(CHANGED, null, 1));
 
       expect((await read(a.member, 'atlas')).body).toEqual(shown(CHANGED, null, 1));
       expect((await read(b.member, 'atlas')).body).toEqual(shown(DEFAULTS));
@@ -368,10 +368,14 @@ describe('regras do projeto', () => {
     describe('lista de status', () => {
       // A conexão nasce pela API (o token fica cifrado de verdade).
       const connect = () => connectTracker(send, teams.a.admin, teams.a.project.slug);
-      const statuses = () => send(teams.a.member, 'get', `${path()}/statuses`);
+      const statuses = () => send(teams.a.admin, 'get', `${path()}/statuses`);
 
       it('sem conexão de tarefas ou sem chave, diz o motivo e não consulta a plataforma', async () => {
-        expect((await statuses()).body).toEqual({ state: 'no_tracker', statuses: [], notFound: [] });
+        expect((await statuses()).body).toEqual({
+          state: 'no_tracker',
+          statuses: [],
+          notFound: [],
+        });
         await connect();
         expect((await statuses()).body).toEqual({ state: 'no_key', statuses: [], notFound: [] });
         expect(fakeStatuses.calls).toEqual([]);
@@ -410,13 +414,24 @@ describe('regras do projeto', () => {
       });
 
       it('outra equipe não enxerga o projeto', async () => {
-        const response = await send(teams.b.member, 'get', `${path()}/statuses`);
+        const response = await send(teams.b.admin, 'get', `${path()}/statuses`);
         expect(apiErrorSchema.parse(response.body)).toEqual(PROJECT_NOT_FOUND);
       });
     });
   });
 
   describe('acesso', () => {
+    it('membro comum lê as regras, mas não grava nem lista os status (403)', async () => {
+      const before = await rows();
+
+      expect((await read()).status).toBe(200);
+      const put = await save(CHANGED, teams.a.member);
+      const statuses = await send(teams.a.member, 'get', `${path()}/statuses`);
+
+      expect([put.status, statuses.status]).toEqual([403, 403]);
+      await expect(rows()).resolves.toEqual(before);
+    });
+
     it('sem token responde 401 e quem não é membro, 403', async () => {
       const before = await rows();
       const outsider = { ...teams.a.member, supabaseId: randomUUID() };

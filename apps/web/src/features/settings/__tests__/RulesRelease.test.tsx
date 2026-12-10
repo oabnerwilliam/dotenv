@@ -17,9 +17,13 @@ const OK: RulesStatuses = {
 
 const panel = () => screen.getByRole('region', { name: 'Regras' });
 
-async function open(rules: Partial<Rules> = {}, statuses?: RulesStatuses) {
+async function open(
+  rules: Partial<Rules> = {},
+  statuses?: RulesStatuses,
+  role: 'admin' | 'member' = 'admin',
+) {
   seedSession();
-  meAnswers(MEMBER);
+  meAnswers({ ...MEMBER, role });
   projectsBackend([ATLAS]);
   const backend = settingsBackend({
     rules: { ...DEFAULT_RULES, ...rules },
@@ -178,6 +182,21 @@ describe('liberação automática', () => {
       releaseOnMerge: true,
       releaseOnStatus: false,
     });
+    expect(app.backend.reads.statuses).toBe(0);
+  });
+
+  it('membro comum só vê: campos desativados, sem salvar e sem pedir a lista à plataforma', async () => {
+    const app = await open(
+      { releaseOnStatus: true, trackerProjectKey: 'ACME', releaseStatuses: ['Concluído'] },
+      OK,
+      'member',
+    );
+
+    expect(await app.rulesPanel.findByText(/Só administradores alteram as regras/)).toBeVisible();
+    expect(app.byStatus()).toBeDisabled();
+    expect(app.byMerge()).toBeDisabled();
+    expect(app.rulesPanel.queryByRole('button', { name: 'Salvar alterações' })).toBeNull();
+    expect(app.rulesPanel.getByRole('checkbox', { name: 'Concluído' })).toBeChecked();
     expect(app.backend.reads.statuses).toBe(0);
   });
 });

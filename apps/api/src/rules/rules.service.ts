@@ -100,7 +100,9 @@ export class RulesService {
       return { state: 'ok', statuses, notFound: statusNaoEncontrados(releaseStatuses, statuses) };
     } catch (error) {
       // O log traz só o tipo do erro: a mensagem de uma plataforma poderia citar o token.
-      this.logger.warn(`Falha ao listar os status do projeto ${project.id}: ${(error as Error).name}.`);
+      this.logger.warn(
+        `Falha ao listar os status do projeto ${project.id}: ${(error as Error).name}.`,
+      );
       return none('unavailable');
     }
   }

@@ -404,6 +404,7 @@ Um `fieldset` "Liberação automática" no fim do formulário, depois do prazo e
   - A lista só é pedida com a chave preenchida e salva (o servidor a busca pela chave gravada).
 - **"Liberar quando o PR/MR for mesclado"** (chave), com a dica: libera quando o pull request (ou merge request) de todos os serviços fora da branch base foi mesclado na base, depois de o ambiente ficar em uso; sem PR ou em dúvida, não libera.
 - Erros do servidor (ligar sem status, ligar sem chave, chave fora do formato) aparecem no campo e levam o foco a ele.
+- **Só admin altera as regras** (decisão de 2026-12-10, a liberação age sobre ambientes de outras pessoas). Membro vê o painel com tudo desativado, sem os botões, a nota "Só administradores alteram as regras. Você pode ver como estão." e os status escolhidos como chips marcados (a lista da plataforma é só do admin).
 - Telas: `App-Config-Regras-Liberacao` (ligada, com um status não encontrado), `-Liberacao-Desligada`, `-Liberacao-Carregando`, `-Liberacao-Sem-Lista`, `-Liberacao-Sem-Conexao`.
 
 ### Estados por painel

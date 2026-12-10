@@ -25,6 +25,8 @@ type ReleaseRulesFieldsProps = {
   rules: RulesResponse;
   /** Some a confirmação "Regras salvas." na próxima alteração. */
   onChange: () => void;
+  /** Só admin lista os status da plataforma; quem só lê vê os escolhidos. */
+  canEdit: boolean;
 };
 
 /**
@@ -37,6 +39,7 @@ export function ReleaseRulesFields({
   errors,
   rules,
   onChange,
+  canEdit,
 }: ReleaseRulesFieldsProps) {
   const releaseOnStatus = useWatch({ control, name: 'releaseOnStatus' });
 
@@ -80,6 +83,7 @@ export function ReleaseRulesFields({
             error={errors.releaseStatuses?.message}
             rules={rules}
             onChange={onChange}
+            canEdit={canEdit}
           />
         </div>
       )}
@@ -111,20 +115,35 @@ type StatusChoiceProps = {
   error: string | undefined;
   rules: RulesResponse;
   onChange: () => void;
+  canEdit: boolean;
 };
 
 // Os chips dos status da plataforma, com tudo o que pode faltar antes deles: a chave ainda não
 // gravada, a conexão, a lista.
-function StatusChoice({ control, error, rules, onChange }: StatusChoiceProps) {
+function StatusChoice({ control, error, rules, onChange, canEdit }: StatusChoiceProps) {
   const typedKey = useWatch({ control, name: 'trackerProjectKey' }).trim();
   const chosen = useWatch({ control, name: 'releaseStatuses' });
-  const query = useRulesStatuses(true, rules.trackerProjectKey);
+  const query = useRulesStatuses(canEdit, rules.trackerProjectKey);
 
   const typedIsSaved = typedKey === rules.trackerProjectKey;
   const data = query.data;
 
   let body;
-  if (typedKey === '') {
+  if (!canEdit) {
+    // A lista da plataforma é só do admin: quem lê vê o que está escolhido.
+    body =
+      chosen.length === 0 ? (
+        <p className={HINT_CLASS}>Nenhum status escolhido.</p>
+      ) : (
+        <ChipCheckboxGroup
+          label="Escolhidos agora"
+          mono
+          options={chosen.map((value) => ({ value }))}
+          value={chosen}
+          onValueChange={() => {}}
+        />
+      );
+  } else if (typedKey === '') {
     body = <p className={HINT_CLASS}>Informe a chave do projeto para listar os status.</p>;
   } else if (!typedIsSaved) {
     // A lista vem da chave gravada: com outra digitada, só depois de salvar.
