@@ -15,13 +15,13 @@ const ROOT_VARS = ['--nav-height', '--nav-offset'] as const;
  * Liga a regra de `shellBar` à rolagem da janela: diz se a nav do topo está escondida, mede a
  * nav e publica `--nav-height` e `--nav-offset` em `<html>`. O menu lateral usa as duas para
  * saber onde gruda e quanta altura tem. A nav nunca some com movimento reduzido nem com o foco
- * dentro dela.
+ * de teclado dentro dela.
  */
 export function useShellBar(): {
   ref: RefObject<HTMLElement | null>;
   hidden: boolean;
   focusProps: {
-    onFocusCapture(): void;
+    onFocusCapture(event: FocusEvent<HTMLElement>): void;
     onBlurCapture(event: FocusEvent<HTMLElement>): void;
   };
 } {
@@ -82,7 +82,9 @@ export function useShellBar(): {
     ref,
     hidden,
     focusProps: {
-      onFocusCapture: () => setFocused(true),
+      // Só o foco visível (teclado) segura a nav: o de um clique ou toque ficaria nela até a
+      // pessoa clicar em outro lugar, e a nav não sumiria mais ao rolar.
+      onFocusCapture: (event) => setFocused(event.target.matches(':focus-visible')),
       onBlurCapture: (event) => {
         // O foco só saiu da nav se não foi para outro controle dentro dela.
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false);

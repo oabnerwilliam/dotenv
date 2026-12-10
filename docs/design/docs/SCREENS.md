@@ -143,7 +143,7 @@ Vale sobre o que as seções acima descrevem para busca, menu da equipe e menu l
 ### Casca
 - Ordem do Tab: botão do menu, logo, seletor, avatar, menu lateral (com a alça de largura depois do "Recolher"), conteúdo. Sem busca.
 - **Casca presa** (navegação 01; telas `App-Casca-Nav-Escondida` e `App-Casca-Menu-Largo`): nav e menu ficam no fluxo (`sticky`, nunca `fixed`), para o conteúdo não ficar por baixo. A nav ganha fundo `bg`, para o conteúdo não aparecer por baixo.
-  - Nav: some ao rolar 12px para baixo (só depois de passar a própria altura) e volta ao rolar 12px para cima. Não some com o foco dentro dela; o foco entrando nela a mostra. Com `prefers-reduced-motion`, não some e não anima.
+  - Nav: some ao rolar 12px para baixo (só depois de passar a própria altura) e volta ao rolar 12px para cima. Não some com o foco de teclado dentro dela (`:focus-visible`; o foco de um clique ou toque não a segura); o foco de teclado entrando nela a mostra. Com `prefers-reduced-motion`, não some e não anima.
   - Menu lateral (larga): preso na altura da janela, com a mesma borda e fundo; o topo é a base da nav visível, ou o topo da janela quando ela some, e anima junto com a nav (200ms). Nunca passa por cima da nav. O bloco da equipe fica no alto e o "Recolher"/"Expandir" sempre à vista na base; o miolo (projetos, seções) rola por dentro.
   - Estreita: o menu continua empilhado e rola com a página; só a nav some e volta.
   - O foco levado por programa (o título) não fica sob a nav (`scroll-padding-top`).

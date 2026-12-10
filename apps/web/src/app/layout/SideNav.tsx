@@ -157,7 +157,7 @@ function ExpandedSideNav({
 
       <div
         data-scroll-region
-        className="-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1"
+        className="-mx-1 min-h-0 flex-1 px-1 md:overflow-y-auto"
       >
         <nav
           aria-label="Projetos"
@@ -322,7 +322,7 @@ function CollapsedSideNav({
       <Rule />
       <div
         data-scroll-region
-        className="-mx-1 flex min-h-0 flex-1 flex-col items-center gap-3 overflow-y-auto overscroll-contain px-1"
+        className="-mx-1 flex min-h-0 flex-1 flex-col items-center gap-3 px-1 md:overflow-y-auto"
       >
         <nav
           aria-label="Projetos"
