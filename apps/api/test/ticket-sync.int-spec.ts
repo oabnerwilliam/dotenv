@@ -11,7 +11,7 @@ import { TicketSyncService } from '../src/tickets/ticket-sync.service';
 import { createApp } from './create-app';
 import { apiClient } from './support/api-client';
 import { createIdentityStub, createTestAuth } from './support/auth';
-import { fakeProviders, fakeTicket, fakeTickets } from './support/fake-providers';
+import { fakeProviders, fakeStatuses, fakeTicket, fakeTickets } from './support/fake-providers';
 import { resetDb } from './support/reset-db';
 import { connectTracker } from './support/tracker';
 import { createTwoTeams } from './support/two-teams';
@@ -59,6 +59,7 @@ describe('consulta periódica dos tickets ligados', () => {
     teams = await createTwoTeams(prisma);
     now = START;
     fakeTickets.reset();
+    fakeStatuses.reset();
     fakeTickets.byKey = { 'TAREFA-1': fakeTicket('TAREFA-1', 'Corrigir o relatório') };
   });
 
@@ -408,6 +409,163 @@ describe('consulta periódica dos tickets ligados', () => {
       await sync.readDue();
 
       expect(await reload(env.id)).toMatchObject({ devName: null, devDetected: null });
+    });
+  });
+  describe('liberação pelo status do ticket (história 12)', () => {
+    const DONE = 'Concluído';
+
+    // O projeto com a regra ligada, o gerenciador com `Concluído` e um ambiente em uso cujo ticket
+    // estava em outro status e passa a `Concluído` na plataforma.
+    async function setup(rules: object = {}, env: object = {}) {
+      await connectTracker(send, teams.a.admin, teams.a.project.slug);
+      await prisma.project.update({
+        where: { id: teams.a.project.id },
+        data: {
+          releaseOnStatus: true,
+          releaseStatuses: [DONE, 'Closed'],
+          trackerProjectKey: 'TAREFA',
+          ...rules,
+        },
+      });
+      fakeStatuses.byProject.TAREFA = ['A fazer', 'Em teste', DONE, 'Closed'];
+      fakeTickets.byKey = { 'TAREFA-1': fakeTicket('TAREFA-1', 'Corrigir o relatório', DONE) };
+      const created = await environment('atlas', 'TAREFA-1');
+      return prisma.environment.update({
+        where: { id: created.id },
+        data: {
+          usage: 'in_use',
+          usageOrigin: 'manual',
+          devName: 'Alex Souza',
+          qaName: 'Bia Lima',
+          ...env,
+        },
+      });
+    }
+    const released = () => prisma.event.findMany({ where: { type: 'released' } });
+
+    it('libera o ambiente em uso, limpa ticket, Dev e QA e grava o evento com origem Tarefas', async () => {
+      const env = await setup();
+
+      await sync.readDue();
+
+      expect(await reload(env.id)).toMatchObject({
+        usage: 'free',
+        usageSince: START,
+        ticketKey: null,
+        ticketTitle: null,
+        ticketStatus: null,
+        devName: null,
+        qaName: null,
+      });
+      const events = await released();
+      expect(events).toHaveLength(1);
+      expect(events[0]).toMatchObject({
+        environmentId: env.id,
+        actorId: null,
+        origin: 'tracker',
+        data: { kind: 'usage', note: expect.stringContaining(DONE) },
+      });
+      // A mudança de status que levou à liberação também fica no Histórico, antes dela.
+      expect(await edited()).toHaveLength(1);
+    });
+
+    it('vem desligada: com a regra desligada, nada é liberado', async () => {
+      const env = await setup({ releaseOnStatus: false });
+
+      await sync.readDue();
+
+      expect(await reload(env.id)).toMatchObject({ usage: 'in_use', ticketStatus: DONE });
+      expect(await released()).toHaveLength(0);
+    });
+
+    it('status que não foi escolhido não libera', async () => {
+      const env = await setup({ releaseStatuses: ['Closed'] });
+
+      await sync.readDue();
+
+      expect(await reload(env.id)).toMatchObject({ usage: 'in_use' });
+      expect(await released()).toHaveLength(0);
+    });
+
+    it('o nome é exato: "concluído" não é "Concluído"', async () => {
+      const env = await setup({ releaseStatuses: ['concluído'] });
+
+      await sync.readDue();
+
+      expect(await reload(env.id)).toMatchObject({ usage: 'in_use' });
+    });
+
+    it('só libera ambiente em uso: livre fica livre', async () => {
+      const env = await setup({}, { usage: 'free' });
+
+      await sync.readDue();
+
+      expect(await reload(env.id)).toMatchObject({ usage: 'free', ticketStatus: DONE });
+      expect(await released()).toHaveLength(0);
+    });
+
+    it('reservado e bloqueado não são liberados', async () => {
+      const reserved = await setup();
+      await prisma.reservation.create({
+        data: { environmentId: reserved.id, userId: teams.a.member.id, expiresAt: null },
+      });
+      await sync.readDue();
+      expect(await reload(reserved.id)).toMatchObject({ usage: 'in_use', ticketKey: 'TAREFA-1' });
+
+      await prisma.reservation.deleteMany();
+      await prisma.block.create({
+        data: {
+          environmentId: reserved.id,
+          userId: teams.a.member.id,
+          reason: 'infra',
+          description: 'Troca do banco.',
+        },
+      });
+      await prisma.environment.update({
+        where: { id: reserved.id },
+        data: { ticketStatus: 'A fazer' },
+      });
+      advance(6 * MINUTE);
+      await sync.readDue();
+      expect(await reload(reserved.id)).toMatchObject({ usage: 'in_use', ticketKey: 'TAREFA-1' });
+      expect(await released()).toHaveLength(0);
+    });
+
+    it('lista de status indisponível ou sem o status escolhido: dúvida, não libera', async () => {
+      const env = await setup();
+      fakeStatuses.down = true;
+      await sync.readDue();
+      expect(await reload(env.id)).toMatchObject({ usage: 'in_use', ticketStatus: DONE });
+
+      // Renomeado na plataforma: o escolhido some da lista e não dispara.
+      fakeStatuses.down = false;
+      fakeStatuses.byProject.TAREFA = ['A fazer', 'Em teste', 'Finalizado'];
+      await prisma.environment.update({
+        where: { id: env.id },
+        data: { ticketStatus: 'A fazer' },
+      });
+      advance(6 * MINUTE);
+      await sync.readDue();
+      expect(await reload(env.id)).toMatchObject({ usage: 'in_use', ticketStatus: DONE });
+      expect(await released()).toHaveLength(0);
+    });
+
+    it('ticket recém-ligado, sem status anterior, não libera na primeira leitura', async () => {
+      const env = await setup({}, { ticketStatus: null });
+
+      await sync.readDue();
+
+      expect(await reload(env.id)).toMatchObject({ usage: 'in_use', ticketStatus: DONE });
+      expect(await released()).toHaveLength(0);
+    });
+
+    it('ticket manual nunca é lido, então nunca libera', async () => {
+      const env = await setup({}, { ticketOrigin: 'manual' });
+
+      await sync.readDue();
+
+      expect(await reload(env.id)).toMatchObject({ usage: 'in_use' });
+      expect(fakeStatuses.calls).toEqual([]);
     });
   });
 });

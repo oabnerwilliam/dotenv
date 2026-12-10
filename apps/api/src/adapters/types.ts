@@ -3,7 +3,12 @@
 //
 // A porta de código lê repositórios, ambientes e deploys (histórias 06 e 07); a de tarefas busca e
 // lê tickets e lista os status (história 08). Webhooks entram com a história que os consumir.
-import type { ConnectionKind, ConnectionState, RepositoryRef } from '@env/shared';
+import type {
+  ConnectionKind,
+  ConnectionState,
+  PullRequestState,
+  RepositoryRef,
+} from '@env/shared';
 
 // O que um adaptador precisa para falar com a plataforma. O token já vem aberto (decifrado).
 export interface ProviderConnection {
@@ -51,6 +56,11 @@ export interface DeploymentInfo {
   deployedAt: string;
 }
 
+// O pull/merge request mais recente cuja branch de origem é a pedida. `url` abre o PR na plataforma.
+export interface PullRequestInfo extends PullRequestState {
+  url: string;
+}
+
 export interface CodeProvider extends ProviderAdapter {
   listRepositories(connection: ProviderConnection): Promise<RepositoryList>;
   // Os nomes dos ambientes de um repositório, como a plataforma os chama. Lança `ProviderError`.
@@ -64,6 +74,14 @@ export interface CodeProvider extends ProviderAdapter {
     // Cancela as chamadas em andamento (o prazo da leitura). Opcional: quem não usa, ignora.
     signal?: AbortSignal,
   ): Promise<DeploymentInfo[]>;
+  // O PR/MR mais recente cuja branch de origem é `branch` (aberto, fechado ou mesclado), ou nulo se
+  // não há nenhum. Só leitura. Lança `ProviderError`.
+  getPullRequest(
+    connection: ProviderConnection,
+    repository: string,
+    branch: string,
+    signal?: AbortSignal,
+  ): Promise<PullRequestInfo | null>;
 }
 // Um ticket como a plataforma de tarefas o conta. `status` é o nome exato que ela usa (spec §8);
 // `assignee` é nulo quando ninguém está com o ticket.

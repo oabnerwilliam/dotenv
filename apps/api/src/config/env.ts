@@ -54,6 +54,13 @@ const envSchema = z
       .int()
       .refine((value) => value === 0 || value >= 60, 'Use 0 (desligado) ou 60 segundos ou mais.')
       .default(300),
+    // De quanto em quanto tempo, por projeto, a plataforma de código é consultada para liberar os
+    // ambientes cujos PRs foram mesclados (só projetos com essa regra ligada). 0 desliga.
+    RELEASE_CHECK_INTERVAL_SECONDS: z.coerce
+      .number()
+      .int()
+      .refine((value) => value === 0 || value >= 60, 'Use 0 (desligado) ou 60 segundos ou mais.')
+      .default(300),
     NODE_ENV: z.string().optional(),
   })
   // O modo de teste aceita login por senha. Ligado no ar, seria uma porta aberta: a API só sobe

@@ -17,3 +17,7 @@ Como pessoa da equipe, quero marcar um ambiente como "em uso" direto do drawer, 
 ## A ver no planejamento
 
 Mensagem de erro quando falta o Dev (no campo, em Editar; no próprio drawer, no "Usar"); o que o botão faz com ambiente bloqueado (provavelmente nada); estados do botão (enviando, falha).
+
+## Vindo da história 12 (2026-12-10)
+
+- O **status automático** (deploy marca ambiente livre como "em uso") não olha o Dev: hoje marca "em uso" sem Dev. Com a regra nova, decidir o que o deploy faz com ambiente sem Dev (marcar mesmo assim, ou só avisar) e ajustar `deployMarcaEmUso` em `packages/shared/src/auto-rules.ts`. A história 20 já preenche o Dev pelo ticket, o que ajuda quando há ticket.

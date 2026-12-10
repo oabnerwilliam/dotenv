@@ -8,6 +8,7 @@ import {
   type DeploymentInfo,
   ProviderError,
   type ProviderConnection,
+  type PullRequestInfo,
   type RepositoryList,
 } from '../types';
 
@@ -102,6 +103,36 @@ function toDeployment(item: unknown): Omit<DeploymentInfo, 'deployedAt'> | null 
   if (ref.length > NOTICE_BRANCH_MAX || environment.length > NOTICE_ENVIRONMENT_MAX) return null;
   if (SHA_PATTERN.test(ref) && sha.toLowerCase().startsWith(ref.toLowerCase())) return null;
   return { externalId: String(id), environment, branch: ref, commit: sha.toLowerCase() };
+}
+
+// O limite é o do aviso do pipeline; caractere de controle nunca é nome de branch.
+const isBranchName = (branch: string) =>
+  branch !== '' &&
+  branch.length <= NOTICE_BRANCH_MAX &&
+  [...branch].every((char) => {
+    const code = char.charCodeAt(0);
+    return code > 0x1f && code !== 0x7f;
+  });
+
+function toPullRequest(item: unknown): PullRequestInfo {
+  if (!isRecord(item) || !isRecord(item.base)) throw new ProviderError('unavailable');
+  const { state, merged_at: mergedAt, html_url: url } = item;
+  const baseBranch = item.base.ref;
+  if (
+    (state !== 'open' && state !== 'closed') ||
+    typeof baseBranch !== 'string' ||
+    baseBranch === '' ||
+    typeof url !== 'string'
+  ) {
+    throw new ProviderError('unavailable');
+  }
+  const merged = typeof mergedAt === 'string' && !Number.isNaN(Date.parse(mergedAt));
+  return {
+    state: state === 'open' ? 'open' : merged ? 'merged' : 'closed',
+    baseBranch,
+    mergedAt: merged ? new Date(mergedAt).toISOString() : null,
+    url,
+  };
 }
 
 export class GitHubCodeProvider implements CodeProvider {
@@ -221,6 +252,41 @@ export class GitHubCodeProvider implements CodeProvider {
       if (deployedAt) found.push({ ...deployment, deployedAt });
     }
     return found;
+  }
+
+  async getPullRequest(
+    connection: ProviderConnection,
+    repository: string,
+    branch: string,
+    signal?: AbortSignal,
+  ): Promise<PullRequestInfo | null> {
+    // O repositório e a branch entram na URL: só o formato certo passa, e nada de caractere de
+    // controle (a branch vem de dado externo).
+    if (!isRepositoryPath(repository) || !isBranchName(branch)) {
+      throw new ProviderError('unavailable');
+    }
+    const [owner, name] = repository.split('/') as [string, string];
+    // `head` só acha PRs vindos de branch do próprio repositório (`dono:branch`): um fork com o
+    // mesmo nome de branch não é confundido com ela. O mais novo primeiro, e só ele importa.
+    const query = new URLSearchParams({
+      head: `${owner}:${branch}`,
+      state: 'all',
+      sort: 'created',
+      direction: 'desc',
+      per_page: '1',
+    });
+    const response = await this.get(
+      connection,
+      `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/pulls?${query}`,
+      signal,
+    );
+    // 404: repositório fora do alcance do token. Sem PR visível; quem decide trata como dúvida.
+    if (response.status === 404) return null;
+    if (response.status !== 200) throw new ProviderError(statusReason(response) ?? 'unavailable');
+    const body = parseJson(response);
+    if (!Array.isArray(body)) throw new ProviderError('unavailable');
+    if (body.length === 0) return null;
+    return toPullRequest(body[0]);
   }
 
   // A hora do status mais recente do deploy, se ele for de sucesso; `null` nos demais casos.

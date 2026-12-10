@@ -262,6 +262,11 @@ describe('RulesPanel', () => {
           ticketRegex: 'AC-\\d+',
           defaultDuration: 'UNTIL_RELEASED',
           validateConsistency: false,
+          // A liberação automática vem desligada e vai junto.
+          releaseOnStatus: false,
+          releaseStatuses: [],
+          releaseOnMerge: false,
+          trackerProjectKey: '',
           version: 0,
         },
       },

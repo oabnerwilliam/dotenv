@@ -161,19 +161,75 @@ const ticketRegexSchema = z
     if (message) context.addIssue({ code: 'custom', message });
   });
 
-// As três regras, como se digitam: o formulário das Regras.
-export const rulesSchema = z.object({
-  ticketRegex: ticketRegexSchema,
-  defaultDuration: durationSchema,
-  validateConsistency: z.boolean({ error: 'Informe se a consistência deve ser validada.' }),
-});
+/** Quantos status podem disparar a liberação, e o maior nome de status guardado. */
+export const RELEASE_STATUSES_MAX = 20;
+export const RELEASE_STATUS_NAME_MAX = 80;
+
+const RELEASE_STATUSES_REQUIRED = 'Escolha ao menos um status para liberar pelo ticket.';
+const TRACKER_PROJECT_KEY_INVALID =
+  'Use só letras, números e _, começando por letra (por exemplo, ACME).';
+const TRACKER_PROJECT_KEY_REQUIRED = 'Informe a chave do projeto para listar os status.';
+
+// Os nomes exatos dos status, como a plataforma de tarefas os chama (spec §8): nada é traduzido,
+// trocado de maiúsculas ou aparado além do espaço das pontas.
+const releaseStatusSchema = z
+  .string({ error: 'Status inválido.' })
+  .trim()
+  .min(1, 'Status inválido.')
+  .max(RELEASE_STATUS_NAME_MAX, 'Status inválido.')
+  .refine((name) => TEXT_PATTERN.test(name), 'Status inválido.');
+
+// A chave do projeto no gerenciador de tarefas (de onde vêm os status). Vazia é "nenhuma".
+const trackerProjectKeySchema = z
+  .string({ error: TRACKER_PROJECT_KEY_INVALID })
+  .trim()
+  .max(40, TRACKER_PROJECT_KEY_INVALID)
+  .regex(/^([A-Za-z][A-Za-z0-9_]*)?$/, TRACKER_PROJECT_KEY_INVALID);
+
+// As regras, como se digitam: o formulário das Regras. A liberação automática vem desligada.
+export const rulesSchema = z
+  .object({
+    ticketRegex: ticketRegexSchema,
+    defaultDuration: durationSchema,
+    validateConsistency: z.boolean({ error: 'Informe se a consistência deve ser validada.' }),
+    releaseOnStatus: z.boolean({ error: 'Informe se a liberação pelo ticket está ligada.' }),
+    releaseStatuses: z
+      .array(releaseStatusSchema)
+      .max(RELEASE_STATUSES_MAX, `Escolha no máximo ${RELEASE_STATUSES_MAX} status.`),
+    releaseOnMerge: z.boolean({ error: 'Informe se a liberação pelo PR está ligada.' }),
+    trackerProjectKey: trackerProjectKeySchema,
+  })
+  .superRefine((rules, context) => {
+    // Ligar sem escolher o que dispara seria uma regra que nunca age.
+    if (rules.releaseOnStatus && rules.releaseStatuses.length === 0) {
+      context.addIssue({
+        code: 'custom',
+        path: ['releaseStatuses'],
+        message: RELEASE_STATUSES_REQUIRED,
+      });
+    }
+    if (rules.releaseOnStatus && rules.trackerProjectKey === '') {
+      context.addIssue({
+        code: 'custom',
+        path: ['trackerProjectKey'],
+        message: TRACKER_PROJECT_KEY_REQUIRED,
+      });
+    }
+  });
 
 // Corpo de `PUT rules`: as regras e a versão que a pessoa viu ao abrir a tela.
-export const rulesUpdateSchema = rulesSchema.extend({ version: versionSchema });
+export const rulesUpdateSchema = rulesSchema.safeExtend({ version: versionSchema });
 
 // Resposta de `GET rules` e `PUT rules`: as regras, a versão e o padrão que a conexão de tarefas
 // do projeto sugere (nulo sem conexão de tarefas).
-export const rulesResponseSchema = rulesSchema.extend({
+export const rulesResponseSchema = z.object({
+  ticketRegex: z.string(),
+  defaultDuration: durationSchema,
+  validateConsistency: z.boolean(),
+  releaseOnStatus: z.boolean(),
+  releaseStatuses: z.array(z.string()),
+  releaseOnMerge: z.boolean(),
+  trackerProjectKey: z.string(),
   version: z.number().int(),
   suggestedTicketRegex: z.string().nullable(),
 });
@@ -185,6 +241,16 @@ export type ServiceOrderInput = z.infer<typeof serviceOrderSchema>;
 export type Environment = z.infer<typeof environmentSchema>;
 export type EnvironmentInput = z.infer<typeof environmentInputSchema>;
 export type EnvironmentUpdate = z.infer<typeof environmentUpdateSchema>;
+// Resposta de `GET rules/statuses`: os status da plataforma de tarefas para os chips. `state`
+// diz por que a lista pode faltar: sem conexão de tarefas, sem chave do projeto, ou a plataforma
+// não respondeu. `notFound` são os escolhidos que ela não tem mais (renomeados ou removidos).
+export const rulesStatusesSchema = z.object({
+  state: z.enum(['ok', 'no_tracker', 'no_key', 'unavailable']),
+  statuses: z.array(z.string()),
+  notFound: z.array(z.string()),
+});
+
+export type RulesStatuses = z.infer<typeof rulesStatusesSchema>;
 export type Rules = z.infer<typeof rulesSchema>;
 export type RulesUpdate = z.infer<typeof rulesUpdateSchema>;
 export type RulesResponse = z.infer<typeof rulesResponseSchema>;

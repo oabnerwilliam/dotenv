@@ -28,6 +28,10 @@ const rules = {
   ticketRegex: String.raw`[A-Z]+-\d+`,
   defaultDuration: 'D1',
   validateConsistency: true,
+  releaseOnStatus: false,
+  releaseStatuses: [],
+  releaseOnMerge: false,
+  trackerProjectKey: '',
 };
 
 const issuesOf = (schema: ZodType, value: unknown) =>
@@ -326,5 +330,46 @@ describe('corpos de edição levam a versão', () => {
     for (const version of [undefined, -1, 1.5, '0']) {
       expect(schema.safeParse({ ...body, version }).success).toBe(false);
     }
+  });
+});
+
+describe('rulesSchema: liberação automática', () => {
+  it('vem desligada e aceita ligar com status e chave do projeto', () => {
+    expect(rulesSchema.parse(rules).releaseOnStatus).toBe(false);
+    const on = {
+      ...rules,
+      releaseOnStatus: true,
+      releaseStatuses: [' Concluído ', 'Closed'],
+      trackerProjectKey: ' ACME ',
+    };
+    expect(rulesSchema.parse(on)).toMatchObject({
+      releaseStatuses: ['Concluído', 'Closed'],
+      trackerProjectKey: 'ACME',
+    });
+  });
+
+  it('recusa ligar a liberação pelo ticket sem status ou sem chave do projeto', () => {
+    expect(
+      issuesOf(rulesSchema, { ...rules, releaseOnStatus: true, trackerProjectKey: 'ACME' }),
+    ).toEqual([['releaseStatuses', 'Escolha ao menos um status para liberar pelo ticket.']]);
+    expect(
+      issuesOf(rulesSchema, { ...rules, releaseOnStatus: true, releaseStatuses: ['Concluído'] }),
+    ).toEqual([['trackerProjectKey', 'Informe a chave do projeto para listar os status.']]);
+  });
+
+  it('recusa chave de projeto fora do formato e status demais', () => {
+    expect(issuesOf(rulesSchema, { ...rules, trackerProjectKey: '1ACME' })).toEqual([
+      ['trackerProjectKey', 'Use só letras, números e _, começando por letra (por exemplo, ACME).'],
+    ]);
+    expect(
+      issuesOf(rulesSchema, {
+        ...rules,
+        releaseStatuses: Array.from({ length: 21 }, (_, index) => `S${index}`),
+      }),
+    ).toEqual([['releaseStatuses', 'Escolha no máximo 20 status.']]);
+  });
+
+  it('a regra de merge liga sozinha', () => {
+    expect(rulesSchema.parse({ ...rules, releaseOnMerge: true }).releaseOnMerge).toBe(true);
   });
 });

@@ -1,0 +1,202 @@
+// A liberação automática no painel Regras (fase 2, história 12).
+import type { Rules, RulesStatuses } from '@env/shared';
+import { screen, waitFor, within } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
+import { describe, expect, it } from 'vitest';
+import { ATLAS, projectsBackend } from '../../../test/projects';
+import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
+import { server } from '../../../test/server';
+import { seedSession } from '../../../test/session';
+import { DEFAULT_RULES, RULES_STATUSES_URL, settingsBackend } from '../../../test/settings';
+
+const OK: RulesStatuses = {
+  state: 'ok',
+  statuses: ['A fazer', 'Concluído', 'Closed'],
+  notFound: [],
+};
+
+const panel = () => screen.getByRole('region', { name: 'Regras' });
+
+async function open(
+  rules: Partial<Rules> = {},
+  statuses?: RulesStatuses,
+  role: 'admin' | 'member' = 'admin',
+) {
+  seedSession();
+  meAnswers({ ...MEMBER, role });
+  projectsBackend([ATLAS]);
+  const backend = settingsBackend({
+    rules: { ...DEFAULT_RULES, ...rules },
+    ...(statuses ? { statuses } : {}),
+  });
+  const app = renderApp('/p/atlas/configuracoes');
+  await screen.findByRole('heading', { level: 1, name: 'Configurações' });
+  await within(panel()).findByRole('textbox', { name: 'Padrão do código do ticket na branch' });
+  const rulesPanel = within(panel());
+  return {
+    ...app,
+    backend,
+    byStatus: () =>
+      rulesPanel.getByRole('switch', { name: 'Liberar quando o ticket mudar de status' }),
+    byMerge: () => rulesPanel.getByRole('switch', { name: 'Liberar quando o PR/MR for mesclado' }),
+    save: () => rulesPanel.getByRole('button', { name: 'Salvar alterações' }),
+    rulesPanel,
+  };
+}
+
+describe('liberação automática', () => {
+  it('vem desligada, sem os campos do ticket, e sem consultar a lista de status', async () => {
+    const app = await open();
+
+    expect(app.byStatus()).not.toBeChecked();
+    expect(app.byMerge()).not.toBeChecked();
+    expect(
+      app.rulesPanel.queryByRole('textbox', { name: 'Chave do projeto no gerenciador de tarefas' }),
+    ).toBeNull();
+    expect(app.backend.reads.statuses).toBe(0);
+  });
+
+  it('ligar pelo ticket mostra a chave, e com a chave salva traz os chips dos status', async () => {
+    const app = await open(
+      { releaseOnStatus: true, trackerProjectKey: 'ACME', releaseStatuses: ['Concluído'] },
+      OK,
+    );
+
+    const group = await app.rulesPanel.findByRole('group', { name: 'Status que liberam' });
+    const chips = within(group).getAllByRole('checkbox');
+    expect(chips.map((chip) => chip.textContent)).toEqual(['A fazer', 'Concluído', 'Closed']);
+    expect(within(group).getByRole('checkbox', { name: 'Concluído' })).toBeChecked();
+    expect(within(group).getByRole('checkbox', { name: 'Closed' })).not.toBeChecked();
+  });
+
+  it('marcar chips e salvar manda os nomes exatos, na ordem em que foram marcados', async () => {
+    const app = await open({ releaseOnStatus: true, trackerProjectKey: 'ACME' }, OK);
+    const group = await app.rulesPanel.findByRole('group', { name: 'Status que liberam' });
+
+    await app.user.click(within(group).getByRole('checkbox', { name: 'Closed' }));
+    await app.user.click(within(group).getByRole('checkbox', { name: 'Concluído' }));
+    await app.user.click(app.save());
+
+    await waitFor(() => expect(app.backend.writes).toHaveLength(1));
+    expect(app.backend.writes[0]!.body).toMatchObject({
+      releaseOnStatus: true,
+      trackerProjectKey: 'ACME',
+      releaseStatuses: ['Closed', 'Concluído'],
+    });
+  });
+
+  it('status escolhido que a plataforma não tem mais aparece como "não encontrado" e some ao desmarcar', async () => {
+    const app = await open(
+      { releaseOnStatus: true, trackerProjectKey: 'ACME', releaseStatuses: ['Entregue'] },
+      { ...OK, notFound: ['Entregue'] },
+    );
+    const group = await app.rulesPanel.findByRole('group', { name: 'Status que liberam' });
+
+    const missing = within(group).getByRole('checkbox', { name: /Entregue/ });
+    expect(missing).toHaveTextContent('não encontrado');
+    expect(missing).toBeChecked();
+    expect(app.rulesPanel.getByText(/não existe mais na plataforma/)).toBeInTheDocument();
+
+    await app.user.click(missing);
+
+    expect(within(group).queryByRole('checkbox', { name: /Entregue/ })).toBeNull();
+    expect(app.rulesPanel.queryByText(/não existe mais na plataforma/)).toBeNull();
+  });
+
+  it.each([
+    ['no_tracker', 'Este projeto ainda não tem conexão de tarefas'],
+    ['no_key', 'Informe a chave do projeto para listar os status.'],
+  ] as const)('sem lista (%s): diz o que falta, sem chips', async (state, text) => {
+    const app = await open(
+      { releaseOnStatus: true, trackerProjectKey: state === 'no_key' ? '' : 'ACME' },
+      { state, statuses: [], notFound: [] },
+    );
+
+    expect(await app.rulesPanel.findByText(new RegExp(text))).toBeInTheDocument();
+    expect(app.rulesPanel.queryByRole('checkbox')).toBeNull();
+  });
+
+  it('plataforma fora do ar: avisa que nada é liberado e deixa tentar de novo', async () => {
+    const app = await open(
+      { releaseOnStatus: true, trackerProjectKey: 'ACME', releaseStatuses: ['Concluído'] },
+      { state: 'unavailable', statuses: [], notFound: [] },
+    );
+
+    expect(
+      await app.rulesPanel.findByText(/Não foi possível listar os status/),
+    ).toBeInTheDocument();
+    // Sem a lista, o que está escolhido continua à vista.
+    expect(
+      within(app.rulesPanel.getByRole('group', { name: 'Escolhidos agora' })).getByRole(
+        'checkbox',
+        { name: 'Concluído' },
+      ),
+    ).toBeChecked();
+    server.use(http.get(RULES_STATUSES_URL, () => HttpResponse.json(OK)));
+    await app.user.click(app.rulesPanel.getByRole('button', { name: 'Tentar de novo' }));
+
+    expect(
+      await within(
+        await app.rulesPanel.findByRole('group', { name: 'Status que liberam' }),
+      ).findByRole('checkbox', { name: 'Concluído' }),
+    ).toBeChecked();
+  });
+
+  it('chave digitada ainda não salva: pede para salvar antes de listar', async () => {
+    const app = await open({ releaseOnStatus: true, trackerProjectKey: 'ACME' }, OK);
+    await app.rulesPanel.findByRole('group', { name: 'Status que liberam' });
+
+    const key = app.rulesPanel.getByRole('textbox', {
+      name: 'Chave do projeto no gerenciador de tarefas',
+    });
+    await app.user.clear(key);
+    await app.user.type(key, 'VEGA');
+
+    expect(
+      await app.rulesPanel.findByText('Salve as regras para listar os status desta chave.'),
+    ).toBeInTheDocument();
+    expect(app.rulesPanel.queryByRole('checkbox')).toBeNull();
+  });
+
+  it('o servidor recusa ligar sem status: o erro aparece junto dos chips', async () => {
+    const app = await open({ releaseOnStatus: true, trackerProjectKey: 'ACME' }, OK);
+    await app.rulesPanel.findByRole('group', { name: 'Status que liberam' });
+    // Mexer em outra regra deixa o formulário alterado, e o schema recusa antes do envio.
+    await app.user.click(app.byMerge());
+    await app.user.click(app.save());
+
+    expect(
+      await app.rulesPanel.findByText('Escolha ao menos um status para liberar pelo ticket.'),
+    ).toBeInTheDocument();
+    expect(app.backend.writes).toHaveLength(0);
+  });
+
+  it('liberar pelo PR mesclado liga sozinho, sem chave nem lista', async () => {
+    const app = await open();
+
+    await app.user.click(app.byMerge());
+    await app.user.click(app.save());
+
+    await waitFor(() => expect(app.backend.writes).toHaveLength(1));
+    expect(app.backend.writes[0]!.body).toMatchObject({
+      releaseOnMerge: true,
+      releaseOnStatus: false,
+    });
+    expect(app.backend.reads.statuses).toBe(0);
+  });
+
+  it('membro comum só vê: campos desativados, sem salvar e sem pedir a lista à plataforma', async () => {
+    const app = await open(
+      { releaseOnStatus: true, trackerProjectKey: 'ACME', releaseStatuses: ['Concluído'] },
+      OK,
+      'member',
+    );
+
+    expect(await app.rulesPanel.findByText(/Só administradores alteram as regras/)).toBeVisible();
+    expect(app.byStatus()).toBeDisabled();
+    expect(app.byMerge()).toBeDisabled();
+    expect(app.rulesPanel.queryByRole('button', { name: 'Salvar alterações' })).toBeNull();
+    expect(app.rulesPanel.getByRole('checkbox', { name: 'Concluído' })).toBeChecked();
+    expect(app.backend.reads.statuses).toBe(0);
+  });
+});

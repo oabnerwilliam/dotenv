@@ -1,13 +1,16 @@
-import { aplicarResponsavel, type Change } from '@env/shared';
+import { aplicarResponsavel, type Change, statusLibera } from '@env/shared';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ProviderRegistry } from '../adapters/registry';
-import { ProviderError } from '../adapters/types';
+import { ProviderError, type ProviderConnection, type TrackerProvider } from '../adapters/types';
 import { CLOCK, type Clock } from '../common/clock';
 import { lockProject } from '../common/lock-project';
 import { withTimeout } from '../common/with-timeout';
 import { ENV, type Env } from '../config/env';
 import { ConnectionsService } from '../connections/connections.service';
+import { heldEnvironmentIds } from '../environments/held-environments';
+import { releasedColumns } from '../environments/release-columns';
 import { EventsService } from '../events/events.service';
+import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { platformText } from './ticket-text';
 import { toTrackerTicket } from './tickets.service';
@@ -28,7 +31,20 @@ interface ProjectToRead {
   id: string;
   teamId: string;
   trackerConnectionId: string | null;
+  releaseOnStatus: boolean;
+  releaseStatuses: string[];
+  trackerProjectKey: string | null;
 }
+
+// A liberação pelo status do ticket (história 12): os status que disparam e a lista que a
+// plataforma tem agora (`null` quando não veio: dúvida, nada é liberado).
+interface ReleaseRule {
+  statuses: string[];
+  available: string[] | null;
+}
+
+// Prazo para a plataforma listar os status do projeto.
+const STATUSES_TIMEOUT_MS = 15_000;
 
 // O que a plataforma disse de cada chave: o título, o status e o responsável (já limpos) ou nulo se
 // o ticket não existe mais. Chave que falhou não entra.
@@ -75,7 +91,14 @@ export class TicketSyncService {
       },
       orderBy: { ticketsTriedAt: { sort: 'asc', nulls: 'first' } },
       take: SYNC_BATCH,
-      select: { id: true, teamId: true, trackerConnectionId: true },
+      select: {
+        id: true,
+        teamId: true,
+        trackerConnectionId: true,
+        releaseOnStatus: true,
+        releaseStatuses: true,
+        trackerProjectKey: true,
+      },
     });
     let read = 0;
     for (const project of due) {
@@ -168,11 +191,76 @@ export class TicketSyncService {
       failure ??= 'unavailable';
     }
     // Uma cópia: respostas que chegarem depois do prazo não entram no meio da gravação.
-    await this.save(projectId, teamId, new Map(answers), now);
+    const release = await this.releaseRule(project, adapter, connection);
+    await this.save(projectId, teamId, new Map(answers), now, release);
     return failure;
   }
 
-  private async save(projectId: string, teamId: string, answers: Answers, now: Date) {
+  // A regra de liberação do projeto, ou nulo se está desligada ou incompleta. A lista de status vem
+  // da plataforma a cada rodada: um status renomeado ou removido deixa de disparar na hora. Se ela
+  // não responde, a regra segue sem lista e não libera nada.
+  private async releaseRule(
+    project: ProjectToRead,
+    adapter: TrackerProvider,
+    connection: ProviderConnection,
+  ): Promise<ReleaseRule | null> {
+    const { releaseOnStatus, releaseStatuses, trackerProjectKey } = project;
+    if (!releaseOnStatus || !trackerProjectKey || releaseStatuses.length === 0) return null;
+    try {
+      const available = await withTimeout(
+        adapter.listStatuses(connection, trackerProjectKey),
+        STATUSES_TIMEOUT_MS,
+      );
+      return { statuses: releaseStatuses, available };
+    } catch (caught) {
+      this.logger.warn(
+        `Falha ao listar os status do projeto ${project.id}: ${(caught as Error).name}.`,
+      );
+      return { statuses: releaseStatuses, available: null };
+    }
+  }
+
+  // Libera o ambiente se ele está "em uso" de verdade: livre, reservado e bloqueado ficam como estão
+  // (reservado exige liberar à mão). Faz o mesmo que "Liberar" (`releasedColumns`) e grava o evento
+  // sem autor, com origem Tarefas. O evento leva 1 ms a mais que o "Editado" do mesmo instante, para
+  // o Histórico mostrar a mudança de status antes da liberação.
+  private async releaseUsed(
+    tx: Prisma.TransactionClient,
+    projectId: string,
+    environmentId: string,
+    ticketKey: string,
+    status: string,
+    now: Date,
+  ): Promise<void> {
+    if ((await heldEnvironmentIds(tx, [environmentId], now)).has(environmentId)) return;
+    // A condição repete "em uso" e o ticket: a gravação nunca passa por cima de uma edição que
+    // chegou antes (a expiração de reservas grava sem a trava do projeto).
+    const { count } = await tx.environment.updateMany({
+      where: { id: environmentId, projectId, usage: 'in_use', ticketKey, ticketOrigin: 'tracker' },
+      data: releasedColumns(now),
+    });
+    if (count === 0) return;
+    await this.events.record(tx, {
+      projectId,
+      environmentId,
+      actorId: null,
+      data: {
+        type: 'released',
+        kind: 'usage',
+        note: `O ticket ${ticketKey} passou para "${status}".`,
+      },
+      origin: 'tracker',
+      occurredAt: new Date(now.getTime() + 1),
+    });
+  }
+
+  private async save(
+    projectId: string,
+    teamId: string,
+    answers: Answers,
+    now: Date,
+    release: ReleaseRule | null,
+  ) {
     await this.prisma.$transaction(async (tx) => {
       // Com o projeto travado, nenhuma edição grava entre a leitura abaixo e a gravação: quem
       // trocou o ticket durante a consulta já está gravado e é respeitado.
@@ -199,7 +287,11 @@ export class TicketSyncService {
           changes.push({ field: 'ticketTitle', from: environment.ticketTitle, to: answer.title });
         }
         if (answer.status !== environment.ticketStatus) {
-          changes.push({ field: 'ticketStatus', from: environment.ticketStatus, to: answer.status });
+          changes.push({
+            field: 'ticketStatus',
+            from: environment.ticketStatus,
+            to: answer.status,
+          });
         }
         // O Dev: o detectado acompanha o responsável; o visível só quando a regra manda.
         const dev = aplicarResponsavel(
@@ -239,6 +331,24 @@ export class TicketSyncService {
           occurredAt: now,
           origin: 'tracker',
         });
+        // O ticket passou a um status que libera (de um status anterior, nunca no primeiro
+        // preenchimento): a regra decide se o ambiente é liberado.
+        if (
+          release &&
+          environment.ticketKey &&
+          environment.ticketStatus !== null &&
+          answer.status !== environment.ticketStatus &&
+          statusLibera(answer.status, release.statuses, release.available)
+        ) {
+          await this.releaseUsed(
+            tx,
+            projectId,
+            environment.id,
+            environment.ticketKey,
+            answer.status,
+            now,
+          );
+        }
       }
     });
   }

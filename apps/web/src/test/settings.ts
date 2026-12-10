@@ -8,6 +8,7 @@ import {
   type EnvironmentInput,
   type EnvironmentUpdate,
   type Rules,
+  type RulesStatuses,
   type RulesUpdate,
   type Service,
   type ServiceInput,
@@ -22,6 +23,7 @@ const BASE_URL = 'http://localhost:3333/projects/:project';
 export const SERVICES_URL = `${BASE_URL}/services`;
 export const ENVIRONMENTS_URL = `${BASE_URL}/environments`;
 export const RULES_URL = `${BASE_URL}/rules`;
+export const RULES_STATUSES_URL = `${BASE_URL}/rules/statuses`;
 export const PROJECT_CONNECTIONS_URL = `${BASE_URL}/connections`;
 export const REPOSITORIES_URL = `${BASE_URL}/repositories`;
 
@@ -43,6 +45,10 @@ export const DEFAULT_RULES: Rules = {
   ticketRegex: '[A-Z]+-\\d+',
   defaultDuration: 'D1',
   validateConsistency: true,
+  releaseOnStatus: false,
+  releaseStatuses: [],
+  releaseOnMerge: false,
+  trackerProjectKey: '',
 };
 
 export const HYDRA_ENV: Environment = {
@@ -108,6 +114,8 @@ type Settings = {
   connections?: ProjectConnections;
   /** O que a plataforma lista; `null`: ela não respondeu (a API devolve conflito). */
   repositories?: RepositoryList | null;
+  /** Os status da plataforma de tarefas para os chips da liberação automática. */
+  statuses?: RulesStatuses;
 };
 
 // A mesma ordem da API: por nome, nas regras do português.
@@ -128,12 +136,13 @@ export function settingsBackend(initial: Settings = {}) {
     suggestedTicketRegex: null,
     connections: { code: CODE_CONNECTION, tracker: null },
     repositories: REPOSITORIES,
+    statuses: { state: 'no_tracker', statuses: [], notFound: [] },
     ...initial,
   };
   // A versão das regras: sobe a cada gravação, como na API.
   let rulesVersion = 0;
   const writes: { method: string; path: string; body: unknown }[] = [];
-  const reads = { rules: 0, repositories: 0 };
+  const reads = { rules: 0, repositories: 0, statuses: 0 };
   const noService = () => notFound('Serviço não encontrado.');
   const noEnvironment = () => notFound('Ambiente não encontrado.');
 
@@ -214,6 +223,10 @@ export function settingsBackend(initial: Settings = {}) {
         version: rulesVersion,
         suggestedTicketRegex: data.suggestedTicketRegex,
       });
+    }),
+    http.get(RULES_STATUSES_URL, () => {
+      reads.statuses += 1;
+      return HttpResponse.json(data.statuses);
     }),
     http.put(RULES_URL, async ({ request }) => {
       const { version, ...rules } = (await record(request)) as RulesUpdate;

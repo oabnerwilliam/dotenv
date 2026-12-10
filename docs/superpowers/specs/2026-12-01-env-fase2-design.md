@@ -182,7 +182,7 @@ Desligada por padrão, por projeto. Gatilhos que o admin pode ligar, cada um sep
 - o ticket do ambiente passa a um dos **status escolhidos** pelo admin na regra (por exemplo `Concluído` no Jira ou `Closed` no Taiga);
 - o pull/merge request ligado ao ticket é mesclado na branch base.
 
-Liberar automaticamente faz o mesmo que "Liberar" da Fase 1 (limpa ticket, Dev e QA, preserva branches), com evento de origem `pipeline` ou `tracker`. **Só atinge ambiente "em uso"**; reservado exige liberar à mão. Divergências ou dúvida (ticket sem correspondência clara) **não liberam**: viram aviso na tela.
+Liberar automaticamente faz o mesmo que "Liberar" da Fase 1 (limpa ticket, Dev e QA, preserva branches), com evento de origem `tracker` (status do ticket) ou `code` (PR mesclado; o merge vem da plataforma de código, não do pipeline). Só admin altera essas regras (2026-12-10). **Só atinge ambiente "em uso"**; reservado exige liberar à mão. Divergências ou dúvida (ticket sem correspondência clara) **não liberam**: viram aviso na tela.
 
 ### Consistência de branches
 Vale a regra da Fase 1 (§7 da spec da Fase 1, atualizada em 2026-12-01): duas branches combinam se têm o mesmo nome ou o mesmo código de ticket, e **um serviço na própria branch base é neutro**: nunca diverge e conta como alinhado. Três serviços no mesmo ticket e um na `main` dão `✓ 4/4`; só diverge quem está numa branch que não é a base e não combina com o grupo. Duas branches de feature com nomes diferentes e sem ticket em comum continuam divergentes: a base só é neutra diante de uma branch com nome próprio (com ou sem ticket).

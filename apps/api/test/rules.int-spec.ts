@@ -1,16 +1,18 @@
 import { randomUUID } from 'node:crypto';
-import { apiErrorSchema, rulesResponseSchema } from '@env/shared';
+import { apiErrorSchema, rulesResponseSchema, rulesStatusesSchema } from '@env/shared';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { JWKS } from '../src/auth/token-verifier';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { ProjectsService } from '../src/projects/projects.service';
 import { ProviderRegistry } from '../src/adapters/registry';
+import { BASE_URL_RESOLVER } from '../src/connections/connections.service';
 import { createApp } from './create-app';
 import { apiClient, type Method } from './support/api-client';
 import { createTestAuth } from './support/auth';
-import { fakeProviders } from './support/fake-providers';
+import { fakeProviders, fakeStatuses } from './support/fake-providers';
 import { resetDb } from './support/reset-db';
+import { connectTracker } from './support/tracker';
 import { createTwoTeams } from './support/two-teams';
 
 const PROJECT_NOT_FOUND = { code: 'NOT_FOUND', message: 'Projeto não encontrado.' };
@@ -18,11 +20,19 @@ const DEFAULTS = {
   ticketRegex: String.raw`[A-Z]+-\d+`,
   defaultDuration: 'D1',
   validateConsistency: true,
+  releaseOnStatus: false,
+  releaseStatuses: [],
+  releaseOnMerge: false,
+  trackerProjectKey: '',
 };
 const CHANGED = {
   ticketRegex: String.raw`(?:ATL|VEGA)-\d{1,6}`,
   defaultDuration: 'UNTIL_RELEASED',
   validateConsistency: false,
+  releaseOnStatus: false,
+  releaseStatuses: [],
+  releaseOnMerge: false,
+  trackerProjectKey: '',
 };
 
 // A resposta traz também a versão (zero num projeto novo, mais um a cada gravação) e o padrão
@@ -51,7 +61,9 @@ describe('regras do projeto', () => {
         .overrideProvider(JWKS)
         .useValue(auth.jwks)
         .overrideProvider(ProviderRegistry)
-        .useValue(new ProviderRegistry(fakeProviders)),
+        .useValue(new ProviderRegistry(fakeProviders))
+        .overrideProvider(BASE_URL_RESOLVER)
+        .useValue(async () => ['203.0.113.10']),
     );
     prisma = app.get(PrismaService);
   });
@@ -63,6 +75,7 @@ describe('regras do projeto', () => {
 
   afterEach(() => {
     jest.restoreAllMocks();
+    fakeStatuses.reset();
   });
 
   afterAll(async () => {
@@ -74,7 +87,7 @@ describe('regras do projeto', () => {
   const path = (slug = teams.a.project.slug) => `/projects/${slug}/rules`;
   const read = (person: Person = teams.a.member, slug?: string) => send(person, 'get', path(slug));
   // Sem dizer outra, o corpo leva a versão inicial, a de um projeto que ninguém gravou ainda.
-  const save = (body: object, person: Person = teams.a.member, slug?: string) =>
+  const save = (body: object, person: Person = teams.a.admin, slug?: string) =>
     send(person, 'put', path(slug), { version: 0, ...body });
 
   /** As linhas como estão no banco, para provar que nada mudou. */
@@ -135,7 +148,7 @@ describe('regras do projeto', () => {
     // Nada além das três regras e da versão muda.
     await expect(
       prisma.project.findUniqueOrThrow({ where: { id: a.project.id } }),
-    ).resolves.toEqual({ ...a.project, ...CHANGED, rulesVersion: 1 });
+    ).resolves.toEqual({ ...a.project, ...CHANGED, trackerProjectKey: null, rulesVersion: 1 });
     await expect(
       prisma.project.findUniqueOrThrow({ where: { id: b.project.id } }),
     ).resolves.toEqual(b.project);
@@ -213,7 +226,7 @@ describe('regras do projeto', () => {
     ])('versão %s responde 400 no campo version e não grava', async (_label, version) => {
       const before = await rows();
 
-      const response = await send(teams.a.member, 'put', path(), { ...CHANGED, version });
+      const response = await send(teams.a.admin, 'put', path(), { ...CHANGED, version });
 
       expect(response.status).toBe(400);
       expect(apiErrorSchema.parse(response.body)).toMatchObject({
@@ -228,12 +241,16 @@ describe('regras do projeto', () => {
   it('corpo incompleto responde 400 nos campos que faltam', async () => {
     const before = await rows();
 
-    const response = await send(teams.a.member, 'put', path(), { version: 0 });
+    const response = await send(teams.a.admin, 'put', path(), { version: 0 });
 
     expect(response.status).toBe(400);
     expect(Object.keys(apiErrorSchema.parse(response.body).fields ?? {}).sort()).toEqual([
       'defaultDuration',
+      'releaseOnMerge',
+      'releaseOnStatus',
+      'releaseStatuses',
       'ticketRegex',
+      'trackerProjectKey',
       'validateConsistency',
     ]);
     await expect(rows()).resolves.toEqual(before);
@@ -254,7 +271,7 @@ describe('regras do projeto', () => {
     expect(apiErrorSchema.parse(response.body)).toEqual(PROJECT_NOT_FOUND);
     await expect(
       prisma.project.findUniqueOrThrow({ where: { id: teams.a.project.id } }),
-    ).resolves.toMatchObject(DEFAULTS);
+    ).resolves.toMatchObject({ ...DEFAULTS, trackerProjectKey: null });
   });
 
   describe('isolamento', () => {
@@ -286,7 +303,7 @@ describe('regras do projeto', () => {
       const theirs = await add(b.team.id);
       await add(a.team.id);
 
-      expect((await save(CHANGED, a.member, 'atlas')).body).toEqual(shown(CHANGED, null, 1));
+      expect((await save(CHANGED, a.admin, 'atlas')).body).toEqual(shown(CHANGED, null, 1));
 
       expect((await read(a.member, 'atlas')).body).toEqual(shown(CHANGED, null, 1));
       expect((await read(b.member, 'atlas')).body).toEqual(shown(DEFAULTS));
@@ -309,7 +326,112 @@ describe('regras do projeto', () => {
     });
   });
 
+  describe('liberação automática', () => {
+    const RELEASE = {
+      releaseOnStatus: true,
+      releaseStatuses: ['Concluído', 'Concluído', 'Closed'],
+      releaseOnMerge: true,
+      trackerProjectKey: 'ACME',
+    };
+
+    it('vem desligada, grava os status sem repetir e guarda a chave do projeto', async () => {
+      const response = await save({ ...CHANGED, ...RELEASE });
+
+      expect(response.status).toBe(200);
+      expect(response.body).toMatchObject({
+        releaseOnStatus: true,
+        releaseStatuses: ['Concluído', 'Closed'],
+        releaseOnMerge: true,
+        trackerProjectKey: 'ACME',
+      });
+      await expect(
+        prisma.project.findUniqueOrThrow({ where: { id: teams.a.project.id } }),
+      ).resolves.toMatchObject({ releaseOnStatus: true, trackerProjectKey: 'ACME' });
+      // Sem chave, volta a nula no banco e vazia na tela.
+      const cleared = await save({ ...CHANGED, trackerProjectKey: '', version: 1 });
+      expect(cleared.body.trackerProjectKey).toBe('');
+      await expect(
+        prisma.project.findUniqueOrThrow({ where: { id: teams.a.project.id } }),
+      ).resolves.toMatchObject({ trackerProjectKey: null });
+    });
+
+    it('recusa ligar a liberação pelo ticket sem status ou sem chave do projeto', async () => {
+      const noStatuses = await save({ ...CHANGED, ...RELEASE, releaseStatuses: [] });
+      const noKey = await save({ ...CHANGED, ...RELEASE, trackerProjectKey: '' });
+
+      expect(noStatuses.status).toBe(400);
+      expect(noStatuses.body.fields).toHaveProperty('releaseStatuses');
+      expect(noKey.status).toBe(400);
+      expect(noKey.body.fields).toHaveProperty('trackerProjectKey');
+    });
+
+    describe('lista de status', () => {
+      // A conexão nasce pela API (o token fica cifrado de verdade).
+      const connect = () => connectTracker(send, teams.a.admin, teams.a.project.slug);
+      const statuses = () => send(teams.a.admin, 'get', `${path()}/statuses`);
+
+      it('sem conexão de tarefas ou sem chave, diz o motivo e não consulta a plataforma', async () => {
+        expect((await statuses()).body).toEqual({
+          state: 'no_tracker',
+          statuses: [],
+          notFound: [],
+        });
+        await connect();
+        expect((await statuses()).body).toEqual({ state: 'no_key', statuses: [], notFound: [] });
+        expect(fakeStatuses.calls).toEqual([]);
+      });
+
+      it('traz os nomes exatos e aponta os escolhidos que a plataforma não tem mais', async () => {
+        await connect();
+        await prisma.project.update({
+          where: { id: teams.a.project.id },
+          data: { trackerProjectKey: 'ACME', releaseStatuses: ['Concluído', 'Antigo'] },
+        });
+        fakeStatuses.byProject.ACME = ['A fazer', 'Concluído'];
+
+        const response = await statuses();
+
+        expect(rulesStatusesSchema.parse(response.body)).toEqual({
+          state: 'ok',
+          statuses: ['A fazer', 'Concluído'],
+          notFound: ['Antigo'],
+        });
+        expect(fakeStatuses.calls).toEqual(['ACME']);
+      });
+
+      it('plataforma fora do ar vira "indisponível", sem derrubar a tela', async () => {
+        await connect();
+        await prisma.project.update({
+          where: { id: teams.a.project.id },
+          data: { trackerProjectKey: 'ACME' },
+        });
+        fakeStatuses.down = true;
+
+        const response = await statuses();
+
+        expect(response.status).toBe(200);
+        expect(response.body).toEqual({ state: 'unavailable', statuses: [], notFound: [] });
+      });
+
+      it('outra equipe não enxerga o projeto', async () => {
+        const response = await send(teams.b.admin, 'get', `${path()}/statuses`);
+        expect(apiErrorSchema.parse(response.body)).toEqual(PROJECT_NOT_FOUND);
+      });
+    });
+  });
+
   describe('acesso', () => {
+    it('membro comum lê as regras, mas não grava nem lista os status (403)', async () => {
+      const before = await rows();
+
+      expect((await read()).status).toBe(200);
+      const put = await save(CHANGED, teams.a.member);
+      const statuses = await send(teams.a.member, 'get', `${path()}/statuses`);
+
+      expect([put.status, statuses.status]).toEqual([403, 403]);
+      await expect(rows()).resolves.toEqual(before);
+    });
+
     it('sem token responde 401 e quem não é membro, 403', async () => {
       const before = await rows();
       const outsider = { ...teams.a.member, supabaseId: randomUUID() };
