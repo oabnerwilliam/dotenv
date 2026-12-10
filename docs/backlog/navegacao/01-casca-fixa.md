@@ -1,6 +1,6 @@
 # Navegação 01 — Casca fixa e menu lateral redimensionável
 
-**Estado:** plano completo, aguardando aprovação · **Branch:** `feat/f2-nav01-casca-fixa` · **Depende de:** nada da pasta (as outras dependem desta) · **Spec:** [navegação](../../superpowers/specs/2026-12-10-navegacao-configuracoes-design.md), §3 · **Tela:** alterada (casca inteira) · **Origem:** pedido do usuário em 2026-12-10
+**Estado:** plano completo, aguardando aprovação · **Branch:** `feat/nav-01-casca-fixa` · **Depende de:** nada da pasta (as outras dependem desta) · **Spec:** [navegação](../../superpowers/specs/2026-12-10-navegacao-configuracoes-design.md), §3 · **Tela:** alterada (casca inteira) · **Origem:** pedido do usuário em 2026-12-10
 
 Como membro, quero que o menu lateral e a nav do topo não dependam do tamanho da página, e poder alargar o menu, para ter sempre à vista o "Recolher" e o resto do menu, e adaptar a largura ao meu gosto.
 
@@ -244,7 +244,7 @@ Pelo fluxo do projeto, o desenho vem antes do código. A mudança visual é pequ
 
 - [ ] `pnpm gates --all` (a casca toca `index.css`, `useSidebar` e o simulador de `matchMedia`, que vive em `apps/web/src/test/`: roda tudo).
 - [ ] Chamar o `revisor` com a história e o diff; corrigir; destino a cada sugestão (CLAUDE.md).
-- [ ] Push, PR `feat(fase 2): casca fixa e menu lateral redimensionável` com comentário de pareceres e as screenshots; marcar a história como concluída e o README da pasta; merge com squash depois do CI verde.
+- [ ] Push, PR `feat(nav): casca fixa e menu lateral redimensionável` com comentário de pareceres e as screenshots; marcar a história como concluída e o README da pasta; merge com squash depois do CI verde.
 
 ## Limites conhecidos (a registrar no PR)
 

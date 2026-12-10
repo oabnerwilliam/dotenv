@@ -4,7 +4,7 @@ Spec: [2026-12-10-navegacao-configuracoes-design.md](../../superpowers/specs/202
 
 Esta pasta é separada das fases 1 e 2 e das chores: é uma reorganização da navegação que atravessa telas de várias histórias. As quatro histórias são **sequenciais** (cada PR depende do anterior) e a ordem importa: o rodapé da equipe (03) precisa existir antes de Membros e Conexões saírem do dropdown (04).
 
-Numeração própria (`NN-slug.md`). Branch `feat/f2-navNN-slug` e PR `feat(fase 2): …` (decisão minha: a pasta é nova, mas o trabalho acontece durante a fase 2).
+Numeração própria (`NN-slug.md`). Branch `feat/nav-NN-slug` e PR `feat(nav): …` (regra no `CLAUDE.md`, "Git e GitHub").
 
 | História | Estado |
 |---|---|

@@ -1,6 +1,6 @@
 # Navegação 02 — Configurações em subpáginas
 
-**Estado:** a planejar (direcionamento; o plano completo é escrito quando chegar a vez) · **Branch:** `feat/f2-nav02-configuracoes-em-subpaginas` · **Depende de:** nav 01, chore 11 · **Spec:** [navegação](../../superpowers/specs/2026-12-10-navegacao-configuracoes-design.md), §1 · **Tela:** alterada (Configurações, menu lateral)
+**Estado:** a planejar (direcionamento; o plano completo é escrito quando chegar a vez) · **Branch:** `feat/nav-02-configuracoes-em-subpaginas` · **Depende de:** nav 01, chore 11 · **Spec:** [navegação](../../superpowers/specs/2026-12-10-navegacao-configuracoes-design.md), §1 · **Tela:** alterada (Configurações, menu lateral)
 
 Como membro, quero que cada painel das Configurações seja uma página própria, aberta por um grupo expansível no menu lateral, para chegar direto ao que preciso sem rolar uma página enorme.
 
