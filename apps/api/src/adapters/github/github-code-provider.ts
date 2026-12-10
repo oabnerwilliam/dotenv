@@ -107,7 +107,12 @@ function toDeployment(item: unknown): Omit<DeploymentInfo, 'deployedAt'> | null 
 
 // O limite é o do aviso do pipeline; caractere de controle nunca é nome de branch.
 const isBranchName = (branch: string) =>
-  branch !== '' && branch.length <= NOTICE_BRANCH_MAX && !/[\u0000-\u001f\u007f]/.test(branch);
+  branch !== '' &&
+  branch.length <= NOTICE_BRANCH_MAX &&
+  [...branch].every((char) => {
+    const code = char.charCodeAt(0);
+    return code > 0x1f && code !== 0x7f;
+  });
 
 function toPullRequest(item: unknown): PullRequestInfo {
   if (!isRecord(item) || !isRecord(item.base)) throw new ProviderError('unavailable');

@@ -1,6 +1,6 @@
 # 12 — Estado do PR/MR e Regras
 
-**Estado:** em andamento (plano aprovado nas decisões de 2026-12-09) · **Branch:** `feat/f2-12-estado-do-pr-e-regras` · **Depende de:** 10, 11, 19 · **Spec:** fase 2, §8 (status automático, status do ticket, liberação automática) · **Tela:** nova (Regras com chips de status)
+**Estado:** em revisão (PR aberto) · **Branch:** `feat/f2-12-estado-do-pr-e-regras` · **Depende de:** 10, 11, 19 · **Spec:** fase 2, §8 (status automático, status do ticket, liberação automática) · **Tela:** nova (Regras com chips de status)
 
 
 Como admin, quero regras que atualizem e liberem ambientes sozinhas, para o board refletir o que a plataforma já sabe.
@@ -39,3 +39,21 @@ Como admin, quero regras que atualizem e liberem ambientes sozinhas, para o boar
 
 - **21** (em uso exige Dev): o status automático de agora marca "em uso" sem Dev; a 21 deve ajustar.
 - **22** (várias bases): o PR compara com `baseBranch` (única); a 22 passa para a lista.
+
+## O que foi feito
+
+- [x] Contrato em `packages/shared` (`auto-rules.ts`, campos novos de `rulesSchema`, `rulesStatusesSchema`).
+- [x] Migração: colunas `release_*` e `tracker_project_key` em `projects`.
+- [x] `getPullRequest` na porta de código e no adaptador GitHub (PR mais recente da branch, via `head=dono:branch`).
+- [x] `GET rules/statuses` (lista da plataforma pela chave do projeto, com `notFound`).
+- [x] Status automático no `ObservationApplier`: deploy novo, depois de o ambiente ficar livre, marca "em uso".
+- [x] Liberação pelo status do ticket (`TicketSyncService`), com a lista atual da plataforma.
+- [x] Liberação pelo PR mesclado (`MergeReleaseService`, agendador e `RELEASE_CHECK_INTERVAL_SECONDS`).
+- [x] Tela Regras: seção "Liberação automática" e chips de status (`ChipCheckboxGroup`), com HTMLs em `docs/design/screens/App-Config-Regras-Liberacao*.html`.
+
+## Regras fixadas no código (além do plano)
+
+- **Status automático:** o deploy só vale se for **depois** de `usageSince` (o ambiente ficou livre); um deploy antigo relido não volta a marcar o que alguém liberou.
+- **Status do ticket:** libera na **mudança** de um status anterior para um escolhido (não no primeiro preenchimento do ticket); a lista da plataforma é consultada a cada rodada (sem ela, nada é liberado).
+- **PR:** só vale PR mesclado **depois** de o ambiente ficar em uso (`mergedAt > usageSince`), na base do serviço, em todos os serviços fora da base; serviço fora da base sem repositório = dúvida.
+- **Origem do evento de liberação pelo PR é `code`**, não `pipeline` nem `tracker` como a spec §8 cita (o merge vem da plataforma de código). Divergência a confirmar pelo usuário.

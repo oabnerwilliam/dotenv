@@ -31,3 +31,8 @@ Achado em 2026-12-09: três serviços foram deployados para outra branch pelo av
 - [ ] Migração mantém o valor atual como primeiro item; teste da migração.
 - [ ] Teste de `analisarBranches` com várias bases.
 - [ ] A spec da fase 2 e a história 04 apontam para esta história.
+
+## Vindo da história 12 (2026-12-10)
+
+- A liberação pelo PR mesclado (`MergeReleaseService`) compara o PR com `baseBranch` (única) e passa `baseBranches: [base]` para `mergeLibera`, que já aceita lista. Trocar pela lista do serviço, e conferir o teste "PR mesclado em outra branch".
+- O mesmo vale para "serviço na própria base é neutro" no mesmo serviço (`branch === service.baseBranch`).
