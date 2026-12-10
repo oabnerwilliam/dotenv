@@ -2,17 +2,15 @@ import {
   aplicarObservacao,
   type Change,
   createTicketExtractor,
+  deployMarcaEmUso,
   type DeployState,
   ticketParaPreencher,
   ticketsDasBranches,
 } from '@env/shared';
 import { Injectable } from '@nestjs/common';
 import { ProviderRegistry } from '../adapters/registry';
-import {
-  deployStateColumns,
-  toDeployState,
-  visibleChanged,
-} from '../environments/deploy-state';
+import { deployStateColumns, toDeployState, visibleChanged } from '../environments/deploy-state';
+import { heldEnvironmentIds } from '../environments/held-environments';
 import { EventsService } from '../events/events.service';
 import type { Prisma } from '../generated/prisma/client';
 
@@ -47,6 +45,10 @@ export interface SavedObservation {
 // ambiente cresce (quem estava editando recebe o aviso de conflito) e cada observação que mudou
 // branch ou data vira um evento sem autor, com a origem da fonte.
 //
+// Status automático (história 12): um deploy novo num ambiente **livre** o passa a "em uso", com a
+// origem da fonte; reservado, bloqueado ou já em uso só têm as branches e datas atualizadas (regra em
+// `deployMarcaEmUso`). A mudança de uso entra no evento do deploy, e a `version` sobe uma vez.
+//
 // Depois, o ambiente sem ticket cuja branch mudou recebe o ticket das branches, se elas apontam
 // para um só (história 19, regra em `ticketParaPreencher`). A mudança entra no evento da última
 // observação que mudou a branch dele.
@@ -65,7 +67,9 @@ export class ObservationApplier {
   ): Promise<void> {
     const usable = observations
       .filter(
-        (observation): observation is SavedObservation & {
+        (
+          observation,
+        ): observation is SavedObservation & {
           environmentId: string;
           serviceId: string;
           source: 'pipeline' | 'code';
@@ -103,6 +107,8 @@ export class ObservationApplier {
 
     // Os eventos ficam para o fim: o do ticket entra no último evento do ambiente.
     const pending: { observation: (typeof usable)[number]; changes: Change[] }[] = [];
+    // O deploy mais novo de cada ambiente que de fato valeu (mudou o visível ou o detectado).
+    const effective = new Map<string, (typeof usable)[number]>();
     for (const observation of usable) {
       const { environmentId, serviceId } = observation;
       const name = names.get(serviceId);
@@ -118,6 +124,7 @@ export class ObservationApplier {
         },
         name,
       );
+      if (state !== current.get(key)) effective.set(environmentId, observation);
       current.set(key, state);
       if (changes.length > 0) pending.push({ observation, changes });
     }
@@ -142,6 +149,7 @@ export class ObservationApplier {
       });
     }
 
+    await this.markInUse(tx, projectId, effective, pending, bumped, now);
     await this.fillTickets(tx, projectId, pending, bumped);
 
     for (const { observation, changes } of pending) {
@@ -155,6 +163,61 @@ export class ObservationApplier {
         // A mesma observação nunca vira dois eventos.
         dedupeKey: `observation:${observation.id}`,
       });
+    }
+  }
+
+  // Status automático (história 12). Só olha os ambientes onde um deploy valeu agora e que estão
+  // livres de verdade: o status exibido leva em conta reserva e bloqueio abertos.
+  private async markInUse(
+    tx: Prisma.TransactionClient,
+    projectId: string,
+    effective: ReadonlyMap<
+      string,
+      SavedObservation & { environmentId: string; source: 'pipeline' | 'code' }
+    >,
+    pending: { observation: SavedObservation & { environmentId: string }; changes: Change[] }[],
+    bumped: Set<string>,
+    now: Date,
+  ): Promise<void> {
+    if (effective.size === 0) return;
+    const environmentIds = [...effective.keys()];
+    const [environments, held] = await Promise.all([
+      tx.environment.findMany({
+        where: { id: { in: environmentIds }, projectId, archivedAt: null, usage: 'free' },
+        select: { id: true, usage: true, usageSince: true },
+      }),
+      heldEnvironmentIds(tx, environmentIds, now),
+    ]);
+    for (const environment of environments) {
+      const observation = effective.get(environment.id)!;
+      // Reservado ou bloqueado (o que vence entre os dois não importa aqui): não é "livre".
+      const status = held.has(environment.id) ? 'reservado' : 'livre';
+      const deployedAt = observation.deployedAt.toISOString();
+      if (
+        !deployMarcaEmUso(
+          { usage: environment.usage, status, usageSince: environment.usageSince.toISOString() },
+          deployedAt,
+        )
+      ) {
+        continue;
+      }
+      // A condição repete "livre": a gravação nunca passa por cima de uma edição que chegou antes.
+      const { count } = await tx.environment.updateMany({
+        where: { id: environment.id, projectId, usage: 'free' },
+        data: {
+          usage: 'in_use',
+          usageSince: observation.deployedAt,
+          usageOrigin: observation.source,
+          ...(bumped.has(environment.id) ? {} : { version: { increment: 1 } }),
+        },
+      });
+      if (count === 0) continue;
+      bumped.add(environment.id);
+      const change: Change = { field: 'usage', from: 'free', to: 'in_use' };
+      const entry = pending.find((item) => item.observation.id === observation.id);
+      if (entry) entry.changes.push(change);
+      // Só o detectado mudou (branch digitada à mão): o uso ganha o evento sozinho.
+      else pending.push({ observation, changes: [change] });
     }
   }
 
