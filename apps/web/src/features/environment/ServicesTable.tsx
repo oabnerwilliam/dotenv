@@ -1,11 +1,15 @@
 import { detectadoDiverge, type EnvironmentServiceView, type EnvironmentView } from '@env/shared';
 import { Check, TriangleAlert } from 'lucide-react';
+import { Link } from 'react-router';
 import { NotInformed } from '../../components/ui/NotInformed';
 import { cn } from '../../lib/cn';
 import { dataHora, tempoRelativo } from '../../lib/tempo';
+import { focusTitleOnClick } from '../../lib/titleFocus';
 import { useRescueFocus } from '../../lib/useRescueFocus';
 import { RestoreButton } from '../actions/RestoreButton';
 import { ConsistencyLabel } from '../board/ConsistencyLabel';
+import { useProject } from '../projects/ProjectScope';
+import { settingsPath } from '../settings/settingsPages';
 import { DrawerSection } from './DrawerSection';
 import { OriginTag } from './OriginTag';
 
@@ -34,9 +38,7 @@ export function ServicesTable({ environment, onChanged }: ServicesTableProps) {
       summary={consistency && <ConsistencyLabel consistency={consistency} full />}
     >
       {services.length === 0 ? (
-        <p className="text-sm leading-normal text-fg-muted">
-          Nenhum serviço cadastrado. Cadastre os serviços nas Configurações.
-        </p>
+        <NoServices />
       ) : (
         // `relative`: segura os textos `sr-only` dentro da caixa.
         <div {...rescue} className="relative overflow-hidden rounded-md border border-line">
@@ -168,5 +170,26 @@ function Row({ environment, onChanged, service, now, checked, diverges }: RowPro
         </td>
       )}
     </tr>
+  );
+}
+
+/** Projeto sem serviços: o caminho até o cadastro, como link (aqui não há edição a perder). */
+function NoServices() {
+  const { slug } = useProject();
+  const services = settingsPath(slug, 'servicos');
+
+  return (
+    <p className="text-sm leading-normal text-fg-muted">
+      Nenhum serviço cadastrado. Cadastre os serviços em{' '}
+      <Link
+        to={services}
+        // O drawer some com o board: a subpágina que chega põe o foco no título.
+        onClick={focusTitleOnClick(services)}
+        className="inline-flex min-h-11 items-center text-accent underline"
+      >
+        Configurações &gt; Serviços
+      </Link>
+      .
+    </p>
   );
 }

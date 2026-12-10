@@ -82,7 +82,7 @@ describe('TeamMenu', () => {
     expect(within(menu).getByText('acme')).toHaveClass('font-mono');
     expect(within(menu).getByText('Alex Souza')).toBeInTheDocument();
     expect(within(menu).getByText('alex@acme.example')).toBeInTheDocument();
-    expect(items()).toEqual(['Membros', 'Conexões', 'Configurações', 'Adicionar conta', 'Sair']);
+    expect(items()).toEqual(['Membros', 'Conexões', 'Adicionar conta', 'Sair']);
     expect(within(menu).queryByRole('menuitemradio')).not.toBeInTheDocument();
     expect(menu).not.toHaveAttribute('aria-describedby');
     // Fora da fase 1.
@@ -157,38 +157,18 @@ describe('TeamMenu', () => {
     expect(app.path()).toBe('/equipe/conexoes');
   });
 
-  it('Configurações leva às do projeto atual', async () => {
-    projectsAnswers([ATLAS, HYDRA]);
-    const app = await openAsMember('/p/hydra');
+  // Desde a navegação 02, as Configurações ficam no grupo do menu lateral.
+  it.each([
+    ['num projeto', '/p/hydra', 'Board', [ATLAS, HYDRA]],
+    ['fora de um projeto', '/equipe/membros', 'Membros', [ATLAS, HYDRA]],
+    ['sem projeto', '/', 'Nenhum projeto ainda', []],
+  ] as const)('%s, o menu não tem Configurações', async (_case, path, title, projects) => {
+    projectsAnswers([...projects]);
+    const app = await openAsMember(path, title);
     await openMenu(app);
 
-    await app.user.click(item('Configurações'));
-
-    await waitFor(() => expect(app.path()).toBe('/p/hydra/configuracoes'));
-  });
-
-  it('fora de um projeto, Configurações leva às do padrão', async () => {
-    projectsAnswers([ATLAS, HYDRA]);
-    const app = await openAsMember('/equipe/membros', 'Membros', {
-      ...MEMBER,
-      defaultProjectSlug: 'hydra',
-    });
-    await openMenu(app);
-
-    await app.user.click(item('Configurações'));
-
-    await waitFor(() => expect(app.path()).toBe('/p/hydra/configuracoes'));
-  });
-
-  it('sem projeto, Configurações fica indisponível, com a dica', async () => {
-    projectsAnswers([]);
-    const app = await openAsMember('/', 'Nenhum projeto ainda');
-    await openMenu(app);
-
-    const settings = item(/Configurações/);
-    expect(settings).toHaveAttribute('aria-disabled', 'true');
-    expect(settings).toHaveTextContent('sem projeto');
-    expect(settings).not.toHaveAttribute('href');
+    expect(screen.getByRole('menuitem', { name: 'Membros' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: /Configurações/ })).not.toBeInTheDocument();
   });
 
   it('Sair encerra a sessão e leva ao login', async () => {
@@ -244,7 +224,6 @@ describe('TeamMenu com várias contas', () => {
     expect(items()).toEqual([
       'Membros',
       'Conexões',
-      'Configurações',
       'Adicionar conta',
       'Sair',
       'Sair de todas as contas',
@@ -286,7 +265,7 @@ describe('TeamMenu com várias contas', () => {
     await app.user.keyboard('{Enter}');
     await waitFor(() => expect(item('Membros')).toHaveFocus());
 
-    await app.user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}');
+    await app.user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
     await waitFor(() => expect(account('Bia Lima')).toHaveFocus());
     await app.user.keyboard('{Enter}');
 
@@ -339,7 +318,7 @@ describe('TeamMenu com várias contas', () => {
     const app = await openAsMember();
     const menu = await openMenu(app);
 
-    expect(items()).toEqual(['Membros', 'Conexões', 'Configurações', 'Sair']);
+    expect(items()).toEqual(['Membros', 'Conexões', 'Sair']);
     expect(within(menu).getByText('alex@acme.example')).toBeInTheDocument();
   });
 });
@@ -376,7 +355,7 @@ describe('TeamMenu saindo', () => {
     // As contas continuam as mesmas, mesmo com a lista já mudando.
     expect(accountItems()).toHaveLength(2);
     expect(item('Membros')).not.toHaveAttribute('aria-disabled');
-    expect(item('Configurações')).not.toHaveAttribute('aria-disabled');
+    expect(item('Conexões')).not.toHaveAttribute('aria-disabled');
 
     await app.user.keyboard('{Enter}');
     await app.user.click(chosenItem());

@@ -411,7 +411,7 @@ describe('BoardPage', () => {
     expect(outside).toHaveFocus();
   });
 
-  it('vazio leva a Configurações', async () => {
+  it('vazio leva à subpágina Ambientes das Configurações', async () => {
     boardBackend([]);
     const app = openAt();
 
@@ -427,10 +427,10 @@ describe('BoardPage', () => {
     expect(screen.queryByRole('region', { name: 'Livres' })).not.toBeInTheDocument();
 
     const link = screen.getByRole('link', { name: 'Criar ambiente' });
-    expect(link).toHaveAttribute('href', '/p/atlas/configuracoes');
+    expect(link).toHaveAttribute('href', '/p/atlas/configuracoes/ambientes');
     await app.user.click(link);
 
-    const settings = await screen.findByRole('heading', { level: 1, name: 'Configurações' });
+    const settings = await screen.findByRole('heading', { level: 1, name: 'Ambientes' });
     await waitFor(() => expect(settings).toHaveFocus());
   });
 
