@@ -65,19 +65,21 @@ export function ReleaseRulesFields({
           />
         )}
       />
+      {/* A chave fica sempre à mostra: a lista de status vem da chave já salva, então é preciso
+          poder salvá-la antes de ligar (ligado, o formulário exige ao menos um status). */}
+      <Field
+        label="Chave do projeto no gerenciador de tarefas"
+        mono
+        autoComplete="off"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        hint="Os status vêm deste projeto no gerenciador de tarefas. Exemplo: ACME"
+        error={errors.trackerProjectKey?.message}
+        {...register('trackerProjectKey', { onChange })}
+      />
       {releaseOnStatus && (
         <div className="flex min-w-0 flex-col gap-3 border-l-2 border-line-strong pl-4">
-          <Field
-            label="Chave do projeto no gerenciador de tarefas"
-            mono
-            autoComplete="off"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            hint="Os status vêm deste projeto no gerenciador de tarefas. Exemplo: ACME"
-            error={errors.trackerProjectKey?.message}
-            {...register('trackerProjectKey', { onChange })}
-          />
           <StatusChoice
             control={control}
             error={errors.releaseStatuses?.message}

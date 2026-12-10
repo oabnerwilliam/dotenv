@@ -37,7 +37,7 @@ function controls() {
 async function openRules() {
   const backend = settingsBackend();
   const app = await openPage();
-  await within(panel()).findByRole('textbox');
+  await within(panel()).findByRole('textbox', { name: 'Padrão do código do ticket na branch' });
   return { ...app, backend, ...controls() };
 }
 
@@ -90,7 +90,7 @@ describe('RulesPanel: padrão sugerido', () => {
   it('sugere o padrão da plataforma, preenche o campo sem salvar e some quando já é igual', async () => {
     const backend = settingsBackend({ suggestedTicketRegex: SUGGESTED });
     const app = await openPage();
-    await within(panel()).findByRole('textbox');
+    await within(panel()).findByRole('textbox', { name: 'Padrão do código do ticket na branch' });
     const controlsNow = controls();
     expect(within(panel()).getByText(SUGGESTED)).toBeInTheDocument();
 

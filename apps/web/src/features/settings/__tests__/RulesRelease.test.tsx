@@ -45,15 +45,33 @@ async function open(
 }
 
 describe('liberação automática', () => {
-  it('vem desligada, sem os campos do ticket, e sem consultar a lista de status', async () => {
+  it('vem desligada, sem os chips de status e sem consultar a lista, mas com a chave à mostra', async () => {
     const app = await open();
 
     expect(app.byStatus()).not.toBeChecked();
     expect(app.byMerge()).not.toBeChecked();
     expect(
-      app.rulesPanel.queryByRole('textbox', { name: 'Chave do projeto no gerenciador de tarefas' }),
-    ).toBeNull();
+      app.rulesPanel.getByRole('textbox', { name: 'Chave do projeto no gerenciador de tarefas' }),
+    ).toBeInTheDocument();
+    expect(app.rulesPanel.queryByRole('group', { name: 'Status que liberam' })).toBeNull();
     expect(app.backend.reads.statuses).toBe(0);
+  });
+
+  it('salva a chave com o switch desligado: é como a lista de status passa a existir', async () => {
+    const app = await open();
+
+    await app.user.type(
+      app.rulesPanel.getByRole('textbox', { name: 'Chave do projeto no gerenciador de tarefas' }),
+      'ACME',
+    );
+    await app.user.click(app.save());
+
+    await waitFor(() => expect(app.backend.writes).toHaveLength(1));
+    expect(app.backend.writes[0]!.body).toMatchObject({
+      releaseOnStatus: false,
+      trackerProjectKey: 'ACME',
+      releaseStatuses: [],
+    });
   });
 
   it('ligar pelo ticket mostra a chave, e com a chave salva traz os chips dos status', async () => {
