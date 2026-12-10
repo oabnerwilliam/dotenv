@@ -17,26 +17,29 @@ async function openAsMember(path = '/p/atlas', title = 'Board') {
 }
 
 const sidebar = () => screen.getByRole('complementary', { name: 'Menu lateral' });
-const projectsNav = () => within(sidebar()).getByRole('navigation', { name: 'Projetos' });
+const sectionsNav = () => within(sidebar()).getByRole('navigation', { name: 'Seções do projeto' });
 const toggle = () => screen.getByRole('button', { name: 'Alternar menu lateral' });
 const current = (link: HTMLElement) => link.getAttribute('aria-current');
 
 describe('SideNav', () => {
-  it('lista os projetos e marca a seção atual com aria-current', async () => {
+  it('mostra só o projeto aberto, com as seções como itens principais', async () => {
     projectsAnswers([ATLAS, HYDRA, VEGA]);
     const app = await openAsMember('/p/atlas/historico', 'Histórico');
-    const nav = within(projectsNav());
+    const nav = within(sectionsNav());
 
-    // O atual não é link: embaixo dele ficam as seções.
-    expect(nav.queryByRole('link', { name: 'Atlas' })).not.toBeInTheDocument();
+    expect(within(sidebar()).queryByRole('navigation', { name: 'Projetos' })).toBeNull();
+    // O projeto aberto é o título do menu, não um link.
     expect(nav.getByTitle('Atlas')).toHaveTextContent('Atlas');
+    expect(nav.queryByRole('link', { name: 'Atlas' })).not.toBeInTheDocument();
     expect(nav.getAllByRole('link').map((link) => link.textContent)).toEqual([
       'Board',
       'Histórico',
       'Configurações',
-      'Hydra',
-      'Vega',
     ]);
+    for (const name of ['Hydra', 'Vega']) {
+      expect(within(sidebar()).queryByRole('link', { name })).not.toBeInTheDocument();
+    }
+    expect(within(sidebar()).queryByRole('button', { name: 'Novo projeto' })).toBeNull();
     expect(current(nav.getByRole('link', { name: 'Histórico' }))).toBe('page');
     expect(current(nav.getByRole('link', { name: 'Board' }))).toBeNull();
 
@@ -46,19 +49,18 @@ describe('SideNav', () => {
     expect(current(nav.getByRole('link', { name: 'Histórico' }))).toBeNull();
   });
 
-  it('outro projeto leva ao board dele', async () => {
+  it('fora de um projeto, o menu só tem a equipe', async () => {
     projectsAnswers([ATLAS, HYDRA]);
-    const app = await openAsMember('/p/atlas/configuracoes', 'Configurações');
+    membersBackend();
+    await openAsMember('/equipe/membros', 'Membros');
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Projeto' })).toBeEnabled());
 
-    await app.user.click(within(projectsNav()).getByRole('link', { name: 'Hydra' }));
-
-    expect(app.path()).toBe('/p/hydra');
-    expect(await screen.findByText('env list --project=hydra')).toBeInTheDocument();
-    expect(within(projectsNav()).getByRole('link', { name: 'Atlas' })).toBeInTheDocument();
-    expect(within(projectsNav()).getByRole('link', { name: 'Board' })).toHaveAttribute(
-      'href',
-      '/p/hydra',
-    );
+    expect(within(sidebar()).queryByRole('navigation', { name: 'Seções do projeto' })).toBeNull();
+    expect(within(sidebar()).queryAllByRole('link')).toEqual([]);
+    expect(within(sidebar()).getByTitle('Acme')).toBeInTheDocument();
+    expect(
+      within(sidebar()).getByRole('button', { name: 'Recolher menu lateral' }),
+    ).toBeInTheDocument();
   });
 
   it.each([
@@ -83,36 +85,6 @@ describe('SideNav', () => {
     expect(current(link('Configurações'))).toBeNull();
   });
 
-  it.each([
-    ['no board', '/p/atlas', 'Board'],
-    ['nas configurações', '/p/atlas/configuracoes', 'Configurações'],
-    ['nos membros, sem projeto aberto', '/equipe/membros', 'Membros'],
-  ])('escolher outro projeto no menu leva o foco ao título (%s)', async (_case, path, title) => {
-    projectsAnswers([ATLAS, HYDRA]);
-    membersBackend();
-    const app = await openAsMember(path, title);
-
-    await app.user.click(await within(projectsNav()).findByRole('link', { name: 'Hydra' }));
-
-    // O link usado vira o item do projeto atual, que não é focável.
-    expect(app.path()).toBe('/p/hydra');
-    const heading = screen.getByRole('heading', { level: 1, name: 'Board' });
-    await waitFor(() => expect(heading).toHaveFocus());
-  });
-
-  it('abrir o projeto em outra aba não guarda o pedido de foco', async () => {
-    projectsAnswers([ATLAS, HYDRA]);
-    const app = await openAsMember('/p/atlas');
-    const link = within(projectsNav()).getByRole('link', { name: 'Hydra' });
-
-    fireEvent.click(link, { ctrlKey: true });
-    // Mais tarde, a pessoa chega ao mesmo endereço por outro caminho.
-    await act(() => app.router.navigate('/p/hydra'));
-
-    expect(await screen.findByText('env list --project=hydra')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1, name: 'Board' })).not.toHaveFocus();
-  });
-
   it('mostra a equipe, sem ação, com o nome completo no título', async () => {
     await openAsMember();
 
@@ -120,7 +92,7 @@ describe('SideNav', () => {
     expect(within(sidebar()).queryByRole('button', { name: /Acme/ })).not.toBeInTheDocument();
   });
 
-  it('recolhido mantém os nomes acessíveis', async () => {
+  it('recolhido mantém os nomes acessíveis, sem projetos nem "Novo projeto"', async () => {
     projectsAnswers([ATLAS, HYDRA]);
     const app = await openAsMember();
 
@@ -128,15 +100,10 @@ describe('SideNav', () => {
 
     const rail = within(sidebar());
     expect(rail.getByRole('img', { name: 'Equipe Acme' })).toHaveAttribute('title', 'Acme');
-    const atlas = rail.getByRole('link', { name: 'Atlas' });
-    expect(current(atlas)).toBe('true');
-    expect(atlas).toHaveAttribute('title', 'Atlas');
-    expect(within(atlas).getByText('At')).toHaveAttribute('aria-hidden', 'true');
-    expect(current(rail.getByRole('link', { name: 'Hydra' }))).toBeNull();
-    expect(rail.getByRole('button', { name: 'Novo projeto' })).toHaveAttribute(
-      'title',
-      'Novo projeto',
-    );
+    expect(rail.queryByRole('navigation', { name: 'Projetos' })).toBeNull();
+    expect(rail.queryByRole('link', { name: 'Atlas' })).toBeNull();
+    expect(rail.queryByRole('link', { name: 'Hydra' })).toBeNull();
+    expect(rail.queryByRole('button', { name: 'Novo projeto' })).toBeNull();
 
     const sections = within(rail.getByRole('navigation', { name: 'Seções do projeto' }));
     for (const name of ['Board', 'Histórico', 'Configurações']) {
@@ -220,48 +187,38 @@ describe('SideNav', () => {
 
     await app.user.click(toggle());
     expect(sidebar()).not.toHaveClass('max-md:hidden');
-    await app.user.click(within(projectsNav()).getByRole('link', { name: 'Hydra' }));
+    await app.user.click(within(sectionsNav()).getByRole('link', { name: 'Histórico' }));
 
-    expect(app.path()).toBe('/p/hydra');
+    expect(app.path()).toBe('/p/atlas/historico');
     expect(toggle()).toHaveAttribute('aria-expanded', 'true');
   });
 
-  it('carregando a lista: nav ocupada, texto para o leitor de tela e "Novo projeto" desativado', async () => {
+  it('carregando a lista, o menu mostra o esqueleto do projeto', async () => {
     const release = projectsHeld([ATLAS]);
     await openAsMember('/p/atlas', 'Projeto');
 
-    expect(projectsNav()).toHaveAttribute('aria-busy', 'true');
-    expect(within(projectsNav()).getByText('Carregando projetos')).toHaveClass('sr-only');
-    expect(within(projectsNav()).getByRole('button', { name: 'Novo projeto' })).toBeDisabled();
+    expect(sectionsNav()).toHaveAttribute('aria-busy', 'true');
+    expect(within(sectionsNav()).getByText('Carregando projeto')).toHaveClass('sr-only');
+    expect(within(sectionsNav()).queryAllByRole('link')).toEqual([]);
 
     release();
     await screen.findByRole('heading', { level: 1, name: 'Board' });
-    expect(projectsNav()).not.toHaveAttribute('aria-busy');
-    expect(within(projectsNav()).getByRole('button', { name: 'Novo projeto' })).toBeEnabled();
+    expect(sectionsNav()).not.toHaveAttribute('aria-busy');
+    expect(within(sectionsNav()).getByTitle('Atlas')).toBeInTheDocument();
+    expect(within(sectionsNav()).getAllByRole('link')).toHaveLength(3);
   });
 
-  it('falha ao listar aparece no menu, com "Novo projeto" desativado', async () => {
+  it('com falha na lista, o menu não mostra seções', async () => {
     projectsAnswers({ code: 'INTERNAL', message: 'Erro interno.' }, 500);
     await openAsMember('/p/atlas', 'Falha ao carregar os projetos');
 
-    expect(
-      within(projectsNav()).getByText('Não foi possível carregar os projetos.'),
-    ).toBeInTheDocument();
-    expect(within(projectsNav()).getByRole('button', { name: 'Novo projeto' })).toBeDisabled();
-  });
-
-  it('sem projeto, diz que não há nenhum e deixa criar', async () => {
-    projectsAnswers([]);
-    await openAsMember('/', 'Nenhum projeto ainda');
-
-    expect(within(projectsNav()).getByText('Nenhum projeto.')).toBeInTheDocument();
-    expect(within(projectsNav()).getByRole('button', { name: 'Novo projeto' })).toBeEnabled();
+    expect(within(sidebar()).queryByRole('navigation', { name: 'Seções do projeto' })).toBeNull();
   });
 
   it('o rodapé do menu fica fora da região que rola', async () => {
     projectsAnswers([ATLAS, HYDRA]);
     const app = await openAsMember();
-    const region = () => projectsNav().closest('[data-scroll-region]');
+    const region = () => sectionsNav().closest('[data-scroll-region]');
 
     expect(region()).not.toBeNull();
     const collapse = screen.getByRole('button', { name: 'Recolher menu lateral' });

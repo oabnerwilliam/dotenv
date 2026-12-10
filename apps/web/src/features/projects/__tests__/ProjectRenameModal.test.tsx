@@ -77,7 +77,7 @@ describe('ProjectRenameModal', () => {
     expect(app.backend.writes).toEqual([
       { method: 'PATCH', path: '/projects/atlas', body: { name: 'Atlas Web' } },
     ]);
-    const menu = within(screen.getByRole('navigation', { name: 'Projetos' }));
+    const menu = within(screen.getByRole('complementary', { name: 'Menu lateral' }));
     expect(menu.getByTitle('Atlas Web')).toBeInTheDocument();
     expect(within(panel()).getAllByRole('definition')[0]).toHaveTextContent('Atlas Web');
     expect(app.path()).toBe('/p/atlas/configuracoes');

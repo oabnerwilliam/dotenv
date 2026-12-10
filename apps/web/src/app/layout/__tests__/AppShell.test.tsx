@@ -19,8 +19,7 @@ describe('AppShell', () => {
       screen.getByRole('link', { name: '.env, início' }),
       screen.getByRole('combobox', { name: 'Projeto' }),
       screen.getByRole('button', { name: 'Equipe Acme' }),
-      screen.getByRole('link', { name: 'Atlas' }),
-      screen.getByRole('button', { name: 'Novo projeto' }),
+      // Projeto que não existe: o menu lateral não tem seções, só o "Recolher".
       screen.getByRole('button', { name: 'Recolher menu lateral' }),
       screen.getByRole('separator', { name: 'Largura do menu lateral' }),
       screen.getByRole('link', { name: 'Voltar ao início' }),
@@ -63,7 +62,7 @@ describe('AppShell', () => {
     await app.user.type(email, 'fabio@');
 
     release();
-    await waitFor(() => expect(screen.getByRole('link', { name: 'Atlas' })).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Projeto' })).toBeEnabled());
     expect(screen.getByRole('textbox', { name: 'E-mail' })).toBe(email);
     expect(email).toHaveValue('fabio@');
   });
