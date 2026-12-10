@@ -1,6 +1,6 @@
 # Navegação 05 — Menu lateral como menu do projeto
 
-**Estado:** planejada · **Branch:** `feat/nav-05-menu-do-projeto` · **Depende de:** nav 01 · **Antes de:** nav 02 e 03 (as duas partem do menu novo) · **Spec:** [menu do projeto](../../superpowers/specs/2026-12-10-menu-do-projeto-design.md) · **Tela:** alterada (menu lateral e select da nav) · **Origem:** pedido do usuário em 2026-12-10
+**Estado:** concluída · **Branch:** `feat/nav-05-menu-do-projeto` · **Depende de:** nav 01 · **Antes de:** nav 02 e 03 (as duas partem do menu novo) · **Spec:** [menu do projeto](../../superpowers/specs/2026-12-10-menu-do-projeto-design.md) · **Tela:** alterada (menu lateral e select da nav) · **Origem:** pedido do usuário em 2026-12-10
 
 Como membro, quero que o menu lateral seja o menu do projeto em que estou trabalhando, e trocar ou criar projeto pelo select da nav, porque troco pouco de projeto e o menu fica mais limpo.
 
@@ -54,11 +54,11 @@ Como membro, quero que o menu lateral seja o menu do projeto em que estou trabal
 - Modificar: `docs/design/screens/App-Casca-Menu-Aberto.html`, `App-Casca-Recolhida.html`, `App-Casca-Nomes-Longos.html` (sem lista de projetos; título do projeto + seções como itens principais), `App-Casca-Seletor-Aberto.html` e `App-Casca-Seletor-Longo.html` (divisor e "Novo projeto" no fim da lista); conferir `App-Casca-Menu-Largo.html` e `App-Casca-Nav-Escondida.html`.
 - Modificar: `docs/design/docs/SCREENS.md` (menu lateral e seletor de projeto), `docs/design/docs/COMPONENTS.md` (`Select` com `action`).
 
-- [ ] **Passo 1:** ler `DESIGN.md`, `SCREENS.md`, `COMPONENTS.md`, `tokens.css` e as telas acima.
-- [ ] **Passo 2:** adaptar as telas, desktop e 375px, só com tokens existentes: título do projeto (peso semibold, cor `fg`, reticências), seções sem recuo nem linha tracejada; no select, divisor `line` e a linha "Novo projeto" em `fg-muted` com o `+`, com estados de destaque e foco.
-- [ ] **Passo 3:** atualizar `SCREENS.md` e `COMPONENTS.md` com as regras das restrições globais.
-- [ ] **Passo 4:** `pnpm lint` sem erro (inclui a varredura dos HTMLs).
-- [ ] **Passo 5:** commit `docs(design): menu lateral do projeto e "Novo projeto" no seletor`.
+- [x] **Passo 1:** ler `DESIGN.md`, `SCREENS.md`, `COMPONENTS.md`, `tokens.css` e as telas acima.
+- [x] **Passo 2:** adaptar as telas, desktop e 375px, só com tokens existentes: título do projeto (peso semibold, cor `fg`, reticências), seções sem recuo nem linha tracejada; no select, divisor `line` e a linha "Novo projeto" em `fg-muted` com o `+`, com estados de destaque e foco.
+- [x] **Passo 3:** atualizar `SCREENS.md` e `COMPONENTS.md` com as regras das restrições globais.
+- [x] **Passo 4:** `pnpm lint` sem erro (inclui a varredura dos HTMLs).
+- [x] **Passo 5:** commit `docs(design): menu lateral do projeto e "Novo projeto" no seletor`.
 
 ### Tarefa 2: Linha de ação no `Select` e "Novo projeto" no `ProjectSelect`
 
@@ -74,17 +74,17 @@ Como membro, quero que o menu lateral seja o menu do projeto em que estou trabal
   Renderiza, depois das opções, `Separator` e um `Item value="__acao__"` com o ícone e o rótulo. Com `action` e sem opções, não mostra `emptyText`. O `onValueChange` passado ao Radix desvia `'__acao__'`: guarda o pedido e chama `action.onSelect()` em `Content.onCloseAutoFocus`, **depois** de o Radix devolver o foco ao gatilho. Assim o `Modal` registra o gatilho como `opener`.
 - `ProjectSelect` monta o `ProjectCreateModal` (estado `creating`), com `action={{ label: 'Novo projeto', icon: <Plus …/>, onSelect: () => setCreating(true) }}` e `disabled={!projects}`.
 
-- [ ] **Passo 1: testes que falham** (em `ProjectSelect.test.tsx`):
+- [x] **Passo 1: testes que falham** (em `ProjectSelect.test.tsx`):
   - `a lista termina com "Novo projeto", depois dos projetos`: abrir o select em `/p/atlas`; `getAllByRole('option')` com nomes `['atlas', 'hydra', 'Novo projeto']`; existe `separator` na lista.
   - `"Novo projeto" abre o modal sem mudar o projeto`: escolher pelo teclado (`ArrowDown` até ela e `Enter`) → `dialog "Novo projeto"` com o foco em "Nome do projeto"; `app.path()` continua `/p/atlas`; o select continua com `~/projetos/atlas`.
   - `Esc no modal devolve o foco ao select`: depois de abrir, `Escape` → `combobox "Projeto"` com foco (dentro de `waitFor`).
   - `criar pelo select leva ao board novo com o foco no título`: preencher o nome, enviar → caminho `/p/<slug>` e `h1 "Board"` focado, e continua focado depois de um `waitFor` curto.
   - Trocar o teste `sem projeto fica desativado, com "nenhum"` por `sem projeto fica ativo só para criar`: lista vazia → select ativo, texto `nenhum`, a única opção é "Novo projeto", e não aparece "Nenhuma opção.".
   - `carregando ou com erro, o select fica desativado` (`projectsHeld` e `projectsAnswers(..., 500)`).
-- [ ] **Passo 2:** rodar `pnpm --filter @env/web exec vitest run src/app/layout/__tests__/ProjectSelect.test.tsx` e ver falhar.
-- [ ] **Passo 3:** implementar `action` no `Select` e o uso no `ProjectSelect`. Antes, conferir na documentação do Radix Select instalado o `Separator` e o `onCloseAutoFocus` do `Content`.
-- [ ] **Passo 4:** rodar o teste e ver passar; rodar também os testes que usam `Select` (`vitest run --changed`).
-- [ ] **Passo 5:** commit `feat(web): "Novo projeto" no seletor de projeto da nav`.
+- [x] **Passo 2:** rodar `pnpm --filter @env/web exec vitest run src/app/layout/__tests__/ProjectSelect.test.tsx` e ver falhar.
+- [x] **Passo 3:** implementar `action` no `Select` e o uso no `ProjectSelect`. Antes, conferir na documentação do Radix Select instalado o `Separator` e o `onCloseAutoFocus` do `Content`.
+- [x] **Passo 4:** rodar o teste e ver passar; rodar também os testes que usam `Select` (`vitest run --changed`).
+- [x] **Passo 5:** commit `feat(web): "Novo projeto" no seletor de projeto da nav`.
 
 ### Tarefa 3: Menu lateral do projeto
 
@@ -96,7 +96,7 @@ Como membro, quero que o menu lateral seja o menu do projeto em que estou trabal
 - Consome: `ProjectSelect` com a ação (tarefa 2), para os testes que criavam projeto pelo menu.
 - `SideNavProps` continua `{ team, projects, failed, current }`.
 
-- [ ] **Passo 1: testes que falham** (reescrever os de lista em `SideNav.test.tsx`):
+- [x] **Passo 1: testes que falham** (reescrever os de lista em `SideNav.test.tsx`):
   - `mostra só o projeto aberto, com as seções como itens principais`: em `/p/atlas/historico` com `[ATLAS, HYDRA, VEGA]` → não existe `navigation "Projetos"`; `navigation "Seções do projeto"` tem os links `['Board', 'Histórico', 'Configurações']` nessa ordem; `getByTitle('Atlas')` com o texto "Atlas" e sem link; nenhum link "Hydra" ou "Vega" no menu; `aria-current` como hoje.
   - `recolhido não tem projetos nem "Novo projeto"`: só a sigla da equipe e os três ícones (com `title`); `queryByRole('link', { name: 'Hydra' })` e `queryByRole('button', { name: 'Novo projeto' })` nulos dentro do menu.
   - `fora de um projeto, o menu só tem a equipe`: em `/equipe/membros` → sem `navigation "Seções do projeto"`, com a equipe e o "Recolher".
@@ -104,24 +104,24 @@ Como membro, quero que o menu lateral seja o menu do projeto em que estou trabal
   - `com falha na lista, o menu não mostra seções` (a página já explica a falha).
   - Manter o drawer com Board marcado, a equipe, o botão da nav, o foco ao alternar, a tela estreita (navegar agora pelo select), a região que rola (agora com `nav "Seções do projeto"` dentro da região) e a largura.
   - Apagar: `outro projeto leva ao board dele`, `escolher outro projeto no menu leva o foco ao título`, `abrir o projeto em outra aba…`, e os de "Novo projeto" desativado e "Nenhum projeto." (esses casos passam para o `ProjectSelect`).
-- [ ] **Passo 2:** rodar `vitest run src/app/layout/__tests__/SideNav.test.tsx` e ver falhar.
-- [ ] **Passo 3:** implementar. Aberto: o título do projeto (`div` com `title`, reticências, como o `CurrentProject` de hoje sem o `›`) acima de uma `nav "Seções do projeto"` com `ITEM_CLASS`, sem recuo nem borda tracejada; esqueleto (1 título + 3 linhas) enquanto `!projects && !failed`. Recolhido: tira a `nav "Projetos"` e a primeira `Rule` dela; mantém a `Rule` entre a equipe e as seções.
-- [ ] **Passo 4:** ajustar os testes dos outros arquivos listados; rodar `pnpm --filter @env/web exec vitest run` (o pacote web inteiro) e ver tudo passar.
-- [ ] **Passo 5:** commit `feat(web): menu lateral passa a ser o menu do projeto aberto`.
+- [x] **Passo 2:** rodar `vitest run src/app/layout/__tests__/SideNav.test.tsx` e ver falhar.
+- [x] **Passo 3:** implementar. Aberto: o título do projeto (`div` com `title`, reticências, como o `CurrentProject` de hoje sem o `›`) acima de uma `nav "Seções do projeto"` com `ITEM_CLASS`, sem recuo nem borda tracejada; esqueleto (1 título + 3 linhas) enquanto `!projects && !failed`. Recolhido: tira a `nav "Projetos"` e a primeira `Rule` dela; mantém a `Rule` entre a equipe e as seções.
+- [x] **Passo 4:** ajustar os testes dos outros arquivos listados; rodar `pnpm --filter @env/web exec vitest run` (o pacote web inteiro) e ver tudo passar.
+- [x] **Passo 5:** commit `feat(web): menu lateral passa a ser o menu do projeto aberto`.
 
 ### Tarefa 4: Ponta a ponta
 
 **Arquivos:** `e2e/projects.spec.ts`, `e2e/board.spec.ts`, `e2e/members.spec.ts`, `e2e/shell.spec.ts`.
 
-- [ ] **Passo 1:** trocar `createProject` e os `button('Novo projeto')` por: abrir o `combobox "Projeto"` e escolher a opção "Novo projeto". O caso "Esc devolve o foco" passa a esperar o foco no combobox. Trocar `projectsNav(...).getByTitle(...)` pelo título no menu lateral, e os cliques em projeto pelo select.
-- [ ] **Passo 2:** no teste `criar … de qualquer tela e largura`, manter os quatro pontos de partida (menu recolhido, `/equipe/membros`, projeto inexistente, 375px). No de 375px, o select fica na segunda fileira da nav.
-- [ ] **Passo 3:** novo caso em `projects.spec.ts`: `equipe sem projeto cria o primeiro pelo select, só com teclado`. Arquivar o único projeto, Tab até o select, abrir, ir até "Novo projeto", Enter, preencher e enviar.
-- [ ] **Passo 4:** `pnpm gates e2e/projects.spec.ts e2e/board.spec.ts e2e/members.spec.ts e2e/shell.spec.ts` verde.
-- [ ] **Passo 5:** commit `test(e2e): trocar e criar projeto pelo seletor da nav`.
+- [x] **Passo 1:** trocar `createProject` e os `button('Novo projeto')` por: abrir o `combobox "Projeto"` e escolher a opção "Novo projeto". O caso "Esc devolve o foco" passa a esperar o foco no combobox. Trocar `projectsNav(...).getByTitle(...)` pelo título no menu lateral, e os cliques em projeto pelo select.
+- [x] **Passo 2:** no teste `criar … de qualquer tela e largura`, manter os quatro pontos de partida (menu recolhido, `/equipe/membros`, projeto inexistente, 375px). No de 375px, o select fica na segunda fileira da nav.
+- [x] **Passo 3:** novo caso em `projects.spec.ts`: `equipe sem projeto cria o primeiro pelo select, só com teclado`. Arquivar o único projeto, Tab até o select, abrir, ir até "Novo projeto", Enter, preencher e enviar.
+- [x] **Passo 4:** `pnpm gates e2e/projects.spec.ts e2e/board.spec.ts e2e/members.spec.ts e2e/shell.spec.ts` verde.
+- [x] **Passo 5:** commit `test(e2e): trocar e criar projeto pelo seletor da nav`.
 
 ### Tarefa 5: Conferência, revisão e entrega
 
-- [ ] **Passo 1:** usar o app no navegador (Playwright), em desktop e 375px, só com teclado: trocar de projeto, criar, cancelar o modal, nome longo de projeto, equipe sem projeto, recarregar em `/p/:projeto`, link direto para `/equipe/conexoes`. Screenshots em `test-results/homologacao/`.
-- [ ] **Passo 2:** `pnpm gates --all` (mudou um primitivo de UI usado em várias telas).
-- [ ] **Passo 3:** chamar o `revisor` com esta história e o diff; dar destino a cada sugestão.
-- [ ] **Passo 4:** marcar `**Estado:** concluída` aqui e no README; push, PR `feat(nav): menu lateral vira o menu do projeto`, CI verde, comentário de pareceres, merge com squash.
+- [x] **Passo 1:** usar o app no navegador (Playwright), em desktop e 375px, só com teclado: trocar de projeto, criar, cancelar o modal, nome longo de projeto, equipe sem projeto, recarregar em `/p/:projeto`, link direto para `/equipe/conexoes`. Screenshots em `test-results/homologacao/`.
+- [x] **Passo 2:** `pnpm gates --all` (mudou um primitivo de UI usado em várias telas).
+- [x] **Passo 3:** chamar o `revisor` com esta história e o diff; dar destino a cada sugestão.
+- [x] **Passo 4:** marcar `**Estado:** concluída` aqui e no README; push, PR `feat(nav): menu lateral vira o menu do projeto`, CI verde, comentário de pareceres, merge com squash.
