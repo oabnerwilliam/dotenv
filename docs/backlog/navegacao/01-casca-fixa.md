@@ -244,7 +244,7 @@ Pelo fluxo do projeto, o desenho vem antes do código. A mudança visual é pequ
 
 - [x] `pnpm gates --all` (a casca toca `index.css`, `useSidebar` e o simulador de `matchMedia`, que vive em `apps/web/src/test/`: roda tudo).
 - [x] Chamar o `revisor` com a história e o diff; corrigir; destino a cada sugestão (CLAUDE.md).
-- [ ] Push, PR `feat(nav): casca fixa e menu lateral redimensionável` com comentário de pareceres e as screenshots; marcar a história como concluída e o README da pasta; merge com squash depois do CI verde.
+- [x] Push, PR `feat(nav): casca fixa e menu lateral redimensionável` com comentário de pareceres e as screenshots; marcar a história como concluída e o README da pasta; merge com squash depois do CI verde.
 
 ## Ajustes na implementação
 
