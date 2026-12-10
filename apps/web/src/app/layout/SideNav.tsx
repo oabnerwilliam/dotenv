@@ -155,10 +155,7 @@ function ExpandedSideNav({
         <span className="min-w-0 truncate">{team.name}</span>
       </div>
 
-      <div
-        data-scroll-region
-        className="-mx-1 min-h-0 flex-1 px-1 md:overflow-y-auto"
-      >
+      <div data-scroll-region className="-mx-1 min-h-0 flex-1 px-1 md:overflow-y-auto">
         <nav
           aria-label="Projetos"
           aria-busy={loading || undefined}

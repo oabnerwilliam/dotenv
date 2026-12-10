@@ -1,11 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type FocusEvent,
-  type RefObject,
-} from 'react';
+import { useCallback, useEffect, useRef, useState, type FocusEvent, type RefObject } from 'react';
 import { initialBarState, nextBarState } from './shellBar';
 import { usePrefersReducedMotion } from './usePrefersReducedMotion';
 
