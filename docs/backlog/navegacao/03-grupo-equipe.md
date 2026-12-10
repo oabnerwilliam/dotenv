@@ -1,6 +1,6 @@
 # Navegação 03 — Grupo Equipe no rodapé do menu
 
-**Estado:** a planejar (direcionamento) · **Branch:** `feat/f2-nav03-grupo-equipe` · **Depende de:** nav 01 (altura fixa do menu; o rodapé ancorado na base), nav 02 (padrão de grupo expansível) · **Spec:** [navegação](../../superpowers/specs/2026-12-10-navegacao-configuracoes-design.md), §2 · **Tela:** nova (Visão geral) e alterada (menu lateral)
+**Estado:** a planejar (direcionamento) · **Branch:** `feat/nav-03-grupo-equipe` · **Depende de:** nav 01 (altura fixa do menu; o rodapé ancorado na base), nav 02 (padrão de grupo expansível) · **Spec:** [navegação](../../superpowers/specs/2026-12-10-navegacao-configuracoes-design.md), §2 · **Tela:** nova (Visão geral) e alterada (menu lateral)
 
 Como membro, quero encontrar a equipe, os membros e as conexões num lugar só do menu lateral, separado do que é do projeto e do que é meu.
 

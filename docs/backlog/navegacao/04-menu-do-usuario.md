@@ -1,6 +1,6 @@
 # Navegação 04 — Avatar e menu do usuário
 
-**Estado:** a planejar (direcionamento) · **Branch:** `feat/f2-nav04-menu-do-usuario` · **Depende de:** nav 02 (Configurações já saiu do dropdown) e nav 03 (Membros e Conexões já têm entrada no rodapé) · **Spec:** [navegação](../../superpowers/specs/2026-12-10-navegacao-configuracoes-design.md), §4 · **Tela:** alterada (nav do topo)
+**Estado:** a planejar (direcionamento) · **Branch:** `feat/nav-04-menu-do-usuario` · **Depende de:** nav 02 (Configurações já saiu do dropdown) e nav 03 (Membros e Conexões já têm entrada no rodapé) · **Spec:** [navegação](../../superpowers/specs/2026-12-10-navegacao-configuracoes-design.md), §4 · **Tela:** alterada (nav do topo)
 
 Como pessoa usando o app, quero que o avatar da nav seja **meu**, e que o menu dele mostre quem eu sou e de qual equipe, para não confundir usuário com equipe.
 

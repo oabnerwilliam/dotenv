@@ -10,7 +10,7 @@ Aqui as pastas são chamadas de **trilhas**. Cada trilha reúne histórias de um
 |---|---|---|---|
 | **Fase** | `fase-1/`, `fase-2/` | Um marco do produto, com spec própria. As histórias entregam funcionalidade nova. | `NN` (recomeça a cada fase); `feat/f2-NN-slug` |
 | **Manutenção** (chore) | `chore/` | Ajustes, correções e processo, sem spec própria. Cada item é pequeno e de ordem livre. | `NN`; `chore/…` ou `fix/…` |
-| **Iniciativa** | `navegacao/` | Um tema que atravessa várias telas, dividido em histórias **sequenciais**, com spec própria. | `NN`; `feat/f2-navNN-slug` |
+| **Iniciativa** | `navegacao/` | Um tema que atravessa várias telas, dividido em histórias **sequenciais**, com spec própria. | `NN`; `feat/nav-NN-slug` |
 
 Também há [`pendencias.md`](pendencias.md): sugestões e limites conhecidos que ainda não viraram história.
 
