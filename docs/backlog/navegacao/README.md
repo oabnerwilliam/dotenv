@@ -8,7 +8,7 @@ Numeração própria (`NN-slug.md`). Branch `feat/nav-NN-slug` e PR `feat(nav): 
 
 | História | Estado |
 |---|---|
-| [01 Casca fixa e menu lateral redimensionável](01-casca-fixa.md) | plano completo, aguardando aprovação |
+| [01 Casca fixa e menu lateral redimensionável](01-casca-fixa.md) | concluída |
 | [02 Configurações em subpáginas](02-configuracoes-em-subpaginas.md) | a planejar |
 | [03 Grupo Equipe no rodapé do menu](03-grupo-equipe.md) | a planejar |
 | [04 Avatar e menu do usuário](04-menu-do-usuario.md) | a planejar |

@@ -1,12 +1,13 @@
-import { screen, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { setReducedMotion } from '../../../test/matchMedia';
 import { membersBackend } from '../../../test/members';
 import { ATLAS, projectsAnswers, projectsHeld } from '../../../test/projects';
 import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
 import { seedSession } from '../../../test/session';
 
 describe('AppShell', () => {
-  it('ordem do Tab: botão do menu, logo, seletor, avatar, menu lateral, conteúdo', async () => {
+  it('ordem do Tab: botão do menu, logo, seletor, avatar, menu lateral, alça, conteúdo', async () => {
     seedSession();
     meAnswers(MEMBER);
     // No "não encontrado" o conteúdo tem um link: dá para ver o Tab chegar a ele.
@@ -21,6 +22,7 @@ describe('AppShell', () => {
       screen.getByRole('link', { name: 'Atlas' }),
       screen.getByRole('button', { name: 'Novo projeto' }),
       screen.getByRole('button', { name: 'Recolher menu lateral' }),
+      screen.getByRole('separator', { name: 'Largura do menu lateral' }),
       screen.getByRole('link', { name: 'Voltar ao início' }),
     ];
     for (const element of order) {
@@ -78,5 +80,64 @@ describe('AppShell', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Board' })).toBeInTheDocument();
     expect(app.path()).toBe('/p/atlas');
+  });
+
+  describe('nav que some ao rolar', () => {
+    const banner = () => screen.getByRole('banner');
+    const isHidden = () => banner().getAttribute('data-hidden') === 'true';
+
+    function scrollTo(y: number) {
+      act(() => {
+        Object.defineProperty(window, 'scrollY', { value: y, configurable: true });
+        window.dispatchEvent(new Event('scroll'));
+      });
+    }
+
+    async function openBoard() {
+      seedSession();
+      meAnswers(MEMBER);
+      const app = renderApp('/p/atlas');
+      await screen.findByRole('heading', { level: 1, name: 'Board' });
+      return app;
+    }
+
+    afterEach(() => {
+      // @ts-expect-error devolve o jsdom ao que era antes dos testes
+      delete window.scrollY;
+    });
+
+    it('a nav carrega data-hidden e o muda ao rolar', async () => {
+      await openBoard();
+      expect(isHidden()).toBe(false);
+
+      scrollTo(100);
+      scrollTo(200);
+      expect(isHidden()).toBe(true);
+
+      scrollTo(150);
+      expect(isHidden()).toBe(false);
+    });
+
+    it('o foco na nav a mantém visível', async () => {
+      const app = await openBoard();
+      scrollTo(100);
+      scrollTo(200);
+      expect(isHidden()).toBe(true);
+
+      await app.user.tab();
+
+      expect(screen.getByRole('button', { name: 'Alternar menu lateral' })).toHaveFocus();
+      expect(isHidden()).toBe(false);
+    });
+
+    it('a nav não some com movimento reduzido', async () => {
+      setReducedMotion(true);
+      await openBoard();
+
+      scrollTo(100);
+      scrollTo(200);
+
+      expect(isHidden()).toBe(false);
+    });
   });
 });
