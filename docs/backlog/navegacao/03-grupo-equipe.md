@@ -1,6 +1,6 @@
 # Navegação 03 — Grupo Equipe no rodapé do menu
 
-**Estado:** a planejar (direcionamento) · **Branch:** `feat/nav-03-grupo-equipe` · **Depende de:** nav 01 (altura fixa do menu; o rodapé ancorado na base), nav 02 (padrão de grupo expansível) · **Spec:** [navegação](../../superpowers/specs/2026-12-10-navegacao-configuracoes-design.md), §2 · **Tela:** nova (Visão geral) e alterada (menu lateral)
+**Estado:** a planejar (direcionamento) · **Branch:** `feat/nav-03-grupo-equipe` · **Depende de:** nav 01 (altura fixa do menu; o rodapé ancorado na base), nav 05 (menu só com o projeto aberto), nav 02 (padrão de grupo expansível) · **Spec:** [navegação](../../superpowers/specs/2026-12-10-navegacao-configuracoes-design.md), §2 · **Tela:** nova (Visão geral) e alterada (menu lateral)
 
 Como membro, quero encontrar a equipe, os membros e as conexões num lugar só do menu lateral, separado do que é do projeto e do que é meu.
 
@@ -21,3 +21,4 @@ Como membro, quero encontrar a equipe, os membros e as conexões num lugar só d
 
 - Conferir na API o que existe para a Visão geral (contagem de membros, estado das conexões); nada de endpoint novo sem decisão.
 - Foco e teclado do grupo que abre para cima (primeiro item, Esc, volta do foco ao botão).
+- Depois da nav 05, o miolo do menu é só o projeto aberto, e fora de um projeto (Membros, Conexões) o menu fica só com a equipe: o grupo Equipe passa a ser o conteúdo dessas telas. Conferir que o menu não parece vazio ali.

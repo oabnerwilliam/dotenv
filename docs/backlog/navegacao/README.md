@@ -1,17 +1,20 @@
-# Navegação — casca fixa, Configurações em subpáginas, grupo Equipe e menu do usuário
+# Navegação — casca fixa, menu do projeto, Configurações em subpáginas, grupo Equipe e menu do usuário
 
-Spec: [2026-12-10-navegacao-configuracoes-design.md](../../superpowers/specs/2026-12-10-navegacao-configuracoes-design.md) (aprovada em 2026-12-10).
+Specs (aprovadas em 2026-12-10):
+- [2026-12-10-navegacao-configuracoes-design.md](../../superpowers/specs/2026-12-10-navegacao-configuracoes-design.md): casca, Configurações, Equipe e avatar (01 a 04).
+- [2026-12-10-menu-do-projeto-design.md](../../superpowers/specs/2026-12-10-menu-do-projeto-design.md): o menu lateral deixa de listar projetos e vira o menu do projeto; trocar e criar projeto pelo select da nav (05).
 
-Esta pasta é separada das fases 1 e 2 e das chores: é uma reorganização da navegação que atravessa telas de várias histórias. As quatro histórias são **sequenciais** (cada PR depende do anterior) e a ordem importa: o rodapé da equipe (03) precisa existir antes de Membros e Conexões saírem do dropdown (04).
+Esta pasta é separada das fases 1 e 2 e das chores: é uma reorganização da navegação que atravessa telas de várias histórias. As histórias são **sequenciais** (cada PR depende do anterior) e seguem a **ordem da tabela**, não a do número: a 05 entrou depois e é feita antes da 02, para que as 02 e 03 já nasçam sobre o menu do projeto. O rodapé da equipe (03) precisa existir antes de Membros e Conexões saírem do dropdown (04).
 
 Numeração própria (`NN-slug.md`). Branch `feat/nav-NN-slug` e PR `feat(nav): …` (regra no `CLAUDE.md`, "Git e GitHub").
 
-| História | Estado |
-|---|---|
-| [01 Casca fixa e menu lateral redimensionável](01-casca-fixa.md) | concluída |
-| [02 Configurações em subpáginas](02-configuracoes-em-subpaginas.md) | a planejar |
-| [03 Grupo Equipe no rodapé do menu](03-grupo-equipe.md) | a planejar |
-| [04 Avatar e menu do usuário](04-menu-do-usuario.md) | a planejar |
+| Ordem | História | Estado |
+|---|---|---|
+| 1 | [01 Casca fixa e menu lateral redimensionável](01-casca-fixa.md) | concluída |
+| 2 | [05 Menu lateral como menu do projeto](05-menu-do-projeto.md) | planejada |
+| 3 | [02 Configurações em subpáginas](02-configuracoes-em-subpaginas.md) | a planejar |
+| 4 | [03 Grupo Equipe no rodapé do menu](03-grupo-equipe.md) | a planejar |
+| 5 | [04 Avatar e menu do usuário](04-menu-do-usuario.md) | a planejar |
 
 ## Relação com outras histórias
 

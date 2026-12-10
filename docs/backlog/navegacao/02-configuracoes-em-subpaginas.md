@@ -1,6 +1,6 @@
 # Navegação 02 — Configurações em subpáginas
 
-**Estado:** a planejar (direcionamento; o plano completo é escrito quando chegar a vez) · **Branch:** `feat/nav-02-configuracoes-em-subpaginas` · **Depende de:** nav 01, chore 11 · **Spec:** [navegação](../../superpowers/specs/2026-12-10-navegacao-configuracoes-design.md), §1 · **Tela:** alterada (Configurações, menu lateral)
+**Estado:** a planejar (direcionamento; o plano completo é escrito quando chegar a vez) · **Branch:** `feat/nav-02-configuracoes-em-subpaginas` · **Depende de:** nav 01, nav 05, chore 11 · **Spec:** [navegação](../../superpowers/specs/2026-12-10-navegacao-configuracoes-design.md), §1 · **Tela:** alterada (Configurações, menu lateral)
 
 Como membro, quero que cada painel das Configurações seja uma página própria, aberta por um grupo expansível no menu lateral, para chegar direto ao que preciso sem rolar uma página enorme.
 
@@ -20,5 +20,6 @@ Como membro, quero que cada painel das Configurações seja uma página própria
 ## Ao planejar
 
 - Rever o plano da história 24 e da chore 11 contra esta (caminho e nome do painel).
+- Partir do menu da nav 05: as seções do projeto já são itens principais (sem recuo), e o grupo Configurações e os subitens seguem esse desenho.
 - Decidir se é chore ou história numerada.
 - Cada subpágina com o estado "carregando" e "erro" que o painel já tem; conferir foco ao trocar de subpágina.
