@@ -5,7 +5,7 @@ import { useAccountNotice } from '../lib/useAccountNotice';
 import { useSubmitFailure } from '../lib/useSubmitFailure';
 import { useSidebarStore } from '../lib/useSidebar';
 import { useSigningOut } from '../lib/useSigningOut';
-import { installMatchMedia, setNarrow } from './matchMedia';
+import { installMatchMedia, setNarrow, setReducedMotion } from './matchMedia';
 import { server } from './server';
 
 // Prazo do `findBy*` e do `waitFor`. O padrão de 1 s estoura com a máquina ocupada: o primeiro
@@ -33,6 +33,7 @@ afterEach(() => {
   server.resetHandlers();
   // O menu lateral guarda a escolha num store do módulo, que vive entre os testes do arquivo.
   setNarrow(false);
+  setReducedMotion(false);
   useSidebarStore.setState(useSidebarStore.getInitialState(), true);
   // O mesmo para o aviso de conta e a saída em andamento.
   useAccountNotice.setState(useAccountNotice.getInitialState(), true);
