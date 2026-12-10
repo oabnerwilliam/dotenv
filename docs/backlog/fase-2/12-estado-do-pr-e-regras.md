@@ -1,6 +1,6 @@
 # 12 — Estado do PR/MR e Regras
 
-**Estado:** em revisão (PR aberto) · **Branch:** `feat/f2-12-estado-do-pr-e-regras` · **Depende de:** 10, 11, 19 · **Spec:** fase 2, §8 (status automático, status do ticket, liberação automática) · **Tela:** nova (Regras com chips de status)
+**Estado:** concluída · **Branch:** `feat/f2-12-estado-do-pr-e-regras` · **Depende de:** 10, 11, 19 · **Spec:** fase 2, §8 (status automático, status do ticket, liberação automática) · **Tela:** nova (Regras com chips de status)
 
 
 Como admin, quero regras que atualizem e liberem ambientes sozinhas, para o board refletir o que a plataforma já sabe.
@@ -56,4 +56,4 @@ Como admin, quero regras que atualizem e liberem ambientes sozinhas, para o boar
 - **Status automático:** o deploy só vale se for **depois** de `usageSince` (o ambiente ficou livre); um deploy antigo relido não volta a marcar o que alguém liberou.
 - **Status do ticket:** libera na **mudança** de um status anterior para um escolhido (não no primeiro preenchimento do ticket); a lista da plataforma é consultada a cada rodada (sem ela, nada é liberado).
 - **PR:** só vale PR mesclado **depois** de o ambiente ficar em uso (`mergedAt > usageSince`), na base do serviço, em todos os serviços fora da base; serviço fora da base sem repositório = dúvida.
-- **Origem do evento de liberação pelo PR é `code`**, não `pipeline` nem `tracker` como a spec §8 cita (o merge vem da plataforma de código). Divergência a confirmar pelo usuário.
+- **Origem do evento de liberação pelo PR é `code`** (o merge vem da plataforma de código); a spec §8 foi ajustada. Só admin altera as regras (decisão de 2026-12-10).
