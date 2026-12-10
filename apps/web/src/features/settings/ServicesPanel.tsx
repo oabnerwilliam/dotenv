@@ -4,7 +4,6 @@ import { useRef, useState } from 'react';
 import { Banner } from '../../components/ui/Banner';
 import { Button } from '../../components/ui/Button';
 import { IconButton } from '../../components/ui/IconButton';
-import { Panel } from '../../components/ui/Panel';
 import { displayError } from '../../lib/mutations';
 import { useRescueFocus } from '../../lib/useRescueFocus';
 import { useProjectConnections } from '../projects/useProjectConnections';
@@ -12,6 +11,7 @@ import { ImportServicesModal } from './ImportServicesModal';
 import { AddButton, EmptyList, OptionalData, ROW_CLASS, Values } from './RecordList';
 import { RemoveServiceModal } from './RemoveServiceModal';
 import { ServiceModal } from './ServiceModal';
+import { SettingsPanel } from './SettingsPanel';
 import { PanelStates } from './SettingsStates';
 import { useRepositories } from './useRepositories';
 import { useOrderServices, useServices } from './useServices';
@@ -71,7 +71,7 @@ export function ServicesPanel() {
 
   return (
     <>
-      <Panel title="Serviços" headingRef={heading}>
+      <SettingsPanel page="servicos" headingRef={heading}>
         {(headingId) => (
           <>
             <PanelStates query={query} subject="os serviços" skeleton="rows" heading={heading} />
@@ -143,7 +143,7 @@ export function ServicesPanel() {
             )}
           </>
         )}
-      </Panel>
+      </SettingsPanel>
       {open?.kind === 'import' && <ImportServicesModal sectionHeading={heading} onClose={close} />}
       {(open?.kind === 'create' || open?.kind === 'edit') && (
         <ServiceModal

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ATLAS, projectsBackend } from '../../../test/projects';
@@ -18,8 +18,8 @@ async function openPage(role: 'admin' | 'member' = 'admin') {
   seedSession();
   meAnswers({ ...MEMBER, role });
   projectsBackend([ATLAS]);
-  const app = renderApp('/p/atlas/configuracoes');
-  await screen.findByRole('heading', { level: 1, name: 'Configurações' });
+  const app = renderApp('/p/atlas/configuracoes/aviso-do-pipeline');
+  await screen.findByRole('heading', { level: 1, name: 'Aviso do pipeline' });
   return app;
 }
 
@@ -85,15 +85,15 @@ describe('painel Aviso do pipeline', () => {
 
   it('o token novo não sobrevive à tela: ao reabrir, só o prefixo', async () => {
     noticeBackend();
-    const { user } = await openPage();
+    const { user, router } = await openPage();
     await user.click(await within(panel()).findByRole('button', { name: 'Gerar token' }));
     await within(panel()).findByText(NEW_TOKEN);
 
     // Sai da tela e volta.
     await user.click(screen.getAllByRole('link', { name: 'Board' })[0]!);
     await screen.findByRole('heading', { level: 1, name: /Atlas|Board/ });
-    await user.click(screen.getAllByRole('link', { name: 'Configurações' })[0]!);
-    await screen.findByRole('heading', { level: 1, name: 'Configurações' });
+    await act(() => router.navigate('/p/atlas/configuracoes/aviso-do-pipeline'));
+    await screen.findByRole('heading', { level: 1, name: 'Aviso do pipeline' });
 
     expect(await within(panel()).findByText('envp_NNNN…')).toBeInTheDocument();
     expect(screen.queryByText(NEW_TOKEN)).not.toBeInTheDocument();
@@ -317,5 +317,18 @@ describe('painel Aviso do pipeline', () => {
       await user.click(within(panel()).getByRole('button', { name: 'Tentar de novo' }));
       expect(await within(panel()).findByText('envp_ab12…')).toBeInTheDocument();
     });
+  });
+});
+
+describe('deploys recentes', () => {
+  // Estava no teste da leitura do código, quando os dois painéis dividiam a página.
+  it('cada linha diz de onde veio', async () => {
+    noticeBackend({ token: HAS_TOKEN, observations: OBSERVATIONS });
+    await openPage();
+
+    const list = await screen.findByRole('list', { name: 'Deploys recentes' });
+    const items = within(list).getAllByRole('listitem');
+    expect(within(items[0]!).getByText('Aviso do pipeline')).toBeInTheDocument();
+    expect(within(items[1]!).getByText('Lido da plataforma')).toBeInTheDocument();
   });
 });

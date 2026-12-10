@@ -10,8 +10,8 @@ async function openSettings() {
   seedSession();
   meAnswers(MEMBER);
   const backend = projectsBackend([ATLAS, HYDRA]);
-  const app = renderApp('/p/atlas/configuracoes');
-  await screen.findByRole('heading', { level: 1, name: 'Configurações' });
+  const app = renderApp('/p/atlas/configuracoes/projeto');
+  await screen.findByText('~/projetos/atlas/configuracoes/projeto');
   return { ...app, backend };
 }
 
@@ -38,7 +38,7 @@ describe('ProjectPanel', () => {
   it('mostra o nome e o endereço, só para leitura, com as duas ações', async () => {
     await openSettings();
 
-    expect(within(panel()).getByRole('heading', { level: 2, name: 'Projeto' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Projeto' })).toBeInTheDocument();
     expect(
       within(panel())
         .getAllByRole('term')
@@ -80,7 +80,7 @@ describe('ProjectRenameModal', () => {
     const menu = within(screen.getByRole('complementary', { name: 'Menu lateral' }));
     expect(menu.getByTitle('Atlas Web')).toBeInTheDocument();
     expect(within(panel()).getAllByRole('definition')[0]).toHaveTextContent('Atlas Web');
-    expect(app.path()).toBe('/p/atlas/configuracoes');
+    expect(app.path()).toBe('/p/atlas/configuracoes/projeto');
     await waitFor(() => expect(trigger()).toHaveFocus());
 
     const again = await openModal(app);

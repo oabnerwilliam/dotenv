@@ -82,9 +82,7 @@ export function ProjectArchiveModal({
         </div>
       )}
       {failure && (
-        <ModalFailure title="Não foi possível arquivar o projeto">
-          {failure.message}
-        </ModalFailure>
+        <ModalFailure title="Não foi possível arquivar o projeto">{failure.message}</ModalFailure>
       )}
     </Modal>
   );

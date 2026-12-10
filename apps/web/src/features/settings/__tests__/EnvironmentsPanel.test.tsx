@@ -9,7 +9,7 @@ import { seedSession } from '../../../test/session';
 import { ENVIRONMENTS_URL, HYDRA_ENV, settingsBackend, VEGA_ENV } from '../../../test/settings';
 
 const panel = () => screen.getByRole('region', { name: 'Ambientes' });
-const heading = () => within(panel()).getByRole('heading', { level: 2, name: 'Ambientes' });
+const heading = () => screen.getByRole('heading', { level: 1, name: 'Ambientes' });
 const button = (name: string) => within(panel()).getByRole('button', { name });
 const list = () => within(panel()).getByRole('list', { name: 'Ambientes' });
 const rows = () => within(list()).getAllByRole('listitem');
@@ -31,7 +31,7 @@ async function openPanel(environments: Environment[] = [HYDRA_ENV, VEGA_ENV]) {
   seedSession();
   meAnswers(MEMBER);
   projectsBackend([ATLAS]);
-  const app = renderApp('/p/atlas/configuracoes');
+  const app = renderApp('/p/atlas/configuracoes/ambientes');
   await screen.findByRole('button', { name: 'Novo ambiente' });
   return { ...app, backend };
 }

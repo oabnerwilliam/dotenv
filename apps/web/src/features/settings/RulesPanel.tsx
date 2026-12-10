@@ -12,7 +12,6 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Banner } from '../../components/ui/Banner';
 import { Button } from '../../components/ui/Button';
 import { Field } from '../../components/ui/Field';
-import { Panel } from '../../components/ui/Panel';
 import { Select } from '../../components/ui/Select';
 import { Switch } from '../../components/ui/Switch';
 import { ApiError } from '../../lib/api';
@@ -21,6 +20,7 @@ import { useMember } from '../../lib/auth';
 import { displayError, isVersionConflict } from '../../lib/mutations';
 import { ConflictBanner } from './ConflictBanner';
 import { ReleaseRulesFields } from './ReleaseRulesFields';
+import { SettingsPanel } from './SettingsPanel';
 import { PanelStates } from './SettingsStates';
 import { useConflict } from './useConflict';
 import { useRules, useSaveRules } from './useRules';
@@ -49,14 +49,14 @@ export function RulesPanel() {
   const heading = useRef<HTMLHeadingElement>(null);
 
   return (
-    <Panel title="Regras" headingRef={heading}>
+    <SettingsPanel page="regras" headingRef={heading}>
       {() => (
         <>
           <PanelStates query={query} subject="as regras" skeleton="rules" heading={heading} />
           {query.data && <RulesForm rules={query.data} refetch={query.refetch} />}
         </>
       )}
-    </Panel>
+    </SettingsPanel>
   );
 }
 

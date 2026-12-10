@@ -59,7 +59,8 @@ export function PersonField({
 
   // A opção marcada pelo teclado acompanha a rolagem da lista.
   useEffect(() => {
-    if (active >= 0) document.getElementById(optionId(active))?.scrollIntoView?.({ block: 'nearest' });
+    if (active >= 0)
+      document.getElementById(optionId(active))?.scrollIntoView?.({ block: 'nearest' });
     // `optionId` só depende do `id`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, id]);

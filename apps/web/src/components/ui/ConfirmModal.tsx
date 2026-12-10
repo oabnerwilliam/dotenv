@@ -100,11 +100,7 @@ export function ConfirmModal({
       }
     >
       {children}
-      {failure && (
-        <ModalFailure title={errorTitle}>
-          {failure.message}
-        </ModalFailure>
-      )}
+      {failure && <ModalFailure title={errorTitle}>{failure.message}</ModalFailure>}
     </Modal>
   );
 }

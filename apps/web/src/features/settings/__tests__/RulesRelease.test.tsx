@@ -29,8 +29,8 @@ async function open(
     rules: { ...DEFAULT_RULES, ...rules },
     ...(statuses ? { statuses } : {}),
   });
-  const app = renderApp('/p/atlas/configuracoes');
-  await screen.findByRole('heading', { level: 1, name: 'Configurações' });
+  const app = renderApp('/p/atlas/configuracoes/regras');
+  await screen.findByRole('heading', { level: 1, name: 'Regras' });
   await within(panel()).findByRole('textbox', { name: 'Padrão do código do ticket na branch' });
   const rulesPanel = within(panel());
   return {

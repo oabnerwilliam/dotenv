@@ -2,11 +2,12 @@ import type { DeployReading, DeployReadingReason } from '@env/shared';
 import { useRef, useState } from 'react';
 import { Banner } from '../../components/ui/Banner';
 import { Button } from '../../components/ui/Button';
-import { Panel } from '../../components/ui/Panel';
 import { Tag } from '../../components/ui/Tag';
 import { useMember } from '../../lib/auth';
 import { displayError } from '../../lib/mutations';
 import { tempoRelativo } from '../../lib/tempo';
+import { SettingsPanel } from '../settings/SettingsPanel';
+import { PanelStates } from '../settings/SettingsStates';
 import { usePipelineNotice, useRefreshReading } from './usePipelineNotice';
 
 // O que cada motivo de falha quer dizer, em palavras de quem usa a tela.
@@ -19,14 +20,28 @@ const REASON_TEXT: Record<DeployReadingReason, string> = {
 
 /**
  * O painel "Leitura do código" das Configurações: de onde o .env lê os deploys, serviço a
- * serviço. Usa a mesma consulta do aviso do pipeline: carregando e erro ficam com aquele painel.
+ * serviço. Usa a mesma consulta do aviso do pipeline; desde que cada painel tem a própria
+ * subpágina (ADR 0008), mostra também o carregando e a falha dela.
  */
 export function CodeReadingPanel() {
   const query = usePipelineNotice();
-  const reading = query.data?.reading;
-  if (!reading) return null;
+  const heading = useRef<HTMLHeadingElement>(null);
 
-  return <Panel title="Leitura do código">{() => <ReadingBody reading={reading} />}</Panel>;
+  return (
+    <SettingsPanel page="leituras" headingRef={heading}>
+      {() => (
+        <>
+          <PanelStates
+            query={query}
+            subject="as leituras do código"
+            skeleton="rows"
+            heading={heading}
+          />
+          {query.data && <ReadingBody reading={query.data.reading} />}
+        </>
+      )}
+    </SettingsPanel>
+  );
 }
 
 function ReadingBody({ reading }: { reading: DeployReading }) {

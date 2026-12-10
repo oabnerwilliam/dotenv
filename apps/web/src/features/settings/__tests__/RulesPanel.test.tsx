@@ -7,13 +7,14 @@ import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
 import { server } from '../../../test/server';
 import { seedSession } from '../../../test/session';
 import { DEFAULT_RULES, RULES_URL, settingsBackend } from '../../../test/settings';
+import type { SettingsPageSlug } from '../settingsPages';
 
-async function openPage() {
+async function openPage(page: SettingsPageSlug = 'regras') {
   seedSession();
   meAnswers(MEMBER);
   const projects = projectsBackend([ATLAS]);
-  const app = renderApp('/p/atlas/configuracoes');
-  await screen.findByRole('heading', { level: 1, name: 'Configurações' });
+  const app = renderApp(`/p/atlas/configuracoes/${page}`);
+  await screen.findByText(`~/projetos/atlas/configuracoes/${page}`);
   return { ...app, projects };
 }
 
@@ -174,16 +175,9 @@ describe('RulesPanel: outra pessoa gravou antes', () => {
 });
 
 describe('RulesPanel', () => {
-  it('mostra as regras do projeto e os painéis da página', async () => {
+  it('mostra as regras do projeto, com o título da subpágina', async () => {
     const app = await openRules();
 
-    expect(screen.getAllByRole('heading', { level: 2 }).map((title) => title.textContent)).toEqual([
-      'Projeto',
-      'Ambientes',
-      'Serviços',
-      'Regras',
-      'Aviso do pipeline',
-    ]);
     expect(app.consistency).toBeChecked();
     expect(app.pattern).toHaveValue('[A-Z]+-\\d+');
     expect(app.pattern).toHaveClass('font-mono');
@@ -193,7 +187,10 @@ describe('RulesPanel', () => {
     expect(app.duration).toHaveTextContent('24 horas');
     expect(app.status).toBeEmptyDOMElement();
     expect(screen.queryByText(/chegam em breve/)).not.toBeInTheDocument();
-    expect(within(panel()).getByRole('heading')).toHaveAttribute('tabindex', '-1');
+    expect(screen.getByRole('heading', { level: 1, name: 'Regras' })).toHaveAttribute(
+      'tabindex',
+      '-1',
+    );
 
     await app.user.click(app.duration);
     expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual([
@@ -439,10 +436,16 @@ describe('RulesPanel', () => {
 });
 
 describe.each([
-  ['Ambientes', 'environments', 'os ambientes', []],
-  ['Serviços', 'services', 'os serviços', []],
-  ['Regras', 'rules', 'as regras', { ...DEFAULT_RULES, version: 0, suggestedTicketRegex: null }],
-])('estados do painel %s', (title, resource, subject, body) => {
+  ['Ambientes', 'environments', 'os ambientes', [], 'ambientes'],
+  ['Serviços', 'services', 'os serviços', [], 'servicos'],
+  [
+    'Regras',
+    'rules',
+    'as regras',
+    { ...DEFAULT_RULES, version: 0, suggestedTicketRegex: null },
+    'regras',
+  ],
+] as const)('estados do painel %s', (title, resource, subject, body, page) => {
   const url = `http://localhost:3333/projects/:project/${resource}`;
   const noun = subject.slice(3);
   const region = () => screen.getByRole('region', { name: title });
@@ -452,7 +455,7 @@ describe.each([
   it('carregando mostra o esqueleto, sem ações', async () => {
     server.use(http.get(url, () => new Promise<never>(() => {})));
 
-    await openPage();
+    await openPage(page);
 
     const loading = within(region())
       .getAllByRole('status')
@@ -464,7 +467,7 @@ describe.each([
   it('falha sem dados oferece tentar de novo e, dando certo, foca o título', async () => {
     let broken = true;
     server.use(http.get(url, () => (broken ? failure() : HttpResponse.json(body))));
-    const app = await openPage();
+    const app = await openPage(page);
 
     const banner = await within(region()).findByRole('alert');
     expect(banner).toHaveTextContent(`Não foi possível carregar ${subject}`);
@@ -473,11 +476,13 @@ describe.each([
     await app.user.click(within(banner).getByRole('button', { name: 'Tentar de novo' }));
 
     await waitFor(() => expect(within(region()).queryByRole('alert')).not.toBeInTheDocument());
-    await waitFor(() => expect(within(region()).getByRole('heading', { level: 2 })).toHaveFocus());
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { level: 1, name: title })).toHaveFocus(),
+    );
   });
 
   it('falha ao atualizar avisa e mantém o painel', async () => {
-    const app = await openPage();
+    const app = await openPage(page);
     await waitFor(() => expect(app.client.isFetching()).toBe(0));
     server.use(http.get(url, () => failure()));
 
@@ -504,7 +509,7 @@ describe.each([
       }),
     );
 
-    renderApp('/p/atlas/configuracoes');
+    renderApp(`/p/atlas/configuracoes/${page}`);
 
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Projeto não encontrado' }),
