@@ -191,6 +191,16 @@ model Project {
   ticketsTriedAt      DateTime?       @map("tickets_tried_at") @db.Timestamptz(3)
   ticketsError        String?         @map("tickets_error")
   ticketsClaimUntil   DateTime?       @map("tickets_claim_until") @db.Timestamptz(3)
+  // Liberação automática (fase 2, história 12), desligada por padrão. Pelo status do ticket: os
+  // nomes exatos dos status da plataforma de tarefas que liberam, e a chave do projeto nela (de
+  // onde vem a lista). Pelo PR mesclado: a consulta periódica tem a mesma reserva por projeto das
+  // outras (última tentativa e reserva para uma instância da API).
+  releaseOnStatus     Boolean         @default(false) @map("release_on_status")
+  releaseStatuses     String[]        @default([]) @map("release_statuses")
+  releaseOnMerge      Boolean         @default(false) @map("release_on_merge")
+  trackerProjectKey   String?         @map("tracker_project_key")
+  releaseTriedAt      DateTime?       @map("release_tried_at") @db.Timestamptz(3)
+  releaseClaimUntil   DateTime?       @map("release_claim_until") @db.Timestamptz(3)
   archivedAt          DateTime?       @map("archived_at") @db.Timestamptz(3)
   createdAt           DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
 

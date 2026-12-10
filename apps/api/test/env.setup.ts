@@ -21,6 +21,8 @@ process.env.AUTH_TEST_MODE = 'false';
 process.env.CODE_SYNC_INTERVAL_SECONDS = '0';
 // O mesmo para a consulta de tickets.
 process.env.TRACKER_SYNC_INTERVAL_SECONDS = '0';
+// E para a liberação pelo PR mesclado.
+process.env.RELEASE_CHECK_INTERVAL_SECONDS = '0';
 // 32 bytes fictícios em base64: só para os testes.
 process.env.CONNECTION_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64');
 // Alto para um teste não receber 429 por causa de outro; o teste do limite define o seu.

@@ -1,4 +1,9 @@
-import { type RulesResponse, type RulesUpdate, rulesUpdateSchema } from '@env/shared';
+import {
+  type RulesResponse,
+  type RulesStatuses,
+  type RulesUpdate,
+  rulesUpdateSchema,
+} from '@env/shared';
 import { Body, Controller, Get, Param, Put } from '@nestjs/common';
 import { CurrentMember } from '../auth/decorators';
 import type { Member } from '../auth/request';
@@ -14,6 +19,15 @@ export class RulesController {
   @Get()
   get(@CurrentMember() member: Member, @Param('project') project: string): Promise<RulesResponse> {
     return this.rules.get(member.teamId, project);
+  }
+
+  // Os status da plataforma de tarefas para os chips. Mora antes do `PUT` só por leitura.
+  @Get('statuses')
+  statuses(
+    @CurrentMember() member: Member,
+    @Param('project') project: string,
+  ): Promise<RulesStatuses> {
+    return this.rules.statuses(member.teamId, project);
   }
 
   @Put()

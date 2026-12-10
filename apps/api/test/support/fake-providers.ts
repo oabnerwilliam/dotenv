@@ -5,6 +5,7 @@ import {
   type DeploymentInfo,
   ProviderError,
   type ProviderEntry,
+  type PullRequestInfo,
   type RepositoryList,
   type TicketInfo,
 } from '../../src/adapters/types';
@@ -88,6 +89,35 @@ export const fakeTickets = {
   },
 };
 
+// Os status que a plataforma falsa de tarefas lista, por chave de projeto; `down` faz a lista
+// lançar, como uma plataforma fora do ar.
+export const fakeStatuses = {
+  byProject: {} as Record<string, string[]>,
+  down: false,
+  calls: [] as string[],
+  reset() {
+    this.byProject = {};
+    this.down = false;
+    this.calls = [];
+  },
+};
+
+// Os PRs da plataforma falsa de código, por `repositório#branch`, e as consultas feitas. `down`
+// faz a consulta lançar, como uma plataforma fora do ar.
+export const fakePullRequests = {
+  byBranch: {} as Record<string, PullRequestInfo>,
+  down: false,
+  calls: [] as string[],
+  // Roda no meio da consulta: simula algo que acontece enquanto ela anda.
+  beforeAnswer: null as (() => Promise<void>) | null,
+  reset() {
+    this.byBranch = {};
+    this.down = false;
+    this.calls = [];
+    this.beforeAnswer = null;
+  },
+};
+
 export const fakeTicket = (key: string, title: string, status = 'Em teste'): TicketInfo => ({
   key,
   title,
@@ -144,6 +174,13 @@ export const fakeProviders: ProviderEntry[] = [
         if (token !== 'valido') fakeRepositories(token);
         return fakeDeployments.byRepository[repository] ?? [];
       },
+      getPullRequest: async ({ token }, repository, branch) => {
+        fakePullRequests.calls.push(`${repository}#${branch}`);
+        await fakePullRequests.beforeAnswer?.();
+        if (fakePullRequests.down) throw new Error('plataforma fora do ar');
+        if (token !== 'valido') fakeRepositories(token);
+        return fakePullRequests.byBranch[`${repository}#${branch}`] ?? null;
+      },
     },
   },
   {
@@ -173,7 +210,11 @@ export const fakeProviders: ProviderEntry[] = [
         trackerAnswers(token);
         return fakeTickets.byKey[key.toUpperCase()] ?? null;
       },
-      listStatuses: async () => [],
+      listStatuses: async (_connection, projectKey) => {
+        fakeStatuses.calls.push(projectKey);
+        if (fakeStatuses.down) throw new Error('plataforma fora do ar');
+        return fakeStatuses.byProject[projectKey] ?? [];
+      },
     },
   },
   {
