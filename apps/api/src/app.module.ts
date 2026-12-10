@@ -11,6 +11,7 @@ import { RateLimitGuard } from './common/rate-limit.guard';
 import { ENV, type Env } from './config/env';
 import { EnvModule } from './config/env.module';
 import { DeployReaderModule } from './deploy-reader/deploy-reader.module';
+import { MergeReleaseModule } from './merge-release/merge-release.module';
 import { EnvironmentsModule } from './environments/environments.module';
 import { EventsModule } from './events/events.module';
 import { HistoryModule } from './history/history.module';
@@ -51,6 +52,7 @@ import { TicketsModule } from './tickets/tickets.module';
     EnvironmentsModule,
     RulesModule,
     DeployReaderModule,
+    MergeReleaseModule,
     PipelineNoticeModule,
     BoardModule,
   ],
