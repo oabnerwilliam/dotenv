@@ -21,7 +21,7 @@ Até a 07, as observações de deploy só eram guardadas e listadas em Configura
 4. **Igual vira automático:** se o deploy detectado traz exatamente a branch que estava digitada à mão, o serviço volta sozinho ao automático (a data e a origem passam a ser as do deploy), sem precisar de Restaurar.
 5. Sessão autônoma até o merge.
 6. (Na revisão) A spec §11 foi atualizada: o aviso do pipeline passa a mudar branch e data no automático. O risco do token vazado fica na pendência da 05, para o limite de requisições entrar com a infra em VPS.
-7. (Decisão técnica da revisão, não do usuário) O mesmo commit na mesma branch do detectado é o mesmo deploy (sem evento, sem data nova); o aviso toma o lugar da leitura como fonte, nunca o contrário. Branch acima de 200 caracteres não é aplicada.
+7. (Decisão técnica da revisão, não do usuário) O mesmo commit na mesma branch do detectado é o mesmo deploy (sem evento, sem data nova); o aviso toma o lugar da leitura como fonte, nunca o contrário. Branch acima de 200 caracteres não é aplicada. **Ajustada em 2026-12-10 pela [chore 07](../chore/07-redeploy-e-mesmo-deploy.md):** o mesmo commit na mesma branch só é "o mesmo deploy" quando as fontes são diferentes e as horas estão a até 10 minutos uma da outra. Da mesma fonte, qualquer hora posterior é deploy novo (redeploy), com o fluxo completo.
 
 Os dois modos de cada serviço: **automático** (origem `pipeline` ou `code`; cada deploy novo muda a tela) e **manual** (origem `manual`; o deploy só atualiza o detectado). Editar à mão leva ao manual; Restaurar, ou um deploy da mesma branch, volta ao automático.
 
@@ -30,7 +30,7 @@ Os dois modos de cada serviço: **automático** (origem `pipeline` ou `code`; ca
 `aplicarObservacao(linha, observacao)` devolve a linha nova e as mudanças:
 
 1. **Mais novo vence:** só aplica se `deployedAt` da observação for posterior ao detectado guardado. Uma observação atrasada (chegou depois, mas é mais antiga) não volta o ambiente no tempo.
-2. **O aviso vence a leitura do mesmo deploy:** se o detectado veio da leitura (`code`) e chega o aviso do pipeline com o mesmo commit (por prefixo, como na 07), o detectado passa a ser o do aviso, mesmo que a hora dele seja um pouco anterior.
+2. **O aviso vence a leitura do mesmo deploy:** se o detectado veio da leitura (`code`) e chega o aviso do pipeline com o mesmo commit (por prefixo, como na 07) **dentro da janela de 10 minutos** (chore 07), o detectado passa a ser o do aviso, mesmo que a hora dele seja um pouco anterior. Fora da janela, e mais novo, é um redeploy.
 3. **Manual nunca é sobrescrito**, salvo vazio (sem branch e sem data) ou quando a branch detectada é igual à manual (decisão 4).
 4. Sem mudança real no visível: nenhum evento, nenhuma `version` a mais.
 
