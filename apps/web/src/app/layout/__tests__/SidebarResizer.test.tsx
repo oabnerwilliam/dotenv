@@ -19,6 +19,16 @@ describe('SidebarResizer', () => {
     expect(separator).toHaveAttribute('aria-valuenow', '244');
     expect(separator).toHaveAttribute('aria-valuemin', '244');
     expect(separator).toHaveAttribute('aria-valuemax', '360');
+    expect(separator).toHaveAttribute('aria-valuetext', '244 pixels');
+  });
+
+  it('atalhos com modificador ficam com o navegador', async () => {
+    const { user, separator, onChange } = setup(260);
+    separator.focus();
+
+    await user.keyboard('{Alt>}{ArrowLeft}{/Alt}{Control>}{ArrowRight}{/Control}');
+
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('seta direita aumenta 16 e a esquerda diminui', async () => {
@@ -122,6 +132,16 @@ describe('SidebarResizer', () => {
       onChange.mockClear();
       pointerMove(separator, { ...pointer, clientX: 280 });
       expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('um clique sem mover não grava', () => {
+      const { separator, onCommit } = setup(320, 320);
+
+      pointerDown(separator, { ...pointer, clientX: 320 });
+      pointerUp(separator, { ...pointer, clientX: 320 });
+
+      expect(onCommit).not.toHaveBeenCalled();
+      expect(document.body.style.cursor).toBe('');
     });
 
     it('só o botão principal arrasta', () => {

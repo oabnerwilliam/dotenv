@@ -203,6 +203,7 @@ test.describe('desktop', () => {
     await expect(heading(page, 'Configurações')).toBeVisible();
     expect((await box(page, aside)).width).toBe(360);
     await expectAccessibleScreen(page, 'Casca com o menu largo');
+    // A conferência termina em 375px, onde a alça não existe.
     await page.setViewportSize(DESKTOP);
 
     // Duplo clique volta ao padrão; a seta pelo teclado move 16.

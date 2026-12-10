@@ -133,6 +133,8 @@ function ExpandedSideNav({
   const viewport = useViewportWidth();
   // Durante o arraste a largura fica aqui; só ao soltar vai ao store, para gravar uma vez.
   const [dragWidth, setDragWidth] = useState<number | null>(null);
+  // A tela ficou estreita no meio do arraste: a alça some sem soltar, e a largura salva volta.
+  if (narrow && dragWidth !== null) setDragWidth(null);
   const width = clampSidebarWidth(dragWidth ?? saved, viewport);
 
   return (
@@ -140,7 +142,7 @@ function ExpandedSideNav({
       aria-label="Menu lateral"
       style={{ '--sidebar-width': `${width}px` } as CSSProperties}
       // O `min()` protege o conteúdo quando a janela encolhe depois de o menu ter sido alargado.
-      className="flex shrink-0 flex-col gap-4 border-line-subtle bg-surface-3 p-3 max-md:w-full max-md:border-b md:w-[min(var(--sidebar-width,var(--spacing-sidebar)),calc(100vw-480px))] md:min-w-sidebar md:border-r md:sticky md:top-(--nav-offset) md:h-[calc(100dvh-var(--nav-offset))] md:self-start md:transition-[top,height] motion-reduce:transition-none duration-200"
+      className="flex shrink-0 flex-col gap-4 border-line-subtle bg-surface-3 p-3 max-md:w-full max-md:border-b md:w-[min(var(--sidebar-width,var(--spacing-sidebar)),calc(100vw-480px))] md:min-w-sidebar md:border-r md:sticky md:top-[var(--nav-offset,4rem)] md:h-[calc(100dvh-var(--nav-offset,4rem))] md:self-start md:transition-[top,height] motion-reduce:transition-none duration-200"
     >
       <div
         title={team.name}
@@ -155,7 +157,7 @@ function ExpandedSideNav({
         <span className="min-w-0 truncate">{team.name}</span>
       </div>
 
-      <div data-scroll-region className="-mx-1 min-h-0 flex-1 px-1 md:overflow-y-auto">
+      <div data-scroll-region className="-m-1 min-h-0 flex-1 p-1 md:overflow-y-auto">
         <nav
           aria-label="Projetos"
           aria-busy={loading || undefined}
@@ -306,7 +308,7 @@ function CollapsedSideNav({
     // Na tela estreita o menu recolhido não ocupa espaço: resta o botão da nav.
     <aside
       aria-label="Menu lateral"
-      className="flex w-sidebar-collapsed shrink-0 flex-col items-center gap-3 border-r border-line-subtle bg-surface-3 px-2.5 py-3 max-md:hidden md:sticky md:top-(--nav-offset) md:h-[calc(100dvh-var(--nav-offset))] md:self-start md:transition-[top,height] motion-reduce:transition-none duration-200"
+      className="flex w-sidebar-collapsed shrink-0 flex-col items-center gap-3 border-r border-line-subtle bg-surface-3 px-2.5 py-3 max-md:hidden md:sticky md:top-[var(--nav-offset,4rem)] md:h-[calc(100dvh-var(--nav-offset,4rem))] md:self-start md:transition-[top,height] motion-reduce:transition-none duration-200"
     >
       <span
         role="img"
@@ -319,7 +321,7 @@ function CollapsedSideNav({
       <Rule />
       <div
         data-scroll-region
-        className="-mx-1 flex min-h-0 flex-1 flex-col items-center gap-3 px-1 md:overflow-y-auto"
+        className="-m-1 flex min-h-0 flex-1 flex-col items-center gap-3 p-1 md:overflow-y-auto"
       >
         <nav
           aria-label="Projetos"

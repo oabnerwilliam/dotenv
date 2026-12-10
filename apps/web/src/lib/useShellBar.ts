@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type FocusEvent, type RefObject } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FocusEvent,
+  type RefObject,
+} from 'react';
 import { initialBarState, nextBarState } from './shellBar';
 import { usePrefersReducedMotion } from './usePrefersReducedMotion';
 
@@ -33,7 +41,7 @@ export function useShellBar(): {
     setHeight(next);
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     measure();
     const element = ref.current;
     if (!element) return;
@@ -57,7 +65,7 @@ export function useShellBar(): {
 
   const hidden = scrolledAway && !reduced && !focused;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = document.documentElement.style;
     root.setProperty('--nav-height', `${height}px`);
     root.setProperty('--nav-offset', hidden ? '0px' : `${height}px`);

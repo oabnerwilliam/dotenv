@@ -66,13 +66,17 @@ export function SidebarResizer({ width, max, onChange, onCommit, onReset }: Side
   /** Soltar, cancelar ou perder a captura: termina uma vez só. */
   function endDrag() {
     if (!drag.current) return;
-    const { last } = drag.current;
+    const { last, startWidth } = drag.current;
     drag.current = null;
     lockBody(false);
-    onCommit(last);
+    // Um clique sem mover não grava: a largura salva pode ser maior que a mostrada (janela
+    // estreita) e não deve ser reescrita.
+    if (last !== startWidth) onCommit(last);
   }
 
   function onKeyDown(event: KeyboardEvent) {
+    // Alt+seta é voltar e avançar no navegador: os atalhos com modificador ficam com ele.
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
     const step = event.shiftKey ? STEP_LARGE : STEP;
     const next =
       event.key === 'ArrowRight'
@@ -98,6 +102,7 @@ export function SidebarResizer({ width, max, onChange, onCommit, onReset }: Side
       aria-orientation="vertical"
       aria-label="Largura do menu lateral"
       aria-valuenow={width}
+      aria-valuetext={`${width} pixels`}
       aria-valuemin={SIDEBAR_MIN}
       aria-valuemax={max}
       // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- ver acima

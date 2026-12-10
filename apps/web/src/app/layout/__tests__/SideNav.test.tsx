@@ -325,6 +325,29 @@ describe('SideNav', () => {
       expect(resizer()).toHaveAttribute('aria-valuenow', '320');
     });
 
+    it('tela que fica estreita no meio do arraste não deixa a largura do arraste', async () => {
+      projectsAnswers([ATLAS]);
+      // Aberto por escolha: na tela estreita o menu continua montado.
+      useSidebarStore.getState().choose('expanded');
+      await openAsMember();
+      // O jsdom não tem `PointerEvent`: o evento sai de um `MouseEvent`, com o `pointerId`.
+      const pointer = (type: string, clientX: number) => {
+        const event = new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX });
+        Object.defineProperty(event, 'pointerId', { value: 1 });
+        fireEvent(resizer()!, event);
+      };
+      pointer('pointerdown', 244);
+      pointer('pointermove', 320);
+      expect(resizer()).toHaveAttribute('aria-valuenow', '320');
+
+      act(() => setNarrow(true));
+      act(() => setNarrow(false));
+
+      expect(resizer()).toHaveAttribute('aria-valuenow', '244');
+      expect(useSidebarStore.getState().width).toBeNull();
+      expect(document.body.style.cursor).toBe('');
+    });
+
     it('duplo clique volta ao padrão', async () => {
       projectsAnswers([ATLAS]);
       const app = await openAsMember();
