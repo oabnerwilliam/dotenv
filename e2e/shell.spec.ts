@@ -70,6 +70,9 @@ test.describe('desktop', () => {
   test.use({ viewport: DESKTOP });
 
   test('página que cabe não rola, e a linha de acento fica na nav', async ({ page }) => {
+    // O board vazio passa um pouco de 720px; numa janela alta ele cabe. A casca tem `min-h-dvh`:
+    // qualquer faixa fora da nav somaria à altura da janela e criaria rolagem mesmo assim.
+    await page.setViewportSize({ width: DESKTOP.width, height: 1000 });
     await loginAs(page, OWNER);
     await page.goto('/onboarding/equipe');
     await textbox(page, 'Nome da equipe').fill('Acme');
@@ -92,11 +95,14 @@ test.describe('desktop', () => {
 
     // Visível no topo: o menu começa na base da nav.
     await navShown(page);
-    // Rolar menos de 48px não esconde a nav.
-    await scrollBy(page, 140);
+    // Longe do topo, descer menos de 48px não esconde a nav (perto do topo ela nunca some).
+    await scrollBy(page, 600);
+    await navHidden(page);
+    await scrollBy(page, -100);
+    await navShown(page);
     await scrollBy(page, 40);
     await navShown(page);
-    await scrollBy(page, -180);
+    await scrollBy(page, -2000);
     let nav = await box(page, banner(page));
     expect((await box(page, aside)).y).toBeGreaterThanOrEqual(nav.y + nav.height - 1);
 
