@@ -1,6 +1,6 @@
 # Navegação: Configurações em subpáginas, avatar do usuário e grupo Equipe — design
 
-**Estado:** aprovada em 2026-12-10 · **Data:** 2026-12-10 · **Origem:** pedido do usuário em 2026-12-10 · **Spec afetada:** fase 1, "Configurações do projeto" e "Menu da equipe"; fase 2, §5.4 (painéis de aviso e leitura)
+**Estado:** aprovada em 2026-12-10 · **Data:** 2026-12-10 · **Origem:** pedido do usuário em 2026-12-10 · **Spec afetada:** fase 1, "Configurações do projeto" e "Menu da equipe"; fase 2, §5.4 (painéis de aviso e leitura) · **Complementada por:** [menu do projeto](2026-12-10-menu-do-projeto-design.md) (2026-12-10)
 
 ## Intenção
 
@@ -82,7 +82,7 @@ Rotas (filhas de `/p/:projeto/configuracoes`, dentro da casca e do `ProjectScope
 
 - O bloco da equipe sai do **topo** do menu lateral. No rodapé, antes de "Recolher", entra um grupo "Equipe" com **Visão geral** (`/equipe`), **Membros** (`/equipe/membros`) e **Conexões** (`/equipe/conexoes`). Os endereços de Membros e Conexões **não mudam**.
 - **O botão** é um retângulo de largura total, com **fundo preenchido** (token de superfície, sem contorno), o **nome inteiro da equipe** (corta com reticências e tem `title`) e uma seta (`aria-expanded`). Sem avatar quadrado: o quadrado com a sigla só existe no menu recolhido, onde não cabe o nome.
-- **Como abre:** como o botão está ancorado na base do menu, a lista de itens **abre para cima**, acima do botão. O miolo do menu (projetos e seções) ocupa o espaço que sobra e **rola por dentro** (`min-h-0` e `overflow-y-auto`), então abrir o grupo nunca empurra "Recolher" nem o próprio botão para fora da tela.
+- **Como abre:** como o botão está ancorado na base do menu, a lista de itens **abre para cima**, acima do botão. O miolo do menu (o projeto aberto e suas seções; desde a [spec do menu do projeto](2026-12-10-menu-do-projeto-design.md), os projetos não são mais listados no menu) ocupa o espaço que sobra e **rola por dentro** (`min-h-0` e `overflow-y-auto`), então abrir o grupo nunca empurra "Recolher" nem o próprio botão para fora da tela.
 - Menu recolhido: o quadrado da equipe abre um painel flutuante (também para cima) com os mesmos três itens. Tela estreita: o grupo abre em linha, para baixo, no menu empilhado.
 - **Visão geral** (`/equipe`): página nova, só leitura, com o nome da equipe, o endereço (`env.app/slug`, em mono) e atalhos com um resumo para Membros e Conexões, usando só dados que a API já devolve. O conteúdo exato é fechado no plano da fatia 3, com tela em `docs/design/screens/`.
 - Como a equipe é conhecida mesmo sem projeto, o grupo aparece sempre; já o de Configurações só aparece dentro de um projeto (como hoje).
