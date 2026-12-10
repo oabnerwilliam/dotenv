@@ -45,7 +45,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <div aria-hidden="true" className="scanline" />
-      <div aria-hidden="true" className="accent-line" />
       <TopNav
         member={member}
         projects={projects.data}

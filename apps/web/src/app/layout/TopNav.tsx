@@ -31,6 +31,9 @@ export function TopNav({ member, projects, failed, current, menuButtonRef }: Top
       {...focusProps}
       className="sticky top-0 z-20 flex min-h-16 flex-wrap items-center gap-3 border-b border-line-subtle bg-bg px-4 py-2.5 transition-transform duration-200 motion-reduce:transition-none data-[hidden=true]:-translate-y-full md:px-6"
     >
+      {/* A linha de acento vai com a nav: fora dela, rolava embora e ainda somava 2px à altura
+          da página, criando rolagem onde o conteúdo cabia. */}
+      <div aria-hidden="true" className="accent-line absolute inset-x-0 top-0" />
       <div className="flex items-center gap-1.5">
         <IconButton
           ref={menuButtonRef}

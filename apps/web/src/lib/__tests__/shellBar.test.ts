@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { initialBarState, nextBarState, type BarState } from '../shellBar';
+import {
+  BAR_HIDE_THRESHOLD,
+  BAR_SHOW_THRESHOLD,
+  initialBarState,
+  nextBarState,
+  type BarState,
+} from '../shellBar';
 
 const BAR = 64;
 
@@ -27,6 +33,10 @@ const trilha = (estado: BarState, ys: number[]) => {
 };
 
 describe('nextBarState', () => {
+  it('demora mais para sumir do que para voltar', () => {
+    expect([BAR_HIDE_THRESHOLD, BAR_SHOW_THRESHOLD]).toEqual([48, 12]);
+  });
+
   it('começa visível', () => {
     expect(initialBarState).toEqual({ hidden: false, dir: null, anchor: 0, last: 0 });
   });
@@ -35,9 +45,9 @@ describe('nextBarState', () => {
     expect(trilha(parado(0), [10, 40, 64])).toEqual([false, false, false]);
   });
 
-  it('some com 12px para baixo, não com 11', () => {
-    expect(trilha(parado(100), [105, 111])).toEqual([false, false]);
-    expect(rolar(parado(100), [105, 111, 112]).hidden).toBe(true);
+  it('some com 48px para baixo, não com 47', () => {
+    expect(trilha(parado(100), [120, 147])).toEqual([false, false]);
+    expect(rolar(parado(100), [120, 147, 148]).hidden).toBe(true);
   });
 
   it('volta com 12px para cima', () => {

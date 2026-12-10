@@ -69,6 +69,21 @@ async function box(page: Page, locator: ReturnType<Page['locator']>) {
 test.describe('desktop', () => {
   test.use({ viewport: DESKTOP });
 
+  test('página que cabe não rola, e a linha de acento fica na nav', async ({ page }) => {
+    await loginAs(page, OWNER);
+    await page.goto('/onboarding/equipe');
+    await textbox(page, 'Nome da equipe').fill('Acme');
+    await textbox(page, 'Primeiro projeto').fill('Atlas');
+    await button(page, 'Criar equipe').click();
+    await expect(heading(page, 'Board')).toBeVisible();
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollHeight - document.documentElement.clientHeight,
+    );
+    expect(overflow, 'board vazio não tem rolagem').toBeLessThanOrEqual(0);
+    await expect(banner(page).locator('.accent-line')).toHaveCount(1);
+  });
+
   test('o Recolher fica à vista e a nav some e volta, sem o menu passar por cima dela', async ({
     page,
   }) => {
@@ -77,6 +92,11 @@ test.describe('desktop', () => {
 
     // Visível no topo: o menu começa na base da nav.
     await navShown(page);
+    // Rolar menos de 48px não esconde a nav.
+    await scrollBy(page, 140);
+    await scrollBy(page, 40);
+    await navShown(page);
+    await scrollBy(page, -180);
     let nav = await box(page, banner(page));
     expect((await box(page, aside)).y).toBeGreaterThanOrEqual(nav.y + nav.height - 1);
 

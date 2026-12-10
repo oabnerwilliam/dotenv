@@ -254,6 +254,7 @@ Pelo fluxo do projeto, o desenho vem antes do código. A mudança visual é pequ
 - **Arraste e `lostpointercapture`:** soltar, cancelar e perder a captura terminam o arraste uma vez só.
 - **Testes de arraste:** o jsdom 26 não tem `PointerEvent`; os testes criam o evento a partir de `MouseEvent`, em vez de um polyfill global que poderia mudar o comportamento do Radix nos outros testes.
 - **Alça escondida também por CSS na tela estreita** (`max-md:hidden`): ao estreitar a janela, ela passava 6px da borda por um instante, antes do React desmontá-la (o e2e de nomes longos pegou no CI).
+- **Pedido do usuário depois do PR aberto (2026-12-10):** a nav demora mais para sumir: **48px** para baixo (`BAR_HIDE_THRESHOLD`) e continua voltando com 12px para cima (`BAR_SHOW_THRESHOLD`). A linha de acento passou para dentro da nav: fora dela, rolava embora e somava 2px à altura da página, o que criava rolagem numa página que cabia na janela.
 - **Ordem do Tab:** a alça entra depois do "Recolher" (teste da casca atualizado).
 - **Da revisão:** folga de 4px nas quatro bordas do miolo rolável (o anel de foco era cortado em cima e embaixo); arraste interrompido pela tela estreita, com o menu aberto por escolha, descarta a largura do arraste; um clique sem mover não regrava a largura; teclas com Alt, Ctrl ou Meta ficam com o navegador; `aria-valuetext` em pixels; `--nav-offset` com reserva de `4rem` e medida antes da pintura (`useLayoutEffect`).
 

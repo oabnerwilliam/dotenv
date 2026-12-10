@@ -24,7 +24,7 @@ Em envio: `disabled`, rótulo mantido (o nome acessível não muda) e, abaixo, u
 - Painel (sem permissão e esqueleto de sessão): o do `EmptyState`, com `max-w-content`.
 
 ## AppShell, TopNav e PageHeader (`app/layout/`)
-- `AppShell`: coluna `min-h-dvh` com `.accent-line`, `.scanline`, `TopNav` e, abaixo, `flex flex-1 flex-col md:flex-row` com `SideNav` e `<main class="min-w-0 flex-1 px-4 pt-5 pb-12 md:px-6">`; dentro, caixa `w-full max-w-content mx-auto flex flex-col gap-5`.
+- `AppShell`: coluna `min-h-dvh` com `.scanline`, `TopNav` (com a `.accent-line` dentro, `absolute inset-x-0 top-0`) e, abaixo, `flex flex-1 flex-col md:flex-row` com `SideNav` e `<main class="min-w-0 flex-1 px-4 pt-5 pb-12 md:px-6">`; dentro, caixa `w-full max-w-content mx-auto flex flex-col gap-5`.
 - `TopNav`: `<header>` com `sticky top-0 z-20 bg-bg flex flex-wrap items-center gap-3 min-h-16 border-b border-line-subtle px-4 py-2.5 md:px-6`; some com `data-hidden="true"` (`-translate-y-full`, 200ms, sem transição com movimento reduzido), pelo hook `useShellBar`, que publica `--nav-height` e `--nav-offset` em `<html>`. Grupo (gap 6) com o botão do menu (`IconButton` com `PanelLeft` 20, "Alternar menu lateral", `title="Menu lateral"`, `aria-expanded`) e o `Logo` em link `h-11`; seletor; menu da equipe com `ml-auto`. Abaixo de `md`, o seletor tem `basis-[calc(100%-56px)]`.
 - `PageHeader`: caminho `font-mono text-xs text-fg-muted wrap-anywhere` e `h1` `text-[28px] font-semibold tracking-[-0.02em] wrap-anywhere`, gap 6. O `h1` aceita foco programático (`tabIndex={-1}`); o mesmo vale para o `h1` do `EmptyState`.
 - `EmptyState` na casca: `p-5` abaixo de `md`.
