@@ -138,11 +138,7 @@ export function FormModal({
       >
         {children}
       </form>
-      {failure && (
-        <ModalFailure title={errorTitle}>
-          {failure}
-        </ModalFailure>
-      )}
+      {failure && <ModalFailure title={errorTitle}>{failure}</ModalFailure>}
     </Modal>
   );
 }

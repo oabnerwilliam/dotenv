@@ -19,6 +19,7 @@ import { ApiError } from '../../lib/api';
 import { applyApiErrors } from '../../lib/forms';
 import { displayError, isVersionConflict } from '../../lib/mutations';
 import { ConflictBanner } from './ConflictBanner';
+import { ReleaseRulesFields } from './ReleaseRulesFields';
 import { PanelStates } from './SettingsStates';
 import { useConflict } from './useConflict';
 import { useRules, useSaveRules } from './useRules';
@@ -29,7 +30,18 @@ const DURATION_OPTIONS = durationSchema.options.map((value) => ({
 }));
 
 /** Os campos na ordem da tela: o foco vai ao primeiro que a API recusar. */
-const FIELDS = ['validateConsistency', 'ticketRegex', 'defaultDuration'] as const;
+const FIELDS = [
+  'validateConsistency',
+  'ticketRegex',
+  'defaultDuration',
+  'releaseOnStatus',
+  'trackerProjectKey',
+  'releaseStatuses',
+  'releaseOnMerge',
+] as const;
+
+// Os status são uma lista: duas listas com os mesmos nomes na mesma ordem são o mesmo valor.
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 export function RulesPanel() {
   const query = useRules();
@@ -115,7 +127,9 @@ function RulesForm({ rules, refetch }: RulesFormProps) {
     reset(next);
     // O que a pessoa mudou durante o envio continua na tela, como alteração não salva.
     for (const name of FIELDS) {
-      if (now[name] !== sent.current[name]) setValue(name, now[name], { shouldDirty: true });
+      if (!same(now[name], sent.current[name])) {
+        setValue(name, now[name], { shouldDirty: true });
+      }
     }
     setSaved(true);
   });
@@ -228,6 +242,13 @@ function RulesForm({ rules, refetch }: RulesFormProps) {
           )}
         />
       </div>
+      <ReleaseRulesFields
+        control={control}
+        register={register}
+        errors={errors}
+        rules={rules}
+        onChange={forgetSaved}
+      />
       {errors.root && (
         <Banner status="bloqueado" title="Não foi possível salvar as regras">
           {errors.root.message}

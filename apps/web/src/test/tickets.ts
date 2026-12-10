@@ -49,7 +49,8 @@ export function ticketsBackend(
       return HttpResponse.json({
         available: true,
         tickets: tickets.filter(
-          (item) => item.key.toLowerCase().includes(text) || item.title.toLowerCase().includes(text),
+          (item) =>
+            item.key.toLowerCase().includes(text) || item.title.toLowerCase().includes(text),
         ),
       });
     }),

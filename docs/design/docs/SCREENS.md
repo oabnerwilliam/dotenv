@@ -46,7 +46,7 @@ interface Evento { quando: string; ambiente: string; tipo: 'deploy'|'reserva'|'l
 3. **Editar informações** (`App-Drawer-Editar`): nota "o que você editar fica marcado como manual…", campos Status (select), Ticket (mono), Dev, QA, cada um com a dica do valor detectado e a origem; "restaurar" nos editados. Salvar (`> Salvar alterações`) / Cancelar.
 4. **Reservar** (`App-Reservar`), **Bloquear** (`App-Bloquear`), **Liberar** (`App-Liberar`): modais. Select aberto: `App-Select-Aberto`.
 5. **Histórico** (`App-Historico`): filtros Ambiente, Tipo, Período (7 dias, Hoje, 30 dias); eventos agrupados por dia, mais recentes primeiro; cada linha com hora, ambiente (inline com ponto de status), texto (verbo em negrito, branches/tickets em mono) e Tag da origem.
-6. **Configurações** (`App-Config`): painéis **Projeto**, **Ambientes**, **Serviços** e **Regras**. Ver "Configurações do projeto (fase 1)". Status do ticket e liberação automática ficam para a fase de integrações.
+6. **Configurações** (`App-Config`): painéis **Projeto**, **Ambientes**, **Serviços** e **Regras**. Ver "Configurações do projeto (fase 1)". Status do ticket e liberação automática entram na fase 2 (ver "Painel Regras: liberação automática").
 7. **Login** (`App-Login`): só `> Continuar com Google`. Sem e-mail, senha ou links. Ver "Acesso (fase 1)".
 8. **Criar equipe** (`App-Onb-Empresa`): nome, endereço (slug em mono) e primeiro projeto, sem stepper. Ver "Acesso (fase 1)". `App-Onb-Codigo` e `App-Onb-Tarefas` ficam para a fase de integrações.
 
@@ -393,6 +393,18 @@ Rota `/p/:projeto/configuracoes`, dentro da casca. `PageHeader` com `~/projetos/
 - **Erro no campo:** abaixo da dica, com o foco no campo: "Informe o padrão do ticket.", "O padrão pode ter no máximo 100 caracteres.", "Este padrão é inválido ou não é suportado.", "Este padrão é complexo demais. Simplifique.". Erro do prazo ("Escolha o prazo.") abaixo do `Select`.
 - **Falha geral:** `Banner` laranja acima dos botões, "Não foi possível salvar as regras", com a mensagem da API (sem resposta: "Confira sua conexão e tente de novo."). O digitado fica; os botões voltam a ficar ativos.
 - Uma atualização em segundo plano só muda o formulário se ele não tiver alteração.
+
+### Painel "Regras": liberação automática (fase 2, história 12)
+Um `fieldset` "Liberação automática" no fim do formulário, depois do prazo e antes dos botões, com a mesma gravação (`Salvar alterações`) e a mesma versão do restante. Desligada por padrão. Texto de abertura: só libera ambiente **em uso**; reservado e bloqueado ficam como estão; na dúvida nada é liberado; toda liberação vai para o Histórico.
+- **"Liberar quando o ticket mudar de status"** (chave). Ligada, abre um bloco recuado (borda à esquerda) com o campo **"Chave do projeto no gerenciador de tarefas"** (mono; dica com exemplo) e o grupo **"Status que liberam"**: chips de múltipla escolha (`role="checkbox"`, `h-11`, mono, marcados com `Check` e cor `livre`), um por status da plataforma, na ordem dela. Os nomes são exatos, sem traduzir.
+  - **Status escolhido que a plataforma não tem mais** (renomeado ou removido): chip laranja com "não encontrado" e uma linha `role="status"` com o nome: "Um status escolhido não existe mais na plataforma: X. Ele não libera nada até você escolher outro e salvar." Desmarcá-lo o remove.
+  - **Carregando a lista:** três esqueletos de chip e "Carregando os status…".
+  - **Lista indisponível:** linha laranja "Não foi possível listar os status agora. Nada é liberado por status enquanto a lista não vier." e o botão "Tentar de novo".
+  - **Sem conexão de tarefas ou sem chave:** a dica diz o que falta ("Escolha a conexão de tarefas do projeto para listar os status." / "Informe a chave do projeto para listar os status."), sem chips.
+  - A lista só é pedida com a chave preenchida e salva (o servidor a busca pela chave gravada).
+- **"Liberar quando o PR/MR for mesclado"** (chave), com a dica: libera quando o pull request (ou merge request) de todos os serviços fora da branch base foi mesclado na base, depois de o ambiente ficar em uso; sem PR ou em dúvida, não libera.
+- Erros do servidor (ligar sem status, ligar sem chave, chave fora do formato) aparecem no campo e levam o foco a ele.
+- Telas: `App-Config-Regras-Liberacao` (ligada, com um status não encontrado), `-Liberacao-Desligada`, `-Liberacao-Carregando`, `-Liberacao-Sem-Lista`, `-Liberacao-Sem-Conexao`.
 
 ### Estados por painel
 Cada painel tem a própria consulta; um não espera o outro. A caixa e o `h2` aparecem sempre.
