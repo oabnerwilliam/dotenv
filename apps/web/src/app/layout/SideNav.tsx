@@ -1,5 +1,5 @@
 import type { Project } from '@env/shared';
-import { ChevronsLeft, ChevronsRight, History, LayoutDashboard, Settings } from 'lucide-react';
+import { ChevronsLeft, ChevronsRight, History, LayoutDashboard } from 'lucide-react';
 import {
   useRef,
   useState,
@@ -16,7 +16,9 @@ import { sigla } from '../../lib/sigla';
 import { TERMO_EQUIPE_TITULO } from '../../lib/termos';
 import { useIsNarrow } from '../../lib/useIsNarrow';
 import { clampSidebarWidth, sidebarMaxFor, useSidebar } from '../../lib/useSidebar';
+import { SettingsFlyout, SettingsGroup } from './SettingsGroup';
 import { SidebarResizer } from './SidebarResizer';
+import { ITEM_CLASS, iconProps, SQUARE_CLASS, SQUARE_IDLE_CLASS } from './sideNavClasses';
 
 type SideNavProps = {
   team: { name: string };
@@ -26,11 +28,11 @@ type SideNavProps = {
   current: Project | undefined;
 };
 
-// `end`: o board é o endereço do próprio projeto e não vale para as outras seções.
+// `end`: o board é o endereço do próprio projeto e não vale para as outras seções. Configurações
+// é um grupo, com uma entrada por subpágina (`SettingsGroup`).
 const SECTIONS = [
   { path: '', label: 'Board', icon: LayoutDashboard, end: true },
   { path: '/historico', label: 'Histórico', icon: History, end: false },
-  { path: '/configuracoes', label: 'Configurações', icon: Settings, end: false },
 ];
 
 /** As seções, com a regra de qual está aberta no endereço atual. */
@@ -40,21 +42,12 @@ function useSections() {
   return SECTIONS.map((section) => ({ ...section, end: section.end && !onEnvironment }));
 }
 
-const ITEM_CLASS =
-  'flex h-11 w-full min-w-0 shrink-0 items-center gap-2 rounded-sm px-2.5 text-sm font-medium text-fg-soft hover:bg-surface-hover aria-[current=page]:bg-surface-hover aria-[current=page]:text-accent';
-
-/** Quadrado de 44px do menu recolhido. A borda e a cor de cada estado ficam por conta do uso. */
-const SQUARE_CLASS =
-  'flex size-11 shrink-0 items-center justify-center rounded-sm border text-xs font-bold uppercase';
-
 /** A largura da janela, redesenhando quem usa quando ela muda (o máximo do menu depende dela). */
 function subscribeResize(onChange: () => void) {
   window.addEventListener('resize', onChange);
   return () => window.removeEventListener('resize', onChange);
 }
 const useViewportWidth = () => useSyncExternalStore(subscribeResize, () => window.innerWidth);
-
-const iconProps = { 'aria-hidden': true, strokeWidth: 1.8, className: 'shrink-0' } as const;
 
 export function SideNav({
   menuButtonRef,
@@ -182,6 +175,9 @@ function ProjectMenu({ project }: { project: Project }) {
             </NavLink>
           </li>
         ))}
+        <li>
+          <SettingsGroup project={project.slug} />
+        </li>
       </ul>
     </nav>
   );
@@ -228,7 +224,6 @@ function CollapsedSideNav({
 }) {
   const loading = useProjectLoading(projects, failed);
   const teamLabel = `${TERMO_EQUIPE_TITULO} ${team.name}`;
-  const idle = 'border-transparent text-fg-soft hover:bg-surface-hover';
   const sections = useSections();
 
   return (
@@ -267,7 +262,7 @@ function CollapsedSideNav({
                     title={label}
                     className={cn(
                       SQUARE_CLASS,
-                      idle,
+                      SQUARE_IDLE_CLASS,
                       'aria-[current=page]:bg-surface-hover aria-[current=page]:text-accent',
                     )}
                   >
@@ -275,6 +270,9 @@ function CollapsedSideNav({
                   </NavLink>
                 </li>
               ))}
+              <li>
+                <SettingsFlyout project={current.slug} />
+              </li>
             </ul>
           </nav>
         )}

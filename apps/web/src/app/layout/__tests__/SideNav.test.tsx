@@ -6,6 +6,7 @@ import { membersBackend } from '../../../test/members';
 import { ATLAS, HYDRA, projectsAnswers, projectsHeld, VEGA } from '../../../test/projects';
 import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
 import { seedSession } from '../../../test/session';
+import { settingsBackend } from '../../../test/settings';
 import { useSidebarStore } from '../../../lib/useSidebar';
 
 async function openAsMember(path = '/p/atlas', title = 'Board') {
@@ -21,6 +22,200 @@ const sectionsNav = () => within(sidebar()).getByRole('navigation', { name: 'Se�
 const toggle = () => screen.getByRole('button', { name: 'Alternar menu lateral' });
 const current = (link: HTMLElement) => link.getAttribute('aria-current');
 
+const SUBPAGES = [
+  'Projeto',
+  'Ambientes',
+  'Serviços',
+  'Regras',
+  'Aviso do pipeline',
+  'Leitura do código',
+];
+
+describe('grupo Configurações', () => {
+  const group = () => within(sectionsNav()).getByRole('button', { name: 'Configurações' });
+  const subitems = () =>
+    within(sectionsNav()).queryAllByRole('link', { name: /^(?!Board|Histórico)/ });
+
+  it('no board começa fechado; abrir mostra as seis subpáginas, na ordem, e fechar esconde', async () => {
+    projectsAnswers([ATLAS]);
+    const app = await openAsMember();
+
+    expect(group()).toHaveAttribute('aria-expanded', 'false');
+    expect(subitems()).toHaveLength(0);
+
+    await app.user.click(group());
+    expect(group()).toHaveAttribute('aria-expanded', 'true');
+    const list = document.getElementById(group().getAttribute('aria-controls') ?? '');
+    expect(list).not.toBeNull();
+    expect(subitems().map((link) => link.textContent)).toEqual(SUBPAGES);
+    expect(within(list!).getByRole('link', { name: 'Regras' })).toHaveAttribute(
+      'href',
+      '/p/atlas/configuracoes/regras',
+    );
+    // Abrir o grupo não navega.
+    expect(app.path()).toBe('/p/atlas');
+
+    await app.user.click(group());
+    expect(group()).toHaveAttribute('aria-expanded', 'false');
+    expect(subitems()).toHaveLength(0);
+  });
+
+  it.each([
+    ['Enter', '{Enter}'],
+    ['Espaço', ' '],
+  ])('abre e fecha pelo teclado (%s)', async (_key, key) => {
+    projectsAnswers([ATLAS]);
+    const app = await openAsMember();
+    group().focus();
+
+    await app.user.keyboard(key);
+    expect(group()).toHaveAttribute('aria-expanded', 'true');
+    expect(group()).toHaveFocus();
+    await app.user.keyboard(key);
+    expect(group()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('dentro de Configurações o grupo abre sozinho, marca a subpágina e pode ser fechado', async () => {
+    projectsAnswers([ATLAS]);
+    settingsBackend();
+    const app = await openAsMember('/p/atlas/configuracoes/regras', 'Regras');
+
+    expect(group()).toHaveAttribute('aria-expanded', 'true');
+    expect(current(within(sectionsNav()).getByRole('link', { name: 'Regras' }))).toBe('page');
+    expect(current(within(sectionsNav()).getByRole('link', { name: 'Projeto' }))).toBeNull();
+
+    await app.user.click(group());
+    expect(group()).toHaveAttribute('aria-expanded', 'false');
+    // Fechado, o grupo continua dizendo que a página aberta é dele.
+    expect(group()).toHaveClass('text-accent');
+  });
+
+  it('escolher uma subpágina no menu aberto deixa o foco no subitem', async () => {
+    projectsAnswers([ATLAS]);
+    settingsBackend();
+    const app = await openAsMember('/p/atlas/configuracoes/projeto', 'Projeto');
+
+    // O `h1` oculto do carregando também é "Projeto": espera o menu do projeto.
+    const services = await screen.findByRole('link', { name: 'Serviços' });
+    await app.user.click(services);
+
+    await screen.findByRole('heading', { level: 1, name: 'Serviços' });
+    expect(app.path()).toBe('/p/atlas/configuracoes/servicos');
+    expect(current(services)).toBe('page');
+    expect(services).toHaveFocus();
+  });
+
+  it('chegar a Configurações por outro caminho abre o grupo', async () => {
+    projectsAnswers([ATLAS]);
+    settingsBackend();
+    const app = await openAsMember();
+    expect(group()).toHaveAttribute('aria-expanded', 'false');
+
+    await act(() => app.router.navigate('/p/atlas/configuracoes/ambientes'));
+
+    await screen.findByRole('heading', { level: 1, name: 'Ambientes' });
+    expect(group()).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('em tela estreita, o grupo abre em linha no menu empilhado', async () => {
+    setNarrow(true);
+    projectsAnswers([ATLAS]);
+    const app = await openAsMember();
+    await app.user.click(toggle());
+
+    await app.user.click(group());
+
+    expect(subitems().map((link) => link.textContent)).toEqual(SUBPAGES);
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  describe('menu recolhido', () => {
+    async function openCollapsed(path = '/p/atlas', title = 'Board') {
+      projectsAnswers([ATLAS]);
+      settingsBackend();
+      const app = await openAsMember(path, title);
+      await app.user.click(
+        within(sidebar()).getByRole('button', { name: 'Recolher menu lateral' }),
+      );
+      return app;
+    }
+    const icon = () => within(sidebar()).getByRole('button', { name: 'Configurações' });
+
+    it('o ícone abre um painel com as seis subpáginas', async () => {
+      const app = await openCollapsed();
+      expect(icon()).toHaveAttribute('aria-haspopup', 'menu');
+
+      await app.user.click(icon());
+
+      const menu = await screen.findByRole('menu', { name: 'Configurações' });
+      expect(
+        within(menu)
+          .getAllByRole('menuitem')
+          .map((item) => item.textContent),
+      ).toEqual(SUBPAGES);
+    });
+
+    it('escolher uma subpágina leva o foco ao título dela', async () => {
+      const app = await openCollapsed();
+      await app.user.click(icon());
+      const menu = await screen.findByRole('menu', { name: 'Configurações' });
+
+      await app.user.click(within(menu).getByRole('menuitem', { name: 'Ambientes' }));
+
+      const title = await screen.findByRole('heading', { level: 1, name: 'Ambientes' });
+      expect(app.path()).toBe('/p/atlas/configuracoes/ambientes');
+      await waitFor(() => expect(title).toHaveFocus());
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    });
+
+    it('pelo teclado: Enter abre, setas e Enter escolhem, e o foco vai ao título', async () => {
+      const app = await openCollapsed();
+      icon().focus();
+
+      await app.user.keyboard('{Enter}');
+      const menu = await screen.findByRole('menu', { name: 'Configurações' });
+      await waitFor(() =>
+        expect(within(menu).getByRole('menuitem', { name: 'Projeto' })).toHaveFocus(),
+      );
+      await app.user.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+
+      const title = await screen.findByRole('heading', { level: 1, name: 'Serviços' });
+      await waitFor(() => expect(title).toHaveFocus());
+    });
+
+    it('Esc fecha o painel e devolve o foco ao ícone', async () => {
+      const app = await openCollapsed();
+      await app.user.click(icon());
+      await screen.findByRole('menu', { name: 'Configurações' });
+
+      await app.user.keyboard('{Escape}');
+
+      await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+      await waitFor(() => expect(icon()).toHaveFocus());
+      expect(app.path()).toBe('/p/atlas');
+    });
+
+    it('dentro de Configurações o ícone fica marcado, e o painel marca a subpágina', async () => {
+      const app = await openCollapsed('/p/atlas/configuracoes/regras', 'Regras');
+
+      expect(icon()).toHaveClass('text-accent');
+      await app.user.click(icon());
+      const menu = await screen.findByRole('menu', { name: 'Configurações' });
+      expect(current(within(menu).getByRole('menuitem', { name: 'Regras' }))).toBe('page');
+    });
+
+    it('escolher a subpágina já aberta devolve o foco ao ícone', async () => {
+      const app = await openCollapsed('/p/atlas/configuracoes/regras', 'Regras');
+      await app.user.click(icon());
+      const menu = await screen.findByRole('menu', { name: 'Configurações' });
+
+      await app.user.click(within(menu).getByRole('menuitem', { name: 'Regras' }));
+
+      await waitFor(() => expect(icon()).toHaveFocus());
+    });
+  });
+});
+
 describe('SideNav', () => {
   it('mostra só o projeto aberto, com as seções como itens principais', async () => {
     projectsAnswers([ATLAS, HYDRA, VEGA]);
@@ -34,8 +229,12 @@ describe('SideNav', () => {
     expect(nav.getAllByRole('link').map((link) => link.textContent)).toEqual([
       'Board',
       'Histórico',
-      'Configurações',
     ]);
+    // Configurações é um grupo (botão), fechado fora dele.
+    expect(nav.getByRole('button', { name: 'Configurações' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
     for (const name of ['Hydra', 'Vega']) {
       expect(within(sidebar()).queryByRole('link', { name })).not.toBeInTheDocument();
     }
@@ -92,7 +291,10 @@ describe('SideNav', () => {
     const link = (name: string) => screen.getByRole('link', { name, hidden: true });
     expect(current(link('Board'))).toBe('page');
     expect(current(link('Histórico'))).toBeNull();
-    expect(current(link('Configurações'))).toBeNull();
+    // O grupo Configurações não se diz atual fora dele.
+    expect(screen.getByRole('button', { name: 'Configurações', hidden: true })).not.toHaveClass(
+      'text-accent',
+    );
   });
 
   it('mostra a equipe, sem ação, com o nome completo no título', async () => {
@@ -116,9 +318,13 @@ describe('SideNav', () => {
     expect(rail.queryByRole('button', { name: 'Novo projeto' })).toBeNull();
 
     const sections = within(rail.getByRole('navigation', { name: 'Seções do projeto' }));
-    for (const name of ['Board', 'Histórico', 'Configurações']) {
+    for (const name of ['Board', 'Histórico']) {
       expect(sections.getByRole('link', { name })).toHaveAttribute('title', name);
     }
+    expect(sections.getByRole('button', { name: 'Configurações' })).toHaveAttribute(
+      'title',
+      'Configurações',
+    );
     expect(current(sections.getByRole('link', { name: 'Board' }))).toBe('page');
 
     await app.user.click(rail.getByRole('button', { name: 'Expandir menu lateral' }));
@@ -215,7 +421,10 @@ describe('SideNav', () => {
     await screen.findByRole('heading', { level: 1, name: 'Board' });
     expect(sectionsNav()).not.toHaveAttribute('aria-busy');
     expect(within(sectionsNav()).getByTitle('Atlas')).toBeInTheDocument();
-    expect(within(sectionsNav()).getAllByRole('link')).toHaveLength(3);
+    expect(within(sectionsNav()).getAllByRole('link')).toHaveLength(2);
+    expect(
+      within(sectionsNav()).getByRole('button', { name: 'Configurações' }),
+    ).toBeInTheDocument();
   });
 
   it('com falha na lista, o menu não mostra seções', async () => {
