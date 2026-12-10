@@ -21,14 +21,14 @@ As histórias sem plano têm só um breve direcionamento; o plano é escrito qua
 | 09 Importação | concluída |
 | 10 Aplicar observações ao ambiente | concluída |
 | 11 Ticket vindo do gerenciador | concluída |
-| [12 Estado do PR/MR e Regras](12-estado-do-pr-e-regras.md) | a planejar |
+| [12 Estado do PR/MR e Regras](12-estado-do-pr-e-regras.md) | concluída |
 | [13 Sync na interface](13-sync-na-interface.md) | a planejar |
 | [14 Adaptador GitLab](14-adaptador-gitlab.md) | a planejar |
 | [15 Adaptador Azure DevOps](15-adaptador-azure-devops.md) | a planejar |
 | [16 Adaptador Bitbucket](16-adaptador-bitbucket.md) | a planejar |
 | [17 Adaptador Taiga](17-adaptador-taiga.md) | a planejar |
 | 19 Ticket pela branch deployada (antes da 12) | concluída |
-| [20 Dev pelo ticket e combobox de Dev e QA](20-dev-pelo-ticket.md) | a planejar |
+| [20 Dev pelo ticket e combobox de Dev e QA](20-dev-pelo-ticket.md) | concluída |
 | [21 Botão "Usar" no drawer (com a regra "em uso exige Dev")](21-botao-usar.md) | a planejar |
 | [22 Várias branches base por serviço](22-varias-branches-base.md) | a planejar |
 | [23 Ligar deploys guardados a ambientes e serviços novos](23-ligar-observacoes-guardadas.md) | a implementar |
