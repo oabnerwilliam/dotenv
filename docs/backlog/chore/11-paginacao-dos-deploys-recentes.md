@@ -1,6 +1,6 @@
 # Chore 11 — Paginação dos "Deploys recentes"
 
-**Estado:** a implementar (plano aprovado em 2026-12-10) · **Branch:** `chore/f2-paginacao-deploys-recentes` · **Depende de:** fase 2: 05, 07 · **Spec:** fase 2, §5.4 (aviso do pipeline) · **Tela:** alterada (painel "Aviso do pipeline", em Configurações) · **Origem:** pedido do usuário em 2026-12-10
+**Estado:** a implementar (plano aprovado em 2026-12-10) · **Branch:** `chore/f2-paginacao-deploys-recentes` · **Depende de:** fase 2: 05, 07; nav 02 · **Spec:** fase 2, §5.4 (aviso do pipeline) · **Tela:** alterada (subpágina "Aviso do pipeline", `/p/:projeto/configuracoes/aviso-do-pipeline`, desde a nav 02) · **Origem:** pedido do usuário em 2026-12-10
 
 ## O problema
 
@@ -39,7 +39,7 @@ A lista "Deploys recentes" do painel do aviso do pipeline tem até 20 linhas, ca
 - **`Pagination`** em `components/ui/` (primitivo novo, reaproveitável pelo Histórico depois): `<nav aria-label="Paginação dos deploys recentes">` com "Anterior", "Próxima" e os números, o atual com `aria-current="page"`. Alvos ≥ 44px, foco visível, só tokens, botões desativados nas pontas (com `aria-disabled`, como as setas de ordenar). Os números levam `aria-label="Página N"`.
 - **Quais números aparecem** (`pageWindow`): a primeira, a última, a atual e uma de cada lado, com reticências onde pula (`1 … 4 [5] 6 … 20`). Com até 7 páginas, todas. Abaixo de `md` a janela encolhe para a primeira, a atual e a última, e aparece o texto "Página 5 de 20". Ver a medida real a 375px no design.
 - **`NoticeList`** passa a receber a página (e não a lista inteira), com a consulta própria, e mostra: a lista, o resumo "Mostrando 6–10 de 47 deploys" (`role="status"`, para leitor de tela) e a paginação. Com `pages = 1`, sem paginação.
-- **Página na URL:** parser `avisosParser` em `lib/urlState.ts` (`?avisos=2`, nuqs, `history: 'replace'`); valor inválido volta à página 1. Convive com `?leitura=` da história 24.
+- **Página na URL:** parser `avisosParser` em `lib/urlState.ts` (`?avisos=2`, nuqs, `history: 'replace'`); valor inválido volta à página 1. Fica na subpágina `/configuracoes/aviso-do-pipeline` (nav 02); o `?leitura=` da história 24 fica em outra subpágina.
 - Dados do servidor no React Query, chave por projeto e página, com `placeholderData: keepPreviousData` para a lista não piscar nem encolher a cada troca. A chave fica sob a mesma raiz de `pipelineNotice`, e quem hoje invalida o painel (gerar token, "Atualizar agora") passa a invalidar também as páginas, para um deploy novo aparecer.
 - **Estados:** carregando (`Skeleton` com a altura de 5 linhas, sem pulo de layout), erro com `RetryButton` (a lista falhar não derruba o resto do painel), vazio (o texto de hoje) e a troca de página (lista atual esmaecida e os botões desativados enquanto carrega).
 - **Foco:** ao trocar de página por teclado, o foco **fica no botão** acionado (ou vai ao número equivalente, se o botão ficar desativado na ponta); o resumo `role="status"` anuncia a nova faixa.
@@ -47,7 +47,7 @@ A lista "Deploys recentes" do painel do aviso do pipeline tem até 20 linhas, ca
 - Testes de comportamento em `features/pipeline-notice/__tests__/` e `components/ui/__tests__/`: avançar, voltar e pular por clique e por teclado; botões das pontas desativados; janela de números e reticências; página vinda da URL; URL inválida; página que some (volta à última); erro da página com tentar de novo; lista vazia sem paginação; os testes atuais do painel continuam passando (os que citam `observations` na resposta do aviso mudam para a rota nova).
 
 ### 4. Design (`docs/design/`)
-- Adaptar a tela de Configurações em `docs/design/screens/` com a lista paginada: estados carregando, erro, vazio, uma página só, primeira e última página; desktop e 375px; só tokens existentes. Anotar o `Pagination` em `COMPONENTS.md` e a tela em `SCREENS.md`.
+- Adaptar a tela do aviso do pipeline em `docs/design/screens/` (subpágina, desde a nav 02) com a lista paginada: estados carregando, erro, vazio, uma página só, primeira e última página; desktop e 375px; só tokens existentes. Anotar o `Pagination` em `COMPONENTS.md` e a tela em `SCREENS.md`.
 
 ### 5. Conferência
 - `pnpm gates` e uso no navegador (Playwright), desktop e 375px, só com teclado, tentando quebrar: clique duplo em "Próxima", recarregar em outra página, `?avisos=999`, `?avisos=abc`, deploys novos chegando durante a navegação.
