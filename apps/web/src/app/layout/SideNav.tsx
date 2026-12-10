@@ -256,29 +256,27 @@ function CollapsedSideNav({
           </nav>
         )}
         {current && (
-          <>
-            <nav aria-label="Seções do projeto">
-              <ul className="flex flex-col gap-1">
-                {sections.map(({ path, label, icon: Icon, end }) => (
-                  <li key={label}>
-                    <NavLink
-                      to={`/p/${current.slug}${path}`}
-                      end={end}
-                      aria-label={label}
-                      title={label}
-                      className={cn(
-                        SQUARE_CLASS,
-                        idle,
-                        'aria-[current=page]:bg-surface-hover aria-[current=page]:text-accent',
-                      )}
-                    >
-                      <Icon {...iconProps} size={16} />
-                    </NavLink>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          </>
+          <nav aria-label="Seções do projeto">
+            <ul className="flex flex-col gap-1">
+              {sections.map(({ path, label, icon: Icon, end }) => (
+                <li key={label}>
+                  <NavLink
+                    to={`/p/${current.slug}${path}`}
+                    end={end}
+                    aria-label={label}
+                    title={label}
+                    className={cn(
+                      SQUARE_CLASS,
+                      idle,
+                      'aria-[current=page]:bg-surface-hover aria-[current=page]:text-accent',
+                    )}
+                  >
+                    <Icon {...iconProps} size={16} />
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
         )}
       </div>
       <button

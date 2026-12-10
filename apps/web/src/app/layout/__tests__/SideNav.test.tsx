@@ -49,6 +49,16 @@ describe('SideNav', () => {
     expect(current(nav.getByRole('link', { name: 'Histórico' }))).toBeNull();
   });
 
+  it('nome longo do projeto corta com reticências e fica inteiro no title', async () => {
+    const long = { ...ATLAS, name: `Atlas ${'Plataforma Integrada '.repeat(4).trim()}` };
+    projectsAnswers([long]);
+    await openAsMember('/p/atlas', 'Board');
+
+    const title = within(sectionsNav()).getByTitle(long.name);
+    expect(title).toHaveTextContent(long.name);
+    expect(within(title).getByText(long.name)).toHaveClass('min-w-0', 'truncate');
+  });
+
   it('fora de um projeto, o menu só tem a equipe', async () => {
     projectsAnswers([ATLAS, HYDRA]);
     membersBackend();

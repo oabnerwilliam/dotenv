@@ -187,17 +187,22 @@ export function Select({
                     // O Radix o esconde do leitor de tela; o papel é para quem testa a lista.
                     <SelectPrimitive.Separator role="separator" className="my-1 h-px bg-line" />
                   )}
-                  <SelectPrimitive.Item
-                    value={ACTION_VALUE}
-                    // A ação é texto de interface, não dado: Inter, mesmo numa lista mono.
-                    className={cn(
-                      ITEM_CLASS,
-                      'justify-start gap-2 font-sans font-medium break-normal text-fg-muted',
-                    )}
-                  >
-                    {action.icon}
-                    <SelectPrimitive.ItemText>{action.label}</SelectPrimitive.ItemText>
-                  </SelectPrimitive.Item>
+                  {/* No grupo "Ações", o leitor de tela anuncia a linha como ação, não como mais
+                      uma opção; na tela, o separador já faz esse papel. */}
+                  <SelectPrimitive.Group>
+                    <SelectPrimitive.Label className="sr-only">Ações</SelectPrimitive.Label>
+                    <SelectPrimitive.Item
+                      value={ACTION_VALUE}
+                      // A ação é texto de interface, não dado: Inter, mesmo numa lista mono.
+                      className={cn(
+                        ITEM_CLASS,
+                        'justify-start gap-2 font-sans font-medium break-normal text-fg-muted',
+                      )}
+                    >
+                      {action.icon}
+                      <SelectPrimitive.ItemText>{action.label}</SelectPrimitive.ItemText>
+                    </SelectPrimitive.Item>
+                  </SelectPrimitive.Group>
                 </>
               )}
             </SelectPrimitive.Viewport>

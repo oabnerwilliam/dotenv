@@ -221,4 +221,64 @@ describe('Select', () => {
 
     expect(await screen.findByText('Nenhuma opção.')).toBeVisible();
   });
+
+  describe('linha de ação', () => {
+    async function openList(user: ReturnType<typeof userEvent.setup>) {
+      await user.click(trigger());
+      await screen.findByRole('listbox');
+    }
+
+    it('fica no fim, num grupo "Ações", e não troca o valor', async () => {
+      const user = userEvent.setup();
+      const onValueChange = vi.fn();
+      const onSelect = vi.fn();
+      render(
+        <Controlled onValueChange={onValueChange} action={{ label: 'Novo motivo', onSelect }} />,
+      );
+      await openList(user);
+
+      expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+        'Migração de banco',
+        'Deploy quebrado',
+        'Manutenção de infra',
+        'Novo motivo',
+      ]);
+      // O leitor de tela ouve que a linha é uma ação, não mais um motivo.
+      const actions = screen.getByRole('group', { name: 'Ações' });
+      expect(actions).toContainElement(screen.getByRole('option', { name: 'Novo motivo' }));
+
+      await user.click(screen.getByRole('option', { name: 'Novo motivo' }));
+
+      await waitFor(() => expect(onSelect).toHaveBeenCalledTimes(1));
+      expect(onValueChange).not.toHaveBeenCalled();
+      expect(trigger()).toHaveTextContent('Deploy quebrado');
+    });
+
+    it('escolhida uma vez, não dispara de novo ao reabrir e fechar com Esc', async () => {
+      const user = userEvent.setup();
+      const onSelect = vi.fn();
+      render(<Controlled action={{ label: 'Novo motivo', onSelect }} />);
+      await openList(user);
+      await user.click(screen.getByRole('option', { name: 'Novo motivo' }));
+      await waitFor(() => expect(onSelect).toHaveBeenCalledTimes(1));
+
+      await openList(user);
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+
+      expect(onSelect).toHaveBeenCalledTimes(1);
+    });
+
+    it('sem opções, mostra só a ação: sem separador e sem o texto de vazio', async () => {
+      const user = userEvent.setup();
+      render(<Controlled options={[]} action={{ label: 'Novo motivo', onSelect: vi.fn() }} />);
+      await openList(user);
+
+      expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+        'Novo motivo',
+      ]);
+      expect(screen.getByRole('listbox').querySelector('[role="separator"]')).toBeNull();
+      expect(screen.queryByText('Nenhuma opção.')).not.toBeInTheDocument();
+    });
+  });
 });

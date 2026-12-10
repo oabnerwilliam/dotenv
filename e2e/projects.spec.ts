@@ -162,7 +162,11 @@ test('equipe sem projeto cria o primeiro pelo seletor, só com teclado', async (
   await expect(projectSelect(page)).toContainText('nenhum');
   await expect(sectionsNav(page)).toHaveCount(0);
 
-  await projectSelect(page).focus();
+  // Do começo da página, Tab passa pelo botão do menu e pelo logo até o seletor.
+  await page.reload();
+  await expect(heading(page, 'Nenhum projeto ainda')).toBeVisible();
+  for (let step = 0; step < 3; step += 1) await page.keyboard.press('Tab');
+  await expect(projectSelect(page)).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('option', { name: 'Novo projeto' })).toBeFocused();
   await page.keyboard.press('Enter');
