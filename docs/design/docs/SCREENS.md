@@ -147,7 +147,7 @@ Vale sobre o que as seções acima descrevem para busca, menu da equipe e menu l
   - Menu lateral (larga): preso na altura da janela, com a mesma borda e fundo; o topo é a base da nav visível, ou o topo da janela quando ela some, e anima junto com a nav (200ms). Nunca passa por cima da nav. O bloco da equipe fica no alto e o "Recolher"/"Expandir" sempre à vista na base; o miolo (projetos, seções) rola por dentro.
   - Estreita: o menu continua empilhado e rola com a página; só a nav some e volta.
   - O foco levado por programa (o título) não fica sob a nav (`scroll-padding-top`).
-- **Alça de largura:** área de ~12px na borda direita do menu (exceção à regra de 44px, com equivalente completo por teclado), linha de 1px em `line-strong`, `accent` em hover, foco e arraste; cursor `col-resize`. `role="separator"`, vertical, nome "Largura do menu lateral", com valor atual, mínimo e máximo. Setas ±16px (com Shift ±64px), `Home` = mínimo, `End` = máximo; duplo clique volta a 244px.
+- **Alça de largura:** área de ~12px na borda direita do menu (exceção à regra de 44px, com equivalente completo por teclado), linha de 1px em `line-strong`, `accent` em hover e arraste; no foco de teclado, sem o anel global, a linha vira 3px em `accent`; cursor `col-resize`. `role="separator"`, vertical, nome "Largura do menu lateral", com valor atual, mínimo e máximo. Setas ±16px (com Shift ±64px), `Home` = mínimo, `End` = máximo; duplo clique volta a 244px.
 - Logo é link para `/`, nome acessível ".env, início", altura 44.
 - Foco: anel de acento (`:focus-visible`) em todos os controles.
 - Bloco da equipe é estático (sem chevron, sem foco). Nome longo corta com reticências e tem `title`.

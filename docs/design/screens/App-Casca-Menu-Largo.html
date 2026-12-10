@@ -148,6 +148,7 @@ h1.title{font-size:28px;font-weight:600;letter-spacing:-.02em;overflow-wrap:anyw
 .grip{position:absolute;top:0;bottom:0;right:-6px;width:12px;z-index:10;cursor:col-resize;touch-action:none}
 .grip::after{content:'';position:absolute;top:0;bottom:0;left:50%;width:1px;transform:translateX(-50%);background:#2F3944}
 .grip:hover::after,.grip:focus-visible::after,.grip.dragging::after{background:#BEF264}
+.grip:focus-visible{outline:none}.grip:focus-visible::after{width:3px}
 .panel.long{min-height:2400px}
 @media (prefers-reduced-motion:reduce){.top,.side,.rail{transition:none}}
 @media (max-width:767.98px){.side,.rail{position:static;height:auto}.grip{display:none}.body{align-items:stretch}}

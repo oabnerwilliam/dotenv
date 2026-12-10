@@ -109,11 +109,12 @@ export function SidebarResizer({ width, max, onChange, onCommit, onReset }: Side
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
       onLostPointerCapture={endDrag}
-      className="group absolute inset-y-0 -right-1.5 z-10 w-3 cursor-col-resize touch-none"
+      // Sem o anel de foco global (três linhas numa faixa de 12px): o foco engrossa a linha.
+      className="group absolute inset-y-0 -right-1.5 z-10 w-3 cursor-col-resize touch-none focus-visible:outline-none"
     >
       <span
         aria-hidden="true"
-        className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-line-strong group-hover:bg-accent group-focus-visible:bg-accent group-active:bg-accent"
+        className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-line-strong group-hover:bg-accent group-focus-visible:w-[3px] group-focus-visible:bg-accent group-active:bg-accent"
       />
     </div>
   );
