@@ -532,7 +532,9 @@ describe('SideNav', () => {
     projectsAnswers({ code: 'INTERNAL', message: 'Erro interno.' }, 500);
     membersBackend();
     await openAsMember('/equipe/membros', 'Membros');
-    await screen.findByRole('alert');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não foi possível carregar os projetos',
+    );
     expect(within(sidebar()).queryByText(/Nenhum projeto/)).not.toBeInTheDocument();
   });
 

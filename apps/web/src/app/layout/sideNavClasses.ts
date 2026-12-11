@@ -17,6 +17,10 @@ export const SUBITEM_CLASS = `${ITEM_ROW_CLASS} pr-2.5 pl-[34px] text-fg-soft`;
 export const SQUARE_CLASS =
   'flex size-11 shrink-0 items-center justify-center rounded-sm border text-xs font-bold uppercase';
 
+/** O quadrado da equipe (sigla), com o canto maior: o `cn` não resolve dois cantos. */
+export const TEAM_SQUARE_CLASS =
+  'flex size-11 shrink-0 items-center justify-center rounded-md border text-xs font-bold uppercase';
+
 /** O quadrado de uma seção, parado. */
 export const SQUARE_IDLE_CLASS = 'border-transparent text-fg-soft hover:bg-surface-hover';
 

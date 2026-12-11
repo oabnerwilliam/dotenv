@@ -1,6 +1,6 @@
 # Navegação 03 — Grupo Equipe no rodapé do menu
 
-**Estado:** em andamento (plano aprovado em 2026-12-10) · **Branch:** `feat/nav-03-grupo-equipe` · **Depende de:** nav 01 (altura fixa do menu; o rodapé ancorado na base), nav 05 (menu só com o projeto aberto), nav 02 (padrão de grupo expansível) · **Antes de:** nav 04 · **Spec:** [navegação](../../superpowers/specs/2026-12-10-navegacao-configuracoes-design.md), §2 · **Tela:** nova (Visão geral) e alterada (menu lateral)
+**Estado:** concluída (plano aprovado em 2026-12-10) · **Branch:** `feat/nav-03-grupo-equipe` · **Depende de:** nav 01 (altura fixa do menu; o rodapé ancorado na base), nav 05 (menu só com o projeto aberto), nav 02 (padrão de grupo expansível) · **Antes de:** nav 04 · **Spec:** [navegação](../../superpowers/specs/2026-12-10-navegacao-configuracoes-design.md), §2 · **Tela:** nova (Visão geral) e alterada (menu lateral)
 
 Como membro, quero encontrar a equipe, os membros e as conexões num lugar só do menu lateral, separado do que é do projeto e do que é meu.
 
@@ -66,11 +66,11 @@ Como membro, quero encontrar a equipe, os membros e as conexões num lugar só d
 - Modificar: as `App-Casca-*` (o bloco do alto sai; o botão da equipe vai ao rodapé, fechado; no recolhido, o quadrado vai à base).
 - Modificar: `docs/design/docs/SCREENS.md` (casca: bloco da equipe → grupo Equipe; rotas e artboards; páginas; "Visão geral da equipe"), `COMPONENTS.md` (grupo Equipe), spec da navegação (§2, endereço só com o slug e `h1` com o nome da equipe), `docs/design/index.html` se listar as telas.
 
-- [ ] **Passo 1:** ler `DESIGN.md`, `SCREENS.md`, `COMPONENTS.md`, `tokens.css`, `App-Casca-Menu-Aberto.html`, `App-Casca-Config-Recolhida.html`, `App-Conexoes.html`.
-- [ ] **Passo 2:** desenhar as telas, só com tokens existentes.
-- [ ] **Passo 3:** atualizar `SCREENS.md`, `COMPONENTS.md` e a spec.
-- [ ] **Passo 4:** `pnpm lint` sem erro (inclui a varredura dos HTMLs).
-- [ ] **Passo 5:** commit `docs(design): grupo Equipe no rodapé do menu e Visão geral`.
+- [x] **Passo 1:** ler `DESIGN.md`, `SCREENS.md`, `COMPONENTS.md`, `tokens.css`, `App-Casca-Menu-Aberto.html`, `App-Casca-Config-Recolhida.html`, `App-Conexoes.html`.
+- [x] **Passo 2:** desenhar as telas, só com tokens existentes.
+- [x] **Passo 3:** atualizar `SCREENS.md`, `COMPONENTS.md` e a spec.
+- [x] **Passo 4:** `pnpm lint` sem erro (inclui a varredura dos HTMLs).
+- [x] **Passo 5:** commit `docs(design): grupo Equipe no rodapé do menu e Visão geral`.
 
 ### Tarefa 2: Rota e página Visão geral
 
@@ -84,14 +84,14 @@ Como membro, quero encontrar a equipe, os membros e as conexões num lugar só d
 export const TEAM_PAGES: readonly { path: string; label: string }[]; // Visão geral, Membros, Conexões
 ```
 
-- [ ] **Passo 1: testes que falham:**
+- [x] **Passo 1: testes que falham:**
   - `/equipe` mostra `h1` "Acme", caminho `~/equipe` e o endereço `acme` em mono.
   - Painel Membros com "3 pessoas · 1 admin" e "1 convite pendente" (fixture); link "Ver membros" para `/equipe/membros`. Sem convites: "Nenhum convite pendente". Singular e plural ("1 pessoa").
   - Painel Conexões lista nome, tipo e estado de cada conexão; vazio: "Nenhuma conexão ainda."; link "Ver conexões".
   - Carregando: cada painel com `role="status"`; falha de um painel: texto e "Tentar de novo", e o outro painel continua; tentar de novo com sucesso mostra o resumo.
   - `AppShell`: `/equipe` aparece com a lista de projetos carregando e em falha (sem o `h1` oculto da falha).
-- [ ] **Passo 2:** ver falhar; **Passo 3:** implementar; **Passo 4:** ver passar.
-- [ ] **Passo 5:** commit `feat(web): página Visão geral da equipe`.
+- [x] **Passo 2:** ver falhar; **Passo 3:** implementar; **Passo 4:** ver passar.
+- [x] **Passo 5:** commit `feat(web): página Visão geral da equipe`.
 
 ### Tarefa 3: Grupo Equipe no rodapé do menu
 
@@ -100,7 +100,7 @@ export const TEAM_PAGES: readonly { path: string; label: string }[]; // Visão g
 - Modificar: `app/layout/SideNav.tsx` (sai o bloco do alto; rodapé; dica sem projeto), `sideNavClasses.ts` se precisar.
 - Teste: `app/layout/__tests__/SideNav.test.tsx` (substitui os testes do bloco estático e da sigla `img`).
 
-- [ ] **Passo 1: testes que falham:**
+- [x] **Passo 1: testes que falham:**
   - No board: `navigation "Equipe"` com `button "Acme"` (`title="Acme"`, `aria-expanded="false"`), depois de `navigation "Seções do projeto"` e antes de "Recolher" na ordem do documento; não existe mais o bloco do alto.
   - Abrir: `aria-expanded="true"`, links `['Visão geral', 'Membros', 'Conexões']`, foco no primeiro; a lista vem antes do botão no DOM; Esc fecha e devolve o foco ao botão; clicar de novo fecha.
   - Em `/equipe/membros`: o grupo já está aberto, "Membros" com `aria-current="page"`, botão em `accent`; o foco não se move sozinho; a dica "Nenhum projeto aberto…" aparece. No board, sem dica.
@@ -108,25 +108,38 @@ export const TEAM_PAGES: readonly { path: string; label: string }[]; // Visão g
   - Estreita: a lista vem depois do botão; abrir não move o foco.
   - Recolhido: o quadrado "Acme" (botão, `title`) fica depois das seções; abre o painel com os três itens (`menuitem`); escolher leva ao `h1`; Esc devolve o foco ao quadrado; marcado nas páginas da equipe.
   - Só um elemento com nome "Equipe Acme" na página, aberto e recolhido.
-- [ ] **Passo 2:** ver falhar; **Passo 3:** implementar (antes, conferir no Radix instalado o `align="end"` do `DropdownMenu.Content`); **Passo 4:** rodar o teste e os da casca (`AppShell`, `ProjectSelect`, `TeamMenu`) e ver passar.
-- [ ] **Passo 5:** commit `feat(web): grupo Equipe no rodapé do menu lateral`.
+- [x] **Passo 2:** ver falhar; **Passo 3:** implementar (antes, conferir no Radix instalado o `align="end"` do `DropdownMenu.Content`); **Passo 4:** rodar o teste e os da casca (`AppShell`, `ProjectSelect`, `TeamMenu`) e ver passar.
+- [x] **Passo 5:** commit `feat(web): grupo Equipe no rodapé do menu lateral`.
 
 ### Tarefa 4: Ponta a ponta
 
 **Arquivos:** `e2e/shell.spec.ts` (caso novo), e os specs que procuram o bloco da equipe, se houver.
 
-- [ ] **Passo 1:** caso `grupo Equipe e Visão geral, aberto, recolhido e a 375px, só com teclado`: no board, Tab até o botão da equipe, abrir (foco em Visão geral), Enter → `/equipe` com o `h1` "Acme"; Tab até "Ver membros" e Enter → Membros; recolher, abrir o painel pelo quadrado, escolher Conexões (foco no `h1`); a 375px, abrir o grupo em linha. Checagem de acessibilidade (`expectAccessibleScreen`) na Visão geral.
-- [ ] **Passo 2:** `pnpm gates e2e/shell.spec.ts e2e/members.spec.ts e2e/connections.spec.ts` verde.
-- [ ] **Passo 3:** commit `test(e2e): grupo Equipe e Visão geral`.
+- [x] **Passo 1:** caso `grupo Equipe e Visão geral, aberto, recolhido e a 375px, só com teclado`: no board, Tab até o botão da equipe, abrir (foco em Visão geral), Enter → `/equipe` com o `h1` "Acme"; Tab até "Ver membros" e Enter → Membros; recolher, abrir o painel pelo quadrado, escolher Conexões (foco no `h1`); a 375px, abrir o grupo em linha. Checagem de acessibilidade (`expectAccessibleScreen`) na Visão geral.
+- [x] **Passo 2:** `pnpm gates e2e/shell.spec.ts e2e/members.spec.ts e2e/connections.spec.ts` verde.
+- [x] **Passo 3:** commit `test(e2e): grupo Equipe e Visão geral`.
 
 ### Tarefa 5: Conferência, revisão e entrega
 
-- [ ] **Passo 1:** usar o app no navegador (Playwright), desktop e 375px, só com teclado, tentando quebrar: link direto para `/equipe`, recarregar, nome de equipe longo, os dois grupos abertos numa janela baixa, clique duplo no botão da equipe, equipe sem conexões. Screenshots em `test-results/homologacao/`.
-- [ ] **Passo 2:** `pnpm gates --all` (mudou a casca).
-- [ ] **Passo 3:** chamar o `revisor` com esta história e o diff; dar destino a cada sugestão.
-- [ ] **Passo 4:** marcar `**Estado:** concluída` aqui e no README; push, PR `feat(nav): grupo Equipe no rodapé do menu e Visão geral`, CI verde, comentário de pareceres, merge com squash.
+- [x] **Passo 1:** usar o app no navegador (Playwright), desktop e 375px, só com teclado, tentando quebrar: link direto para `/equipe`, recarregar, nome de equipe longo, os dois grupos abertos numa janela baixa, clique duplo no botão da equipe, equipe sem conexões. Screenshots em `test-results/homologacao/`.
+- [x] **Passo 2:** `pnpm gates --all` (mudou a casca).
+- [x] **Passo 3:** chamar o `revisor` com esta história e o diff; dar destino a cada sugestão.
+- [x] **Passo 4:** marcar `**Estado:** concluída` aqui e no README; push, PR `feat(nav): grupo Equipe no rodapé do menu e Visão geral`, CI verde, comentário de pareceres, merge com squash.
 
 ## Fora desta história
 
 - Tirar Membros e Conexões do dropdown e o avatar do usuário (nav 04).
 - Renomear a equipe ou editar a Visão geral (spec: não objetivo).
+
+## Ao concluir
+
+- **Revisão:** 1ª rodada APROVADO com um item importante que pedia decisão do usuário (a dica com a equipe sem projeto) e sete sugestões; 2ª rodada APROVADO. Corrigido no PR:
+  - dica "Nenhum projeto ainda. Crie um no seletor." com a equipe sem projeto (decisão do usuário, 2026-12-11);
+  - nome da equipe no quadrado recolhido sem herdar o `uppercase` (`normal-case`);
+  - um canto só no quadrado da equipe (`TEAM_SQUARE_CLASS`);
+  - texto do carregando como prop, sem `toLowerCase`;
+  - testes: falha da lista, Tab até o "Recolher", sigla, alerta pelo texto;
+  - ressalva das telas antigas em `SCREENS.md`.
+- **Na conferência:** o axe apontou `label-content-name-mismatch` no quadrado recolhido (sigla visível diferente do `aria-label`): o quadrado passou a ser nomeado pelo conteúdo (`namedByContent` no `SideNavFlyout`). A seta do grupo aponta para onde a lista abre (para baixo na tela estreita).
+- **Desvio do plano:** o painel flutuante virou o componente comum `SideNavFlyout` e a regra "abre sozinho" o hook `useGroupOpen`, usados também por Configurações. O ponto de estado da conexão virou `ConnectionState`, usado pela página Conexões e pela Visão geral.
+- **Teste lento:** o teste de acessibilidade de `e2e/settings.spec.ts` passava dos 30 s com a casca maior; ganhou `test.slow()`, como o equivalente de `projects.spec.ts`.

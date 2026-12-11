@@ -13,7 +13,7 @@ Numeração própria (`NN-slug.md`). Branch `feat/nav-NN-slug` e PR `feat(nav): 
 | 1 | [01 Casca fixa e menu lateral redimensionável](01-casca-fixa.md) | concluída |
 | 2 | [05 Menu lateral como menu do projeto](05-menu-do-projeto.md) | concluída |
 | 3 | [02 Configurações em subpáginas](02-configuracoes-em-subpaginas.md) | concluída |
-| 4 | [03 Grupo Equipe no rodapé do menu](03-grupo-equipe.md) | a planejar |
+| 4 | [03 Grupo Equipe no rodapé do menu](03-grupo-equipe.md) | concluída |
 | 5 | [04 Avatar e menu do usuário](04-menu-do-usuario.md) | a planejar |
 
 ## Relação com outras histórias

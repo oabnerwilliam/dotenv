@@ -6,7 +6,7 @@ import { NavLink, useMatch } from 'react-router';
 import { TEAM_PAGES } from '../../features/team/teamPages';
 import { cn } from '../../lib/cn';
 import { sigla } from '../../lib/sigla';
-import { ITEM_CLASS, SQUARE_CLASS } from './sideNavClasses';
+import { ITEM_CLASS, TEAM_SQUARE_CLASS } from './sideNavClasses';
 import { SideNavFlyout } from './SideNavFlyout';
 import { useGroupOpen } from './useGroupOpen';
 
@@ -102,8 +102,7 @@ export function TeamFlyout({ team }: { team: Team }) {
         align="end"
         namedByContent
         triggerClassName={cn(
-          // Um canto só: o `cn` não resolve duas classes de canto.
-          SQUARE_CLASS.replace('rounded-sm', 'rounded-md'),
+          TEAM_SQUARE_CLASS,
           'cursor-pointer bg-avatar hover:bg-surface-hover-2',
           inTeam ? 'border-accent text-accent' : 'border-line-strong text-fg',
         )}
