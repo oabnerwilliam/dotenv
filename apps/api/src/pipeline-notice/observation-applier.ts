@@ -45,9 +45,10 @@ export interface SavedObservation {
 // ambiente cresce (quem estava editando recebe o aviso de conflito) e cada observação que mudou
 // branch ou data vira um evento sem autor, com a origem da fonte.
 //
-// Status automático (história 12): um deploy novo num ambiente **livre** o passa a "em uso", com a
-// origem da fonte; reservado, bloqueado ou já em uso só têm as branches e datas atualizadas (regra em
-// `deployMarcaEmUso`). A mudança de uso entra no evento do deploy, e a `version` sobe uma vez.
+// Status automático (história 12 e chore 12): um deploy novo de branch **fora da base** do serviço,
+// num ambiente **livre**, o passa a "em uso", com a origem da fonte; deploy na base, ou em ambiente
+// reservado, bloqueado ou já em uso, só atualiza branches e datas (regra em `deployMarcaEmUso`). A
+// mudança de uso entra no evento do deploy, e a `version` sobe uma vez.
 //
 // Depois, o ambiente sem ticket cuja branch mudou recebe o ticket das branches, se elas apontam
 // para um só (história 19, regra em `ticketParaPreencher`). A mudança entra no evento da última
@@ -91,14 +92,14 @@ export class ObservationApplier {
       }),
       tx.service.findMany({
         where: { id: { in: serviceIds }, projectId },
-        select: { id: true, name: true },
+        select: { id: true, name: true, baseBranch: true },
       }),
       tx.environmentService.findMany({
         where: { environmentId: { in: environmentIds }, serviceId: { in: serviceIds } },
       }),
     ]);
     const active = new Set(environments.map((environment) => environment.id));
-    const names = new Map(services.map((service) => [service.id, service.name]));
+    const serviceOf = new Map(services.map((service) => [service.id, service]));
     const pairKey = (environmentId: string, serviceId: string) => `${environmentId}:${serviceId}`;
     const original = new Map(
       rows.map((row) => [pairKey(row.environmentId, row.serviceId), toDeployState(row)]),
@@ -107,12 +108,14 @@ export class ObservationApplier {
 
     // Os eventos ficam para o fim: o do ticket entra no último evento do ambiente.
     const pending: { observation: (typeof usable)[number]; changes: Change[] }[] = [];
-    // O deploy mais novo de cada ambiente que de fato valeu (mudou o visível ou o detectado).
+    // O deploy mais novo de cada ambiente que de fato valeu (mudou o visível ou o detectado) e é de
+    // branch fora da base: só esse pode marcar o ambiente "em uso". Deploy da base não entra, nem
+    // por ser mais novo; a origem e a data gravadas são as do deploy de fora da base.
     const effective = new Map<string, (typeof usable)[number]>();
     for (const observation of usable) {
       const { environmentId, serviceId } = observation;
-      const name = names.get(serviceId);
-      if (!active.has(environmentId) || !name) continue;
+      const service = serviceOf.get(serviceId);
+      if (!active.has(environmentId) || !service) continue;
       const key = pairKey(environmentId, serviceId);
       const { state, changes } = aplicarObservacao(
         toDeployStateOf(current.get(key)),
@@ -122,9 +125,11 @@ export class ObservationApplier {
           commit: observation.commit,
           source: observation.source,
         },
-        name,
+        service.name,
       );
-      if (state !== current.get(key)) effective.set(environmentId, observation);
+      if (state !== current.get(key) && observation.branch !== service.baseBranch) {
+        effective.set(environmentId, observation);
+      }
       current.set(key, state);
       if (changes.length > 0) pending.push({ observation, changes });
     }
@@ -149,7 +154,7 @@ export class ObservationApplier {
       });
     }
 
-    await this.markInUse(tx, projectId, effective, pending, bumped, now);
+    await this.markInUse(tx, projectId, effective, serviceOf, pending, bumped, now);
     await this.fillTickets(tx, projectId, pending, bumped);
 
     for (const { observation, changes } of pending) {
@@ -173,8 +178,9 @@ export class ObservationApplier {
     projectId: string,
     effective: ReadonlyMap<
       string,
-      SavedObservation & { environmentId: string; source: 'pipeline' | 'code' }
+      SavedObservation & { environmentId: string; serviceId: string; source: 'pipeline' | 'code' }
     >,
+    serviceOf: ReadonlyMap<string, { baseBranch: string }>,
     pending: { observation: SavedObservation & { environmentId: string }; changes: Change[] }[],
     bumped: Set<string>,
     now: Date,
@@ -196,7 +202,11 @@ export class ObservationApplier {
       if (
         !deployMarcaEmUso(
           { usage: environment.usage, status, usageSince: environment.usageSince.toISOString() },
-          deployedAt,
+          {
+            deployedAt,
+            branch: observation.branch,
+            baseBranches: [serviceOf.get(observation.serviceId)!.baseBranch],
+          },
         )
       ) {
         continue;

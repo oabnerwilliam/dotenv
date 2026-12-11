@@ -121,6 +121,55 @@ describe('leitura de deploys da plataforma de código', () => {
   const observations = () => prisma.deployObservation.findMany({ orderBy: { deployedAt: 'asc' } });
   const stateOf = (id: string) => prisma.service.findUniqueOrThrow({ where: { id } });
 
+  describe('status automático: só deploy fora da base marca o ambiente "em uso"', () => {
+    const since = new Date('2026-12-01T00:00:00.000Z');
+    const setup = async () => {
+      await connect();
+      const lyra = await prisma.environment.create({
+        data: {
+          projectId: teams.a.project.id,
+          name: 'lyra',
+          slug: 'lyra',
+          type: 'internal',
+          usageSince: since,
+        },
+      });
+      await addService('api', 'acme/atlas-server', 0);
+      await addService('web', 'acme/atlas-web', 1);
+      return lyra;
+    };
+    const reload = (id: string) => prisma.environment.findUniqueOrThrow({ where: { id } });
+
+    it('só a base deployada: o ambiente continua livre, com a branch e a data gravadas', async () => {
+      const lyra = await setup();
+      fakeDeployments.byRepository['acme/atlas-server'] = [deploy(1, { branch: 'main' })];
+
+      await reader.readDue();
+
+      expect(await reload(lyra.id)).toMatchObject({ usage: 'free', usageOrigin: 'manual' });
+      expect(await prisma.environmentService.count({ where: { environmentId: lyra.id } })).toBe(1);
+    });
+
+    it('um serviço na base e outro em feature na mesma rodada: "em uso", com a hora do deploy da feature', async () => {
+      const lyra = await setup();
+      // A base é a mais nova: a origem e a data gravadas são as do deploy da feature.
+      fakeDeployments.byRepository['acme/atlas-server'] = [
+        deploy(1, { branch: 'main', deployedAt: '2026-12-06T11:50:00.000Z' }),
+      ];
+      fakeDeployments.byRepository['acme/atlas-web'] = [
+        deploy(2, { deployedAt: '2026-12-06T11:30:00.000Z' }),
+      ];
+
+      await reader.readDue();
+
+      expect(await reload(lyra.id)).toMatchObject({
+        usage: 'in_use',
+        usageOrigin: 'code',
+        usageSince: new Date('2026-12-06T11:30:00.000Z'),
+      });
+    });
+  });
+
   it('guarda o deploy como observação, ligada ao ambiente e ao serviço cadastrados', async () => {
     await connect();
     const lyra = await addEnvironment('lyra');
