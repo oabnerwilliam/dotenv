@@ -147,7 +147,24 @@ describe('leitura de deploys da plataforma de código', () => {
       await reader.readDue();
 
       expect(await reload(lyra.id)).toMatchObject({ usage: 'free', usageOrigin: 'manual' });
-      expect(await prisma.environmentService.count({ where: { environmentId: lyra.id } })).toBe(1);
+      const rows = await prisma.environmentService.findMany({ where: { environmentId: lyra.id } });
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({
+        branch: 'main',
+        deployedAt: new Date('2026-12-06T11:30:00.000Z'),
+      });
+    });
+
+    it('o mesmo serviço com feature e depois a base na mesma rodada: vale o último, o ambiente continua livre', async () => {
+      const lyra = await setup();
+      fakeDeployments.byRepository['acme/atlas-server'] = [
+        deploy(1, { deployedAt: '2026-12-06T11:20:00.000Z' }),
+        deploy(2, { branch: 'main', deployedAt: '2026-12-06T11:40:00.000Z' }),
+      ];
+
+      await reader.readDue();
+
+      expect(await reload(lyra.id)).toMatchObject({ usage: 'free', usageOrigin: 'manual' });
     });
 
     it('um serviço na base e outro em feature na mesma rodada: "em uso", com a hora do deploy da feature', async () => {

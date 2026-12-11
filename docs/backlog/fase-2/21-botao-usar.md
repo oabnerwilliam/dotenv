@@ -28,4 +28,4 @@ Mensagem de erro quando falta o Dev (no campo, em Editar; no próprio drawer, no
 
 ## Vindo da história 12 (2026-12-10)
 
-- O **status automático** (deploy marca ambiente livre como "em uso") não olha o Dev: hoje marca "em uso" sem Dev. Com a regra nova, decidir o que o deploy faz com ambiente sem Dev (marcar mesmo assim, ou só avisar) e ajustar `deployMarcaEmUso` em `packages/shared/src/auto-rules.ts`. A história 20 já preenche o Dev pelo ticket, o que ajuda quando há ticket.
+- O **status automático** (deploy de branch fora da base marca ambiente livre como "em uso", [chore 12](../chore/12-deploy-na-base-nao-marca-em-uso.md)) não olha o Dev: hoje marca "em uso" sem Dev. Com a regra nova, decidir o que o deploy faz com ambiente sem Dev (marcar mesmo assim, ou só avisar) e ajustar `deployMarcaEmUso` em `packages/shared/src/auto-rules.ts`. A história 20 já preenche o Dev pelo ticket, o que ajuda quando há ticket.

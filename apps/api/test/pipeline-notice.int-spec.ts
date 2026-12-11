@@ -892,7 +892,9 @@ describe('aviso do pipeline', () => {
         expect(event!.data).toMatchObject({
           changes: expect.arrayContaining([{ service: 'api', field: 'branch', from: null, to: 'main' }]),
         });
-        expect(JSON.stringify(event!.data)).not.toContain('"usage"');
+        expect(event!.data).toMatchObject({
+          changes: expect.not.arrayContaining([expect.objectContaining({ field: 'usage' })]),
+        });
       });
 
       it('deploy da base não marca um ambiente cujo outro serviço ainda está numa branch de feature (sobra do uso anterior)', async () => {
