@@ -43,7 +43,7 @@ describe('ProjectPanel', () => {
       within(panel())
         .getAllByRole('term')
         .map((term) => term.textContent),
-    ).toEqual(['Nome', 'Endereço']);
+    ).toEqual(['Nome:', 'Endereço:']);
     const [name, address] = within(panel()).getAllByRole('definition');
     expect(name).toHaveTextContent('Atlas');
     expect(address).toHaveTextContent('atlas');
