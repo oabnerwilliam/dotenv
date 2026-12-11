@@ -165,6 +165,13 @@ describe('leitura de deploys da plataforma de código', () => {
       await reader.readDue();
 
       expect(await reload(lyra.id)).toMatchObject({ usage: 'free', usageOrigin: 'manual' });
+      // A feature foi aplicada e depois substituída pela base, não ignorada.
+      const [row] = await prisma.environmentService.findMany({ where: { environmentId: lyra.id } });
+      expect(row).toMatchObject({
+        branch: 'main',
+        deployedAt: new Date('2026-12-06T11:40:00.000Z'),
+      });
+      expect(await prisma.event.count({ where: { environmentId: lyra.id } })).toBe(2);
     });
 
     it('um serviço na base e outro em feature na mesma rodada: "em uso", com a hora do deploy da feature', async () => {
