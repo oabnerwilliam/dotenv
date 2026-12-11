@@ -55,6 +55,13 @@ function newer(observed: ObservedDeploy, detected: DetectedDeploy | null): boole
   return (instant(observed.deployedAt) ?? 0) > (instant(detected.deployedAt) ?? 0);
 }
 
+/**
+ * Duas fontes (leitura da plataforma e aviso do pipeline) que trazem o mesmo commit na mesma branch
+ * com horas a até esta distância contam como um deploy só. A leitura usa a hora do status de
+ * sucesso; o aviso, a do recebimento (sem hora enviada, o minuto dele).
+ */
+export const SAME_DEPLOY_WINDOW_MS = 5 * 60 * 1000;
+
 /** A maior branch que vira valor visível: a mesma que o formulário de edição aceita. */
 export const APPLIED_BRANCH_MAX = 200;
 
@@ -85,16 +92,25 @@ export function aplicarObservacao(
   // Uma branch maior que a edição aceita travaria o formulário: fica só na observação.
   if (observed.branch.length > APPLIED_BRANCH_MAX) return unchanged;
 
-  // O mesmo deploy contado de novo (o mesmo commit na mesma branch do detectado): não é deploy
-  // novo. A data visível não muda e não há evento. Só o aviso do pipeline, por ser explícito, toma
-  // o lugar da leitura como fonte; a leitura nunca toma o lugar do aviso. O mesmo commit em outra
-  // branch (uma release criada da develop, um fast-forward) é deploy novo e segue a hora.
+  // O mesmo deploy visto por duas fontes: a leitura da plataforma e o aviso do pipeline, com o
+  // mesmo commit na mesma branch do detectado e horas a até `SAME_DEPLOY_WINDOW_MS` uma da outra
+  // (para mais ou para menos). Não é deploy novo: a data visível não muda e não há evento. Só o
+  // aviso, por ser explícito, toma o lugar da leitura como fonte; a leitura nunca toma o lugar do
+  // aviso.
+  //
+  // Fora disso, o mesmo commit na mesma branch é um redeploy e segue a hora, como qualquer deploy:
+  // da mesma fonte e posterior, ou de outra fonte e posterior à janela, é deploy novo; igual ou
+  // anterior, é o deploy antigo lido de novo (`newer`, abaixo). O mesmo commit em outra branch (uma
+  // release criada da develop, um fast-forward) também segue a hora.
   if (
     current.detected &&
+    observed.source !== current.detected.origin &&
     observed.branch === current.detected.branch &&
-    sameCommit(observed.commit, current.detected.commit)
+    sameCommit(observed.commit, current.detected.commit) &&
+    Math.abs((instant(observed.deployedAt) ?? 0) - (instant(current.detected.deployedAt) ?? 0)) <=
+      SAME_DEPLOY_WINDOW_MS
   ) {
-    if (observed.source !== 'pipeline' || current.detected.origin !== 'code') return unchanged;
+    if (observed.source !== 'pipeline') return unchanged;
     const detected: DetectedDeploy = { ...current.detected, origin: 'pipeline' };
     const followed = current.origin === 'code';
     return {
