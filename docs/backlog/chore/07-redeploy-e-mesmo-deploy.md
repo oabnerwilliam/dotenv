@@ -41,6 +41,7 @@ Branch ou commit diferentes seguem o caminho normal: precisa ser mais novo que o
 
 - Em `aplicarObservacao`, o atalho do "mesmo deploy" passa a olhar a **fonte** e a **hora**, conforme a tabela. A janela é uma constante nomeada em `packages/shared` (`SAME_DEPLOY_WINDOW_MS`, 5 min).
 - Em `ObservationApplier.fillTickets` (`apps/api/src/pipeline-notice/observation-applier.ts`), o ticket pela branch passa a valer para **todo deploy que mudou o visível** do ambiente (branch **ou** data), e não só quando a branch muda. Sem isso, o redeploy da mesma branch gera só a mudança de `deployedAt`, o `fillTickets` sai cedo e o ticket não volta (achado em 2026-12-11). O evento que recebe o ticket passa a ser o último deploy do ambiente que mudou o visível. Serviço manual em que só o detectado mudou continua sem preencher ticket (nada visível mudou).
+- Depois da [chore 12](12-deploy-na-base-nao-marca-em-uso.md) (entregue), `markInUse` não usa mais "o deploy mais novo do ambiente que valeu": o applier guarda o último deploy que valeu de **cada serviço** (`latest`, alimentado pelo `state !== current.get(key)`) e dele deriva `effective`, só com os de branch fora da base. Com a 07, o redeploy da mesma branch passa a entrar em `latest`; conferir que redeploy de feature continua marcando e redeploy da base continua não marcando.
 - Ajuste da decisão 7 e da regra 2 da [história 10](../fase-2/10-aplicar-observacoes.md) (já feito nesta documentação).
 - Nada muda no modelo, no contrato nem na tela. Na API, só o gatilho do `fillTickets` acima.
 
