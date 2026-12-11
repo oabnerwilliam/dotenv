@@ -9,6 +9,7 @@ import {
   generateIngestTokenSchema,
   ingestTokenCreatedSchema,
   pipelineNoticeViewSchema,
+  ticketReadingSchema,
 } from '../index';
 
 const notice = { environment: 'lyra', service: 'api', branch: 'feat/ABC-12-frete' };
@@ -168,6 +169,48 @@ describe('respostas', () => {
     };
     expect(deployReadingSchema.safeParse(reading).success).toBe(false);
     expect(deployObservationSchema.shape.source.safeParse('manual').success).toBe(false);
+  });
+
+  describe('leitura dos tickets', () => {
+    const reading = {
+      available: true,
+      connectionName: 'Tarefas da Acme',
+      ticketCount: 3,
+      status: 'ok',
+      reason: null,
+      readAt: '2026-12-10T12:00:00.000Z',
+    };
+
+    it('aceita lida, com falha e aguardando a primeira leitura', () => {
+      expect(ticketReadingSchema.parse(reading)).toEqual(reading);
+      expect(
+        ticketReadingSchema.parse({ ...reading, status: 'error', reason: 'no_access' }),
+      ).toEqual({
+        ...reading,
+        status: 'error',
+        reason: 'no_access',
+      });
+      const pending = { ...reading, status: 'pending', readAt: null };
+      expect(ticketReadingSchema.parse(pending)).toEqual(pending);
+    });
+
+    it('sem conexão de tarefas com leitura, o nome é nulo', () => {
+      const unavailable = {
+        available: false,
+        connectionName: null,
+        ticketCount: 0,
+        status: 'pending',
+        reason: null,
+        readAt: null,
+      };
+      expect(ticketReadingSchema.parse(unavailable)).toEqual(unavailable);
+    });
+
+    it('recusa estado e motivo fora do vocabulário', () => {
+      expect(ticketReadingSchema.safeParse({ ...reading, status: 'running' }).success).toBe(false);
+      expect(ticketReadingSchema.safeParse({ ...reading, reason: 'ok' }).success).toBe(false);
+      expect(ticketReadingSchema.safeParse({ ...reading, ticketCount: '3' }).success).toBe(false);
+    });
   });
 
   it('o token novo aparece só na criação', () => {

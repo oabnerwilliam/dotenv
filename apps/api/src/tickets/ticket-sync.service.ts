@@ -1,4 +1,4 @@
-import { aplicarResponsavel, type Change, statusLibera } from '@env/shared';
+import { aplicarResponsavel, type Change, statusLibera, type TicketReading } from '@env/shared';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ProviderRegistry } from '../adapters/registry';
 import { ProviderError, type ProviderConnection, type TrackerProvider } from '../adapters/types';
@@ -12,6 +12,7 @@ import { releasedColumns } from '../environments/release-columns';
 import { EventsService } from '../events/events.service';
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { ProjectsService } from '../projects/projects.service';
 import { platformText } from './ticket-text';
 import { toTrackerTicket } from './tickets.service';
 
@@ -20,6 +21,8 @@ const MINUTE_MS = 60_000;
 const CLAIM_MS = 5 * MINUTE_MS;
 // Prazo de toda a consulta de um projeto (até 50 ambientes ativos, três chaves por vez).
 const READ_TIMEOUT_MS = 90_000;
+// "Atualizar agora" não consulta de novo um projeto lido há menos que isto (como a leitura de deploys).
+const MIN_GAP_MS = 30_000;
 // Quantos projetos uma rodada do agendador lê.
 export const SYNC_BATCH = 10;
 // Quantos tickets são lidos ao mesmo tempo num projeto.
@@ -71,9 +74,77 @@ export class TicketSyncService {
     private readonly connections: ConnectionsService,
     private readonly providers: ProviderRegistry,
     private readonly events: EventsService,
+    private readonly projects: ProjectsService,
     @Inject(CLOCK) private readonly clock: Clock,
     @Inject(ENV) private readonly env: Env,
   ) {}
+
+  /** O estado da consulta dos tickets de um projeto (uma linha por projeto). Qualquer membro vê. */
+  async view(teamId: string, projectId: string): Promise<TicketReading> {
+    const project = await this.prisma.project.findFirst({
+      where: { id: projectId, teamId },
+      select: {
+        ticketsTriedAt: true,
+        ticketsError: true,
+        trackerConnection: { select: { name: true, provider: true } },
+      },
+    });
+    const connection = project?.trackerConnection;
+    const readable =
+      !!connection && this.providers.readableTrackerProviderIds().includes(connection.provider);
+    if (!project || !connection || !readable) {
+      return {
+        available: false,
+        connectionName: null,
+        ticketCount: 0,
+        status: 'pending',
+        reason: null,
+        readAt: null,
+      };
+    }
+    // As chaves distintas, como a consulta as lê: dois ambientes com o mesmo ticket são uma leitura.
+    const linked = await this.prisma.environment.findMany({
+      where: { projectId, ...LINKED },
+      select: { ticketKey: true },
+      distinct: ['ticketKey'],
+    });
+    return {
+      available: true,
+      connectionName: connection.name,
+      ticketCount: linked.length,
+      status: !project.ticketsTriedAt ? 'pending' : project.ticketsError ? 'error' : 'ok',
+      reason: asReason(project.ticketsError),
+      readAt: project.ticketsTriedAt?.toISOString() ?? null,
+    };
+  }
+
+  /**
+   * "Atualizar agora": lê já os tickets do projeto (admin; a rota confere), pelo mesmo caminho do
+   * agendador, com a reserva no banco. Dentro do espaçamento mínimo, sem ambientes ligados ou com
+   * outra instância lendo, devolve o estado atual sem consultar a plataforma.
+   */
+  async refresh(teamId: string, slug: string): Promise<TicketReading> {
+    const project = await this.projects.findOwned(teamId, slug);
+    const now = this.clock.now();
+    const recently =
+      !!project.ticketsTriedAt && project.ticketsTriedAt.getTime() > now.getTime() - MIN_GAP_MS;
+    const readable =
+      !!project.trackerConnectionId &&
+      (await this.prisma.connection.count({
+        where: {
+          id: project.trackerConnectionId,
+          teamId,
+          provider: { in: this.providers.readableTrackerProviderIds() },
+        },
+      })) > 0;
+    if (!recently && readable) {
+      const linked = await this.prisma.environment.count({
+        where: { projectId: project.id, ...LINKED },
+      });
+      if (linked > 0) await this.readOne(project);
+    }
+    return this.view(teamId, project.id);
+  }
 
   /** Uma rodada do agendador: lê os projetos que já passaram do intervalo. Devolve quantos leu. */
   async readDue(): Promise<number> {
@@ -360,6 +431,17 @@ const LINKED = {
   ticketOrigin: 'tracker' as const,
   ticketKey: { not: null },
 };
+
+const REASONS: readonly Reason[] = [
+  'invalid_credential',
+  'no_access',
+  'rate_limited',
+  'unavailable',
+];
+
+function asReason(value: string | null): Reason | null {
+  return REASONS.find((reason) => reason === value) ?? null;
+}
 
 function reasonOf(error: unknown): Reason {
   if (!(error instanceof ProviderError) || error.reason === 'ok') return 'unavailable';
