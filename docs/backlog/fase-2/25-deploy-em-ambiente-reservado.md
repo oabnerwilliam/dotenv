@@ -19,13 +19,13 @@ Hoje, um deploy num ambiente reservado atualiza branches e datas (certo), não m
 5. **Vencimento com aviso sem resposta:** o ambiente fica **"em uso"**, com ticket, Dev e QA mantidos, em vez de livre. Sem deploy, ou com o aviso dispensado e sem deploy novo, o vencimento segue como hoje.
 6. "Liberar" à mão continua igual (livre, limpa tudo).
 7. **Ticket na passagem de reservado para "em uso"** (pelo aviso, pelo "Usar" ou pelo vencimento): o ticket é preenchido pelas branches atuais, se o ambiente ainda não tem um (mesma regra `ticketParaPreencher`).
-8. **"Em uso" exige Dev** (regra da 21) também aqui: "Está em uso" sem Dev mostra o mesmo erro do "Usar"; o vencimento sem Dev segue o que a 21 decidir para o deploy automático sem Dev.
+8. **Dev na passagem de reservado para "em uso": a regra "em uso exige Dev" (21) é afrouxada neste caso** (usuário, 2026-12-11). Com o ticket preenchido (ou já presente) e o Dev vazio, o responsável é **buscado na hora** no gerenciador e vira o Dev (origem tarefas, como na história 20). Se mesmo assim não vier Dev (ticket sem responsável, gerenciador fora do ar, branch sem ticket, sem conexão de tarefas), o ambiente **passa para "em uso" sem Dev**, e a consulta periódica preenche depois, se puder. Vale para o "Está em uso", para o "Usar" da 21 num ambiente reservado e para o vencimento.
 9. **O aviso só aparece quando o status exibido é reservado.** Bloqueado com reserva por baixo não mostra o aviso.
 
 ## A ver no planejamento
 
 - **Detecção sem campo novo:** o aviso aparece quando algum serviço tem detectado com `deployedAt` posterior a `max(início da reserva, dispensa do aviso)`. Só a dispensa precisa ser guardada (coluna na reserva).
-- **Ordem entre ticket e Dev:** o ticket preenchido na passagem só traz o Dev na consulta seguinte ao gerenciador, mas a passagem já exige Dev. Decidir: exigir o Dev antes (digitado ou "atribuir a mim"), ou buscar o responsável do ticket na hora, como a busca de ticket do Editar já consulta a plataforma.
+- **Busca do responsável na hora:** fora da transação (como `ticketToSave` faz no Reservar, para não segurar a trava do projeto), com prazo curto; falha ou demora não impede a passagem. No **vencimento**, que acontece ao ler o ambiente, provavelmente não buscar na hora (deixaria a leitura lenta): passar sem Dev e zerar `ticketsTriedAt` para a consulta trazer o Dev logo. Confirmar.
 - **Desbloquear** um ambiente com reserva e deploy durante ela: o aviso aparece nessa hora (o status exibido volta a reservado).
 - Ajustar a spec: fase 1 §7 ("Expiração") e fase 2 §5 ("reservado ou bloqueado: o deploy só atualiza branches e datas", que já estava desatualizada pela história 19). A história 19 ("preenche em qualquer estado") passa a ter a exceção do reservado.
 - Design: aviso no card e no drawer (desktop e 375px), com os tokens de aviso existentes.
