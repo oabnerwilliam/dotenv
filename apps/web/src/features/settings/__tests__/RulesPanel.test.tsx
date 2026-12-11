@@ -503,12 +503,37 @@ describe('RulesPanel: sair com alteração não salva', () => {
     await app.user.click(within(await ask()).getByRole('button', { name: 'Continuar editando' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
     expect(app.path()).toBe('/p/atlas/configuracoes/regras');
+    // O item do painel sumiu: o foco vai ao título da página.
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { level: 1, name: 'Regras' })).toHaveFocus(),
+    );
 
     // Desfeita a alteração, chegar a Serviços por outro caminho não rouba o foco para o título.
     await app.user.click(controls().discard);
     await act(() => app.router.navigate('/p/atlas/configuracoes/servicos'));
     await screen.findByRole('heading', { level: 1, name: 'Serviços' });
     expect(screen.getByRole('heading', { level: 1, name: 'Serviços' })).not.toHaveFocus();
+  });
+
+  it('aviso aberto durante o envio: Descartar desativado; salvo, segue para a página', async () => {
+    const app = await openRules();
+    const held = saveHeld(app.backend);
+    await app.user.type(app.pattern, 'x');
+    await app.user.click(app.save);
+    await app.user.click(servicesLink());
+
+    const dialog = await ask();
+    const discard = within(dialog).getByRole('button', { name: 'Descartar' });
+    expect(discard).toHaveAttribute('aria-disabled', 'true');
+    await app.user.click(discard);
+    expect(app.path()).toBe('/p/atlas/configuracoes/regras');
+
+    held.release();
+
+    await screen.findByRole('heading', { level: 1, name: 'Serviços' });
+    expect(app.path()).toBe('/p/atlas/configuracoes/servicos');
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(held.bodies).toHaveLength(1);
   });
 
   it('pelo menu recolhido: Descartar leva o foco ao título da subpágina', async () => {

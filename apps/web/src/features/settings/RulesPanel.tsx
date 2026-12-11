@@ -86,8 +86,6 @@ function RulesForm({ rules, refetch, heading }: RulesFormProps) {
   } = useForm<Rules>({ resolver: zodResolver(rulesSchema), defaultValues: rules });
   const { errors, isDirty } = formState;
   const [saved, setSaved] = useState(false);
-  // Sair por um link com algo não salvo pergunta antes.
-  const leaving = useLeaveGuard(isDirty, heading);
   // Só admin grava as regras (a API recusa o resto); sem a sessão carregada, nada é afirmado.
   const member = useMember();
   const canEdit = member?.role === 'admin';
@@ -144,6 +142,8 @@ function RulesForm({ rules, refetch, heading }: RulesFormProps) {
     setSaved(true);
   });
   const sending = save.isPending;
+  // Sair por um link com algo não salvo pergunta antes.
+  const leaving = useLeaveGuard(isDirty, sending, heading);
   const idle = !isDirty || sending;
   // Uma referência, e não `sending`: vale já no segundo envio, antes de a tela mudar.
   const locked = useRef(false);

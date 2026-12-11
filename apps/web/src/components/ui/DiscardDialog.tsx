@@ -21,6 +21,8 @@ type DiscardDialogProps = {
    * foco volta a quem o tinha, como ao continuar.
    */
   discarding?: { current: boolean };
+  /** "Descartar" desativado (só por `aria-disabled`, sem perder o foco): um envio está a caminho. */
+  discardDisabled?: boolean;
 };
 
 export function DiscardDialog({
@@ -29,6 +31,7 @@ export function DiscardDialog({
   onDiscard,
   fallbackFocus,
   discarding,
+  discardDisabled = false,
 }: DiscardDialogProps) {
   const keep = useRef<HTMLButtonElement>(null);
   const returnFocus = useReturnFocus((opener) => {
@@ -61,7 +64,12 @@ export function DiscardDialog({
             <Button ref={keep} variant="accent" prompt className="flex-auto" onClick={onContinue}>
               Continuar editando
             </Button>
-            <Button variant="orange" className="flex-auto" onClick={onDiscard}>
+            <Button
+              variant="orange"
+              className="flex-auto"
+              aria-disabled={discardDisabled}
+              onClick={() => !discardDisabled && onDiscard()}
+            >
               Descartar
             </Button>
           </div>
