@@ -17,16 +17,15 @@ import { TopNav } from './TopNav';
 /**
  * A moldura das telas de membro: nav no topo, menu lateral e conteúdo. Não depende de haver um
  * projeto aberto. O conteúdo só aparece depois que a lista de projetos chega, menos nas páginas
- * que não usam a lista (membros).
+ * que não usam a lista (as da equipe).
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const member = useMember();
   const projects = useProjects();
   const current = useCurrentProject();
-  // As páginas de membros e de conexões são da equipe: aparece mesmo sem a lista de projetos, e já tem o `h1` dela.
-  const onMembers = useMatch('/equipe/membros') !== null;
-  const onConnections = useMatch('/equipe/conexoes') !== null;
-  const standalone = onMembers || onConnections;
+  // As páginas da equipe (visão geral, membros, conexões) aparecem mesmo sem a lista de projetos,
+  // e já têm o `h1` delas.
+  const standalone = useMatch('/equipe/*') !== null;
   // A nav e o menu lateral são irmãos: a referência do botão passa por aqui.
   const menuButton = useRef<HTMLButtonElement>(null);
   // Uma faixa sumiu com o foco nela (a nova tentativa deu certo, o aviso foi fechado): ele vai
