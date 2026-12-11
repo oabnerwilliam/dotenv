@@ -140,6 +140,7 @@ test('projeto escolhe a conexão, o serviço aponta o repositório e a conexão 
   await expectAccessibleScreen(page, 'configurações, projeto com conexão');
 
   // Serviço: o caminho do repositório fica salvo na conexão do projeto.
+  await page.goto('/p/atlas/configuracoes/servicos');
   await button(page, 'Novo serviço').click();
   const modal = dialog(page, 'Novo serviço');
   await modal.getByRole('textbox', { name: 'Nome do serviço' }).fill('ui');

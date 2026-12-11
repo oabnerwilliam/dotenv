@@ -1,7 +1,11 @@
 // A casca presa (nav que some e volta, menu lateral preso) e o menu redimensionável, de ponta a
 // ponta: navegador, web, API e banco de testes.
 import { expect, test, type Page } from '@playwright/test';
-import { expectAccessibleScreen, expectNoHorizontalScroll } from './support/a11y';
+import {
+  expectAccessibleScreen,
+  expectNoHorizontalScroll,
+  expectTargetSizes,
+} from './support/a11y';
 import { resetDb } from './support/db';
 import { loginAs } from './support/login';
 import { goToProject, openNewProject } from './support/projectSelect';
@@ -174,8 +178,10 @@ test.describe('desktop', () => {
     await expect(heading(page, 'Regras')).toBeVisible();
     await expect(rules).toBeFocused();
     await expect(rules).toHaveAttribute('aria-current', 'page');
-    await expectAccessibleScreen(page, 'grupo Configurações aberto');
     await page.screenshot({ path: 'test-results/homologacao/nav-02/grupo-aberto.png' });
+    await expectAccessibleScreen(page, 'grupo Configurações aberto');
+    // A conferência termina em 375px, onde o menu começa fechado.
+    await page.setViewportSize(DESKTOP);
 
     // Menu recolhido: o ícone abre o painel; escolher leva o foco ao título.
     await button(page, 'Recolher menu lateral').focus();
@@ -185,10 +191,13 @@ test.describe('desktop', () => {
     await page.keyboard.press('Enter');
     const menu = page.getByRole('menu', { name: 'Configurações' });
     await expect(menu.getByRole('menuitem', { name: 'Projeto' })).toBeFocused();
-    await expectAccessibleScreen(page, 'painel de Configurações no menu recolhido');
+    // Só no desktop: em 375px o menu recolhido não aparece.
+    await expectTargetSizes(menu, 'painel de Configurações no menu recolhido');
     await page.screenshot({ path: 'test-results/homologacao/nav-02/painel-recolhido.png' });
     await page.keyboard.press('ArrowDown');
+    await expect(menu.getByRole('menuitem', { name: 'Ambientes' })).toBeFocused();
     await page.keyboard.press('ArrowDown');
+    await expect(menu.getByRole('menuitem', { name: 'Serviços' })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL('/p/atlas/configuracoes/servicos');
     await expect(heading(page, 'Serviços')).toBeFocused();
@@ -212,7 +221,9 @@ test.describe('desktop', () => {
     await textbox(page, 'Nome do projeto').press('Enter');
     await expect(heading(page, 'Board')).toBeFocused();
     await goToProject(page, 'atlas');
-    await sidebar(page).getByRole('button', { name: 'Configurações' }).click();
+    // O grupo abriu na visita às Configurações e continua aberto depois de sair delas.
+    const group = sidebar(page).getByRole('button', { name: 'Configurações' });
+    if ((await group.getAttribute('aria-expanded')) !== 'true') await group.click();
     await sidebar(page).getByRole('link', { name: 'Ambientes' }).click();
     await expect(heading(page, 'Ambientes')).toBeVisible();
 
