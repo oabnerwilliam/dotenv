@@ -20,7 +20,8 @@ test.beforeEach(async () => {
   await resetDb();
 });
 
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const button = (scope: Page | Locator, name: string) =>
+  scope.getByRole('button', { name, exact: true });
 const textbox = (scope: Page | Locator, name: string) =>
   scope.getByRole('textbox', { name, exact: true });
 const dialog = (page: Page, name: string) => page.getByRole('dialog', { name, exact: true });
@@ -47,7 +48,10 @@ async function goTo(page: Page, subpage: string, title: string) {
 
 const title = (page: Page, name: string) => page.getByRole('heading', { level: 1, name });
 
-/** O campo do repositório só aceita texto com uma conexão de código no projeto. */
+/**
+ * O campo do repositório só aceita texto com uma conexão de código no projeto. Chamar na
+ * subpágina Serviços: recarrega e espera o painel.
+ */
 async function linkCodeConnection(page: Page) {
   await withTestDb(async (client) => {
     await client.query(`
@@ -59,7 +63,7 @@ async function linkCodeConnection(page: Page) {
       UPDATE projects SET code_connection_id = (SELECT id FROM c)`);
   });
   await page.reload();
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(button(page, 'Novo serviço')).toBeVisible();
 }
 
 /** Cria um serviço pelo modal, enviando com Enter (o botão fica fora do `<form>`). */
@@ -157,6 +161,34 @@ test('criar 4 serviços e 2 ambientes, salvar uma regra e recarregar mantém tud
   await expect(title(page, 'Serviços')).toBeFocused();
   await page.reload();
   await expect(rows(page, 'Serviços')).toHaveCount(3);
+});
+
+test('sair das Regras com alteração não salva pergunta antes de descartar', async ({ page }) => {
+  await openSettings(page);
+  await goTo(page, 'regras', 'Regras');
+  const pattern = textbox(panel(page, 'Regras'), 'Padrão do código do ticket na branch');
+  await pattern.fill('AC-\\d+');
+  const services = page
+    .getByRole('complementary', { name: 'Menu lateral' })
+    .getByRole('link', { name: 'Serviços' });
+  const ask = page.getByRole('alertdialog', { name: 'Descartar alterações?' });
+
+  await services.click();
+  await expect(ask).toBeVisible();
+  await expect(button(ask, 'Continuar editando')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(ask).toBeHidden();
+  await expect(page).toHaveURL('/p/atlas/configuracoes/regras');
+  await expect(pattern).toHaveValue('AC-\\d+');
+
+  await services.click();
+  await button(ask, 'Descartar').click();
+  await expect(title(page, 'Serviços')).toBeVisible();
+  await expect(services).toBeFocused();
+
+  // Descartado, voltar às Regras mostra o que estava salvo.
+  await goTo(page, 'regras', 'Regras');
+  await expect(pattern).not.toHaveValue('AC-\\d+');
 });
 
 test('reordenar pelo teclado mantém o foco na linha movida', async ({ page }) => {

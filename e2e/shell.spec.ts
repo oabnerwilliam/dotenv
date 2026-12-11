@@ -223,7 +223,7 @@ test.describe('desktop', () => {
     await goToProject(page, 'atlas');
     // O grupo abriu na visita às Configurações e continua aberto depois de sair delas.
     const group = sidebar(page).getByRole('button', { name: 'Configurações' });
-    if ((await group.getAttribute('aria-expanded')) !== 'true') await group.click();
+    await expect(group).toHaveAttribute('aria-expanded', 'true');
     await sidebar(page).getByRole('link', { name: 'Ambientes' }).click();
     await expect(heading(page, 'Ambientes')).toBeVisible();
 
