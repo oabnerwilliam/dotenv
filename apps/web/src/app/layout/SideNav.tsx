@@ -12,12 +12,11 @@ import { flushSync } from 'react-dom';
 import { NavLink, useMatch } from 'react-router';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { cn } from '../../lib/cn';
-import { sigla } from '../../lib/sigla';
-import { TERMO_EQUIPE_TITULO } from '../../lib/termos';
 import { useIsNarrow } from '../../lib/useIsNarrow';
 import { clampSidebarWidth, sidebarMaxFor, useSidebar } from '../../lib/useSidebar';
 import { SettingsFlyout, SettingsGroup } from './SettingsGroup';
 import { SidebarResizer } from './SidebarResizer';
+import { TeamFlyout, TeamGroup } from './TeamGroup';
 import { ITEM_CLASS, iconProps, SQUARE_CLASS, SQUARE_IDLE_CLASS } from './sideNavClasses';
 
 type SideNavProps = {
@@ -107,23 +106,18 @@ function ExpandedSideNav({
       // O `min()` protege o conteúdo quando a janela encolhe depois de o menu ter sido alargado.
       className="flex shrink-0 flex-col gap-4 border-line-subtle bg-surface-3 p-3 max-md:w-full max-md:border-b md:w-[min(var(--sidebar-width,var(--spacing-sidebar)),calc(100vw-480px))] md:min-w-sidebar md:border-r md:sticky md:top-[var(--nav-offset,4rem)] md:h-[calc(100dvh-var(--nav-offset,4rem))] md:self-start md:transition-[top,height] motion-reduce:transition-none duration-200"
     >
-      <div
-        title={team.name}
-        className="flex h-12 shrink-0 items-center gap-2.5 rounded-md border border-line bg-surface px-2 text-sm font-semibold"
-      >
-        <span
-          aria-hidden="true"
-          className="flex size-8 shrink-0 items-center justify-center rounded-sm border border-line-strong bg-avatar text-xs font-bold uppercase"
-        >
-          {sigla(team.name)}
-        </span>
-        <span className="min-w-0 truncate">{team.name}</span>
-      </div>
-
       <div data-scroll-region className="-m-1 min-h-0 flex-1 p-1 md:overflow-y-auto">
         {loading && <ProjectSkeleton />}
         {current && <ProjectMenu project={current} />}
+        {/* Sem projeto aberto (as páginas da equipe, o não encontrado), com a lista já carregada: o alto não fica mudo. */}
+        {projects && !current && (
+          <p className="px-2.5 py-1 text-[13px] leading-normal text-fg-muted">
+            Nenhum projeto aberto. Escolha um no seletor.
+          </p>
+        )}
       </div>
+
+      <TeamGroup team={team} narrow={narrow} />
 
       <button
         ref={toggleRef}
@@ -223,7 +217,6 @@ function CollapsedSideNav({
   toggleRef: Ref<HTMLButtonElement>;
 }) {
   const loading = useProjectLoading(projects, failed);
-  const teamLabel = `${TERMO_EQUIPE_TITULO} ${team.name}`;
   const sections = useSections();
 
   return (
@@ -232,15 +225,6 @@ function CollapsedSideNav({
       aria-label="Menu lateral"
       className="flex w-sidebar-collapsed shrink-0 flex-col items-center gap-3 border-r border-line-subtle bg-surface-3 px-2.5 py-3 max-md:hidden md:sticky md:top-[var(--nav-offset,4rem)] md:h-[calc(100dvh-var(--nav-offset,4rem))] md:self-start md:transition-[top,height] motion-reduce:transition-none duration-200"
     >
-      <span
-        role="img"
-        aria-label={teamLabel}
-        title={team.name}
-        className={cn(SQUARE_CLASS, 'rounded-md border-line-strong bg-avatar')}
-      >
-        {sigla(team.name)}
-      </span>
-      <Rule />
       <div
         data-scroll-region
         className="-m-1 flex min-h-0 flex-1 flex-col items-center gap-3 p-1 md:overflow-y-auto"
@@ -277,6 +261,8 @@ function CollapsedSideNav({
           </nav>
         )}
       </div>
+      <Rule />
+      <TeamFlyout team={team} />
       <button
         ref={toggleRef}
         type="button"
