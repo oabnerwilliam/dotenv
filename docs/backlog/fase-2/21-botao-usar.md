@@ -20,6 +20,7 @@ Como pessoa da equipe, quero marcar um ambiente como "em uso" direto do drawer, 
 - Reconhecer o Dev e o QA exige saber que o membro logado é aquela pessoa, e hoje Dev e QA são texto livre. Depende da **identidade do membro nas plataformas** (`pendencias.md`). Se esta história vier antes, entra só "quem reservou" (e admin, se confirmado), e o Dev e o QA ficam anotados na pendência da identidade; se a identidade vier antes, entram aqui.
 - O botão "Está em uso" do aviso de deploy em ambiente reservado ([25](25-deploy-em-ambiente-reservado.md)) é esta mesma ação.
 - **Ticket pela branch na passagem:** ao passar de reservado para "em uso", o ticket é preenchido pelas branches atuais, se o ambiente ainda não tem um (`ticketParaPreencher`). Vale também para a 25.
+- **Exceção à regra "em uso exige Dev" na passagem de reservado para "em uso"** (2026-12-11): com o Dev vazio, o responsável do ticket é buscado na hora no gerenciador; se não vier, passa sem Dev. Detalhes na [25](25-deploy-em-ambiente-reservado.md), decisão 8.
 
 ## A ver no planejamento
 
