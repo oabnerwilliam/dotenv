@@ -36,5 +36,6 @@ As histórias sem plano têm só um **esqueleto de planejamento** (ver o [README
 | [25 Deploy em ambiente reservado vira aviso](25-deploy-em-ambiente-reservado.md) | a planejar |
 | [26 Liga/desliga das automações por projeto](26-liga-desliga-das-automacoes.md) | a implementar |
 | [27 Identidade do membro nas plataformas e "atribuir a mim"](27-identidade-e-atribuir-a-mim.md) | a planejar |
+| [28 "Atualizar o board" roda as leituras e a regra do merge](28-atualizar-board-roda-leituras.md) | a planejar |
 
 A 18 deixou de existir: virou a 23 em 2026-12-09. A divisão e a ordem de execução estão no [roteiro](../../superpowers/plans/2026-12-04-env-fase2.md), seção "Divisão do restante".

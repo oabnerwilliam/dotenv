@@ -40,7 +40,7 @@ Não tem tarefas, testes detalhados nem critérios de aceite fechados: isso entr
 | Trilha | Concluídas | A implementar | Em planejamento | Total |
 |---|---|---|---|---|
 | Fase 1 | 20 | 0 | 0 | 21 (a 12 foi substituída pela infra em VPS) |
-| Fase 2 | 14 | 3 | 9 | 26 (a 18 não existe) |
+| Fase 2 | 15 | 2 | 10 | 27 (a 18 não existe) |
 | Manutenção | 8 | 3 | 2 | 13 |
 | Navegação | 0 | 0 | 4 (1 com plano completo) | 4 |
 
@@ -72,7 +72,7 @@ Neste momento nada está em desenvolvimento: a `main` está limpa, e o que não 
 | 20 | Dev pelo ticket e combobox de Dev e QA |
 | 24 | Leituras das conexões (código e tarefas, em abas) |
 
-**Faltam (11):**
+**Faltam (12):**
 
 | # | História | Estado |
 |---|---|---|
@@ -81,6 +81,7 @@ Neste momento nada está em desenvolvimento: a `main` está limpa, e o que não 
 | [25](fase-2/25-deploy-em-ambiente-reservado.md) | Deploy em ambiente reservado vira aviso (depois da 21) | a planejar |
 | [26](fase-2/26-liga-desliga-das-automacoes.md) | Liga/desliga das automações por projeto | a implementar |
 | [27](fase-2/27-identidade-e-atribuir-a-mim.md) | Identidade do membro nas plataformas e "atribuir a mim" | a planejar |
+| [28](fase-2/28-atualizar-board-roda-leituras.md) | "Atualizar o board" roda as leituras e a regra do merge (admin) | a planejar |
 | [22](fase-2/22-varias-branches-base.md) | Várias branches base por serviço | a planejar |
 | [13](fase-2/13-sync-na-interface.md) | Sync na interface (indicadores no board e no drawer) | a planejar |
 | [14](fase-2/14-adaptador-gitlab.md) | Adaptador GitLab | a planejar |
@@ -135,7 +136,7 @@ Quatro histórias **em sequência** (cada PR depende do anterior):
 
 Não é uma regra, só o que as dependências já pedem:
 
-1. **Manutenção** que corrige comportamento hoje (09, 10) e a **chore 11** (paginação).
+1. **Manutenção** que corrige comportamento hoje (09, 10), a **chore 11** (paginação) e a **fase 2, 28** (o botão do board que roda a regra do merge, sem depender da navegação).
 2. **Navegação 01 a 02** (depende da chore 11).
 3. **Fase 2, 24** (depois da nav 02, que muda o caminho do painel) e a **23**.
 4. **Navegação 03 e 04**.
