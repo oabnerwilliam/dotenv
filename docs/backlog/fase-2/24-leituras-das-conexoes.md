@@ -1,6 +1,6 @@
 # 24 — Leituras das conexões (código e tarefas)
 
-**Estado:** a implementar (plano aprovado em 2026-12-10) · **Branch:** `feat/f2-24-leituras-das-conexoes` · **Depende de:** 07, 08, 11; nav 02 · **Spec:** fase 2, §5.4 e §9 · **Tela:** alterada (subpágina `/p/:projeto/configuracoes/leituras`, desde a nav 02)
+**Estado:** concluída (plano aprovado em 2026-12-10) · **Branch:** `feat/f2-24-leituras-das-conexoes` · **Depende de:** 07, 08, 11; nav 02 · **Spec:** fase 2, §5.4 e §9 · **Tela:** alterada (subpágina `/p/:projeto/configuracoes/leituras`, desde a nav 02)
 
 Como membro, quero ver, nas Configurações, se o .env está conseguindo ler os deploys **e** os tickets da plataforma, para saber se confio no que o board mostra.
 
@@ -53,3 +53,18 @@ A leitura de deploys mostra o estado de cada serviço no painel "Leitura do cód
 ## Ponto a conhecer
 
 Quando um deploy preenche a chave de um ticket, a história 11 zera `ticketsTriedAt` para a consulta rodar logo. Nesse intervalo (até ~30 s) a aba Tarefas mostra "Aguardando a primeira leitura", mesmo que já tenha lido antes. É o comportamento certo (há uma leitura devida), e evitar isso pediria uma coluna nova. Não é tratado aqui.
+
+## Entrega
+
+- [x] **Contrato:** `ticketReadingSchema` em `pipeline-notice.ts`, com teste.
+- [x] **API:** `TicketSyncService.view` e `refresh` (admin, espaçamento de 30 s, reserva no banco, sem chamar a plataforma sem ambientes ligados) e `TicketReadingController`; testes de integração em `apps/api/test/ticket-reading.int-spec.ts`.
+- [x] **Interface:** `Tabs` (sobre o Radix Tabs, que o projeto já usa), `ConnectionReadingsPanel` com `CodeReadingTab` (o antigo `CodeReadingPanel`) e `TicketReadingTab`, `?leitura=` na URL, `RefreshReading` compartilhado e `Button` com ícone (`RefreshCw`).
+- [x] **Design:** telas `App-Config-Leitura*.html` (Código e Tarefas, com todos os estados, desktop e 375px), `SCREENS.md` e `COMPONENTS.md`.
+- [x] **Conferência:** `pnpm gates`, e2e `e2e/ticket-reading.spec.ts` (teclado, URL, axe, alvos, 375px) e screenshots em `test-results/homologacao/`.
+
+Decisões da implementação:
+
+- Sem ambientes ligados, "Atualizar agora" devolve o estado atual e **não grava a tentativa**: a aba mostra "Nenhum ambiente segue um ticket do gerenciador", sem "Lido" de uma leitura que não houve.
+- O Radix avisa a troca de aba no clique e no foco (duas vezes, com o mesmo valor); gravar a mesma aba duas vezes na URL não tem efeito.
+- Os rótulos "Leitura do código" nos specs e2e (`shell`, `pipeline-notice`) e nos mocks da casca passaram a "Leituras das conexões".
+

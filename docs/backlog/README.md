@@ -52,7 +52,7 @@ Neste momento nada está em desenvolvimento: a `main` está limpa, e o que não 
 
 [Pasta](fase-2/) · [Índice da fase](fase-2/README.md) · Spec: [fase 2](../superpowers/specs/2026-12-01-env-fase2-design.md)
 
-**Concluídas (14):**
+**Concluídas (15):**
 
 | # | História |
 |---|---|
@@ -70,13 +70,13 @@ Neste momento nada está em desenvolvimento: a `main` está limpa, e o que não 
 | 12 | Estado do PR/MR e Regras |
 | 19 | Ticket pela branch deployada |
 | 20 | Dev pelo ticket e combobox de Dev e QA |
+| 24 | Leituras das conexões (código e tarefas, em abas) |
 
-**Faltam (12):**
+**Faltam (11):**
 
 | # | História | Estado |
 |---|---|---|
 | [23](fase-2/23-ligar-observacoes-guardadas.md) | Ligar deploys guardados a ambientes e serviços novos | a implementar |
-| [24](fase-2/24-leituras-das-conexoes.md) | Leituras das conexões (código e tarefas, em abas) | a implementar |
 | [21](fase-2/21-botao-usar.md) | Botão "Usar" no drawer | a planejar |
 | [25](fase-2/25-deploy-em-ambiente-reservado.md) | Deploy em ambiente reservado vira aviso (depois da 21) | a planejar |
 | [26](fase-2/26-liga-desliga-das-automacoes.md) | Liga/desliga das automações por projeto | a implementar |
