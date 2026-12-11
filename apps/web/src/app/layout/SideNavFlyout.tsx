@@ -14,6 +14,8 @@ type SideNavFlyoutProps = {
   /** `start`: o painel desce a partir do topo do quadrado; `end`: sobe a partir da base. */
   align: 'start' | 'end';
   triggerClassName: string;
+  /** O conteúdo do quadrado já traz o nome (texto só para leitor de tela): sem `aria-label`. */
+  namedByContent?: boolean;
   children: ReactNode;
 };
 
@@ -26,6 +28,7 @@ export function SideNavFlyout({
   items,
   align,
   triggerClassName,
+  namedByContent = false,
   children,
 }: SideNavFlyoutProps) {
   const { pathname } = useLocation();
@@ -34,7 +37,11 @@ export function SideNavFlyout({
 
   return (
     <DropdownMenu.Root>
-      <DropdownMenu.Trigger aria-label={label} title={label} className={triggerClassName}>
+      <DropdownMenu.Trigger
+        aria-label={namedByContent ? undefined : label}
+        title={label}
+        className={triggerClassName}
+      >
         {children}
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>

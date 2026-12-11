@@ -100,13 +100,17 @@ export function TeamFlyout({ team }: { team: Team }) {
         label={team.name}
         items={TEAM_PAGES.map(({ path, label }) => ({ to: path, label }))}
         align="end"
+        namedByContent
         triggerClassName={cn(
           SQUARE_CLASS,
           'cursor-pointer rounded-md bg-avatar hover:bg-surface-hover-2',
           inTeam ? 'border-accent text-accent' : 'border-line-strong text-fg',
         )}
       >
-        {sigla(team.name)}
+        {/* A sigla é só para quem vê; o nome lido é o da equipe (com `aria-label` o nome não
+            conteria o texto visível, e a checagem de acessibilidade reclama). */}
+        <span aria-hidden="true">{sigla(team.name)}</span>
+        <span className="sr-only">{team.name}</span>
       </SideNavFlyout>
     </nav>
   );
