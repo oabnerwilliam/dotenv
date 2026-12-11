@@ -406,8 +406,10 @@ describe('leitura de deploys da plataforma de código', () => {
       await addEnvironment('lyra');
       await addService('api', 'acme/atlas-server');
       expect((await notify(await ingestToken())).status).toBe(202);
+      // O deploy terminou logo antes do aviso (que vale o minuto do recebimento, 12:00): a segundos
+      // um do outro, é o mesmo deploy.
       fakeDeployments.byRepository['acme/atlas-server'] = [
-        deploy(1),
+        deploy(1, { deployedAt: '2026-12-06T11:59:30.000Z' }),
         deploy(2, { environment: 'hydra' }),
       ];
 
@@ -438,7 +440,10 @@ describe('leitura de deploys da plataforma de código', () => {
             branch: 'feat/ACME-12-login',
             commit: SHA.slice(0, 7),
           });
-      fakeDeployments.byRepository['acme/atlas-server'] = [deploy(1)];
+      // A segundos do aviso (12:00): o mesmo deploy, nas duas ordens.
+      fakeDeployments.byRepository['acme/atlas-server'] = [
+        deploy(1, { deployedAt: '2026-12-06T11:59:30.000Z' }),
+      ];
 
       // Aviso primeiro, leitura depois.
       expect((await notifyShort()).status).toBe(202);
@@ -577,6 +582,105 @@ describe('leitura de deploys da plataforma de código', () => {
         }),
       ).toMatchObject({ deployedAt: new Date('2026-12-06T12:05:00.000Z'), branchOrigin: 'code' });
       expect(await observations()).toHaveLength(2);
+    });
+
+    it('redeploy lido da plataforma depois de um aviso do mesmo commit: deploy novo, não o mesmo deploy', async () => {
+      await connect();
+      const lyra = await addEnvironment('lyra');
+      const api = await addService('api', 'acme/atlas-server');
+      // O deploy anterior veio pelo aviso (12:00).
+      expect((await notify(await ingestToken())).status).toBe(202);
+      expect(await prisma.event.count()).toBe(1);
+      const version = (await prisma.environment.findUniqueOrThrow({ where: { id: lyra.id } }))
+        .version;
+
+      // Dez minutos depois, o mesmo commit é deployado de novo, desta vez só pela plataforma (o
+      // workflow sem o aviso). Está bem fora da janela do aviso: não é o mesmo deploy.
+      advance(10 * MINUTE);
+      fakeDeployments.byRepository['acme/atlas-server'] = [
+        deploy(2, { deployedAt: '2026-12-06T12:09:30.000Z' }),
+      ];
+      await reader.readDue();
+
+      expect((await observations()).map((row) => row.source)).toEqual(['pipeline', 'code']);
+      expect(await prisma.event.count()).toBe(2);
+      expect(
+        (await prisma.environment.findUniqueOrThrow({ where: { id: lyra.id } })).version,
+      ).toBe(version + 1);
+      expect(
+        await prisma.environmentService.findUniqueOrThrow({
+          where: { environmentId_serviceId: { environmentId: lyra.id, serviceId: api.id } },
+        }),
+      ).toMatchObject({ deployedAt: new Date('2026-12-06T12:09:30.000Z') });
+    });
+
+    it('o aviso só substitui a leitura do mesmo deploy, não a de um redeploy antigo do mesmo commit', async () => {
+      await connect();
+      await addEnvironment('lyra');
+      await addService('api', 'acme/atlas-server');
+      // Duas leituras do mesmo commit e ambiente, uma hora uma da outra: dois deploys.
+      fakeDeployments.byRepository['acme/atlas-server'] = [
+        deploy(2, { deployedAt: '2026-12-06T11:59:30.000Z' }),
+        deploy(1, { deployedAt: '2026-12-06T11:00:00.000Z' }),
+      ];
+      await reader.readDue();
+      expect(await observations()).toHaveLength(2);
+
+      // O aviso (12:00) é do deploy das 11:59:30; o das 11:00 não é gêmeo dele e fica.
+      expect((await notify(await ingestToken())).status).toBe(202);
+
+      expect(
+        (await observations()).map((row) => [row.source, row.deployedAt.toISOString()]),
+      ).toEqual([
+        ['code', '2026-12-06T11:00:00.000Z'],
+        ['pipeline', '2026-12-06T12:00:00.000Z'],
+      ]);
+    });
+
+    it('fronteira da janela, leitura depois do aviso: 5 min exatos ainda são o mesmo deploy; 1 s a mais, deploy novo', async () => {
+      await connect();
+      await addEnvironment('lyra');
+      await addService('api', 'acme/atlas-server');
+      // O aviso vale 12:00 (o minuto do recebimento).
+      expect((await notify(await ingestToken())).status).toBe(202);
+
+      advance(10 * MINUTE);
+      fakeDeployments.byRepository['acme/atlas-server'] = [
+        deploy(2, { deployedAt: '2026-12-06T12:05:01.000Z' }),
+        deploy(1, { deployedAt: '2026-12-06T12:05:00.000Z' }),
+      ];
+      await reader.readDue();
+
+      // O das 12:05:00 (limite inclusivo) é o deploy do aviso e é descartado; o das 12:05:01 fica.
+      expect(
+        (await observations()).map((row) => [row.source, row.deployedAt.toISOString()]),
+      ).toEqual([
+        ['pipeline', '2026-12-06T12:00:00.000Z'],
+        ['code', '2026-12-06T12:05:01.000Z'],
+      ]);
+    });
+
+    it('fronteira da janela, aviso depois da leitura: a leitura a 5 min exatos sai; a 1 s a mais fica', async () => {
+      await connect();
+      await addEnvironment('lyra');
+      await addService('api', 'acme/atlas-server');
+      // O aviso (12:00) chega depois das duas leituras.
+      fakeDeployments.byRepository['acme/atlas-server'] = [
+        deploy(2, { deployedAt: '2026-12-06T11:55:00.000Z' }),
+        deploy(1, { deployedAt: '2026-12-06T11:54:59.000Z' }),
+      ];
+      await reader.readDue();
+      expect(await observations()).toHaveLength(2);
+
+      expect((await notify(await ingestToken())).status).toBe(202);
+
+      // A das 11:55:00 (limite inclusivo) é gêmea do aviso e sai; a das 11:54:59 é outro deploy.
+      expect(
+        (await observations()).map((row) => [row.source, row.deployedAt.toISOString()]),
+      ).toEqual([
+        ['code', '2026-12-06T11:54:59.000Z'],
+        ['pipeline', '2026-12-06T12:00:00.000Z'],
+      ]);
     });
 
     it('aviso e leitura do mesmo deploy ao mesmo tempo: uma observação só', async () => {
