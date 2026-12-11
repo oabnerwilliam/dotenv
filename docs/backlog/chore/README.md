@@ -26,7 +26,8 @@ Quando um item nasce de uma ideia ainda sem plano, entra como **esqueleto de pla
 
 - **08 e 09** são irmãs: as duas vêm do relato de 2026-12-10 sobre a consulta de tickets e dependem das histórias 11 e 19 da fase 2.
 - **07, 09, 10, 12 e 13** corrigem ou ajustam comportamentos da fase 2; as dependências exatas de cada uma estão no cabeçalho do arquivo. A **13** fecha o limite conhecido da **07** (leitura de redeploy depois do aviso).
-- **11** (paginação) deve ser feita **depois** da [navegação 02](../navegacao/02-configuracoes-em-subpaginas.md), porque o parâmetro `?avisos=` fica na subpágina "Aviso do pipeline".
+- **11** (paginação) vinha **depois** da [navegação 02](../navegacao/02-configuracoes-em-subpaginas.md), já concluída: o parâmetro `?avisos=` fica na subpágina "Aviso do pipeline".
+- **Ordem de execução:** a fila de próximas tarefas, entre todas as trilhas, está no [README do backlog](../README.md#próximas-tarefas) (08 e 09 na posição 2; 11 na 7; 10 na 8).
 - **06** inclui uma mudança visual grande nos cards do board: o design é ajustado e volta para o usuário aprovar antes de implementar.
 - **03 e 04** dependem da história 05 da fase 2 (aviso do pipeline); a 04 depende da 03.
 - **05** depende da história 07 da fase 2 (leitura de deploys).
