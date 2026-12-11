@@ -1,5 +1,10 @@
 import { createHash } from 'node:crypto';
-import { type DeployNotice, type DeployNoticeResult, deployNoticeSchema } from '@env/shared';
+import {
+  type DeployNotice,
+  type DeployNoticeResult,
+  deployNoticeSchema,
+  SAME_DEPLOY_WINDOW_MS,
+} from '@env/shared';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { AppError } from '../common/app-error';
 import { CLOCK, type Clock } from '../common/clock';
@@ -91,7 +96,7 @@ export class IngestService {
       });
       await pruneObservations(tx, projectId, 'pipeline');
       // O aviso é explícito: vale mais que a leitura da plataforma do mesmo deploy.
-      await removeCodeTwins(tx, projectId, serviceId, notice);
+      await removeCodeTwins(tx, projectId, serviceId, notice, deployedAt);
       await this.applier.apply(tx, projectId, inserted, now);
       // Reconfere o token na própria gravação: se foi trocado desde a conferência, nenhuma linha
       // tem mais este hash e o aviso é recusado (o erro desfaz a observação). Sem isto, o token
@@ -158,12 +163,15 @@ function dedupeKeyOf(projectId: string, notice: DeployNotice, deployedAt: Date):
 }
 
 // Quando o aviso chega depois de a plataforma já ter contado o mesmo deploy (mesmo serviço,
-// ambiente e commit), o aviso fica e a leitura repetida sai: vale uma observação só (spec §5.3).
+// ambiente e commit, com horas a até `SAME_DEPLOY_WINDOW_MS` uma da outra), o aviso fica e a
+// leitura repetida sai: vale uma observação só (spec §5.3). A leitura de um redeploy antigo do
+// mesmo commit, fora da janela, é outro deploy e fica.
 async function removeCodeTwins(
   tx: Prisma.TransactionClient,
   projectId: string,
   serviceId: string | null,
   notice: DeployNotice,
+  deployedAt: Date,
 ): Promise<void> {
   if (!serviceId || !notice.commit) return;
   await tx.deployObservation.deleteMany({
@@ -174,6 +182,10 @@ async function removeCodeTwins(
       // A plataforma devolve o commit inteiro; o aviso pode trazê-lo abreviado.
       commit: { startsWith: notice.commit },
       environmentName: { equals: notice.environment, mode: 'insensitive' },
+      deployedAt: {
+        gte: new Date(deployedAt.getTime() - SAME_DEPLOY_WINDOW_MS),
+        lte: new Date(deployedAt.getTime() + SAME_DEPLOY_WINDOW_MS),
+      },
     },
   });
 }

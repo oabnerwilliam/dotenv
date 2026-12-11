@@ -41,7 +41,7 @@ Não tem tarefas, testes detalhados nem critérios de aceite fechados: isso entr
 |---|---|---|---|---|
 | Fase 1 | 20 | 0 | 0 | 21 (a 12 foi substituída pela infra em VPS) |
 | Fase 2 | 14 | 3 | 9 | 26 (a 18 não existe) |
-| Manutenção | 7 | 3 | 2 | 12 |
+| Manutenção | 8 | 3 | 2 | 13 |
 | Navegação | 0 | 0 | 4 (1 com plano completo) | 4 |
 
 Neste momento nada está em desenvolvimento: a `main` está limpa, e o que não está concluído espera a vez.
@@ -96,7 +96,7 @@ Depois da fase 2 vem a publicação em VPS com Docker ([spec da infra](../superp
 
 [Pasta](chore/)
 
-**Concluídas (7):** 01 Portões locais recortados · 02 Limpeza de pendências · 03 Trecho do GitHub Actions usa a action `notify-deploy` · 04 Action v2 (só a base do .env) · 05 `safeFetch` cancelável e reserva pela hora do banco · 12 Deploy na branch base não marca o ambiente "em uso" ([PR #99](https://github.com/oabnerwilliam/dotenv/pull/99)) · 07 Redeploy é deploy novo; "mesmo deploy" só dentro da janela ([PR #101](https://github.com/oabnerwilliam/dotenv/pull/101)).
+**Concluídas (8):** 01 Portões locais recortados · 02 Limpeza de pendências · 03 Trecho do GitHub Actions usa a action `notify-deploy` · 04 Action v2 (só a base do .env) · 05 `safeFetch` cancelável e reserva pela hora do banco · 12 Deploy na branch base não marca o ambiente "em uso" ([PR #99](https://github.com/oabnerwilliam/dotenv/pull/99)) · 07 Redeploy é deploy novo; "mesmo deploy" só dentro da janela ([PR #101](https://github.com/oabnerwilliam/dotenv/pull/101)) · 13 Leitura de redeploy depois de um aviso do mesmo commit ([PR #103](https://github.com/oabnerwilliam/dotenv/pull/103)).
 
 **Faltam (5):**
 

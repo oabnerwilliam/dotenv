@@ -88,7 +88,7 @@ Integração da API, em `apps/api/test/`:
 
 ## Limite conhecido
 
-**Leitura de redeploy depois de aviso do mesmo commit é descartada.** `isTold` (`deploy-reader.service.ts`) descarta a leitura cujo commit e ambiente já têm um aviso retido, sem olhar a hora. Em projeto que usa aviso e leitura juntos, um redeploy feito fora do pipeline, no mesmo commit, não chega ao `aplicarObservacao`. Raro; se aparecer, `isTold` passa a considerar a janela de 5 minutos.
+**Leitura de redeploy depois de aviso do mesmo commit é descartada.** `isTold` (`deploy-reader.service.ts`) descarta a leitura cujo commit e ambiente já têm um aviso retido, sem olhar a hora. Em projeto que usa aviso e leitura juntos, um redeploy feito fora do pipeline, no mesmo commit, não chega ao `aplicarObservacao`. Raro; se aparecer, `isTold` passa a considerar a janela de 5 minutos. **Apareceu e foi corrigido na [chore 13](13-leitura-de-redeploy-depois-do-aviso.md)** (`isTold` e `removeCodeTwins` com a janela).
 
 **O ticket apagado à mão volta com o deploy seguinte que mude branch ou data de um serviço** se as branches dos serviços (fora da base) ainda apontam para um ticket: é a decisão 2 desta chore. Um redeploy só da data da base não o traz de volta. Para o ambiente ficar sem ticket de propósito, é preciso mudar ou apagar as branches (ou usar "Liberar").
 

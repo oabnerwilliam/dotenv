@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { DeployReading, DeployReadingReason } from '@env/shared';
+import { type DeployReading, type DeployReadingReason, SAME_DEPLOY_WINDOW_MS } from '@env/shared';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ProviderRegistry } from '../adapters/registry';
 import { type DeploymentInfo, ProviderError } from '../adapters/types';
@@ -260,18 +260,23 @@ export class DeployReaderService {
       await lockProject(tx, teamId, projectId);
       const candidates = await environmentCandidates(tx, projectId);
       // O aviso do pipeline é explícito e vale mais: se ele já contou o mesmo deploy (mesmo
-      // ambiente e commit neste serviço), a leitura não repete.
+      // ambiente e commit neste serviço, com horas a até `SAME_DEPLOY_WINDOW_MS` uma da outra), a
+      // leitura não repete. Sem olhar a hora, um redeploy do mesmo commit, feito depois por um
+      // caminho sem aviso, seria tomado por um deploy já contado e perdido para sempre: a decisão
+      // de "deploy novo" mora em `aplicarObservacao`, e este filtro roda antes dela.
       // O aviso pode trazer o commit abreviado (7 a 64 caracteres); a plataforma devolve o inteiro.
       const told = await tx.deployObservation.findMany({
         where: { projectId, serviceId: service.id, source: 'pipeline', commit: { not: null } },
-        select: { commit: true, environmentName: true },
+        select: { commit: true, environmentName: true, deployedAt: true },
       });
       const isTold = (deployment: DeploymentInfo) =>
         told.some(
           (row) =>
             !!row.commit &&
             deployment.commit.startsWith(row.commit) &&
-            row.environmentName.toLowerCase() === deployment.environment.toLowerCase(),
+            row.environmentName.toLowerCase() === deployment.environment.toLowerCase() &&
+            Math.abs(Date.parse(deployment.deployedAt) - row.deployedAt.getTime()) <=
+              SAME_DEPLOY_WINDOW_MS,
         );
 
       const data = deployments
