@@ -40,8 +40,8 @@ Não tem tarefas, testes detalhados nem critérios de aceite fechados: isso entr
 | Trilha | Concluídas | A implementar | Em planejamento | Total |
 |---|---|---|---|---|
 | Fase 1 | 20 | 0 | 0 | 21 (a 12 foi substituída pela infra em VPS) |
-| Fase 2 | 14 | 2 | 10 | 26 (a 18 não existe) |
-| Manutenção | 5 | 4 | 2 | 11 |
+| Fase 2 | 14 | 3 | 9 | 26 (a 18 não existe) |
+| Manutenção | 5 | 5 | 2 | 12 |
 | Navegação | 0 | 0 | 4 (1 com plano completo) | 4 |
 
 Neste momento nada está em desenvolvimento: a `main` está limpa, e o que não está concluído espera a vez.
@@ -79,7 +79,7 @@ Neste momento nada está em desenvolvimento: a `main` está limpa, e o que não 
 | [24](fase-2/24-leituras-das-conexoes.md) | Leituras das conexões (código e tarefas, em abas) | a implementar |
 | [21](fase-2/21-botao-usar.md) | Botão "Usar" no drawer | a planejar |
 | [25](fase-2/25-deploy-em-ambiente-reservado.md) | Deploy em ambiente reservado vira aviso (depois da 21) | a planejar |
-| [26](fase-2/26-liga-desliga-das-automacoes.md) | Liga/desliga das automações por projeto | a planejar |
+| [26](fase-2/26-liga-desliga-das-automacoes.md) | Liga/desliga das automações por projeto | a implementar |
 | [27](fase-2/27-identidade-e-atribuir-a-mim.md) | Identidade do membro nas plataformas e "atribuir a mim" | a planejar |
 | [22](fase-2/22-varias-branches-base.md) | Várias branches base por serviço | a planejar |
 | [13](fase-2/13-sync-na-interface.md) | Sync na interface (indicadores no board e no drawer) | a planejar |
@@ -98,10 +98,11 @@ Depois da fase 2 vem a publicação em VPS com Docker ([spec da infra](../superp
 
 **Concluídas (5):** 01 Portões locais recortados · 02 Limpeza de pendências · 03 Trecho do GitHub Actions usa a action `notify-deploy` · 04 Action v2 (só a base do .env) · 05 `safeFetch` cancelável e reserva pela hora do banco.
 
-**Faltam (6):**
+**Faltam (7):**
 
 | # | Item | Tipo | Estado |
 |---|---|---|---|
+| [12](chore/12-deploy-na-base-nao-marca-em-uso.md) | Deploy na branch base não marca o ambiente "em uso" | fix | a implementar |
 | [11](chore/11-paginacao-dos-deploys-recentes.md) | Paginação dos "Deploys recentes" (5 por página; vem **antes** da nav 02) | chore | a implementar |
 | [10](chore/10-sem-resumo-com-um-servico.md) | Sem resumo "1/1 alinhado" quando o ambiente tem um só serviço | chore | a implementar |
 | [09](chore/09-ticketsync-reset-no-meio.md) | A consulta de tickets não apaga o pedido de nova leitura (irmã da 08) | fix | a implementar |
@@ -119,7 +120,7 @@ Quatro histórias **em sequência** (cada PR depende do anterior):
 
 | # | História | Estado |
 |---|---|---|
-| [01](navegacao/01-casca-fixa.md) | Casca fixa (menu e nav presos, nav que some e volta) e menu lateral redimensionável | plano completo, aguardando aprovação |
+| [01](navegacao/01-casca-fixa.md) | Casca fixa (menu e nav presos, nav que some e volta) e menu lateral redimensionável | a implementar |
 | [02](navegacao/02-configuracoes-em-subpaginas.md) | Configurações em subpáginas, com grupo expansível no menu (depois da chore 11; antes da 24) | a planejar |
 | [03](navegacao/03-grupo-equipe.md) | Grupo Equipe no rodapé do menu e página Visão geral | a planejar |
 | [04](navegacao/04-menu-do-usuario.md) | Avatar e menu do usuário (sai Membros, Conexões e Configurações do dropdown) | a planejar |
