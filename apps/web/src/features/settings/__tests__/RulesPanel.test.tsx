@@ -1,5 +1,5 @@
 import type { Rules } from '@env/shared';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { ATLAS, projectsBackend, PROJECTS_URL } from '../../../test/projects';
@@ -432,6 +432,96 @@ describe('RulesPanel', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Projeto não encontrado' }),
     ).toBeInTheDocument();
+  });
+});
+
+describe('RulesPanel: sair com alteração não salva', () => {
+  const sidebar = () => screen.getByRole('complementary', { name: 'Menu lateral' });
+  const servicesLink = () => within(sidebar()).getByRole('link', { name: 'Serviços' });
+  const ask = () => screen.findByRole('alertdialog', { name: 'Descartar alterações?' });
+
+  it('sem alteração, trocar de subpágina não pergunta', async () => {
+    const app = await openRules();
+
+    await app.user.click(servicesLink());
+
+    await screen.findByRole('heading', { level: 1, name: 'Serviços' });
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+
+  it('com alteração, pergunta; continuar fica na página, com o digitado e o foco no link', async () => {
+    const app = await openRules();
+    await app.user.type(app.pattern, 'x');
+
+    await app.user.click(servicesLink());
+
+    const dialog = await ask();
+    expect(dialog).toHaveTextContent('O que você alterou nas regras ainda não foi salvo');
+    const keep = within(dialog).getByRole('button', { name: 'Continuar editando' });
+    expect(keep).toHaveFocus();
+    await app.user.click(keep);
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(app.path()).toBe('/p/atlas/configuracoes/regras');
+    expect(controls().pattern).toHaveValue(`${DEFAULT_RULES.ticketRegex}x`);
+    expect(servicesLink()).toHaveFocus();
+  });
+
+  it('Esc no aviso também continua editando', async () => {
+    const app = await openRules();
+    await app.user.type(app.pattern, 'x');
+    await app.user.click(servicesLink());
+    await ask();
+
+    await app.user.keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(app.path()).toBe('/p/atlas/configuracoes/regras');
+  });
+
+  it('Descartar segue para a subpágina, com o foco no subitem, sem gravar nada', async () => {
+    const app = await openRules();
+    await app.user.type(app.pattern, 'x');
+    await app.user.click(servicesLink());
+
+    await app.user.click(within(await ask()).getByRole('button', { name: 'Descartar' }));
+
+    await screen.findByRole('heading', { level: 1, name: 'Serviços' });
+    expect(app.path()).toBe('/p/atlas/configuracoes/servicos');
+    expect(servicesLink()).toHaveFocus();
+    expect(app.backend.writes).toEqual([]);
+  });
+
+  it('pelo menu recolhido: continuar não deixa o foco preso ao título de quem foi recusado', async () => {
+    const app = await openRules();
+    await app.user.click(within(sidebar()).getByRole('button', { name: 'Recolher menu lateral' }));
+    await app.user.type(controls().pattern, 'x');
+    const icon = within(sidebar()).getByRole('button', { name: 'Configurações' });
+
+    await app.user.click(icon);
+    await app.user.click(await screen.findByRole('menuitem', { name: 'Serviços' }));
+    await app.user.click(within(await ask()).getByRole('button', { name: 'Continuar editando' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(app.path()).toBe('/p/atlas/configuracoes/regras');
+
+    // Desfeita a alteração, chegar a Serviços por outro caminho não rouba o foco para o título.
+    await app.user.click(controls().discard);
+    await act(() => app.router.navigate('/p/atlas/configuracoes/servicos'));
+    await screen.findByRole('heading', { level: 1, name: 'Serviços' });
+    expect(screen.getByRole('heading', { level: 1, name: 'Serviços' })).not.toHaveFocus();
+  });
+
+  it('pelo menu recolhido: Descartar leva o foco ao título da subpágina', async () => {
+    const app = await openRules();
+    await app.user.click(within(sidebar()).getByRole('button', { name: 'Recolher menu lateral' }));
+    await app.user.type(controls().pattern, 'x');
+
+    await app.user.click(within(sidebar()).getByRole('button', { name: 'Configurações' }));
+    await app.user.click(await screen.findByRole('menuitem', { name: 'Serviços' }));
+    await app.user.click(within(await ask()).getByRole('button', { name: 'Descartar' }));
+
+    const title = await screen.findByRole('heading', { level: 1, name: 'Serviços' });
+    await waitFor(() => expect(title).toHaveFocus());
   });
 });
 

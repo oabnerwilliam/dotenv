@@ -7,10 +7,11 @@ import {
 } from '@env/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Check } from 'lucide-react';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Banner } from '../../components/ui/Banner';
 import { Button } from '../../components/ui/Button';
+import { DiscardDialog } from '../../components/ui/DiscardDialog';
 import { Field } from '../../components/ui/Field';
 import { Select } from '../../components/ui/Select';
 import { Switch } from '../../components/ui/Switch';
@@ -23,6 +24,7 @@ import { ReleaseRulesFields } from './ReleaseRulesFields';
 import { SettingsPanel } from './SettingsPanel';
 import { PanelStates } from './SettingsStates';
 import { useConflict } from './useConflict';
+import { useLeaveGuard } from './useLeaveGuard';
 import { useRules, useSaveRules } from './useRules';
 
 const DURATION_OPTIONS = durationSchema.options.map((value) => ({
@@ -53,7 +55,7 @@ export function RulesPanel() {
       {() => (
         <>
           <PanelStates query={query} subject="as regras" skeleton="rules" heading={heading} />
-          {query.data && <RulesForm rules={query.data} refetch={query.refetch} />}
+          {query.data && <RulesForm rules={query.data} refetch={query.refetch} heading={heading} />}
         </>
       )}
     </SettingsPanel>
@@ -64,10 +66,12 @@ type RulesFormProps = {
   /** O que está salvo no servidor, como a última consulta o trouxe. */
   rules: RulesResponse;
   refetch: ReturnType<typeof useRules>['refetch'];
+  /** O título da página: recebe o foco quando quem o tinha some. */
+  heading: RefObject<HTMLHeadingElement | null>;
 };
 
 /** Nasce das regras carregadas. */
-function RulesForm({ rules, refetch }: RulesFormProps) {
+function RulesForm({ rules, refetch, heading }: RulesFormProps) {
   const {
     register,
     control,
@@ -82,6 +86,8 @@ function RulesForm({ rules, refetch }: RulesFormProps) {
   } = useForm<Rules>({ resolver: zodResolver(rulesSchema), defaultValues: rules });
   const { errors, isDirty } = formState;
   const [saved, setSaved] = useState(false);
+  // Sair por um link com algo não salvo pergunta antes.
+  const leaving = useLeaveGuard(isDirty, heading);
   // Só admin grava as regras (a API recusa o resto); sem a sessão carregada, nada é afirmado.
   const member = useMember();
   const canEdit = member?.role === 'admin';
@@ -299,6 +305,11 @@ function RulesForm({ rules, refetch }: RulesFormProps) {
           </span>
         )}
       </p>
+      {leaving.asking && (
+        <DiscardDialog {...leaving.dialog}>
+          O que você alterou nas regras ainda não foi salvo e será perdido.
+        </DiscardDialog>
+      )}
     </form>
   );
 }

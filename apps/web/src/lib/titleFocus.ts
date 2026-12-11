@@ -13,6 +13,11 @@ export function focusTitleOn(pathname: string) {
   pending = pathname;
 }
 
+/** Desfaz o pedido para `pathname`: a navegação foi recusada e o pedido não pode sobrar. */
+export function forgetTitleFocus(pathname: string) {
+  if (pending === pathname) pending = null;
+}
+
 /**
  * O `focusTitleOn` no clique de um link. Com uma tecla modificadora o endereço abre em outra aba
  * ou janela: esta fica como está, e o pedido não pode sobrar.
