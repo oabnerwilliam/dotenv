@@ -96,13 +96,12 @@ Depois da fase 2 vem a publicação em VPS com Docker ([spec da infra](../superp
 
 [Pasta](chore/)
 
-**Concluídas (5):** 01 Portões locais recortados · 02 Limpeza de pendências · 03 Trecho do GitHub Actions usa a action `notify-deploy` · 04 Action v2 (só a base do .env) · 05 `safeFetch` cancelável e reserva pela hora do banco.
+**Concluídas (6):** 01 Portões locais recortados · 02 Limpeza de pendências · 03 Trecho do GitHub Actions usa a action `notify-deploy` · 04 Action v2 (só a base do .env) · 05 `safeFetch` cancelável e reserva pela hora do banco · 12 Deploy na branch base não marca o ambiente "em uso" ([PR #99](https://github.com/oabnerwilliam/dotenv/pull/99)).
 
-**Faltam (7):**
+**Faltam (6):**
 
 | # | Item | Tipo | Estado |
 |---|---|---|---|
-| [12](chore/12-deploy-na-base-nao-marca-em-uso.md) | Deploy na branch base não marca o ambiente "em uso" | fix | concluída |
 | [11](chore/11-paginacao-dos-deploys-recentes.md) | Paginação dos "Deploys recentes" (5 por página; vem **antes** da nav 02) | chore | a implementar |
 | [10](chore/10-sem-resumo-com-um-servico.md) | Sem resumo "1/1 alinhado" quando o ambiente tem um só serviço | chore | a implementar |
 | [09](chore/09-ticketsync-reset-no-meio.md) | A consulta de tickets não apaga o pedido de nova leitura (irmã da 08) | fix | a implementar |

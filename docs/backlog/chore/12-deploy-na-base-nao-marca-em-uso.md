@@ -1,6 +1,6 @@
 # Fix 12 — Deploy na branch base não marca o ambiente "em uso"
 
-**Estado:** concluída (especificado em 2026-12-11, a pedido do usuário) · **Branch:** `fix/f2-deploy-na-base-nao-marca-em-uso` · **Depende de:** fase 2: 10, 12 · **Spec:** fase 2, §8 ("Status automático") · **Tela:** sem mudança · **Origem:** relato do usuário em 2026-12-11
+**Estado:** concluída (especificado e entregue em 2026-12-11, [PR #99](https://github.com/oabnerwilliam/dotenv/pull/99)) · **Branch:** `fix/f2-deploy-na-base-nao-marca-em-uso` · **Depende de:** fase 2: 10, 12 · **Spec:** fase 2, §8 ("Status automático") · **Tela:** sem mudança · **Origem:** relato do usuário em 2026-12-11
 
 ## O problema
 
@@ -44,7 +44,7 @@ Deploy da base não é ninguém usando o ambiente: é o ambiente voltando ao est
   - `markInUse` passa `{ deployedAt, branch, baseBranches: [baseBranch] }`.
   - O comentário do topo passa a dizer "um deploy novo de branch fora da base".
 - Spec fase 2, §8, "Status automático": "Um deploy observado de branch **fora da base do serviço**, num ambiente livre, passa o `uso` para 'em uso'. Deploy na base só atualiza branch e data."
-- Se a [chore 07](07-redeploy-e-mesmo-deploy.md) for implementada antes ou depois, as duas mexem em `effective`. Quem vier depois ajusta o que a outra deixou; as regras não conflitam (a 07 decide **se** o deploy valeu; esta decide **se** ele marca "em uso").
+- Se a [chore 07](07-redeploy-e-mesmo-deploy.md) for implementada antes ou depois, as duas mexem na decisão de "o deploy valeu". Depois da entrega desta, o applier guarda o último deploy que valeu de cada serviço (`latest`) e deriva `effective` dele; a 07 muda **se** um deploy valeu (o `state !== current.get(key)` que alimenta `latest`). Quem vier depois ajusta o que a outra deixou; as regras não conflitam (a 07 decide **se** o deploy valeu; esta decide **se** ele marca "em uso").
 
 ## Testes (TDD)
 
@@ -69,7 +69,7 @@ Deploy da base não é ninguém usando o ambiente: é o ambiente voltando ao est
 
 ## Plano de implementação
 
-1. Testes de unidade falhando; nova assinatura de `deployMarcaEmUso`; testes passando. Commit `fix(shared): deploy na base não marca em uso`.
-2. Testes de integração falhando; `baseBranch` na consulta, `effective` com o critério novo, chamada nova; ajustar os testes antigos que deployavam a base esperando "em uso"; testes passando. Commit `fix(api): só deploy fora da base marca o ambiente em uso`.
-3. Spec §8 e comentários. Commit `docs(fase 2): status automático ignora a branch base`.
-4. `pnpm gates` com `e2e/pipeline-notice.spec.ts` e `e2e/deploy-apply.spec.ts` (conferir se algum e2e deploya a base esperando "em uso"); revisor; PR `fix(fase 2): deploy na branch base não marca o ambiente em uso`.
+1. ✔ Testes de unidade falhando; nova assinatura de `deployMarcaEmUso`; testes passando. Commit `fix(shared): deploy na base não marca em uso`.
+2. ✔ Testes de integração falhando; `baseBranch` na consulta, `effective` com o critério novo, chamada nova; ajustar os testes antigos que deployavam a base esperando "em uso"; testes passando. Commit `fix(api): só deploy fora da base marca o ambiente em uso`.
+3. ✔ Spec §8 e comentários. Commit `docs(fase 2): status automático ignora a branch base`.
+4. ✔ `pnpm gates` com `e2e/pipeline-notice.spec.ts` e `e2e/deploy-apply.spec.ts` (conferir se algum e2e deploya a base esperando "em uso"); revisor; PR `fix(fase 2): deploy na branch base não marca o ambiente em uso`.
