@@ -117,6 +117,20 @@ describe('grupo Configurações', () => {
     expect(group()).toHaveAttribute('aria-expanded', 'true');
   });
 
+  it('sair de Configurações não fecha o grupo', async () => {
+    projectsAnswers([ATLAS]);
+    settingsBackend();
+    boardBackend();
+    const app = await openAsMember('/p/atlas/configuracoes/regras', 'Regras');
+    expect(group()).toHaveAttribute('aria-expanded', 'true');
+
+    await app.user.click(within(sectionsNav()).getByRole('link', { name: 'Board' }));
+
+    await screen.findByRole('heading', { level: 1, name: 'Board' });
+    expect(group()).toHaveAttribute('aria-expanded', 'true');
+    expect(group()).toHaveClass('text-fg-soft');
+  });
+
   it('em tela estreita, o grupo abre em linha no menu empilhado', async () => {
     setNarrow(true);
     projectsAnswers([ATLAS]);
@@ -181,6 +195,23 @@ describe('grupo Configurações', () => {
 
       const title = await screen.findByRole('heading', { level: 1, name: 'Serviços' });
       await waitFor(() => expect(title).toHaveFocus());
+    });
+
+    it('Ctrl+clique (outra aba) não navega, devolve o foco ao ícone e não deixa pedido de foco', async () => {
+      const app = await openCollapsed();
+      await app.user.click(icon());
+      const menu = await screen.findByRole('menu', { name: 'Configurações' });
+
+      await app.user.keyboard('{Control>}');
+      await app.user.click(within(menu).getByRole('menuitem', { name: 'Ambientes' }));
+      await app.user.keyboard('{/Control}');
+
+      expect(app.path()).toBe('/p/atlas');
+      await waitFor(() => expect(icon()).toHaveFocus());
+      // Chegar à página depois, por outro caminho, não rouba o foco para o título.
+      await act(() => app.router.navigate('/p/atlas/configuracoes/ambientes'));
+      const title = await screen.findByRole('heading', { level: 1, name: 'Ambientes' });
+      expect(title).not.toHaveFocus();
     });
 
     it('Esc fecha o painel e devolve o foco ao ícone', async () => {

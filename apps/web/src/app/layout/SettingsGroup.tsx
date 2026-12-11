@@ -9,10 +9,10 @@ import { focusTitleOn } from '../../lib/titleFocus';
 import { ITEM_STATE_CLASS } from './menuItem';
 import {
   ITEM_BASE_CLASS,
-  ITEM_CLASS,
   iconProps,
   SQUARE_CLASS,
   SQUARE_IDLE_CLASS,
+  SUBITEM_CLASS,
 } from './sideNavClasses';
 
 const LABEL = 'Configurações';
@@ -65,8 +65,7 @@ export function SettingsGroup({ project }: { project: string }) {
       <ul id={listId} hidden={!open} className="flex flex-col gap-0.5">
         {SETTINGS_PAGES.map(({ slug, label }) => (
           <li key={slug}>
-            {/* O recuo alinha o texto ao rótulo do grupo, depois do ícone. */}
-            <NavLink to={settingsPath(project, slug)} className={cn(ITEM_CLASS, 'pl-[34px]')}>
+            <NavLink to={settingsPath(project, slug)} className={SUBITEM_CLASS}>
               {label}
             </NavLink>
           </li>
@@ -129,8 +128,13 @@ export function SettingsFlyout({ project }: { project: string }) {
               <DropdownMenu.Item
                 key={slug}
                 asChild
-                onSelect={() => {
-                  if (here) return;
+                // No clique, e não no `onSelect` (o Radix não repassa o evento): com uma tecla
+                // modificadora o endereço abre em outra aba, e esta fica como está. O Enter do
+                // teclado também chega aqui como clique.
+                onClick={(event) => {
+                  if (here || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+                    return;
+                  }
                   chosen.current = true;
                   focusTitleOn(to);
                 }}
