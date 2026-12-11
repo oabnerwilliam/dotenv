@@ -27,4 +27,5 @@ Cada painel vira uma **rota filha** de `/p/:projeto/configuracoes`: `projeto`, `
 - Parâmetros de URL de um painel ficam só na subpágina dele (`?avisos=` da chore 11, `?leitura=` da história 24).
 - Os links que citavam "as Configurações" passam a levar ao subitem certo, exceto onde tirariam a pessoa de uma edição sem salvar (formulário do ambiente, modal de serviço): ali fica só o texto "Configurações > Serviços" ou "Configurações > Projeto".
 - "Configurações" sai do menu do avatar, que fica redundante com o grupo.
+- Trocar de painel passou a ser trocar de página: um formulário com alteração não salva (Regras) pergunta "Descartar alterações?" antes de sair (`useBlocker` do React Router; decisão do usuário, 2026-12-10). Recarregar ou fechar a aba não pergunta.
 - As telas `App-Config-*` de estados continuam valendo para o conteúdo dos painéis; a casca delas é a da página única antiga.

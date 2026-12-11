@@ -422,6 +422,8 @@ Rota `/p/:projeto/configuracoes`, dentro da casca. `PageHeader` com `~/projetos/
 - **Erro no campo:** abaixo da dica, com o foco no campo: "Informe o padrão do ticket.", "O padrão pode ter no máximo 100 caracteres.", "Este padrão é inválido ou não é suportado.", "Este padrão é complexo demais. Simplifique.". Erro do prazo ("Escolha o prazo.") abaixo do `Select`.
 - **Falha geral:** `Banner` laranja acima dos botões, "Não foi possível salvar as regras", com a mensagem da API (sem resposta: "Confira sua conexão e tente de novo."). O digitado fica; os botões voltam a ficar ativos.
 - Uma atualização em segundo plano só muda o formulário se ele não tiver alteração.
+- **Sair com alteração não salva** (navegação 02): um link para outra página (o menu lateral, o seletor de projeto) abre o aviso "Descartar alterações?" (o mesmo do drawer), com "O que você alterou nas regras ainda não foi salvo e será perdido.". "Continuar editando" (foco inicial; Esc e scrim fazem o mesmo) fica na página, com o digitado, e o foco volta a quem o tinha (ou ao `h1`, se vinha do painel do menu recolhido). "Descartar" segue para a página escolhida, com o foco como se não houvesse aviso (no subitem; no `h1`, vindo do menu recolhido). Sem alteração, nada pergunta. Recarregar ou fechar a aba não pergunta.
+- "Sem conexão de tarefas" diz "Escolha uma em Configurações > Projeto." só como texto: o formulário está em edição.
 
 ### Painel "Regras": liberação automática (fase 2, história 12)
 Um `fieldset` "Liberação automática" no fim do formulário, depois do prazo e antes dos botões, com a mesma gravação (`Salvar alterações`) e a mesma versão do restante. Desligada por padrão. Texto de abertura: só libera ambiente **em uso**; reservado e bloqueado ficam como estão; na dúvida nada é liberado; toda liberação vai para o Histórico.
@@ -753,7 +755,7 @@ Painel novo logo abaixo de "Aviso do pipeline". Só reusa tokens e componentes e
 |---|---|---|
 | Com conexão | `App-Config-Leitura` | Um parágrafo explicando a leitura, a lista de serviços (nome, repositório em mono, `Tag` de estado, hora relativa) e o botão primário "Atualizar agora" |
 | Membro | `App-Config-Leitura-Somente-Leitura` | A mesma lista, sem o botão; nota "Só administradores atualizam a leitura na hora. Ela também roda sozinha." |
-| Sem conexão com leitura | `App-Config-Leitura-Indisponivel` | Só o texto que diz o que fazer (escolher a conexão no painel Projeto e informar o repositório de cada serviço); sem lista nem botão |
+| Sem conexão com leitura | `App-Config-Leitura-Indisponivel` | Só o texto que diz o que fazer (escolher a conexão em "Configurações > Projeto", link, e informar o repositório de cada serviço); sem lista nem botão |
 
 - **Estado de cada serviço** (sempre em texto, nunca só por cor): `Lido`, `Falhou` (com o motivo logo abaixo: token recusado, sem acesso ao repositório, limite de requisições ou plataforma fora do ar) e `Aguardando a primeira leitura`.
 - **Atualizar agora:** o botão vira "Atualizando…" e fica desativado durante o pedido (clique duplo envia um só); ao terminar, a região `status` diz "Leitura atualizada."; se falhar, uma `Banner` com a mensagem da API.

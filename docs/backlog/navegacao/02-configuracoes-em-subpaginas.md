@@ -28,7 +28,7 @@ Como membro, quero que cada painel das Configurações seja uma página própria
 
 **Meta:** um painel por rota, aberto pelo grupo "Configurações" do menu lateral (aberto, recolhido e a 375px).
 
-**Arquitetura:** uma lista única das subpáginas (`SETTINGS_PAGES`: slug, rótulo) alimenta as rotas, o menu e os links. `SettingsPage` vira o layout (`<Outlet />`) com o redirecionamento. O `Panel` ganha um modo página: com `page`, desenha o `PageHeader` (caminho + `h1` com o `headingRef`) e a `section` nomeada pelo `h1`, sem `h2`. No menu aberto, "Configurações" vira botão de grupo; no recolhido, um `DropdownMenu` do Radix (o mesmo do menu do avatar) com os subitens.
+**Arquitetura:** uma lista única das subpáginas (`SETTINGS_PAGES`: slug, rótulo) alimenta as rotas, o menu e os links. `SettingsPage` vira o layout (`<Outlet />`) com o redirecionamento. Cada subpágina usa o `SettingsPanel` (`features/settings`), que desenha o `PageHeader` (caminho + `h1` com o `headingRef`) e um `Panel labelledBy` (a `section` nomeada pelo `h1`, sem `h2`); na implementação, o modo página saiu do `Panel` para ele não depender da casca. No menu aberto, "Configurações" vira botão de grupo; no recolhido, um `DropdownMenu` do Radix (o mesmo do menu do avatar) com os subitens.
 
 **Tecnologias:** React 19, React Router 7, Radix (`radix-ui`), Tailwind v4, Vitest + Testing Library, Playwright.
 
