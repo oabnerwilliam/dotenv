@@ -1,6 +1,6 @@
 # Fix 12 — Deploy na branch base não marca o ambiente "em uso"
 
-**Estado:** a implementar (especificado em 2026-12-11, a pedido do usuário) · **Branch:** `fix/f2-deploy-na-base-nao-marca-em-uso` · **Depende de:** fase 2: 10, 12 · **Spec:** fase 2, §8 ("Status automático") · **Tela:** sem mudança · **Origem:** relato do usuário em 2026-12-11
+**Estado:** em implementação (especificado em 2026-12-11, a pedido do usuário) · **Branch:** `fix/f2-deploy-na-base-nao-marca-em-uso` · **Depende de:** fase 2: 10, 12 · **Spec:** fase 2, §8 ("Status automático") · **Tela:** sem mudança · **Origem:** relato do usuário em 2026-12-11
 
 ## O problema
 
