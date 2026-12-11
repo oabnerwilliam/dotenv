@@ -277,6 +277,8 @@ async function expectModal(page: Page, trigger: string, title: string) {
 test('em 1280px e 375px, tela e modais são acessíveis e não rolam na horizontal', async ({
   page,
 }) => {
+  // Dezenas de varreduras de acessibilidade em duas larguras: passa dos 30 s do padrão.
+  test.slow();
   await openSettings(page);
   await expect(page.getByText('Nenhum serviço cadastrado.')).toBeVisible();
   await expectScreen(page, 'serviços vazios');
