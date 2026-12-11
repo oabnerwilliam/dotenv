@@ -67,4 +67,4 @@ Decisões da implementação:
 - Sem ambientes ligados, "Atualizar agora" devolve o estado atual e **não grava a tentativa**: a aba mostra "Nenhum ambiente segue um ticket do gerenciador", sem "Lido" de uma leitura que não houve.
 - O Radix avisa a troca de aba no clique e no foco (duas vezes, com o mesmo valor); gravar a mesma aba duas vezes na URL não tem efeito.
 - Os rótulos "Leitura do código" nos specs e2e (`shell`, `pipeline-notice`) e nos mocks da casca passaram a "Leituras das conexões".
-
+- Trocar a conexão de tarefas do projeto zera `ticketsTriedAt` e `ticketsError` (apontado pelo revisor): a aba não mostra a falha da conexão antiga com o nome da nova, e "Atualizar agora" lê já.

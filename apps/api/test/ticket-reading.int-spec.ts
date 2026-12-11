@@ -174,6 +174,47 @@ describe('leitura dos tickets na tela', () => {
       });
     });
 
+    it('trocar a conexão de tarefas zera o estado: a falha da conexão antiga não vale para a nova', async () => {
+      await connectTracker(send, teams.a.admin, slug(), 'invalido');
+      await environment('atlas', 'TAREFA-1');
+      await sync.readDue();
+      expect(ticketReadingSchema.parse((await view(teams.a.member)).body).status).toBe('error');
+
+      const created = await send(teams.a.admin, 'post', '/connections', {
+        kind: 'tracker',
+        provider: 'falsa_tarefas',
+        name: 'Outra de tarefas',
+        baseUrl: 'https://tarefas.acme.example',
+        token: 'valido',
+      });
+      await send(teams.a.admin, 'put', `/projects/${slug()}/connections`, {
+        codeConnectionId: null,
+        trackerConnectionId: created.body.id,
+      });
+
+      expect(ticketReadingSchema.parse((await view(teams.a.member)).body)).toMatchObject({
+        connectionName: 'Outra de tarefas',
+        status: 'pending',
+        reason: null,
+        readAt: null,
+      });
+      // E "Atualizar agora" lê já, sem esperar os 30 s da conexão antiga.
+      advance(5_000);
+      const res = await refresh(teams.a.admin);
+      expect(ticketReadingSchema.parse(res.body)).toMatchObject({ status: 'ok' });
+    });
+
+    it('escolher de novo a mesma conexão não zera o estado', async () => {
+      const id = await connectTracker(send, teams.a.admin, slug());
+      await environment('atlas', 'TAREFA-1');
+      await sync.readDue();
+      await send(teams.a.admin, 'put', `/projects/${slug()}/connections`, {
+        codeConnectionId: null,
+        trackerConnectionId: id,
+      });
+      expect(ticketReadingSchema.parse((await view(teams.a.member)).body).status).toBe('ok');
+    });
+
     it('a rodada seguinte que dá certo apaga a falha', async () => {
       await connectTracker(send, teams.a.admin, slug());
       await environment('atlas', 'TAREFA-1');
