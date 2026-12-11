@@ -1,6 +1,6 @@
 # Fix 13 — Leitura de redeploy depois de um aviso do mesmo commit não é descartada
 
-**Estado:** concluída (especificado e entregue em 2026-12-11) · **Branch:** `fix/f2-leitura-apos-aviso-mesmo-commit` · **Depende de:** [chore 07](07-redeploy-e-mesmo-deploy.md), fase 2: 05, 07, 10 · **Spec:** fase 2, §5.3 (leitura nativa × aviso do pipeline) · **Tela:** sem mudança · **Origem:** relato do usuário em 2026-12-11
+**Estado:** concluída (especificado e entregue em 2026-12-11, [PR #103](https://github.com/oabnerwilliam/dotenv/pull/103)) · **Branch:** `fix/f2-leitura-apos-aviso-mesmo-commit` · **Depende de:** [chore 07](07-redeploy-e-mesmo-deploy.md), fase 2: 05, 07, 10 · **Spec:** fase 2, §5.3 (leitura nativa × aviso do pipeline) · **Tela:** sem mudança · **Origem:** relato do usuário em 2026-12-11
 
 ## O problema
 
