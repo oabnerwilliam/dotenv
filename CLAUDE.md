@@ -5,7 +5,7 @@ A sessão principal do Claude recebe o pedido, planeja, implementa e decide quan
 - Spec: `docs/superpowers/specs/2026-11-25-env-fase1-design.md`
 - Roteiro: `docs/superpowers/plans/2026-11-25-env-fase1.md`
 - Convenções e contratos: `docs/superpowers/plans/2026-11-26-env-fase1-convencoes.md`
-- Histórias, cada uma com seu plano de implementação: `docs/backlog/fase-N/NN-slug.md` (a fase 1 está em `docs/backlog/fase-1/`)
+- Histórias, cada uma com seu plano de implementação: `docs/backlog/fase-N/NN-slug.md` (a fase 1 está em `docs/backlog/fase-1/`). História decidida mas ainda sem plano é um **esqueleto de planejamento** (estado "a planejar"; formato em `docs/backlog/README.md`): ao registrar uma ideia aprovada pelo usuário que ainda não vai ser implementada, criar o esqueleto, não um plano completo
 - Design: `docs/design/`
 
 ## Fluxo de desenvolvimento

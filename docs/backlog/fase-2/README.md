@@ -6,7 +6,7 @@ As histórias desta fase aparecem aqui como `NN-slug.md`, uma por vez, cada uma 
 
 Roteiro: [2026-12-04-env-fase2.md](../../superpowers/plans/2026-12-04-env-fase2.md). As convenções da Fase 1 continuam valendo. Branch `feat/f2-NN-slug` e PR `feat(fase 2): …`.
 
-As histórias sem plano têm só um breve direcionamento; o plano é escrito quando chega a vez delas.
+As histórias sem plano têm só um **esqueleto de planejamento** (ver o [README do backlog](../README.md)); o plano é escrito quando chega a vez delas.
 
 | História | Estado |
 |---|---|
@@ -33,5 +33,8 @@ As histórias sem plano têm só um breve direcionamento; o plano é escrito qua
 | [22 Várias branches base por serviço](22-varias-branches-base.md) | a planejar |
 | [23 Ligar deploys guardados a ambientes e serviços novos](23-ligar-observacoes-guardadas.md) | a implementar |
 | [24 Leituras das conexões (código e tarefas, em abas)](24-leituras-das-conexoes.md) | a implementar |
+| [25 Deploy em ambiente reservado vira aviso](25-deploy-em-ambiente-reservado.md) | a planejar |
+| [26 Liga/desliga das automações por projeto](26-liga-desliga-das-automacoes.md) | a planejar |
+| [27 Identidade do membro nas plataformas e "atribuir a mim"](27-identidade-e-atribuir-a-mim.md) | a planejar |
 
 A 18 deixou de existir: virou a 23 em 2026-12-09. A divisão e a ordem de execução estão no [roteiro](../../superpowers/plans/2026-12-04-env-fase2.md), seção "Divisão do restante".
