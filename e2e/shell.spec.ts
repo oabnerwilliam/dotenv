@@ -26,6 +26,10 @@ const textbox = (page: Page, name: string) => page.getByRole('textbox', { name }
 const sidebar = (page: Page) => page.getByRole('complementary', { name: 'Menu lateral' });
 const banner = (page: Page) => page.getByRole('banner');
 const resizer = (page: Page) => page.getByRole('separator', { name: 'Largura do menu lateral' });
+const teamButton = (page: Page) =>
+  sidebar(page)
+    .getByRole('navigation', { name: 'Equipe' })
+    .getByRole('button', { name: 'Acme', exact: true });
 
 /** Equipe Acme com o projeto Atlas, no board. */
 async function createAcme(page: Page) {
@@ -213,6 +217,104 @@ test.describe('desktop', () => {
     await expect(page).toHaveURL('/p/atlas/configuracoes/servicos');
   });
 
+  test('grupo Equipe e Visão geral pelo menu, aberto e recolhido, só com teclado', async ({
+    page,
+  }) => {
+    await createAcme(page);
+    const team = teamButton(page);
+    await expect(team).toHaveAttribute('aria-expanded', 'false');
+
+    // Menu aberto: a lista abre para cima e o foco vai ao primeiro item.
+    await team.focus();
+    await page.keyboard.press('Enter');
+    await expect(team).toHaveAttribute('aria-expanded', 'true');
+    const overview = sidebar(page).getByRole('link', { name: 'Visão geral' });
+    await expect(overview).toBeFocused();
+    expect((await box(page, overview)).y).toBeLessThan((await box(page, team)).y);
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL('/equipe');
+    await expect(heading(page, 'Acme')).toBeVisible();
+    await expect(overview).toBeFocused();
+    await expect(overview).toHaveAttribute('aria-current', 'page');
+
+    // A página: endereço e o resumo de uma equipe nova.
+    await expect(page.getByText('acme', { exact: true })).toBeVisible();
+    const members = page.getByRole('region', { name: 'Membros' });
+    await expect(members.getByText('1 pessoa · 1 admin')).toBeVisible();
+    await expect(members.getByText('Nenhum convite pendente')).toBeVisible();
+    const connections = page.getByRole('region', { name: 'Conexões' });
+    await expect(connections.getByText('Nenhuma conexão ainda.')).toBeVisible();
+    await expect(
+      sidebar(page).getByText('Nenhum projeto aberto. Escolha um no seletor.'),
+    ).toBeVisible();
+    await page.screenshot({ path: 'test-results/homologacao/nav-03/visao-geral.png' });
+    await expectAccessibleScreen(page, 'Visão geral da equipe');
+    // A conferência termina em 375px, onde o menu começa fechado.
+    await page.setViewportSize(DESKTOP);
+
+    // O atalho leva à página de Membros.
+    await members.getByRole('link', { name: 'Ver membros' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL('/equipe/membros');
+    await expect(heading(page, 'Membros')).toBeVisible();
+
+    // Esc num item fecha o grupo e devolve o foco ao botão.
+    await expect(team).toHaveAttribute('aria-expanded', 'true');
+    await sidebar(page).getByRole('link', { name: 'Conexões' }).focus();
+    await page.keyboard.press('Escape');
+    await expect(team).toHaveAttribute('aria-expanded', 'false');
+    await expect(team).toBeFocused();
+
+    // Menu recolhido: o quadrado abre o painel; escolher leva o foco ao título.
+    await button(page, 'Recolher menu lateral').focus();
+    await page.keyboard.press('Enter');
+    // Medido antes de abrir: com o painel aberto, o resto da página fica oculto do leitor de tela.
+    const square = await box(page, team);
+    await team.focus();
+    await page.keyboard.press('Enter');
+    const menu = page.getByRole('menu', { name: 'Acme' });
+    await expect(menu.getByRole('menuitem', { name: 'Visão geral' })).toBeFocused();
+    await expectTargetSizes(menu, 'painel da equipe no menu recolhido');
+    // O painel cresce para cima a partir da base do quadrado.
+    const panel = await box(page, menu);
+    expect(Math.round(panel.y + panel.height)).toBeLessThanOrEqual(
+      Math.round(square.y + square.height) + 1,
+    );
+    await page.screenshot({ path: 'test-results/homologacao/nav-03/painel-recolhido.png' });
+    await page.keyboard.press('ArrowDown');
+    await expect(menu.getByRole('menuitem', { name: 'Membros' })).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(menu.getByRole('menuitem', { name: 'Conexões' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL('/equipe/conexoes');
+    await expect(heading(page, 'Conexões')).toBeFocused();
+    await expect(menu).toHaveCount(0);
+
+    // Esc fecha e devolve o foco ao quadrado.
+    await team.focus();
+    await page.keyboard.press('Enter');
+    await expect(menu).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+    await expect(team).toBeFocused();
+  });
+
+  test('os dois grupos abertos numa janela baixa: o rodapé fica à vista', async ({ page }) => {
+    await createAcme(page);
+    await sidebar(page).getByRole('button', { name: 'Configurações' }).click();
+    await teamButton(page).click();
+    await page.setViewportSize({ width: 1280, height: 400 });
+    await page.waitForTimeout(400);
+
+    await expect(teamButton(page)).toBeInViewport();
+    await expect(button(page, 'Recolher menu lateral')).toBeInViewport();
+    await expect(sidebar(page).getByRole('link', { name: 'Visão geral' })).toBeInViewport();
+    const last = sidebar(page).getByRole('link', { name: 'Leitura do código' });
+    await last.focus();
+    await expect(last).toBeInViewport();
+    await page.screenshot({ path: 'test-results/homologacao/nav-03/janela-baixa.png' });
+  });
+
   test('o título focado por programa não fica sob a nav', async ({ page }) => {
     await longPage(page);
     // Um segundo projeto, criado pelo seletor; depois, de volta ao Atlas.
@@ -339,6 +441,32 @@ test.describe('375px', () => {
     await expect(page).toHaveURL('/p/atlas/configuracoes/ambientes');
     await expect(heading(page, 'Ambientes')).toBeVisible();
     await expectAccessibleScreen(page, 'subpágina Ambientes, 375px');
+  });
+
+  test('o grupo Equipe abre para baixo no menu empilhado', async ({ page }) => {
+    await createAcme(page);
+    await button(page, 'Alternar menu lateral').click();
+    const team = teamButton(page);
+
+    await team.click();
+
+    await expect(team).toHaveAttribute('aria-expanded', 'true');
+    await expect(team).toBeFocused();
+    const overview = sidebar(page).getByRole('link', { name: 'Visão geral' });
+    expect((await box(page, overview)).y).toBeGreaterThan((await box(page, team)).y);
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await expectNoHorizontalScroll(page, 'grupo Equipe, 375px');
+    await page.screenshot({ path: 'test-results/homologacao/nav-03/grupo-375.png' });
+
+    await overview.click();
+    await expect(page).toHaveURL('/equipe');
+    await expect(heading(page, 'Acme')).toBeVisible();
+    await expectNoHorizontalScroll(page, 'Visão geral, 375px');
+    await page.screenshot({
+      path: 'test-results/homologacao/nav-03/visao-geral-375.png',
+      fullPage: true,
+    });
+    await expectAccessibleScreen(page, 'Visão geral, 375px');
   });
 
   test('sem alça; o menu rola com a página e só a nav some e volta', async ({ page }) => {

@@ -31,7 +31,7 @@ afterEach(() => vi.restoreAllMocks());
 async function leaveFromMembers(action: 'Sair' | 'Sair de todas as contas') {
   const app = renderApp('/equipe/membros');
   await screen.findByRole('heading', { level: 1, name: 'Membros' });
-  await app.user.click(screen.getByRole('button', { name: /Acme/ }));
+  await app.user.click(screen.getByRole('button', { name: 'Equipe Acme' }));
   await app.user.click(await screen.findByRole('menuitem', { name: action }));
 }
 

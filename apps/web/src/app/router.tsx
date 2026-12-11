@@ -14,6 +14,7 @@ import { RulesPanel } from '../features/settings/RulesPanel';
 import { ServicesPanel } from '../features/settings/ServicesPanel';
 import { SettingsRedirect } from '../features/settings/SettingsRedirect';
 import { type SettingsPageSlug, SETTINGS_PAGES } from '../features/settings/settingsPages';
+import { TeamOverviewPage } from '../features/team/TeamOverviewPage';
 import { AuthCallbackPage } from '../pages/AuthCallbackPage';
 import { CreateTeamPage } from '../pages/CreateTeamPage';
 import { HomePage } from '../pages/HomePage';
@@ -128,6 +129,7 @@ export const routes: RouteObject[] = [
           },
         ],
       },
+      { path: '/equipe', element: <TeamOverviewPage /> },
       { path: '/equipe/membros', element: <MembersPage /> },
       { path: '/equipe/conexoes', element: <ConnectionsPage /> },
     ],

@@ -5,7 +5,7 @@ import { PageHeader } from '../../app/layout/PageHeader';
 import { Button } from '../../components/ui/Button';
 import { Panel } from '../../components/ui/Panel';
 import { useMember } from '../../lib/auth';
-import { cn } from '../../lib/cn';
+import { ConnectionState } from './ConnectionState';
 import { useRescueFocus } from '../../lib/useRescueFocus';
 import { ConnectionModal } from './ConnectionModal';
 import { ConnectionsError, ConnectionsLoading, ConnectionsStale } from './ConnectionsStates';
@@ -21,15 +21,6 @@ const DATE = new Intl.DateTimeFormat('pt-BR', {
   month: '2-digit',
   year: 'numeric',
 });
-
-// Estado por texto e ponto de cor: nunca só por cor.
-const DOT: Record<ConnectionView['state'], string> = {
-  ok: 'bg-livre',
-  unchecked: 'bg-fg-muted',
-  invalid_credential: 'bg-uso',
-  no_access: 'bg-uso',
-  rate_limited: 'bg-bloqueado',
-};
 
 /** Conexões da equipe. Esconder as ações é só aparência: quem recusa é a API. */
 export function ConnectionsPage() {
@@ -159,10 +150,7 @@ function Row({ connection, manage }: RowProps) {
           )}
         </p>
       </div>
-      <span className="inline-flex shrink-0 items-center gap-1.5 text-[13px] text-fg-soft md:ml-auto">
-        <span aria-hidden="true" className={cn('size-2 rounded-full', DOT[state])} />
-        {CONNECTION_STATE_LABEL[state]}
-      </span>
+      <ConnectionState state={state} className="md:ml-auto" />
       {test.error && (
         <p role="alert" className="basis-full text-[13px] wrap-anywhere text-uso">
           {displayError(test.error).message}

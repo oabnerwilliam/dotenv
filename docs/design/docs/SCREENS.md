@@ -115,6 +115,7 @@ Vale sobre o que as seções acima descrevem para busca, menu da equipe e menu l
 | `/p/:projeto` | board (ver "Board e drawer (fase 1)") | `App-Board` |
 | `/p/:projeto/historico` | histórico (ver "Histórico (fase 1, história 11)") | `App-Historico` |
 | `/p/:projeto/configuracoes` | painel "Projeto" | `App-Projeto-Config` |
+| `/equipe` | visão geral da equipe, sem projeto atual (ver "Visão geral da equipe (navegação 03)") | `App-Equipe-Visao-Geral`, `-Estados` |
 | `/equipe/membros` | membros e convites, sem projeto atual (ver "Membros e convites (fase 1)") | `App-Equipe-Membros` |
 | `/` | membro sem projeto ativo | `App-Projetos-Vazio` |
 | `/p/:projeto` e filhas | projeto inexistente, arquivado ou de outra equipe | `App-Projeto-Nao-Encontrado` |
@@ -122,6 +123,7 @@ Vale sobre o que as seções acima descrevem para busca, menu da equipe e menu l
 | rotas da casca | falha sem dados (em membros, a faixa acima da página) | `App-Projetos-Erro` |
 | rotas da casca | falha com dados na tela | `App-Projetos-Atualizacao-Falha` |
 | (casca) | menu lateral recolhido; aberto em tela estreita; nomes longos | `App-Casca-Recolhida`, `App-Casca-Menu-Aberto`, `App-Casca-Nomes-Longos` |
+| (casca) | menu recolhido com o painel da equipe aberto | `App-Casca-Equipe-Recolhida` |
 | (casca) | seletor de projeto aberto | `App-Casca-Seletor-Aberto`, `App-Casca-Seletor-Longo` |
 | (casca) | menu da equipe, uma conta | `App-Menu-Equipe-Fase1`, `App-Menu-Equipe-Sem-Projeto` |
 | (casca) | menu da equipe, várias contas | `App-Menu-Equipe-Contas`, `-Limite`, `-Longos` |
@@ -144,19 +146,19 @@ Vale sobre o que as seções acima descrevem para busca, menu da equipe e menu l
 - Ordem do Tab: botão do menu, logo, seletor, avatar, menu lateral (com a alça de largura depois do "Recolher"), conteúdo. Sem busca.
 - **Casca presa** (navegação 01; telas `App-Casca-Nav-Escondida` e `App-Casca-Menu-Largo`): nav e menu ficam no fluxo (`sticky`, nunca `fixed`), para o conteúdo não ficar por baixo. A nav ganha fundo `bg`, para o conteúdo não aparecer por baixo.
   - Nav: some ao rolar 48px para baixo (só depois de passar a própria altura) e volta ao rolar 12px para cima. A linha de acento (`.accent-line`) fica dentro da nav, no alto, e vai com ela. Não some com o foco de teclado dentro dela (`:focus-visible`; o foco de um clique ou toque não a segura); o foco de teclado entrando nela a mostra. Com `prefers-reduced-motion`, não some e não anima.
-  - Menu lateral (larga): preso na altura da janela, com a mesma borda e fundo; o topo é a base da nav visível, ou o topo da janela quando ela some, e anima junto com a nav (200ms). Nunca passa por cima da nav. O bloco da equipe fica no alto e o "Recolher"/"Expandir" sempre à vista na base; o miolo (o projeto aberto e as seções) rola por dentro.
+  - Menu lateral (larga): preso na altura da janela, com a mesma borda e fundo; o topo é a base da nav visível, ou o topo da janela quando ela some, e anima junto com a nav (200ms). Nunca passa por cima da nav. O grupo Equipe e o "Recolher"/"Expandir" ficam sempre à vista na base; o miolo (o projeto aberto e as seções) rola por dentro.
   - Estreita: o menu continua empilhado e rola com a página; só a nav some e volta.
   - O foco levado por programa (o título) não fica sob a nav (`scroll-padding-top`).
 - **Alça de largura:** área de ~12px na borda direita do menu (exceção à regra de 44px, com equivalente completo por teclado), linha de 1px em `line-strong`, `accent` em hover e arraste; no foco de teclado, sem o anel global, a linha vira 3px em `accent`; cursor `col-resize`. `role="separator"`, vertical, nome "Largura do menu lateral", com valor atual, mínimo e máximo. Setas ±16px (com Shift ±64px), `Home` = mínimo, `End` = máximo; duplo clique volta a 244px.
 - Logo é link para `/`, nome acessível ".env, início", altura 44.
 - Foco: anel de acento (`:focus-visible`) em todos os controles.
-- Bloco da equipe é estático (sem chevron, sem foco). Nome longo corta com reticências e tem `title`.
-- **Menu lateral é o menu do projeto aberto** (navegação 05, [spec](../../superpowers/specs/2026-12-10-menu-do-projeto-design.md)): não lista projetos. Trocar e criar projeto só pelo seletor da nav. As telas `App-Casca-*` são a referência do menu; as demais telas ainda mostram a lista antiga de projetos no menu e não foram redesenhadas só por isso.
+- **Grupo Equipe** (navegação 03; telas `App-Equipe-Visao-Geral`, `App-Casca-Equipe-Recolhida`; as `App-Casca-*` mostram o botão fechado): substitui o bloco estático que ficava no alto. Fica no rodapé, antes de "Recolher", dentro de uma `nav "Equipe"`. O botão tem largura total, 44px, fundo `surface` sem borda, o nome inteiro da equipe (14/600 `fg`, reticências e `title`; é o nome acessível) e um chevron para cima à direita que gira aberto; `aria-expanded` e `aria-controls`. Os itens, Visão geral (`/equipe`), Membros (`/equipe/membros`) e Conexões (`/equipe/conexoes`), ficam **acima** do botão (antes dele no Tab) e o miolo rola por dentro, então abrir nunca tira o botão nem "Recolher" da tela. Abrir pelo botão leva o foco ao primeiro item; Esc na lista fecha e devolve o foco ao botão. O grupo abre sozinho ao entrar numa página da equipe (não fecha o que a pessoa abriu) e não guarda estado; nelas o botão fica em `accent`, mesmo fechado, e o item atual tem `aria-current="page"`. Escolher um item deixa o foco nele. Aparece sempre, com ou sem projeto.
+- **Menu lateral é o menu do projeto aberto** (navegação 05, [spec](../../superpowers/specs/2026-12-10-menu-do-projeto-design.md)): não lista projetos. Trocar e criar projeto só pelo seletor da nav. As telas `App-Casca-*` são a referência do menu; as demais telas ainda mostram a lista antiga de projetos e o bloco estático da equipe no alto do menu (antes da navegação 03) e não foram redesenhadas só por isso.
 - Aberto: `nav "Seções do projeto"` com o nome do projeto como título (texto 14/600 `fg`, sem link, reticências e `title`) e, abaixo, Board, Histórico e Configurações como itens principais, sem recuo (`aria-current="page"` na seção).
 - **Grupo Configurações** (navegação 02; telas `App-Config-Subpagina`, `App-Casca-Config-Recolhida`): "Configurações" é um botão (não link) com `aria-expanded`, `aria-controls` e um chevron à direita que gira aberto; só abre e fecha. Abaixo, os subitens Projeto, Ambientes, Serviços, Regras, Aviso do pipeline e Leitura do código (links de 44px, texto alinhado ao rótulo do grupo, sem ícone), o atual com `aria-current="page"`. O grupo abre sozinho ao entrar em Configurações (não fecha o que a pessoa abriu) e não guarda o estado. Dentro de Configurações o botão fica em `accent`, mesmo fechado. Escolher um subitem deixa o foco nele.
-- Recolhido: equipe (estática), separador, ícones das seções e "Expandir menu lateral". O ícone de Configurações abre um painel flutuante à direita (240px, como o menu da equipe: `surface`, borda `line-strong`, sombra), com o rótulo "Configurações" e os seis subitens como itens de menu, o atual em `accent`. Esc e clique fora devolvem o foco ao ícone; escolher um subitem leva o foco ao `h1` da subpágina. Dentro de Configurações o ícone fica marcado.
-- Estreita: o grupo abre em linha no menu empilhado.
-- Sem projeto atual (`/equipe/membros`, `/equipe/conexoes`, não encontrado): o menu só tem a equipe e o "Recolher"; seletor com "escolher".
+- Recolhido: ícones das seções; na base, separador, o quadrado da equipe (sigla, `avatar`, borda `line-strong`) e "Expandir menu lateral". O quadrado (nome acessível e `title` = nome da equipe) abre um painel flutuante à direita, alinhado pela base (cresce para cima), com o nome da equipe como rótulo e os três itens; Esc e clique fora devolvem o foco ao quadrado, escolher um item leva o foco ao `h1`. Nas páginas da equipe o quadrado fica marcado (borda e texto `accent`). O ícone de Configurações abre um painel flutuante à direita (240px, como o menu da equipe: `surface`, borda `line-strong`, sombra), com o rótulo "Configurações" e os seis subitens como itens de menu, o atual em `accent`. Esc e clique fora devolvem o foco ao ícone; escolher um subitem leva o foco ao `h1` da subpágina. Dentro de Configurações o ícone fica marcado.
+- Estreita: os grupos abrem em linha no menu empilhado; o da Equipe abre **para baixo** (itens depois do botão) e abrir não move o foco.
+- Sem projeto atual (`/equipe`, `/equipe/membros`, `/equipe/conexoes`, não encontrado): o alto do menu mostra a dica "Nenhum projeto aberto. Escolha um no seletor." (equipe sem nenhum projeto: "Nenhum projeto ainda. Crie um no seletor."; 13px, `fg-muted`; só no menu aberto e não durante o carregando ou a falha da lista); na base, o grupo Equipe e o "Recolher"; seletor com "escolher".
 - Carregando a lista: no lugar do título e das seções, uma barra e três linhas (texto "Carregando projeto" só para leitor de tela, `aria-busy` na `nav`). Falha: o menu não mostra seções (a página explica a falha).
 - Seletor: prefixo `~/projetos/` e slug; escolher leva ao board. A última linha da lista, depois de um separador, é **"Novo projeto"** (ícone `Plus`, Inter em `fg-muted`), que abre o modal sem trocar o projeto; Esc ou Cancelar devolvem o foco ao seletor. Sem projeto atual, "escolher"; desativado com "carregando…" ou "indisponível"; equipe sem projeto, "nenhum", ativo só para "Novo projeto".
 
@@ -203,13 +205,14 @@ Cabeçalho de página (`PageHeader`): caminho em mono e `h1`.
 | Board | `~/projetos/:projeto` | Board | ver "Board e drawer (fase 1)" |
 | Histórico | `~/projetos/:projeto/historico` | Histórico | ver "Histórico (fase 1, história 11)" |
 | Configurações | `~/projetos/:projeto/configuracoes/:painel` | o nome do painel ("Ambientes") | um painel por subpágina (ver "Configurações do projeto (fase 1)" > Subpáginas) |
+| Visão geral | `~/equipe` | o nome da equipe | ver "Visão geral da equipe (navegação 03)" |
 | Membros | `~/equipe/membros` | Membros | ver "Membros e convites (fase 1)" |
 
 - **Nenhum projeto:** `env project list`, `h1` "Nenhum projeto ainda", "Crie um projeto para organizar os ambientes de homologação da equipe.", `> Criar projeto`.
 - **Não encontrado:** `env status --project=:slug`, `h1` "Projeto não encontrado", "O endereço pode estar errado, ou o projeto foi arquivado.", link `> Voltar ao início` (destino: projeto padrão, senão o primeiro, senão `/`). O texto não distingue projeto de outra equipe.
 - **Carregando:** esqueleto de cabeçalho e painel, `role="status"`, `aria-busy="true"`, "Carregando projetos" e `h1` "Projeto", ambos só para leitor de tela.
 - **Falha sem dados:** `Banner` laranja "Não foi possível carregar os projetos" / "Confira sua conexão e tente de novo." com "Tentar de novo"; `h1` só para leitor de tela "Falha ao carregar os projetos". Durante a nova tentativa o botão fica desativado, sem perder o foco (ver "Membros e convites" > Destino do foco).
-- **Membros sem a lista:** `/equipe/membros` não depende dos projetos. A página aparece enquanto a lista carrega (sem o esqueleto de projetos) e, se ela falhar, com a faixa "Não foi possível carregar os projetos" acima da página, sem o `h1` oculto (a página já tem o dela).
+- **Membros sem a lista:** `/equipe/membros` (e também `/equipe` e `/equipe/conexoes`) não depende dos projetos. A página aparece enquanto a lista carrega (sem o esqueleto de projetos) e, se ela falhar, com a faixa "Não foi possível carregar os projetos" acima da página, sem o `h1` oculto (a página já tem o dela).
 - **Falha com dados:** `Banner` laranja no topo do conteúdo, "Não foi possível atualizar os projetos" / "Mostrando os últimos dados carregados. Confira sua conexão e tente de novo.", com "Tentar de novo". A tela continua.
 
 ### Criar, renomear e arquivar
@@ -233,6 +236,18 @@ Cabeçalho de página (`PageHeader`): caminho em mono e `h1`.
 
 ### Painel "Projeto"
 Em Configurações: `h2` "Projeto", "Nome" e "Endereço" (mono, só leitura) em lista de definição, botões "Renomear" (ghost, 44) e "Arquivar" (laranja, 44, ícone `Archive`).
+
+## Visão geral da equipe (navegação 03)
+
+Rota `/equipe`, dentro da casca, sem projeto atual, aberta pelo grupo Equipe do menu lateral. Só leitura, igual para admin e membro; usa só o que a API já devolve (`/me`, `/members`, `/connections`). Não depende da lista de projetos. Telas `App-Equipe-Visao-Geral` e `App-Equipe-Visao-Geral-Estados`.
+
+- **Cabeçalho:** `PageHeader` com `~/equipe` e `h1` = o nome da equipe ("Acme", quebra onde precisar). Abaixo, "Endereço" (`fg-muted`) e o slug em mono (`acme`), sem domínio.
+- **Painéis** (lado a lado na larga, empilhados na estreita), cada um com `h2` e um link no fim, que funciona em qualquer estado:
+  - **Membros:** "N pessoas · N admins" (singular com 1) e, abaixo, "N convites pendentes" ou "Nenhum convite pendente". Link `Ver membros` (seta).
+  - **Conexões:** uma linha por conexão, em ordem de nome: nome (600), "tipo · plataforma" (`fg-muted`) e o estado com ponto e texto (as cores da página Conexões; nunca só a cor). Sem conexão: "Nenhuma conexão ainda.". Link `Ver conexões`.
+- **Carregando:** cada painel mostra o próprio esqueleto (duas barras) com `role="status"`, `aria-busy` e "Carregando membros"/"Carregando conexões" só para leitor de tela.
+- **Falha:** só o painel que falhou mostra "Não foi possível carregar o resumo." com ícone laranja e "Tentar de novo" (o mesmo botão das faixas, desativado durante a nova tentativa); o outro continua. Com dados na tela, uma falha ao atualizar não muda nada (o resumo continua).
+- **Foco:** chegar pelo menu recolhido leva o foco ao `h1`; pelo menu aberto, fica no item. Sem outro destino de foco.
 
 ## Membros e convites (fase 1)
 

@@ -107,7 +107,7 @@ describe('destino depois de sair', () => {
     seedSession();
     const app = await renderHistory();
     logoutAnswers(204);
-    await app.user.click(screen.getByRole('button', { name: /Acme/ }));
+    await app.user.click(screen.getByRole('button', { name: 'Equipe Acme' }));
     await app.user.click(await screen.findByRole('menuitem', { name: 'Sair' }));
     await waitFor(() => expect(app.path()).toBe('/login'));
     await pause();
@@ -170,7 +170,7 @@ describe('sair', () => {
   type App = ReturnType<typeof renderApp>;
 
   async function signOutFromMenu(app: App) {
-    await app.user.click(screen.getByRole('button', { name: /Acme/ }));
+    await app.user.click(screen.getByRole('button', { name: 'Equipe Acme' }));
     await app.user.click(await screen.findByRole('menuitem', { name: 'Sair' }));
   }
 
@@ -278,7 +278,7 @@ describe('enquanto sai', () => {
         );
       }),
     );
-    await app.user.click(screen.getByRole('button', { name: /Acme/ }));
+    await app.user.click(screen.getByRole('button', { name: 'Equipe Acme' }));
     await app.user.click(await screen.findByRole('menuitem', { name: 'Sair' }));
     // A cópia local já foi apagada; falta o servidor responder.
     await waitFor(() => expect(localStorage.getItem('env.auth')).toBeNull());

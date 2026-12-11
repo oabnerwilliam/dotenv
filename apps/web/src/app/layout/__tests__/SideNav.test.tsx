@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { boardBackend } from '../../../test/board';
+import { connectionsBackend } from '../../../test/connections';
 import { setNarrow } from '../../../test/matchMedia';
 import { membersBackend } from '../../../test/members';
 import { ATLAS, HYDRA, projectsAnswers, projectsHeld, VEGA } from '../../../test/projects';
@@ -21,6 +22,8 @@ const sidebar = () => screen.getByRole('complementary', { name: 'Menu lateral' }
 const sectionsNav = () => within(sidebar()).getByRole('navigation', { name: 'Seções do projeto' });
 const toggle = () => screen.getByRole('button', { name: 'Alternar menu lateral' });
 const current = (link: HTMLElement) => link.getAttribute('aria-current');
+
+const TEAM_ITEMS = ['Visão geral', 'Membros', 'Conexões'];
 
 const SUBPAGES = [
   'Projeto',
@@ -247,6 +250,216 @@ describe('grupo Configurações', () => {
   });
 });
 
+describe('grupo Equipe', () => {
+  const teamNav = () => within(sidebar()).getByRole('navigation', { name: 'Equipe' });
+  const teamButton = () => within(teamNav()).getByRole('button', { name: 'Acme' });
+  const teamLinks = () => within(teamNav()).queryAllByRole('link');
+  /** `a` vem antes de `b` no documento (a ordem do Tab). */
+  const before = (a: Element, b: Element) =>
+    Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+  it('fica no rodapé, depois do projeto e antes do "Recolher", fechado e sem o bloco do alto', async () => {
+    projectsAnswers([ATLAS]);
+    await openAsMember();
+
+    expect(teamButton()).toHaveAttribute('aria-expanded', 'false');
+    expect(teamButton()).toHaveAttribute('title', 'Acme');
+    expect(teamButton()).toHaveClass('text-fg');
+    expect(teamLinks()).toEqual([]);
+    const collapse = within(sidebar()).getByRole('button', { name: 'Recolher menu lateral' });
+    expect(before(sectionsNav(), teamButton())).toBe(true);
+    expect(before(teamButton(), collapse)).toBe(true);
+    // Fora da região que rola: abrir os grupos nunca tira o botão da tela.
+    expect(sectionsNav().closest('[data-scroll-region]')).not.toContainElement(teamButton());
+    // Só o avatar da nav se chama "Equipe Acme".
+    expect(screen.getAllByRole('button', { name: 'Equipe Acme' })).toHaveLength(1);
+  });
+
+  it('abrir mostra os três itens acima do botão, com o foco no primeiro; Esc fecha e volta ao botão', async () => {
+    projectsAnswers([ATLAS]);
+    connectionsBackend();
+    const app = await openAsMember();
+
+    await app.user.click(teamButton());
+
+    expect(teamButton()).toHaveAttribute('aria-expanded', 'true');
+    const list = document.getElementById(teamButton().getAttribute('aria-controls') ?? '');
+    expect(list).not.toBeNull();
+    expect(teamLinks().map((link) => link.textContent)).toEqual(TEAM_ITEMS);
+    expect(teamLinks().map((link) => link.getAttribute('href'))).toEqual([
+      '/equipe',
+      '/equipe/membros',
+      '/equipe/conexoes',
+    ]);
+    expect(before(list!, teamButton())).toBe(true);
+    expect(teamLinks()[0]).toHaveFocus();
+    // Abrir não navega.
+    expect(app.path()).toBe('/p/atlas');
+
+    // A ordem do Tab segue a da tela: os itens, o botão, o "Recolher".
+    await app.user.tab();
+    expect(teamLinks()[1]).toHaveFocus();
+    await app.user.tab();
+    await app.user.tab();
+    expect(teamButton()).toHaveFocus();
+    await app.user.tab();
+    expect(within(sidebar()).getByRole('button', { name: 'Recolher menu lateral' })).toHaveFocus();
+
+    await app.user.click(teamLinks()[2]!);
+    await screen.findByRole('heading', { level: 1, name: 'Conexões' });
+    teamLinks()[1]!.focus();
+    await app.user.keyboard('{Escape}');
+    expect(teamButton()).toHaveAttribute('aria-expanded', 'false');
+    expect(teamButton()).toHaveFocus();
+  });
+
+  it.each([
+    ['Enter', '{Enter}'],
+    ['Espaço', ' '],
+  ])('abre pelo teclado (%s) e o botão fecha de novo', async (_key, key) => {
+    projectsAnswers([ATLAS]);
+    const app = await openAsMember();
+    teamButton().focus();
+
+    await app.user.keyboard(key);
+    expect(teamLinks()[0]).toHaveFocus();
+
+    await app.user.click(teamButton());
+    expect(teamButton()).toHaveAttribute('aria-expanded', 'false');
+    expect(teamLinks()).toEqual([]);
+  });
+
+  it('nas páginas da equipe abre sozinho, marca o item e não move o foco', async () => {
+    projectsAnswers([ATLAS]);
+    membersBackend();
+    const app = await openAsMember('/equipe/membros', 'Membros');
+
+    expect(teamButton()).toHaveAttribute('aria-expanded', 'true');
+    expect(teamButton()).toHaveClass('text-accent');
+    expect(current(within(teamNav()).getByRole('link', { name: 'Membros' }))).toBe('page');
+    expect(current(within(teamNav()).getByRole('link', { name: 'Visão geral' }))).toBeNull();
+    expect(document.body).toHaveFocus();
+
+    await app.user.click(teamButton());
+    expect(teamButton()).toHaveAttribute('aria-expanded', 'false');
+    // Fechado, continua dizendo que a página aberta é dele.
+    expect(teamButton()).toHaveClass('text-accent');
+  });
+
+  it('escolher um item no menu aberto navega e deixa o foco nele', async () => {
+    projectsAnswers([ATLAS]);
+    membersBackend();
+    connectionsBackend();
+    const app = await openAsMember('/equipe/membros', 'Membros');
+
+    const overview = within(teamNav()).getByRole('link', { name: 'Visão geral' });
+    await app.user.click(overview);
+
+    await screen.findByRole('heading', { level: 1, name: 'Acme' });
+    expect(app.path()).toBe('/equipe');
+    expect(current(overview)).toBe('page');
+    expect(overview).toHaveFocus();
+  });
+
+  it('chegar a uma página da equipe por outro caminho abre o grupo', async () => {
+    projectsAnswers([ATLAS]);
+    membersBackend();
+    const app = await openAsMember();
+    expect(teamButton()).toHaveAttribute('aria-expanded', 'false');
+
+    await act(() => app.router.navigate('/equipe/membros'));
+
+    await screen.findByRole('heading', { level: 1, name: 'Membros' });
+    expect(teamButton()).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('em tela estreita abre para baixo, sem mover o foco', async () => {
+    setNarrow(true);
+    projectsAnswers([ATLAS]);
+    const app = await openAsMember();
+    await app.user.click(toggle());
+
+    teamButton().focus();
+    await app.user.keyboard('{Enter}');
+
+    expect(teamLinks().map((link) => link.textContent)).toEqual(TEAM_ITEMS);
+    const list = document.getElementById(teamButton().getAttribute('aria-controls') ?? '');
+    expect(before(teamButton(), list!)).toBe(true);
+    expect(teamButton()).toHaveFocus();
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+
+    teamLinks()[0]!.focus();
+    await app.user.keyboard('{Escape}');
+    expect(teamButton()).toHaveFocus();
+    expect(teamLinks()).toEqual([]);
+  });
+
+  describe('menu recolhido', () => {
+    async function openCollapsed(path = '/p/atlas', title = 'Board') {
+      projectsAnswers([ATLAS]);
+      membersBackend();
+      connectionsBackend();
+      const app = await openAsMember(path, title);
+      await app.user.click(
+        within(sidebar()).getByRole('button', { name: 'Recolher menu lateral' }),
+      );
+      return app;
+    }
+
+    it('o quadrado fica na base, depois das seções, e abre o painel com os três itens', async () => {
+      const app = await openCollapsed();
+      const expand = within(sidebar()).getByRole('button', { name: 'Expandir menu lateral' });
+      expect(before(sectionsNav(), teamButton())).toBe(true);
+      expect(before(teamButton(), expand)).toBe(true);
+      expect(teamButton()).toHaveAttribute('aria-haspopup', 'menu');
+      expect(teamButton().querySelector('[aria-hidden="true"]')).toHaveTextContent(/^Ac$/);
+      expect(screen.getAllByRole('button', { name: 'Equipe Acme' })).toHaveLength(1);
+
+      await app.user.click(teamButton());
+
+      const menu = await screen.findByRole('menu', { name: 'Acme' });
+      expect(
+        within(menu)
+          .getAllByRole('menuitem')
+          .map((item) => item.textContent),
+      ).toEqual(TEAM_ITEMS);
+    });
+
+    it('escolher um item leva o foco ao título da página', async () => {
+      const app = await openCollapsed();
+      await app.user.click(teamButton());
+      const menu = await screen.findByRole('menu', { name: 'Acme' });
+
+      await app.user.click(within(menu).getByRole('menuitem', { name: 'Visão geral' }));
+
+      const title = await screen.findByRole('heading', { level: 1, name: 'Acme' });
+      expect(app.path()).toBe('/equipe');
+      await waitFor(() => expect(title).toHaveFocus());
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    });
+
+    it('Esc fecha o painel e devolve o foco ao quadrado', async () => {
+      const app = await openCollapsed();
+      await app.user.click(teamButton());
+      await screen.findByRole('menu', { name: 'Acme' });
+
+      await app.user.keyboard('{Escape}');
+
+      await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+      await waitFor(() => expect(teamButton()).toHaveFocus());
+    });
+
+    it('nas páginas da equipe o quadrado fica marcado e o painel marca o item', async () => {
+      const app = await openCollapsed('/equipe/conexoes', 'Conexões');
+
+      expect(teamButton()).toHaveClass('text-accent');
+      await app.user.click(teamButton());
+      const menu = await screen.findByRole('menu', { name: 'Acme' });
+      expect(current(within(menu).getByRole('menuitem', { name: 'Conexões' }))).toBe('page');
+    });
+  });
+});
+
 describe('SideNav', () => {
   it('mostra só o projeto aberto, com as seções como itens principais', async () => {
     projectsAnswers([ATLAS, HYDRA, VEGA]);
@@ -289,18 +502,59 @@ describe('SideNav', () => {
     expect(within(title).getByText(long.name)).toHaveClass('min-w-0', 'truncate');
   });
 
-  it('fora de um projeto, o menu só tem a equipe', async () => {
+  it('fora de um projeto, o menu tem a dica, o grupo Equipe e o "Recolher"', async () => {
     projectsAnswers([ATLAS, HYDRA]);
     membersBackend();
     await openAsMember('/equipe/membros', 'Membros');
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Projeto' })).toBeEnabled());
 
     expect(within(sidebar()).queryByRole('navigation', { name: 'Seções do projeto' })).toBeNull();
-    expect(within(sidebar()).queryAllByRole('link')).toEqual([]);
-    expect(within(sidebar()).getByTitle('Acme')).toBeInTheDocument();
+    expect(
+      within(sidebar()).getByText('Nenhum projeto aberto. Escolha um no seletor.'),
+    ).toBeInTheDocument();
+    expect(
+      within(sidebar())
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(TEAM_ITEMS);
     expect(
       within(sidebar()).getByRole('button', { name: 'Recolher menu lateral' }),
     ).toBeInTheDocument();
+  });
+
+  it('dentro de um projeto, sem a dica', async () => {
+    projectsAnswers([ATLAS]);
+    await openAsMember();
+    expect(within(sidebar()).queryByText(/Nenhum projeto aberto/)).not.toBeInTheDocument();
+  });
+
+  it('com falha na lista, sem a dica', async () => {
+    projectsAnswers({ code: 'INTERNAL', message: 'Erro interno.' }, 500);
+    membersBackend();
+    await openAsMember('/equipe/membros', 'Membros');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não foi possível carregar os projetos',
+    );
+    expect(within(sidebar()).queryByText(/Nenhum projeto/)).not.toBeInTheDocument();
+  });
+
+  it('equipe sem projeto: a dica manda criar', async () => {
+    projectsAnswers([]);
+    membersBackend();
+    await openAsMember('/equipe/membros', 'Membros');
+    expect(
+      await within(sidebar()).findByText('Nenhum projeto ainda. Crie um no seletor.'),
+    ).toBeInTheDocument();
+    expect(within(sidebar()).queryByText(/Escolha um/)).not.toBeInTheDocument();
+  });
+
+  it('carregando a lista, sem a dica', async () => {
+    const release = projectsHeld([ATLAS]);
+    membersBackend();
+    await openAsMember('/equipe/membros', 'Membros');
+    expect(within(sidebar()).queryByText(/Nenhum projeto aberto/)).not.toBeInTheDocument();
+    release();
+    expect(await within(sidebar()).findByText(/Nenhum projeto aberto/)).toBeInTheDocument();
   });
 
   it.each([
@@ -328,13 +582,6 @@ describe('SideNav', () => {
     );
   });
 
-  it('mostra a equipe, sem ação, com o nome completo no título', async () => {
-    await openAsMember();
-
-    expect(within(sidebar()).getByTitle('Acme')).toHaveTextContent('Acme');
-    expect(within(sidebar()).queryByRole('button', { name: /Acme/ })).not.toBeInTheDocument();
-  });
-
   it('recolhido mantém os nomes acessíveis, sem projetos nem "Novo projeto"', async () => {
     projectsAnswers([ATLAS, HYDRA]);
     const app = await openAsMember();
@@ -342,7 +589,11 @@ describe('SideNav', () => {
     await app.user.click(within(sidebar()).getByRole('button', { name: 'Recolher menu lateral' }));
 
     const rail = within(sidebar());
-    expect(rail.getByRole('img', { name: 'Equipe Acme' })).toHaveAttribute('title', 'Acme');
+    expect(
+      within(rail.getByRole('navigation', { name: 'Equipe' })).getByRole('button', {
+        name: 'Acme',
+      }),
+    ).toHaveAttribute('title', 'Acme');
     expect(rail.queryByRole('navigation', { name: 'Projetos' })).toBeNull();
     expect(rail.queryByRole('link', { name: 'Atlas' })).toBeNull();
     expect(rail.queryByRole('link', { name: 'Hydra' })).toBeNull();
