@@ -18,6 +18,7 @@ Como membro, quero encontrar a equipe, os membros e as conexões num lugar só d
 - **Visão geral com o nome da equipe no título:** o `h1` é o nome da equipe ("Acme"), não "Visão geral". Abaixo, o endereço e dois painéis-atalho com resumo: **Membros** (pessoas, admins, convites pendentes, link "Ver membros") e **Conexões** (uma linha por conexão: nome, tipo, estado com ponto e texto; link "Ver conexões").
 - **Endereço só com o slug** (`acme`, em mono), como no menu do avatar e no painel Projeto. A spec dizia `env.app/slug`; corrigida aqui (o app ainda não tem domínio público).
 - **Menu sem projeto aberto** (Visão geral, Membros, Conexões, projeto não encontrado): o grupo Equipe **abre sozinho** nas páginas da equipe, e o alto do menu mostra uma dica discreta: "Nenhum projeto aberto. Escolha um no seletor."
+- **Equipe sem nenhum projeto** (decisão na revisão, 2026-12-11): a dica vira "Nenhum projeto ainda. Crie um no seletor.", porque o seletor só oferece "Novo projeto".
 
 ## Como está hoje
 

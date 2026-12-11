@@ -109,10 +109,13 @@ function ExpandedSideNav({
       <div data-scroll-region className="-m-1 min-h-0 flex-1 p-1 md:overflow-y-auto">
         {loading && <ProjectSkeleton />}
         {current && <ProjectMenu project={current} />}
-        {/* Sem projeto aberto (as páginas da equipe, o não encontrado), com a lista já carregada: o alto não fica mudo. */}
+        {/* Sem projeto aberto (as páginas da equipe, o não encontrado), com a lista já carregada:
+            o alto não fica mudo. Sem nenhum projeto, o seletor só oferece criar. */}
         {projects && !current && (
           <p className="px-2.5 py-1 text-[13px] leading-normal text-fg-muted">
-            Nenhum projeto aberto. Escolha um no seletor.
+            {projects.length === 0
+              ? 'Nenhum projeto ainda. Crie um no seletor.'
+              : 'Nenhum projeto aberto. Escolha um no seletor.'}
           </p>
         )}
       </div>

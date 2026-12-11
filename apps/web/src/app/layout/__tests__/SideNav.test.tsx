@@ -302,6 +302,8 @@ describe('grupo Equipe', () => {
     await app.user.tab();
     await app.user.tab();
     expect(teamButton()).toHaveFocus();
+    await app.user.tab();
+    expect(within(sidebar()).getByRole('button', { name: 'Recolher menu lateral' })).toHaveFocus();
 
     await app.user.click(teamLinks()[2]!);
     await screen.findByRole('heading', { level: 1, name: 'Conexões' });
@@ -410,7 +412,7 @@ describe('grupo Equipe', () => {
       expect(before(sectionsNav(), teamButton())).toBe(true);
       expect(before(teamButton(), expand)).toBe(true);
       expect(teamButton()).toHaveAttribute('aria-haspopup', 'menu');
-      expect(teamButton()).toHaveTextContent('Ac');
+      expect(teamButton().querySelector('[aria-hidden="true"]')).toHaveTextContent(/^Ac$/);
       expect(screen.getAllByRole('button', { name: 'Equipe Acme' })).toHaveLength(1);
 
       await app.user.click(teamButton());
@@ -526,7 +528,25 @@ describe('SideNav', () => {
     expect(within(sidebar()).queryByText(/Nenhum projeto aberto/)).not.toBeInTheDocument();
   });
 
-  it('carregando ou com falha na lista, sem a dica', async () => {
+  it('com falha na lista, sem a dica', async () => {
+    projectsAnswers({ code: 'INTERNAL', message: 'Erro interno.' }, 500);
+    membersBackend();
+    await openAsMember('/equipe/membros', 'Membros');
+    await screen.findByRole('alert');
+    expect(within(sidebar()).queryByText(/Nenhum projeto/)).not.toBeInTheDocument();
+  });
+
+  it('equipe sem projeto: a dica manda criar', async () => {
+    projectsAnswers([]);
+    membersBackend();
+    await openAsMember('/equipe/membros', 'Membros');
+    expect(
+      await within(sidebar()).findByText('Nenhum projeto ainda. Crie um no seletor.'),
+    ).toBeInTheDocument();
+    expect(within(sidebar()).queryByText(/Escolha um/)).not.toBeInTheDocument();
+  });
+
+  it('carregando a lista, sem a dica', async () => {
     const release = projectsHeld([ATLAS]);
     membersBackend();
     await openAsMember('/equipe/membros', 'Membros');

@@ -53,11 +53,14 @@ type Summary<T> = {
  */
 function SummaryPanel<T>({
   title,
+  loadingText,
   query,
   link,
   children,
 }: {
   title: string;
+  /** O texto do carregando, para o leitor de tela. */
+  loadingText: string;
   query: Summary<T>;
   link: { to: string; label: string };
   children: (data: T, headingId: string) => ReactNode;
@@ -71,7 +74,7 @@ function SummaryPanel<T>({
           {data !== undefined && children(data, headingId)}
           {data === undefined && !failedToLoad && (
             <div role="status" aria-busy="true" className="flex flex-col gap-2.5">
-              <span className="sr-only">Carregando {title.toLowerCase()}</span>
+              <span className="sr-only">{loadingText}</span>
               <Skeleton className="h-3.5 w-[45%]" />
               <Skeleton className="h-3 w-[35%]" />
             </div>
@@ -105,6 +108,7 @@ function MembersSummary() {
   return (
     <SummaryPanel
       title="Membros"
+      loadingText="Carregando membros"
       query={useMembers()}
       link={{ to: '/equipe/membros', label: 'Ver membros' }}
     >
@@ -131,6 +135,7 @@ function ConnectionsSummary() {
   return (
     <SummaryPanel
       title="Conexões"
+      loadingText="Carregando conexões"
       query={useConnections()}
       link={{ to: '/equipe/conexoes', label: 'Ver conexões' }}
     >
