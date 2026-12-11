@@ -282,6 +282,7 @@ test.describe('desktop', () => {
     );
     await page.screenshot({ path: 'test-results/homologacao/nav-03/painel-recolhido.png' });
     await page.keyboard.press('ArrowDown');
+    await expect(menu.getByRole('menuitem', { name: 'Membros' })).toBeFocused();
     await page.keyboard.press('ArrowDown');
     await expect(menu.getByRole('menuitem', { name: 'Conexões' })).toBeFocused();
     await page.keyboard.press('Enter');
