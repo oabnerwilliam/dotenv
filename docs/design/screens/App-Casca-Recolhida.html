@@ -152,6 +152,24 @@ h1.title{font-size:28px;font-weight:600;letter-spacing:-.02em;overflow-wrap:anyw
 .panel{padding:20px}
 .dl>div{grid-template-columns:minmax(0,1fr);gap:4px}
 }
+
+/* grupo Equipe (nav 03) */
+.tnav{margin-top:auto;display:flex;flex-direction:column;gap:2px;flex:none;min-width:0}
+.tnav+.collapse{margin-top:0}
+.tgrp{display:flex;align-items:center;gap:8px;min-height:44px;width:100%;min-width:0;padding:0 10px;border:0;border-radius:6px;background:#12161B;color:#E6EDF3;font-size:14px;font-weight:600;text-align:left}
+.tgrp:hover{background:#1A2028}
+.tgrp .chev{margin-left:auto;flex:none;color:#8B98A8;transition:transform .15s}
+.tgrp[aria-expanded=true] .chev{transform:rotate(180deg)}
+.tgrp.on{color:#BEF264}
+.tgrp.focus{outline:2px solid #BEF264;outline-offset:2px}
+.tsubs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.nohint{padding:4px 10px;font-size:13px;line-height:1.5;color:#8B98A8}
+.rail .tnav{align-items:center;gap:12px}
+.sq.team{background:#1B222B;border-color:#2F3944;color:#E6EDF3}
+.sq.team.on{color:#BEF264;border-color:#BEF264}
+.fly.up{top:auto;bottom:0}
+@media (prefers-reduced-motion:reduce){.tgrp .chev{transition:none}}
+@media (max-width:767.98px){.side .tnav{flex-direction:column-reverse}}
 </style>
 </head>
 <body>
@@ -166,8 +184,8 @@ h1.title{font-size:28px;font-weight:600;letter-spacing:-.02em;overflow-wrap:anyw
 </header>
 <div class="body">
 <aside class="rail" aria-label="Menu lateral">
-<span class="sig" style="width:44px;height:44px;border-radius:8px" role="img" aria-label="Equipe Acme" title="Acme">Ac</span>
-<span aria-hidden="true" class="rule"></span><nav aria-label="Seções do projeto" class="nav" style="gap:4px"><a class="sq" href="App-Projeto-Board.html" aria-label="Board" title="Board" aria-current="page"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></a><a class="sq" href="App-Projeto-Historico.html" aria-label="Histórico" title="Histórico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></a><button class="sq" aria-haspopup="menu" aria-expanded="false" aria-label="Configurações" title="Configurações"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button></nav>
+<nav aria-label="Seções do projeto" class="nav" style="gap:4px"><a class="sq" href="App-Projeto-Board.html" aria-label="Board" title="Board" aria-current="page"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></a><a class="sq" href="App-Projeto-Historico.html" aria-label="Histórico" title="Histórico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></a><button class="sq" aria-haspopup="menu" aria-expanded="false" aria-label="Configurações" title="Configurações"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button></nav>
+<nav aria-label="Equipe" class="tnav"><span aria-hidden="true" class="rule"></span><button class="sq team" aria-haspopup="menu" aria-expanded="false" aria-label="Acme" title="Acme">Ac</button></nav>
 <button class="collapse" aria-label="Expandir menu lateral" title="Expandir"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 17 5-5-5-5"/><path d="m13 17 5-5-5-5"/></svg></button>
 </aside>
 <main class="main"><div class="content">
