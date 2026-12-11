@@ -1,5 +1,5 @@
 // O grupo "Equipe" no rodapé do menu lateral: Visão geral, Membros e Conexões (navegação 03).
-import { ChevronUp } from 'lucide-react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useId, useRef, type KeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { NavLink, useMatch } from 'react-router';
@@ -27,6 +27,8 @@ export function TeamGroup({ team, narrow }: { team: Team; narrow: boolean }) {
   const listId = useId();
   const button = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLUListElement>(null);
+  // A seta aponta para onde a lista abre.
+  const Chevron = narrow ? ChevronDown : ChevronUp;
 
   function toggle() {
     if (open) {
@@ -74,7 +76,7 @@ export function TeamGroup({ team, narrow }: { team: Team; narrow: boolean }) {
         )}
       >
         <span className="min-w-0 truncate">{team.name}</span>
-        <ChevronUp
+        <Chevron
           aria-hidden="true"
           size={16}
           strokeWidth={1.8}
