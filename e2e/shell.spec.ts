@@ -309,7 +309,7 @@ test.describe('desktop', () => {
     await expect(teamButton(page)).toBeInViewport();
     await expect(button(page, 'Recolher menu lateral')).toBeInViewport();
     await expect(sidebar(page).getByRole('link', { name: 'Visão geral' })).toBeInViewport();
-    const last = sidebar(page).getByRole('link', { name: 'Leitura do código' });
+    const last = sidebar(page).getByRole('link', { name: 'Leituras das conexões' });
     await last.focus();
     await expect(last).toBeInViewport();
     await page.screenshot({ path: 'test-results/homologacao/nav-03/janela-baixa.png' });
@@ -367,7 +367,7 @@ test.describe('desktop', () => {
 
     // O último item (o grupo Configurações está aberto), alcançado pelo teclado, entra na área
     // visível do miolo.
-    const last = sidebar(page).getByRole('link', { name: 'Leitura do código' });
+    const last = sidebar(page).getByRole('link', { name: 'Leituras das conexões' });
     await last.focus();
     await expect(last).toBeInViewport();
     await expect(button(page, 'Recolher menu lateral')).toBeInViewport();
@@ -432,7 +432,7 @@ test.describe('375px', () => {
     await group.click();
 
     await expect(group).toHaveAttribute('aria-expanded', 'true');
-    await expect(sidebar(page).getByRole('link', { name: 'Leitura do código' })).toBeVisible();
+    await expect(sidebar(page).getByRole('link', { name: 'Leituras das conexões' })).toBeVisible();
     await expect(page.getByRole('menu')).toHaveCount(0);
     await expectNoHorizontalScroll(page, 'grupo Configurações, 375px');
     await page.screenshot({ path: 'test-results/homologacao/nav-02/grupo-375.png' });
