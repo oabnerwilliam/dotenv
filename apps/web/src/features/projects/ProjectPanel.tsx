@@ -12,6 +12,9 @@ import { useProject } from './ProjectScope';
 import { useProjects } from './useProjects';
 
 const ROW_CLASS =
+  'grid min-h-[52px] items-center gap-1 border-line-subtle py-2 md:grid-cols-[120px_minmax(0,1fr)] md:gap-3';
+
+const ROW_CLASS_BORDER =
   'grid min-h-[52px] items-center gap-1 border-t border-line-subtle py-2 md:grid-cols-[120px_minmax(0,1fr)] md:gap-3';
 
 /** O painel "Projeto" das Configurações: dados do projeto, renomear e arquivar. */
@@ -47,11 +50,11 @@ export function ProjectPanel() {
         <>
           <dl>
             <div className={ROW_CLASS}>
-              <dt className="text-[13px] text-fg-muted">Nome</dt>
+              <dt className="text-[13px] text-fg-muted">Nome:</dt>
               <dd className="text-sm wrap-anywhere">{project.name}</dd>
             </div>
-            <div className={ROW_CLASS}>
-              <dt className="text-[13px] text-fg-muted">Endereço</dt>
+            <div className={ROW_CLASS_BORDER}>
+              <dt className="text-[13px] text-fg-muted">Endereço:</dt>
               <dd className="font-mono text-sm wrap-anywhere">{project.slug}</dd>
             </div>
           </dl>
