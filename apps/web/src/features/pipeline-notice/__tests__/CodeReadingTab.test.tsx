@@ -12,13 +12,13 @@ async function openPage(role: 'admin' | 'member' = 'admin') {
   meAnswers({ ...MEMBER, role });
   projectsBackend([ATLAS]);
   const app = renderApp('/p/atlas/configuracoes/leituras');
-  await screen.findByRole('heading', { level: 1, name: 'Leitura do código' });
+  await screen.findByRole('heading', { level: 1, name: 'Leituras das conexões' });
   return app;
 }
 
-const panel = () => screen.findByRole('region', { name: 'Leitura do código' });
+const panel = () => screen.findByRole('tabpanel', { name: 'Código' });
 
-describe('painel Leitura do código', () => {
+describe('aba Código das leituras das conexões', () => {
   afterEach(() => vi.restoreAllMocks());
 
   // Na subpágina própria, o painel mostra o carregando e a falha da consulta (antes ficavam com o
@@ -106,7 +106,7 @@ describe('painel Leitura do código', () => {
 
     await waitFor(() =>
       expect(
-        within(screen.getByRole('region', { name: 'Leitura do código' })).getAllByText('Lido'),
+        within(screen.getByRole('tabpanel', { name: 'Código' })).getAllByText('Lido'),
       ).toHaveLength(3),
     );
     // Clique duplo: um pedido só.

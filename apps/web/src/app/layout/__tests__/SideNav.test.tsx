@@ -31,7 +31,7 @@ const SUBPAGES = [
   'Serviços',
   'Regras',
   'Aviso do pipeline',
-  'Leitura do código',
+  'Leituras das conexões',
 ];
 
 describe('grupo Configurações', () => {

@@ -144,6 +144,19 @@ export const deployReadingSchema = z.object({
 });
 export type DeployReading = z.infer<typeof deployReadingSchema>;
 
+// A leitura dos tickets no gerenciador de tarefas, uma por projeto (é o que o sistema guarda).
+// `available` é falso quando o projeto não tem conexão de tarefas com leitura. `ticketCount` conta
+// as chaves distintas dos ambientes ativos ligados ao gerenciador. `pending`: ainda não foi lida.
+export const ticketReadingSchema = z.object({
+  available: z.boolean(),
+  connectionName: z.string().nullable(),
+  ticketCount: z.number().int().nonnegative(),
+  status: z.enum(['pending', 'ok', 'error']),
+  reason: deployReadingReasonSchema.nullable(),
+  readAt: z.string().nullable(),
+});
+export type TicketReading = z.infer<typeof ticketReadingSchema>;
+
 // Um trecho pronto para colar no pipeline. O rótulo ("nome da plataforma de pipeline") vem da API.
 export const pipelineSnippetSchema = z.object({
   id: z.string(),

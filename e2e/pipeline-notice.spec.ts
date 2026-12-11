@@ -21,7 +21,7 @@ test.beforeEach(async () => {
 const heading = (page: Page, name: string) => page.getByRole('heading', { level: 1, name });
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const panel = (page: Page) => page.getByRole('region', { name: 'Aviso do pipeline' });
-const readingPanel = (page: Page) => page.getByRole('region', { name: 'Leitura do código' });
+const readingPanel = (page: Page) => page.getByRole('region', { name: 'Leituras das conexões' });
 
 async function createTeam(page: Page) {
   await loginAs(page, OWNER);
@@ -40,7 +40,7 @@ async function openPanel(page: Page) {
 
 async function openReading(page: Page) {
   await page.goto('/p/atlas/configuracoes/leituras');
-  await expect(heading(page, 'Leitura do código')).toBeVisible();
+  await expect(heading(page, 'Leituras das conexões')).toBeVisible();
 }
 
 /** Gera o token pela tela e devolve o valor mostrado. */

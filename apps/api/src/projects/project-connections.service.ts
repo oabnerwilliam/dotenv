@@ -47,11 +47,21 @@ export class ProjectConnectionsService {
         await assertStillAdmin(tx, actor);
         await this.assertChoice(tx, actor.teamId, input.codeConnectionId, 'code');
         await this.assertChoice(tx, actor.teamId, input.trackerConnectionId, 'tracker');
+        const before = await tx.project.findUniqueOrThrow({
+          where: { id: projectId },
+          select: { trackerConnectionId: true },
+        });
         const project = await tx.project.update({
           where: { id: projectId },
           data: {
             codeConnectionId: input.codeConnectionId,
             trackerConnectionId: input.trackerConnectionId,
+            // Outra conexão de tarefas: a última consulta (e a falha dela) era da antiga. Zerar faz a
+            // aba Tarefas voltar a "aguardando" e a consulta rodar já, sem o espaçamento de 30 s.
+            ...(before.trackerConnectionId !== input.trackerConnectionId && {
+              ticketsTriedAt: null,
+              ticketsError: null,
+            }),
           },
           select: { codeConnectionId: true, trackerConnectionId: true },
         });

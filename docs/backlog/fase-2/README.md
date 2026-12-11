@@ -32,7 +32,7 @@ As histórias sem plano têm só um **esqueleto de planejamento** (ver o [README
 | [21 Botão "Usar" no drawer (com a regra "em uso exige Dev")](21-botao-usar.md) | a planejar |
 | [22 Várias branches base por serviço](22-varias-branches-base.md) | a planejar |
 | [23 Ligar deploys guardados a ambientes e serviços novos](23-ligar-observacoes-guardadas.md) | a implementar |
-| [24 Leituras das conexões (código e tarefas, em abas)](24-leituras-das-conexoes.md) | a implementar |
+| [24 Leituras das conexões (código e tarefas, em abas)](24-leituras-das-conexoes.md) | concluída |
 | [25 Deploy em ambiente reservado vira aviso](25-deploy-em-ambiente-reservado.md) | a planejar |
 | [26 Liga/desliga das automações por projeto](26-liga-desliga-das-automacoes.md) | a implementar |
 | [27 Identidade do membro nas plataformas e "atribuir a mim"](27-identidade-e-atribuir-a-mim.md) | a planejar |

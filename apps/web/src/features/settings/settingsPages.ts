@@ -8,7 +8,7 @@ export const SETTINGS_PAGES = [
   { slug: 'servicos', label: 'Serviços' },
   { slug: 'regras', label: 'Regras' },
   { slug: 'aviso-do-pipeline', label: 'Aviso do pipeline' },
-  { slug: 'leituras', label: 'Leitura do código' },
+  { slug: 'leituras', label: 'Leituras das conexões' },
 ] as const;
 
 export type SettingsPageSlug = (typeof SETTINGS_PAGES)[number]['slug'];

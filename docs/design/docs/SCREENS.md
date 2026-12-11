@@ -46,7 +46,7 @@ interface Evento { quando: string; ambiente: string; tipo: 'deploy'|'reserva'|'l
 3. **Editar informações** (`App-Drawer-Editar`): nota "o que você editar fica marcado como manual…", campos Status (select), Ticket (mono), Dev, QA, cada um com a dica do valor detectado e a origem; "restaurar" nos editados. Salvar (`> Salvar alterações`) / Cancelar.
 4. **Reservar** (`App-Reservar`), **Bloquear** (`App-Bloquear`), **Liberar** (`App-Liberar`): modais. Select aberto: `App-Select-Aberto`.
 5. **Histórico** (`App-Historico`): filtros Ambiente, Tipo, Período (7 dias, Hoje, 30 dias); eventos agrupados por dia, mais recentes primeiro; cada linha com hora, ambiente (inline com ponto de status), texto (verbo em negrito, branches/tickets em mono) e Tag da origem.
-6. **Configurações** (`App-Config`, `App-Config-Subpagina`): uma subpágina por painel (**Projeto**, **Ambientes**, **Serviços**, **Regras**, **Aviso do pipeline**, **Leitura do código**), desde a navegação 02. Ver "Configurações do projeto (fase 1)". Status do ticket e liberação automática entram na fase 2 (ver "Painel Regras: liberação automática").
+6. **Configurações** (`App-Config`, `App-Config-Subpagina`): uma subpágina por painel (**Projeto**, **Ambientes**, **Serviços**, **Regras**, **Aviso do pipeline**, **Leituras das conexões**), desde a navegação 02. Ver "Configurações do projeto (fase 1)". Status do ticket e liberação automática entram na fase 2 (ver "Painel Regras: liberação automática").
 7. **Login** (`App-Login`): só `> Continuar com Google`. Sem e-mail, senha ou links. Ver "Acesso (fase 1)".
 8. **Criar equipe** (`App-Onb-Empresa`): nome, endereço (slug em mono) e primeiro projeto, sem stepper. Ver "Acesso (fase 1)". `App-Onb-Codigo` e `App-Onb-Tarefas` ficam para a fase de integrações.
 
@@ -155,7 +155,7 @@ Vale sobre o que as seções acima descrevem para busca, menu da equipe e menu l
 - **Grupo Equipe** (navegação 03; telas `App-Equipe-Visao-Geral`, `App-Casca-Equipe-Recolhida`; as `App-Casca-*` mostram o botão fechado): substitui o bloco estático que ficava no alto. Fica no rodapé, antes de "Recolher", dentro de uma `nav "Equipe"`. O botão tem largura total, 44px, fundo `surface` sem borda, o nome inteiro da equipe (14/600 `fg`, reticências e `title`; é o nome acessível) e um chevron para cima à direita que gira aberto; `aria-expanded` e `aria-controls`. Os itens, Visão geral (`/equipe`), Membros (`/equipe/membros`) e Conexões (`/equipe/conexoes`), ficam **acima** do botão (antes dele no Tab) e o miolo rola por dentro, então abrir nunca tira o botão nem "Recolher" da tela. Abrir pelo botão leva o foco ao primeiro item; Esc na lista fecha e devolve o foco ao botão. O grupo abre sozinho ao entrar numa página da equipe (não fecha o que a pessoa abriu) e não guarda estado; nelas o botão fica em `accent`, mesmo fechado, e o item atual tem `aria-current="page"`. Escolher um item deixa o foco nele. Aparece sempre, com ou sem projeto.
 - **Menu lateral é o menu do projeto aberto** (navegação 05, [spec](../../superpowers/specs/2026-12-10-menu-do-projeto-design.md)): não lista projetos. Trocar e criar projeto só pelo seletor da nav. As telas `App-Casca-*` são a referência do menu; as demais telas ainda mostram a lista antiga de projetos e o bloco estático da equipe no alto do menu (antes da navegação 03) e não foram redesenhadas só por isso.
 - Aberto: `nav "Seções do projeto"` com o nome do projeto como título (texto 14/600 `fg`, sem link, reticências e `title`) e, abaixo, Board, Histórico e Configurações como itens principais, sem recuo (`aria-current="page"` na seção).
-- **Grupo Configurações** (navegação 02; telas `App-Config-Subpagina`, `App-Casca-Config-Recolhida`): "Configurações" é um botão (não link) com `aria-expanded`, `aria-controls` e um chevron à direita que gira aberto; só abre e fecha. Abaixo, os subitens Projeto, Ambientes, Serviços, Regras, Aviso do pipeline e Leitura do código (links de 44px, texto alinhado ao rótulo do grupo, sem ícone), o atual com `aria-current="page"`. O grupo abre sozinho ao entrar em Configurações (não fecha o que a pessoa abriu) e não guarda o estado. Dentro de Configurações o botão fica em `accent`, mesmo fechado. Escolher um subitem deixa o foco nele.
+- **Grupo Configurações** (navegação 02; telas `App-Config-Subpagina`, `App-Casca-Config-Recolhida`): "Configurações" é um botão (não link) com `aria-expanded`, `aria-controls` e um chevron à direita que gira aberto; só abre e fecha. Abaixo, os subitens Projeto, Ambientes, Serviços, Regras, Aviso do pipeline e Leituras das conexões (links de 44px, texto alinhado ao rótulo do grupo, sem ícone), o atual com `aria-current="page"`. O grupo abre sozinho ao entrar em Configurações (não fecha o que a pessoa abriu) e não guarda o estado. Dentro de Configurações o botão fica em `accent`, mesmo fechado. Escolher um subitem deixa o foco nele.
 - Recolhido: ícones das seções; na base, separador, o quadrado da equipe (sigla, `avatar`, borda `line-strong`) e "Expandir menu lateral". O quadrado (nome acessível e `title` = nome da equipe) abre um painel flutuante à direita, alinhado pela base (cresce para cima), com o nome da equipe como rótulo e os três itens; Esc e clique fora devolvem o foco ao quadrado, escolher um item leva o foco ao `h1`. Nas páginas da equipe o quadrado fica marcado (borda e texto `accent`). O ícone de Configurações abre um painel flutuante à direita (240px, como o menu da equipe: `surface`, borda `line-strong`, sombra), com o rótulo "Configurações" e os seis subitens como itens de menu, o atual em `accent`. Esc e clique fora devolvem o foco ao ícone; escolher um subitem leva o foco ao `h1` da subpágina. Dentro de Configurações o ícone fica marcado.
 - Estreita: os grupos abrem em linha no menu empilhado; o da Equipe abre **para baixo** (itens depois do botão) e abrir não move o foco.
 - Sem projeto atual (`/equipe`, `/equipe/membros`, `/equipe/conexoes`, não encontrado): o alto do menu mostra a dica "Nenhum projeto aberto. Escolha um no seletor." (equipe sem nenhum projeto: "Nenhum projeto ainda. Crie um no seletor."; 13px, `fg-muted`; só no menu aberto e não durante o carregando ou a falha da lista); na base, o grupo Equipe e o "Recolher"; seletor com "escolher".
@@ -353,7 +353,7 @@ Desde a navegação 02, cada painel é uma subpágina, aberta pelo grupo "Config
 | Serviços | `…/servicos` | Serviços |
 | Regras | `…/regras` | Regras |
 | Aviso do pipeline | `…/aviso-do-pipeline` | Aviso do pipeline |
-| Leitura do código | `…/leituras` | Leitura do código |
+| Leituras das conexões | `…/leituras` | Leituras das conexões |
 
 - `PageHeader` com `~/projetos/:projeto/configuracoes/:painel` e o `h1` acima; o card do painel não tem `h2` e é nomeado pelo `h1` (`aria-labelledby`). O foco de resgate dos painéis vai ao `h1`.
 - `/p/:projeto/configuracoes` e qualquer subcaminho desconhecido redirecionam (`replace`) para `/projeto`.
@@ -762,20 +762,47 @@ Painel novo no fim de Configurações, depois de "Regras". Só reusa tokens e co
 - **Foco:** ao gerar, o foco vai para a caixa do token novo; ao confirmar a troca, o modal fecha e o foco segue para ela também; ao cancelar, volta ao botão "Gerar de novo".
 - **375px:** tudo em coluna; endereço e token quebram linha; os trechos rolam na horizontal.
 
-## Leitura do código (fase 2, história 07)
+## Leituras das conexões (fase 2, histórias 07 e 24)
 
-Painel novo logo abaixo de "Aviso do pipeline". Só reusa tokens e componentes existentes (`Panel`, `Button`, `Tag`, `Banner`). Usa a mesma consulta do aviso: carregando e erro ficam com aquele painel, e este só aparece quando há dados.
+Subpágina `…/leituras`. Desde a história 24 o painel (antes "Leitura do código") tem **duas abas**, **Código** (deploys, história 07) e **Tarefas** (tickets, história 24), com o `Tabs` (ver COMPONENTS.md). Só reusa tokens e componentes existentes (`Panel`, `Tabs`, `Button`, `Tag`, `Banner`, `Skeleton`, `RetryButton`). O `h1` da subpágina é "Leituras das conexões" e nomeia o card; a lista de abas se chama "Leituras".
+
+- **Aba na URL:** `?leitura=codigo|tarefas` (nuqs). Sem o parâmetro, ou com valor desconhecido, abre Código. Trocar de aba usa `history: 'replace'`.
+- **Cada aba tem a própria consulta:** Código usa a do aviso do pipeline; Tarefas, `GET /projects/:project/ticket-reading`. O carregando e o erro de uma não aparecem na outra; a aba fechada nem é consultada.
+- **Atualizar agora** (nas duas abas, só admin): botão `accent` `sm` com o ícone `RefreshCw` à esquerda (`aria-hidden`), no lugar do `>`. Durante o pedido o rótulo vira "Atualizando…", o botão fica desativado e o ícone gira (parado com movimento reduzido); clique duplo envia um pedido só. Ao terminar, a região `status` diz "Leitura atualizada."; se falhar, uma `Banner` com a mensagem da API. Membro vê a nota "Só administradores atualizam a leitura na hora. Ela também roda sozinha."
+
+### Aba Código (história 07)
+
+Usa a mesma consulta do aviso do pipeline.
 
 | Estado | Artboard | O que mostra |
 |---|---|---|
-| Com conexão | `App-Config-Leitura` | Um parágrafo explicando a leitura, a lista de serviços (nome, repositório em mono, `Tag` de estado, hora relativa) e o botão primário "Atualizar agora" |
-| Membro | `App-Config-Leitura-Somente-Leitura` | A mesma lista, sem o botão; nota "Só administradores atualizam a leitura na hora. Ela também roda sozinha." |
+| Com conexão | `App-Config-Leitura` | Um parágrafo explicando a leitura, a lista de serviços (nome, repositório em mono, `Tag` de estado, hora relativa) e o botão "Atualizar agora" |
+| Membro | `App-Config-Leitura-Somente-Leitura` | A mesma lista, sem o botão; nota para quem não é admin |
 | Sem conexão com leitura | `App-Config-Leitura-Indisponivel` | Só o texto que diz o que fazer (escolher a conexão em "Configurações > Projeto", link, e informar o repositório de cada serviço); sem lista nem botão |
+| Foco na aba | `App-Config-Leitura-Foco` | O anel de foco na aba "Tarefas" (alcançada por teclado) |
 
 - **Estado de cada serviço** (sempre em texto, nunca só por cor): `Lido`, `Falhou` (com o motivo logo abaixo: token recusado, sem acesso ao repositório, limite de requisições ou plataforma fora do ar) e `Aguardando a primeira leitura`.
-- **Atualizar agora:** o botão vira "Atualizando…" e fica desativado durante o pedido (clique duplo envia um só); ao terminar, a região `status` diz "Leitura atualizada."; se falhar, uma `Banner` com a mensagem da API.
 - **Deploys recentes** (no painel do aviso, que trocou o nome "Avisos recentes"): cada linha ganha uma `Tag` de origem, "Aviso do pipeline" ou "Lido da plataforma".
-- **375px:** tudo em coluna; a hora desce para a linha de baixo.
+
+### Aba Tarefas (história 24)
+
+**Uma linha por projeto** (é o que o sistema guarda): nome da conexão, "N tickets acompanhados" (as chaves distintas dos ambientes ativos que seguem o gerenciador; "1 ticket acompanhado" no singular), `Tag` de estado e a hora relativa (`<time>`). O motivo de uma falha usa palavras de tarefas, sem "repositório".
+
+| Estado | Artboard | O que mostra |
+|---|---|---|
+| Lido | `App-Config-Leitura-Tarefas` | A linha com `Lido` e a hora; "Atualizar agora" e, após atualizar, "Leitura atualizada." |
+| Falhou | `App-Config-Leitura-Tarefas-Falhou` | `Falhou` e o motivo: "O gerenciador de tarefas recusou o token da conexão.", "O token não tem acesso aos tickets deste projeto.", "O gerenciador de tarefas atingiu o limite de requisições." ou "Não foi possível falar com o gerenciador de tarefas." |
+| Aguardando | `App-Config-Leitura-Tarefas-Aguardando` | `Aguardando a primeira leitura`, sem hora |
+| Atualizando | `App-Config-Leitura-Tarefas-Atualizando` | Botão "Atualizando…" desativado, ícone girando |
+| Carregando | `App-Config-Leitura-Tarefas-Carregando` | `Skeleton` de três linhas em `role="status"` ("Carregando leituras das tarefas") |
+| Erro | `App-Config-Leitura-Tarefas-Erro` | `Banner` laranja "Não foi possível carregar as leituras das tarefas", com "Tentar de novo" |
+| Sem conexão com leitura | `App-Config-Leitura-Tarefas-Indisponivel` | Só o texto que manda escolher a conexão de tarefas em "Configurações > Projeto" (link); sem linha nem botão |
+| Sem tickets ligados | `App-Config-Leitura-Tarefas-Sem-Tickets` | "Nenhum ambiente segue um ticket do gerenciador…", sem linha de estado |
+| Membro | `App-Config-Leitura-Tarefas-Somente-Leitura` | A linha, sem o botão; a nota para quem não é admin |
+
+- **Aguardando de novo:** quando um deploy preenche a chave de um ticket, a consulta é adiantada e, por até ~30 s, a aba mostra "Aguardando a primeira leitura" mesmo que já tenha lido antes (há uma leitura devida).
+- **Teclado:** ←/→ trocam e marcam a aba, Home e End vão à primeira e à última; Tab sai da aba para o painel e dele para "Atualizar agora".
+- **375px:** as duas abas ficam lado a lado, sem rolagem horizontal; a linha da conexão vai para coluna e a hora desce para a linha de baixo.
 
 ## Importação (fase 2, história 09)
 

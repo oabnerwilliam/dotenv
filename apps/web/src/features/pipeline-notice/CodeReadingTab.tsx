@@ -1,14 +1,10 @@
 import type { DeployReading, DeployReadingReason } from '@env/shared';
-import { useRef, useState } from 'react';
-import { Banner } from '../../components/ui/Banner';
-import { Button } from '../../components/ui/Button';
+import type { RefObject } from 'react';
 import { Tag } from '../../components/ui/Tag';
-import { useMember } from '../../lib/auth';
-import { displayError } from '../../lib/mutations';
 import { tempoRelativo } from '../../lib/tempo';
 import { SettingsLink } from '../settings/SettingsLink';
-import { SettingsPanel } from '../settings/SettingsPanel';
 import { PanelStates } from '../settings/SettingsStates';
+import { RefreshReading } from './RefreshReading';
 import { usePipelineNotice, useRefreshReading } from './usePipelineNotice';
 
 // O que cada motivo de falha quer dizer, em palavras de quem usa a tela.
@@ -20,51 +16,27 @@ const REASON_TEXT: Record<DeployReadingReason, string> = {
 };
 
 /**
- * O painel "Leitura do código" das Configurações: de onde o .env lê os deploys, serviço a
- * serviço. Usa a mesma consulta do aviso do pipeline; desde que cada painel tem a própria
- * subpágina (ADR 0008), mostra também o carregando e a falha dela.
+ * A aba "Código" das Leituras das conexões: de onde o .env lê os deploys, serviço a serviço. Usa a
+ * mesma consulta do aviso do pipeline; mostra também o carregando e a falha dela.
  */
-export function CodeReadingPanel() {
+export function CodeReadingTab({ heading }: { heading: RefObject<HTMLHeadingElement | null> }) {
   const query = usePipelineNotice();
-  const heading = useRef<HTMLHeadingElement>(null);
 
   return (
-    <SettingsPanel page="leituras" headingRef={heading}>
-      {() => (
-        <>
-          <PanelStates
-            query={query}
-            subject="as leituras do código"
-            skeleton="rows"
-            heading={heading}
-          />
-          {query.data && <ReadingBody reading={query.data.reading} />}
-        </>
-      )}
-    </SettingsPanel>
+    <>
+      <PanelStates
+        query={query}
+        subject="as leituras do código"
+        skeleton="rows"
+        heading={heading}
+      />
+      {query.data && <ReadingBody reading={query.data.reading} />}
+    </>
   );
 }
 
 function ReadingBody({ reading }: { reading: DeployReading }) {
-  const member = useMember();
-  // Sem a sessão carregada (`member` vazio), não se afirma nada sobre o papel.
-  const isAdmin = member?.role === 'admin';
   const refresh = useRefreshReading();
-  // Uma referência, e não `isPending`: vale já no segundo clique de um clique duplo.
-  const locked = useRef(false);
-  const [done, setDone] = useState(false);
-
-  function update() {
-    if (locked.current) return;
-    locked.current = true;
-    setDone(false);
-    refresh.mutate(undefined, {
-      onSuccess: () => setDone(true),
-      onSettled: () => {
-        locked.current = false;
-      },
-    });
-  }
 
   if (!reading.available) {
     return (
@@ -130,27 +102,7 @@ function ReadingBody({ reading }: { reading: DeployReading }) {
         </ul>
       )}
 
-      {isAdmin ? (
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <Button variant="accent" size="sm" prompt disabled={refresh.isPending} onClick={update}>
-              {refresh.isPending ? 'Atualizando…' : 'Atualizar agora'}
-            </Button>
-            <p role="status" className="text-[13px] text-fg-muted">
-              {done ? 'Leitura atualizada.' : ''}
-            </p>
-          </div>
-          {refresh.isError && (
-            <Banner status="bloqueado" title="Não foi possível atualizar a leitura">
-              {displayError(refresh.error).message}
-            </Banner>
-          )}
-        </div>
-      ) : member ? (
-        <p className="text-[13px] text-fg-muted">
-          Só administradores atualizam a leitura na hora. Ela também roda sozinha.
-        </p>
-      ) : null}
+      <RefreshReading refresh={refresh} />
     </>
   );
 }

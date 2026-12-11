@@ -6,7 +6,7 @@ import { HistoryPage } from '../features/history/HistoryPage';
 import { ConnectionsPage } from '../features/connections/ConnectionsPage';
 import { MembersPage } from '../features/members/MembersPage';
 import { ProjectScope } from '../features/projects/ProjectScope';
-import { CodeReadingPanel } from '../features/pipeline-notice/CodeReadingPanel';
+import { ConnectionReadingsPanel } from '../features/pipeline-notice/ConnectionReadingsPanel';
 import { PipelineNoticePanel } from '../features/pipeline-notice/PipelineNoticePanel';
 import { ProjectPanel } from '../features/projects/ProjectPanel';
 import { EnvironmentsPanel } from '../features/settings/EnvironmentsPanel';
@@ -63,7 +63,7 @@ const SETTINGS_PANELS: Record<SettingsPageSlug, ReactNode> = {
   servicos: <ServicesPanel />,
   regras: <RulesPanel />,
   'aviso-do-pipeline': <PipelineNoticePanel />,
-  leituras: <CodeReadingPanel />,
+  leituras: <ConnectionReadingsPanel />,
 };
 
 // Uma lista só: o app monta o roteador do navegador e os testes, um em memória.
