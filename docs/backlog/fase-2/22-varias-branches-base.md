@@ -36,3 +36,7 @@ Achado em 2026-12-09: três serviços foram deployados para outra branch pelo av
 
 - A liberação pelo PR mesclado (`MergeReleaseService`) compara o PR com `baseBranch` (única) e passa `baseBranches: [base]` para `mergeLibera`, que já aceita lista. Trocar pela lista do serviço, e conferir o teste "PR mesclado em outra branch".
 - O mesmo vale para "serviço na própria base é neutro" no mesmo serviço (`branch === service.baseBranch`).
+
+## Vindo da chore 12 (2026-12-11)
+
+- O status automático ([chore 12](../chore/12-deploy-na-base-nao-marca-em-uso.md)) passa `baseBranches: [service.baseBranch]` para `deployMarcaEmUso` (que já aceita lista), mas o filtro que monta `effective` em `ObservationApplier.apply` e o `latest` comparam `observation.branch === baseBranch`. Trocar pela lista do serviço, para o filtro e a regra não divergirem.
