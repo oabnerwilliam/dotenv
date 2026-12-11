@@ -57,6 +57,16 @@ async function openEdit(environment: EnvironmentView = BOARD_HYDRA, path?: strin
 const focusTab = () => act(() => void window.dispatchEvent(new Event('visibilitychange')));
 
 describe('abrir o formulário', () => {
+  it('projeto sem serviços diz onde cadastrá-los, sem link (sair perderia a edição)', async () => {
+    await openEdit({ ...BOARD_VEGA, services: [], mainServiceId: null, consistency: null });
+
+    const form = screen.getByRole('form', { name: 'Editar informações de Vega' });
+    expect(within(form).getByText(/^Nenhum serviço cadastrado\./)).toHaveTextContent(
+      'Nenhum serviço cadastrado. Cadastre os serviços em Configurações > Serviços.',
+    );
+    expect(within(form).queryByRole('link')).not.toBeInTheDocument();
+  });
+
   it('abre preenchido com os dados atuais', async () => {
     await openEdit(BOARD_HYDRA);
 

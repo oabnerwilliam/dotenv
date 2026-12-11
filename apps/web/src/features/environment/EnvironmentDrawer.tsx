@@ -18,7 +18,7 @@ import { ReserveModal } from '../actions/ReserveModal';
 import { UnblockButton } from '../actions/UnblockButton';
 import { DivergenceNote } from '../board/ConsistencyLabel';
 import { TICKET_NOTICE_TITLE, TicketNoticeText } from '../board/TicketNotice';
-import { DiscardDialog } from './DiscardDialog';
+import { DiscardDialog } from '../../components/ui/DiscardDialog';
 import { EditForm } from './EditForm';
 import { LinkedSection } from './LinkedSection';
 import { PeopleSection } from './PeopleSection';
@@ -280,7 +280,6 @@ export function EnvironmentDrawer({
       )}
       {asking && (
         <DiscardDialog
-          name={name}
           discarding={discarding}
           fallbackFocus={() => editButton.current ?? closeButton.current}
           onContinue={() => setAsking(false)}
@@ -289,7 +288,10 @@ export function EnvironmentDrawer({
             setAsking(false);
             close();
           }}
-        />
+        >
+          O que você alterou em <EnvName name={name} size="inline" /> ainda não foi salvo e será
+          perdido.
+        </DiscardDialog>
       )}
       {showAction && action === 'reservar' && (
         <ReserveModal

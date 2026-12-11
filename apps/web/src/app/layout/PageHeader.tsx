@@ -7,9 +7,11 @@ type PageHeaderProps = {
   title: string;
   /** Para a página levar o foco ao título quando o que estava focado deixa de existir. */
   headingRef?: RefObject<HTMLHeadingElement | null>;
+  /** Para quem nomeia uma região pelo título (`aria-labelledby`). */
+  id?: string;
 };
 
-export function PageHeader({ path, title, headingRef }: PageHeaderProps) {
+export function PageHeader({ path, title, headingRef, id }: PageHeaderProps) {
   const heading = useTitleFocus(headingRef);
 
   return (
@@ -17,6 +19,7 @@ export function PageHeader({ path, title, headingRef }: PageHeaderProps) {
       <span className="font-mono text-xs wrap-anywhere text-fg-muted">{path}</span>
       {/* `-1`: aceita o foco do programa sem virar uma parada do Tab. */}
       <h1
+        id={id}
         ref={heading}
         tabIndex={-1}
         className="text-[28px] font-semibold tracking-[-0.02em] wrap-anywhere"

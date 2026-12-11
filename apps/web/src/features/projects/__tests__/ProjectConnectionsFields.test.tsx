@@ -13,7 +13,7 @@ async function openPanel(role: 'admin' | 'member' = 'admin', connections = conne
   seedSession();
   meAnswers({ ...MEMBER, role });
   projectsBackend([ATLAS]);
-  const app = renderApp('/p/atlas/configuracoes');
+  const app = renderApp('/p/atlas/configuracoes/projeto');
   const region = await screen.findByRole('region', { name: 'Projeto' });
   const panel = within(region);
   const code = await panel.findByRole('combobox', { name: 'Conexão de código' });

@@ -6,7 +6,14 @@ import { HistoryPage } from '../features/history/HistoryPage';
 import { ConnectionsPage } from '../features/connections/ConnectionsPage';
 import { MembersPage } from '../features/members/MembersPage';
 import { ProjectScope } from '../features/projects/ProjectScope';
-import { SettingsPage } from '../features/settings/SettingsPage';
+import { CodeReadingPanel } from '../features/pipeline-notice/CodeReadingPanel';
+import { PipelineNoticePanel } from '../features/pipeline-notice/PipelineNoticePanel';
+import { ProjectPanel } from '../features/projects/ProjectPanel';
+import { EnvironmentsPanel } from '../features/settings/EnvironmentsPanel';
+import { RulesPanel } from '../features/settings/RulesPanel';
+import { ServicesPanel } from '../features/settings/ServicesPanel';
+import { SettingsRedirect } from '../features/settings/SettingsRedirect';
+import { type SettingsPageSlug, SETTINGS_PAGES } from '../features/settings/settingsPages';
 import { AuthCallbackPage } from '../pages/AuthCallbackPage';
 import { CreateTeamPage } from '../pages/CreateTeamPage';
 import { HomePage } from '../pages/HomePage';
@@ -47,6 +54,16 @@ function MemberShell({ children }: { children: ReactNode }) {
     </RequireMember>
   );
 }
+
+// Cada subpágina das Configurações e o painel dela (ADR 0008).
+const SETTINGS_PANELS: Record<SettingsPageSlug, ReactNode> = {
+  projeto: <ProjectPanel />,
+  ambientes: <EnvironmentsPanel />,
+  servicos: <ServicesPanel />,
+  regras: <RulesPanel />,
+  'aviso-do-pipeline': <PipelineNoticePanel />,
+  leituras: <CodeReadingPanel />,
+};
 
 // Uma lista só: o app monta o roteador do navegador e os testes, um em memória.
 export const routes: RouteObject[] = [
@@ -100,7 +117,15 @@ export const routes: RouteObject[] = [
             ],
           },
           { path: 'historico', element: <HistoryPage /> },
-          { path: 'configuracoes', element: <SettingsPage /> },
+          {
+            path: 'configuracoes',
+            children: [
+              // O endereço antigo (a página única) e um subcaminho desconhecido levam à primeira.
+              { index: true, element: <SettingsRedirect /> },
+              ...SETTINGS_PAGES.map(({ slug }) => ({ path: slug, element: SETTINGS_PANELS[slug] })),
+              { path: '*', element: <SettingsRedirect /> },
+            ],
+          },
         ],
       },
       { path: '/equipe/membros', element: <MembersPage /> },

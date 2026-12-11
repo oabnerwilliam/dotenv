@@ -46,7 +46,7 @@ interface Evento { quando: string; ambiente: string; tipo: 'deploy'|'reserva'|'l
 3. **Editar informações** (`App-Drawer-Editar`): nota "o que você editar fica marcado como manual…", campos Status (select), Ticket (mono), Dev, QA, cada um com a dica do valor detectado e a origem; "restaurar" nos editados. Salvar (`> Salvar alterações`) / Cancelar.
 4. **Reservar** (`App-Reservar`), **Bloquear** (`App-Bloquear`), **Liberar** (`App-Liberar`): modais. Select aberto: `App-Select-Aberto`.
 5. **Histórico** (`App-Historico`): filtros Ambiente, Tipo, Período (7 dias, Hoje, 30 dias); eventos agrupados por dia, mais recentes primeiro; cada linha com hora, ambiente (inline com ponto de status), texto (verbo em negrito, branches/tickets em mono) e Tag da origem.
-6. **Configurações** (`App-Config`): painéis **Projeto**, **Ambientes**, **Serviços** e **Regras**. Ver "Configurações do projeto (fase 1)". Status do ticket e liberação automática entram na fase 2 (ver "Painel Regras: liberação automática").
+6. **Configurações** (`App-Config`, `App-Config-Subpagina`): uma subpágina por painel (**Projeto**, **Ambientes**, **Serviços**, **Regras**, **Aviso do pipeline**, **Leitura do código**), desde a navegação 02. Ver "Configurações do projeto (fase 1)". Status do ticket e liberação automática entram na fase 2 (ver "Painel Regras: liberação automática").
 7. **Login** (`App-Login`): só `> Continuar com Google`. Sem e-mail, senha ou links. Ver "Acesso (fase 1)".
 8. **Criar equipe** (`App-Onb-Empresa`): nome, endereço (slug em mono) e primeiro projeto, sem stepper. Ver "Acesso (fase 1)". `App-Onb-Codigo` e `App-Onb-Tarefas` ficam para a fase de integrações.
 
@@ -131,7 +131,7 @@ Vale sobre o que as seções acima descrevem para busca, menu da equipe e menu l
 | (modal) | renomear | `App-Projeto-Renomear`, `-Erro`, `-Enviando`, `-Falha` |
 | (modal) | arquivar | `App-Projeto-Arquivar`, `-Ultimo`, `-Enviando`, `-Falha` |
 
-`App-Menu-Equipe` continua como referência das histórias seguintes. `App-Config` mostra a página de Configurações completa; `App-Projeto-Config` detalha só o painel "Projeto". `App-Projeto-Provisorio` saiu das rotas.
+`App-Menu-Equipe` continua como referência das histórias seguintes. `App-Config` mostra a subpágina Projeto e `App-Config-Subpagina` a de Ambientes, com o grupo "Configurações" aberto no menu (navegação 02); `App-Projeto-Config` detalha só o painel "Projeto". `App-Projeto-Provisorio` saiu das rotas.
 
 ### Larguras
 - Um corte só: **estreita abaixo de 768px** (`max-width: 767.98px`; `md` do Tailwind para cima é larga).
@@ -153,13 +153,15 @@ Vale sobre o que as seções acima descrevem para busca, menu da equipe e menu l
 - Bloco da equipe é estático (sem chevron, sem foco). Nome longo corta com reticências e tem `title`.
 - **Menu lateral é o menu do projeto aberto** (navegação 05, [spec](../../superpowers/specs/2026-12-10-menu-do-projeto-design.md)): não lista projetos. Trocar e criar projeto só pelo seletor da nav. As telas `App-Casca-*` são a referência do menu; as demais telas ainda mostram a lista antiga de projetos no menu e não foram redesenhadas só por isso.
 - Aberto: `nav "Seções do projeto"` com o nome do projeto como título (texto 14/600 `fg`, sem link, reticências e `title`) e, abaixo, Board, Histórico e Configurações como itens principais, sem recuo (`aria-current="page"` na seção).
-- Recolhido: equipe (estática), separador, ícones das seções e "Expandir menu lateral".
+- **Grupo Configurações** (navegação 02; telas `App-Config-Subpagina`, `App-Casca-Config-Recolhida`): "Configurações" é um botão (não link) com `aria-expanded`, `aria-controls` e um chevron à direita que gira aberto; só abre e fecha. Abaixo, os subitens Projeto, Ambientes, Serviços, Regras, Aviso do pipeline e Leitura do código (links de 44px, texto alinhado ao rótulo do grupo, sem ícone), o atual com `aria-current="page"`. O grupo abre sozinho ao entrar em Configurações (não fecha o que a pessoa abriu) e não guarda o estado. Dentro de Configurações o botão fica em `accent`, mesmo fechado. Escolher um subitem deixa o foco nele.
+- Recolhido: equipe (estática), separador, ícones das seções e "Expandir menu lateral". O ícone de Configurações abre um painel flutuante à direita (240px, como o menu da equipe: `surface`, borda `line-strong`, sombra), com o rótulo "Configurações" e os seis subitens como itens de menu, o atual em `accent`. Esc e clique fora devolvem o foco ao ícone; escolher um subitem leva o foco ao `h1` da subpágina. Dentro de Configurações o ícone fica marcado.
+- Estreita: o grupo abre em linha no menu empilhado.
 - Sem projeto atual (`/equipe/membros`, `/equipe/conexoes`, não encontrado): o menu só tem a equipe e o "Recolher"; seletor com "escolher".
 - Carregando a lista: no lugar do título e das seções, uma barra e três linhas (texto "Carregando projeto" só para leitor de tela, `aria-busy` na `nav`). Falha: o menu não mostra seções (a página explica a falha).
 - Seletor: prefixo `~/projetos/` e slug; escolher leva ao board. A última linha da lista, depois de um separador, é **"Novo projeto"** (ícone `Plus`, Inter em `fg-muted`), que abre o modal sem trocar o projeto; Esc ou Cancelar devolvem o foco ao seletor. Sem projeto atual, "escolher"; desativado com "carregando…" ou "indisponível"; equipe sem projeto, "nenhum", ativo só para "Novo projeto".
 
 ### Menu da equipe
-Cabeçalho (sigla, nome da equipe, slug em mono), "Membros" (`/equipe/membros`, sem contagem), "Configurações" (do projeto atual; fora de um projeto, do padrão), separador e as contas (ver "Troca de conta"). Sem projeto, "Configurações" fica desativado com a dica "sem projeto". Sem Conexões, troca ou criação de equipe. Esc, clique fora e escolher um item fecham; o foco volta ao avatar (exceção: "Troca de conta" > Andamento).
+Cabeçalho (sigla, nome da equipe, slug em mono), "Membros" (`/equipe/membros`, sem contagem), "Conexões", separador e as contas (ver "Troca de conta"). "Configurações" saiu do menu na navegação 02 (fica no grupo do menu lateral). Sem Conexões, troca ou criação de equipe. Esc, clique fora e escolher um item fecham; o foco volta ao avatar (exceção: "Troca de conta" > Andamento).
 
 ### Troca de conta
 Comportamento na [spec da troca de conta](../../superpowers/specs/2026-11-29-troca-de-conta-design.md). Componentes: COMPONENTS.md > "Itens de conta".
@@ -181,7 +183,7 @@ Comportamento na [spec da troca de conta](../../superpowers/specs/2026-11-29-tro
 - **Adicionar conta:** o menu fecha e o navegador vai ao Google, sem indicação própria. Na volta, o carregando é o de `App-Sessao-Carregando`.
 
 **Andamento de "Sair" e "Sair de todas as contas"** (sem rede podem levar cerca de 30 s)
-- No menu: ele continua aberto, o item acionado mantém o foco e o rótulo, ganha a dica "saindo…" e ignora novos acionamentos; as contas, "Adicionar conta" e a outra saída ficam desativadas. "Membros" e "Configurações" continuam ativos. Fechar o menu não cancela; reabrir mostra o mesmo estado.
+- No menu: ele continua aberto, o item acionado mantém o foco e o rótulo, ganha a dica "saindo…" e ignora novos acionamentos; as contas, "Adicionar conta" e a outra saída ficam desativadas. "Membros" e "Conexões" continuam ativos. Fechar o menu não cancela; reabrir mostra o mesmo estado.
 - Anúncio: texto só para leitor de tela "Saindo…" numa região `role="status" aria-live="polite"` fora do painel, que existe antes de ter texto.
 - Em sem permissão, criar equipe e erro de sessão: o botão "Sair" fica com `aria-disabled="true"` (mantém o foco, ignora novos acionamentos) e a linha `role="status"` "Saindo…" aparece abaixo das ações (padrão "Em envio" de COMPONENTS.md > Button).
 - Não há estado de falha: a cópia local é apagada mesmo que o servidor falhe.
@@ -200,7 +202,7 @@ Cabeçalho de página (`PageHeader`): caminho em mono e `h1`.
 |---|---|---|---|
 | Board | `~/projetos/:projeto` | Board | ver "Board e drawer (fase 1)" |
 | Histórico | `~/projetos/:projeto/historico` | Histórico | ver "Histórico (fase 1, história 11)" |
-| Configurações | `~/projetos/:projeto/configuracoes` | Configurações | painéis "Projeto", "Ambientes", "Serviços" e "Regras" (ver "Configurações do projeto (fase 1)") |
+| Configurações | `~/projetos/:projeto/configuracoes/:painel` | o nome do painel ("Ambientes") | um painel por subpágina (ver "Configurações do projeto (fase 1)" > Subpáginas) |
 | Membros | `~/equipe/membros` | Membros | ver "Membros e convites (fase 1)" |
 
 - **Nenhum projeto:** `env project list`, `h1` "Nenhum projeto ainda", "Crie um projeto para organizar os ambientes de homologação da equipe.", `> Criar projeto`.
@@ -325,6 +327,26 @@ Quem tira o foco de "Tentar de novo" durante a tentativa não é puxado de volta
 
 ## Configurações do projeto (fase 1)
 
+### Subpáginas (navegação 02, [ADR 0008](../../adr/0008-configuracoes-em-subpaginas.md))
+
+Desde a navegação 02, cada painel é uma subpágina, aberta pelo grupo "Configurações" do menu lateral:
+
+| Subpágina | Rota | `h1` |
+|---|---|---|
+| Projeto | `/p/:projeto/configuracoes/projeto` | Projeto |
+| Ambientes | `…/ambientes` | Ambientes |
+| Serviços | `…/servicos` | Serviços |
+| Regras | `…/regras` | Regras |
+| Aviso do pipeline | `…/aviso-do-pipeline` | Aviso do pipeline |
+| Leitura do código | `…/leituras` | Leitura do código |
+
+- `PageHeader` com `~/projetos/:projeto/configuracoes/:painel` e o `h1` acima; o card do painel não tem `h2` e é nomeado pelo `h1` (`aria-labelledby`). O foco de resgate dos painéis vai ao `h1`.
+- `/p/:projeto/configuracoes` e qualquer subcaminho desconhecido redirecionam (`replace`) para `/projeto`.
+- Os textos abaixo continuam valendo para o conteúdo de cada painel. Onde dizem "a página" ou "o `h1` Configurações", vale a subpágina do painel. As telas `App-Config-*` de estados mostram a casca antiga (página única); o conteúdo do painel é o que vale.
+- "Nenhum serviço cadastrado" no drawer: "Cadastre os serviços em [Configurações > Serviços]." com link para `/servicos`; no formulário de edição, o mesmo texto sem link (sair perderia a edição). A dica do modal de serviço diz "Configurações > Projeto", também sem link.
+
+### Antes da navegação 02
+
 Rota `/p/:projeto/configuracoes`, dentro da casca. `PageHeader` com `~/projetos/:projeto/configuracoes` e `h1` "Configurações". Quatro painéis, nesta ordem: **Projeto** (ver "Casca e projetos" > Painel "Projeto"), **Ambientes**, **Serviços** e **Regras**. Admin e membro veem e fazem o mesmo. Sem status do ticket vindo da plataforma, liberação automática, busca, Conexões ou troca de equipe. Nada fica na URL. Componentes: ver COMPONENTS.md > "Configurações do projeto".
 
 ### Artboards
@@ -400,6 +422,8 @@ Rota `/p/:projeto/configuracoes`, dentro da casca. `PageHeader` com `~/projetos/
 - **Erro no campo:** abaixo da dica, com o foco no campo: "Informe o padrão do ticket.", "O padrão pode ter no máximo 100 caracteres.", "Este padrão é inválido ou não é suportado.", "Este padrão é complexo demais. Simplifique.". Erro do prazo ("Escolha o prazo.") abaixo do `Select`.
 - **Falha geral:** `Banner` laranja acima dos botões, "Não foi possível salvar as regras", com a mensagem da API (sem resposta: "Confira sua conexão e tente de novo."). O digitado fica; os botões voltam a ficar ativos.
 - Uma atualização em segundo plano só muda o formulário se ele não tiver alteração.
+- **Sair com alteração não salva** (navegação 02): um link para outra página (o menu lateral, o seletor de projeto) abre o aviso "Descartar alterações?" (o mesmo do drawer), com "O que você alterou nas regras ainda não foi salvo e será perdido.". "Continuar editando" (foco inicial; Esc e scrim fazem o mesmo) fica na página, com o digitado, e o foco volta a quem o tinha (ou ao `h1`, se vinha do painel do menu recolhido). "Descartar" segue para a página escolhida, com o foco como se não houvesse aviso (no subitem; no `h1`, vindo do menu recolhido). Durante o envio, "Descartar" fica desativado (`aria-disabled`); se a gravação terminar com o aviso aberto, a saída segue sozinha. Sem alteração, nada pergunta. Recarregar ou fechar a aba não pergunta.
+- "Sem conexão de tarefas" diz "Escolha uma em Configurações > Projeto." só como texto: o formulário está em edição.
 
 ### Painel "Regras": liberação automática (fase 2, história 12)
 Um `fieldset` "Liberação automática" no fim do formulário, depois do prazo e antes dos botões, com a mesma gravação (`Salvar alterações`) e a mesma versão do restante. Desligada por padrão. Texto de abertura: só libera ambiente **em uso**; reservado e bloqueado ficam como estão; na dúvida nada é liberado; toda liberação vai para o Histórico.
@@ -547,7 +571,7 @@ Nomes de serviço e branches em mono, como gravados. A referência é a branch d
 - **Carregando:** cabeçalho real, a linha de comando com "Carregando ambientes…" (sem tokens, sem botão atualizar), as quatro colunas com contagem "–" e cards em esqueleto (2, 1, 2, 1), sem "Novo". Caixa `role="status"`, `aria-busy="true"`, com "Carregando ambientes" para leitor de tela (o texto visível é `aria-hidden`). A caixa das colunas é focável (`tabIndex={0}`, `role="group"`, "Colunas do board"), porque não tem outro conteúdo focável para rolar.
 - **Falha sem dados:** só cabeçalho e `Banner` laranja "Não foi possível carregar o board" / "Confira sua conexão e tente de novo.", com "Tentar de novo". O texto não muda durante a nova tentativa.
 - **Falha ao atualizar:** `Banner` laranja abaixo do cabeçalho, "Não foi possível atualizar o board" / "Mostrando os últimos dados carregados. Confira sua conexão e tente de novo.", com "Tentar de novo". O resto continua, inclusive no vazio.
-- **Vazio** (nenhum ambiente ativo): sem linha de status nem colunas. Painel `env list --project=:projeto`, `h2` "Nenhum ambiente ainda", "Cadastre os ambientes de homologação do projeto :nome nas Configurações. Eles entram no board como livres." e o link `> Criar ambiente` (accent), para `/p/:projeto/configuracoes`.
+- **Vazio** (nenhum ambiente ativo): sem linha de status nem colunas. Painel `env list --project=:projeto`, `h2` "Nenhum ambiente ainda", "Cadastre os ambientes de homologação do projeto :nome nas Configurações. Eles entram no board como livres." e o link `> Criar ambiente` (accent), para `/p/:projeto/configuracoes/ambientes`.
 - **Ambiente não encontrado** (endereço de ambiente que não está na lista, depois de uma busca que deu certo, inclusive o que some com o drawer aberto; se a busca falha, o endereço permanece e vale a faixa de falha): volta ao board (`replace`) com `Banner` laranja abaixo do cabeçalho (e abaixo da faixa de falha, se houver), "Ambiente não encontrado" / "O endereço pode estar errado, ou o ambiente foi arquivado.", com "Fechar aviso" (ghost, 44). O aviso some ao fechar, ao abrir um ambiente ou ao sair do board.
 
 ### Drawer
@@ -637,7 +661,7 @@ Dentro do drawer, no lugar do corpo de detalhes. Endereço `?acao=editar` (ver p
 | "Tentar de novo" com sucesso, no board | `h1` "Board" |
 | "Tentar de novo" com sucesso, no drawer | "Fechar painel" |
 | criar ambiente pelo board, ou fechar o modal | o "Novo" que abriu (mesmo que o limite o desative); se ele sumiu, `h1` "Board" |
-| "Criar ambiente" (vazio) | `h1` "Configurações" |
+| "Criar ambiente" (vazio) | `h1` "Ambientes" (subpágina `/configuracoes/ambientes`) |
 
 O foco nunca termina no `body`.
 
@@ -731,7 +755,7 @@ Painel novo logo abaixo de "Aviso do pipeline". Só reusa tokens e componentes e
 |---|---|---|
 | Com conexão | `App-Config-Leitura` | Um parágrafo explicando a leitura, a lista de serviços (nome, repositório em mono, `Tag` de estado, hora relativa) e o botão primário "Atualizar agora" |
 | Membro | `App-Config-Leitura-Somente-Leitura` | A mesma lista, sem o botão; nota "Só administradores atualizam a leitura na hora. Ela também roda sozinha." |
-| Sem conexão com leitura | `App-Config-Leitura-Indisponivel` | Só o texto que diz o que fazer (escolher a conexão no painel Projeto e informar o repositório de cada serviço); sem lista nem botão |
+| Sem conexão com leitura | `App-Config-Leitura-Indisponivel` | Só o texto que diz o que fazer (escolher a conexão em "Configurações > Projeto", link, e informar o repositório de cada serviço); sem lista nem botão |
 
 - **Estado de cada serviço** (sempre em texto, nunca só por cor): `Lido`, `Falhou` (com o motivo logo abaixo: token recusado, sem acesso ao repositório, limite de requisições ou plataforma fora do ar) e `Aguardando a primeira leitura`.
 - **Atualizar agora:** o botão vira "Atualizando…" e fica desativado durante o pedido (clique duplo envia um só); ao terminar, a região `status` diz "Leitura atualizada."; se falhar, uma `Banner` com a mensagem da API.

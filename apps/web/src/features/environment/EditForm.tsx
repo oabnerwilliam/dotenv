@@ -270,8 +270,9 @@ export function EditForm({
         }
       >
         {count === 0 ? (
+          // Sem link: sair daqui perderia o que não foi salvo.
           <p className="text-sm text-fg-muted">
-            Nenhum serviço cadastrado. Cadastre os serviços nas Configurações.
+            Nenhum serviço cadastrado. Cadastre os serviços em Configurações &gt; Serviços.
           </p>
         ) : (
           <>

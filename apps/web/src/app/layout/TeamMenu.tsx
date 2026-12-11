@@ -1,26 +1,22 @@
-import type { Me, Project } from '@env/shared';
-import { Plug, Settings, Users } from 'lucide-react';
+import type { Me } from '@env/shared';
+import { Plug, Users } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import { useId, useState } from 'react';
 import { Link } from 'react-router';
 import { Backdrop } from '../../components/ui/Backdrop';
-import { defaultProject } from '../../features/projects/useProjects';
 import { MAX_ACCOUNTS, savedAccounts, type Account } from '../../lib/accounts';
 import { sigla } from '../../lib/sigla';
 import { TERMO_EQUIPE_TITULO } from '../../lib/termos';
 import { useSigningOut } from '../../lib/useSigningOut';
 import { AccountMenuItems } from './AccountMenuItems';
-import { ASIDE_CLASS, ITEM_CLASS, ITEM_ICON, MenuSeparator } from './menuItem';
+import { ITEM_CLASS, ITEM_ICON, MenuSeparator } from './menuItem';
 
 type TeamMenuProps = {
   member: Extract<Me, { state: 'member' }>;
-  projects: Project[] | undefined;
-  failed: boolean;
-  current: Project | undefined;
 };
 
 /** O menu do avatar da equipe. O Radix cuida de setas, Esc, clique fora e da volta do foco. */
-export function TeamMenu({ member, projects, failed, current }: TeamMenuProps) {
+export function TeamMenu({ member }: TeamMenuProps) {
   const { team, user } = member;
   // A lista de contas é lida a cada abertura. Durante uma saída valem as contas de quando ela
   // começou, mesmo que o menu seja fechado e aberto de novo.
@@ -29,16 +25,6 @@ export function TeamMenu({ member, projects, failed, current }: TeamMenuProps) {
   const accounts = leaving?.accounts ?? saved;
   const limitHintId = useId();
   const initials = sigla(team.name);
-  const settingsProject = current ?? defaultProject(projects ?? [], member.defaultProjectSlug);
-  let unavailable = 'sem projeto';
-  if (!projects) unavailable = failed ? 'indisponível' : 'carregando…';
-
-  const settings = (
-    <>
-      <Settings {...ITEM_ICON} />
-      Configurações
-    </>
-  );
 
   return (
     <div className="ml-auto">
@@ -96,16 +82,6 @@ export function TeamMenu({ member, projects, failed, current }: TeamMenuProps) {
                 Conexões
               </Link>
             </DropdownMenu.Item>
-            {settingsProject ? (
-              <DropdownMenu.Item asChild className={ITEM_CLASS}>
-                <Link to={`/p/${settingsProject.slug}/configuracoes`}>{settings}</Link>
-              </DropdownMenu.Item>
-            ) : (
-              <DropdownMenu.Item disabled className={ITEM_CLASS}>
-                {settings}
-                <span className={ASIDE_CLASS}>{unavailable}</span>
-              </DropdownMenu.Item>
-            )}
             <MenuSeparator />
             <AccountMenuItems user={user} accounts={accounts} limitHintId={limitHintId} />
           </DropdownMenu.Content>

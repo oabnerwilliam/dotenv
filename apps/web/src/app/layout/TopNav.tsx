@@ -53,7 +53,7 @@ export function TopNav({ member, projects, failed, current, menuButtonRef }: Top
         </Link>
       </div>
       <ProjectSelect projects={projects} failed={failed} current={current} />
-      <TeamMenu member={member} projects={projects} failed={failed} current={current} />
+      <TeamMenu member={member} />
     </header>
   );
 }

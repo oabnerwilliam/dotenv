@@ -31,16 +31,71 @@ describe('rotas de projeto', () => {
   it.each([
     ['/p/atlas', 'Board', '~/projetos/atlas', 'env list --project=atlas'],
     ['/p/atlas/historico', 'Histórico', '~/projetos/atlas/historico', 'env log --project=atlas'],
-    ['/p/atlas/configuracoes', 'Configurações', '~/projetos/atlas/configuracoes', null],
+    ['/p/atlas/configuracoes/projeto', 'Projeto', '~/projetos/atlas/configuracoes/projeto', null],
+    [
+      '/p/atlas/configuracoes/ambientes',
+      'Ambientes',
+      '~/projetos/atlas/configuracoes/ambientes',
+      null,
+    ],
+    [
+      '/p/atlas/configuracoes/servicos',
+      'Serviços',
+      '~/projetos/atlas/configuracoes/servicos',
+      null,
+    ],
+    ['/p/atlas/configuracoes/regras', 'Regras', '~/projetos/atlas/configuracoes/regras', null],
+    [
+      '/p/atlas/configuracoes/aviso-do-pipeline',
+      'Aviso do pipeline',
+      '~/projetos/atlas/configuracoes/aviso-do-pipeline',
+      null,
+    ],
+    [
+      '/p/atlas/configuracoes/leituras',
+      'Leitura do código',
+      '~/projetos/atlas/configuracoes/leituras',
+      null,
+    ],
   ])('%s mostra o título da seção do projeto', async (path, title, breadcrumb, command) => {
     openAsMember(path);
 
+    // O caminho antes do título: carregando, a casca tem um `h1` oculto "Projeto".
+    expect(await screen.findByText(breadcrumb)).toBeInTheDocument();
     expect(await heading(title)).toBeInTheDocument();
-    expect(screen.getByText(breadcrumb)).toBeInTheDocument();
     if (command) expect(await screen.findByText(command)).toBeInTheDocument();
   });
 
-  it.each(['/p/draco', '/p/draco/historico', '/p/draco/configuracoes'])(
+  it.each(['projeto', 'ambientes', 'servicos', 'regras', 'aviso-do-pipeline', 'leituras'])(
+    'a subpágina %s tem um só h1, que nomeia o painel',
+    async (page) => {
+      openAsMember(`/p/atlas/configuracoes/${page}`);
+      await screen.findByText(`~/projetos/atlas/configuracoes/${page}`);
+
+      const titles = screen.getAllByRole('heading', { level: 1 });
+      expect(titles).toHaveLength(1);
+      const name = titles[0]?.textContent ?? '';
+      expect(screen.getByRole('region', { name })).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { level: 2, name })).not.toBeInTheDocument();
+    },
+  );
+
+  it.each([
+    ['/p/atlas/configuracoes', 'o endereço antigo'],
+    ['/p/atlas/configuracoes/xyz', 'um subcaminho desconhecido'],
+  ])('%s (%s) leva à subpágina Projeto sem entrada a mais no histórico', async (path) => {
+    const app = openAsMember('/p/atlas');
+    await heading('Board');
+
+    await act(() => app.router.navigate(path));
+
+    expect(await screen.findByText('~/projetos/atlas/configuracoes/projeto')).toBeInTheDocument();
+    expect(app.path()).toBe('/p/atlas/configuracoes/projeto');
+    await act(() => app.router.navigate(-1));
+    await waitFor(() => expect(app.path()).toBe('/p/atlas'));
+  });
+
+  it.each(['/p/draco', '/p/draco/historico', '/p/draco/configuracoes/regras'])(
     'slug desconhecido em %s mostra "Projeto não encontrado" com volta',
     async (path) => {
       const app = openAsMember(path);
@@ -261,7 +316,7 @@ describe('projeto que some com a tela aberta', () => {
   });
 
   it('projeto que some com o foco na página leva o foco ao título (modal nas configurações)', async () => {
-    const app = await openProject('/p/atlas/configuracoes');
+    const app = await openProject('/p/atlas/configuracoes/ambientes');
     await app.user.click(await screen.findByRole('button', { name: 'Novo ambiente' }));
     await screen.findByRole('dialog', { name: 'Novo ambiente' });
 

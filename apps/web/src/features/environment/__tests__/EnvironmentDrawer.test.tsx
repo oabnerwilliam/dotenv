@@ -22,6 +22,7 @@ import { ATLAS, projectsBackend } from '../../../test/projects';
 import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
 import { server } from '../../../test/server';
 import { seedSession } from '../../../test/session';
+import { settingsBackend } from '../../../test/settings';
 import { FROM_CARD } from '../../board/EnvCard';
 
 const FAILURE = { code: 'INTERNAL', message: 'Erro interno.' };
@@ -654,7 +655,7 @@ describe('o conteúdo do drawer', () => {
     ).toEqual(['Serviço', 'Branch', 'Deploy']);
   });
 
-  it('projeto sem serviços explica, sem tabela nem resumo', async () => {
+  it('projeto sem serviços explica, sem tabela nem resumo, com link para a subpágina', async () => {
     const app = await openDirect({
       ...BOARD_VEGA,
       services: [],
@@ -662,12 +663,19 @@ describe('o conteúdo do drawer', () => {
       consistency: null,
     });
 
-    expect(
-      app
-        .section('Serviços')
-        .getByText('Nenhum serviço cadastrado. Cadastre os serviços nas Configurações.'),
-    ).toBeInTheDocument();
+    const services = app.section('Serviços');
+    expect(services.getByText(/^Nenhum serviço cadastrado\./).textContent).toBe(
+      'Nenhum serviço cadastrado. Cadastre os serviços em Configurações > Serviços.',
+    );
     expect(app.panel.queryByRole('table')).not.toBeInTheDocument();
+
+    settingsBackend();
+    const link = services.getByRole('link', { name: 'Configurações > Serviços' });
+    expect(link).toHaveAttribute('href', '/p/atlas/configuracoes/servicos');
+    await app.user.click(link);
+
+    const title = await screen.findByRole('heading', { level: 1, name: 'Serviços' });
+    await waitFor(() => expect(title).toHaveFocus());
   });
 
   it('falha ao atualizar aparece dentro do drawer, e a nova tentativa leva o foco ao X', async () => {

@@ -22,7 +22,7 @@ const opener = (page: Page, panel: string) =>
     .getByRole('region', { name: panel, exact: true })
     .getByRole('button', { name: 'Importar da plataforma', exact: true });
 
-async function openSettings(page: Page) {
+async function openSettings(page: Page, subpage: 'servicos' | 'ambientes') {
   await loginAs(page, OWNER);
   await page.goto('/onboarding/equipe');
   await page.getByRole('textbox', { name: 'Nome da equipe', exact: true }).fill('Acme');
@@ -38,8 +38,10 @@ async function openSettings(page: Page) {
       )
       UPDATE projects SET code_connection_id = (SELECT id FROM c)`);
   });
-  await page.goto('/p/atlas/configuracoes');
-  await expect(button(page, 'Novo serviço')).toBeVisible();
+  await page.goto(`/p/atlas/configuracoes/${subpage}`);
+  await expect(
+    button(page, subpage === 'servicos' ? 'Novo serviço' : 'Novo ambiente'),
+  ).toBeVisible();
 }
 
 const repo = (name: string) => ({
@@ -76,7 +78,7 @@ test('importar serviços só com o teclado, sem nada marcado de início', async 
       },
     });
   });
-  await openSettings(page);
+  await openSettings(page, 'servicos');
 
   const trigger = opener(page, 'Serviços');
   await trigger.focus();
@@ -122,7 +124,7 @@ test('importar ambientes em 375px: sem rolagem lateral e com alvos de 44px', asy
       },
     }),
   );
-  await openSettings(page);
+  await openSettings(page, 'ambientes');
   await page.setViewportSize({ width: 375, height: 667 });
 
   await opener(page, 'Ambientes').click();

@@ -1,22 +1,18 @@
 import { screen, waitFor, within } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ATLAS, projectsBackend } from '../../../test/projects';
-import {
-  HAS_TOKEN,
-  noticeBackend,
-  OBSERVATIONS,
-  READING,
-  READING_OFF,
-} from '../../../test/pipelineNotice';
+import { NOTICE_URL, noticeBackend, READING, READING_OFF } from '../../../test/pipelineNotice';
 import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
+import { server } from '../../../test/server';
 import { seedSession } from '../../../test/session';
 
 async function openPage(role: 'admin' | 'member' = 'admin') {
   seedSession();
   meAnswers({ ...MEMBER, role });
   projectsBackend([ATLAS]);
-  const app = renderApp('/p/atlas/configuracoes');
-  await screen.findByRole('heading', { level: 1, name: 'Configurações' });
+  const app = renderApp('/p/atlas/configuracoes/leituras');
+  await screen.findByRole('heading', { level: 1, name: 'Leitura do código' });
   return app;
 }
 
@@ -25,13 +21,56 @@ const panel = () => screen.findByRole('region', { name: 'Leitura do código' });
 describe('painel Leitura do código', () => {
   afterEach(() => vi.restoreAllMocks());
 
+  // Na subpágina própria, o painel mostra o carregando e a falha da consulta (antes ficavam com o
+  // painel do aviso, na mesma página).
+  it('carregando mostra o esqueleto, com o título da subpágina', async () => {
+    server.use(http.get(NOTICE_URL, () => new Promise<never>(() => {})));
+    await openPage();
+
+    const loading = within(await panel())
+      .getAllByRole('status')
+      .find((status) => status.getAttribute('aria-busy') === 'true');
+    expect(loading).toHaveTextContent('Carregando leituras do código');
+  });
+
+  it('falha sem dados oferece tentar de novo', async () => {
+    server.use(
+      http.get(NOTICE_URL, () =>
+        HttpResponse.json({ code: 'INTERNAL', message: 'Erro interno.' }, { status: 500 }),
+      ),
+    );
+    await openPage();
+
+    const banner = await within(await panel()).findByRole('alert');
+    expect(banner).toHaveTextContent('Não foi possível carregar as leituras do código');
+    expect(within(banner).getByRole('button', { name: 'Tentar de novo' })).toBeInTheDocument();
+  });
+
   it('sem conexão com leitura: explica o que fazer e não oferece o botão', async () => {
     noticeBackend({ reading: READING_OFF });
     await openPage();
 
     const area = within(await panel());
     expect(area.getByText(/ainda não lê os deploys/)).toBeInTheDocument();
+    expect(area.getByRole('link', { name: 'Configurações > Projeto' })).toHaveAttribute(
+      'href',
+      '/p/atlas/configuracoes/projeto',
+    );
     expect(area.queryByRole('button', { name: 'Atualizar agora' })).not.toBeInTheDocument();
+  });
+
+  it('nenhum serviço com repositório: leva a Configurações > Serviços', async () => {
+    noticeBackend({ reading: { ...READING, services: [] } });
+    await openPage();
+
+    const area = within(await panel());
+    expect(
+      area.getByText(/Nenhum serviço do projeto tem repositório informado/),
+    ).toBeInTheDocument();
+    expect(area.getByRole('link', { name: 'Configurações > Serviços' })).toHaveAttribute(
+      'href',
+      '/p/atlas/configuracoes/servicos',
+    );
   });
 
   it('cada serviço diz, em texto, se foi lido, se falhou (e por quê) ou se espera a primeira leitura', async () => {
@@ -94,15 +133,5 @@ describe('painel Leitura do código', () => {
     expect(area.getAllByRole('listitem')).toHaveLength(3);
     expect(area.queryByRole('button', { name: 'Atualizar agora' })).not.toBeInTheDocument();
     expect(area.getByText(/Só administradores atualizam/)).toBeInTheDocument();
-  });
-
-  it('nos deploys recentes, cada linha diz de onde veio', async () => {
-    noticeBackend({ token: HAS_TOKEN, observations: OBSERVATIONS, reading: READING });
-    await openPage();
-
-    const list = await screen.findByRole('list', { name: 'Deploys recentes' });
-    const items = within(list).getAllByRole('listitem');
-    expect(within(items[0]!).getByText('Aviso do pipeline')).toBeInTheDocument();
-    expect(within(items[1]!).getByText('Lido da plataforma')).toBeInTheDocument();
   });
 });

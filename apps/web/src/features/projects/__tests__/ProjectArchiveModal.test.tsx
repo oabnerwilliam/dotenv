@@ -24,8 +24,8 @@ async function openSettings(projects: Project[] = [ATLAS, HYDRA, VEGA]) {
   seedSession();
   meAnswers(MEMBER);
   const backend = projectsBackend(projects);
-  const app = renderApp('/p/atlas/configuracoes');
-  await screen.findByRole('heading', { level: 1, name: 'Configurações' });
+  const app = renderApp('/p/atlas/configuracoes/projeto');
+  await screen.findByText('~/projetos/atlas/configuracoes/projeto');
   return { ...app, backend };
 }
 
@@ -111,7 +111,7 @@ describe('ProjectArchiveModal', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await waitFor(() => expect(trigger()).toHaveFocus());
     expect(app.backend.writes).toEqual([]);
-    expect(app.path()).toBe('/p/atlas/configuracoes');
+    expect(app.path()).toBe('/p/atlas/configuracoes/projeto');
   });
 
   it('vai para outro projeto, o arquivado some do menu e do seletor e o foco vai ao título', async () => {
@@ -169,7 +169,7 @@ describe('ProjectArchiveModal', () => {
     expect(banner()).toHaveTextContent('Não foi possível arquivar o projeto');
     expect(banner()).toHaveTextContent('Erro interno.');
     expect(confirm).toBeEnabled();
-    expect(app.path()).toBe('/p/atlas/configuracoes');
+    expect(app.path()).toBe('/p/atlas/configuracoes/projeto');
   });
 
   it('sem resposta, a faixa pede para conferir a conexão; reabrir começa sem ela', async () => {

@@ -248,14 +248,15 @@ test('"Tentar de novo" nos projetos não perde o foco', async ({ page }) => {
   await expect(heading(page, 'Board')).toBeFocused();
 
   // Falha ao atualizar, depois de renomear: a tela continua.
-  await page.getByRole('link', { name: 'Configurações', exact: true }).click();
+  await page.getByRole('button', { name: 'Configurações', exact: true }).click();
+  await page.getByRole('link', { name: 'Projeto', exact: true }).click();
   reads.fail();
   await button(page, 'Renomear').click();
   await textbox(page, 'Nome do projeto').fill('Vega');
   await textbox(page, 'Nome do projeto').press('Enter');
   await expect(page.getByText('Não foi possível atualizar os projetos')).toBeVisible();
   await retryTwice(page, reads);
-  await expect(heading(page, 'Configurações')).toBeFocused();
+  await expect(heading(page, 'Projeto')).toBeFocused();
 });
 
 test('remover a si mesmo leva a "sem permissão", com o foco no título', async ({

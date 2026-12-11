@@ -1,5 +1,5 @@
 import type { Rules } from '@env/shared';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { ATLAS, projectsBackend, PROJECTS_URL } from '../../../test/projects';
@@ -7,13 +7,14 @@ import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
 import { server } from '../../../test/server';
 import { seedSession } from '../../../test/session';
 import { DEFAULT_RULES, RULES_URL, settingsBackend } from '../../../test/settings';
+import type { SettingsPageSlug } from '../settingsPages';
 
-async function openPage() {
+async function openPage(page: SettingsPageSlug = 'regras') {
   seedSession();
   meAnswers(MEMBER);
   const projects = projectsBackend([ATLAS]);
-  const app = renderApp('/p/atlas/configuracoes');
-  await screen.findByRole('heading', { level: 1, name: 'Configurações' });
+  const app = renderApp(`/p/atlas/configuracoes/${page}`);
+  await screen.findByText(`~/projetos/atlas/configuracoes/${page}`);
   return { ...app, projects };
 }
 
@@ -174,16 +175,9 @@ describe('RulesPanel: outra pessoa gravou antes', () => {
 });
 
 describe('RulesPanel', () => {
-  it('mostra as regras do projeto e os painéis da página', async () => {
+  it('mostra as regras do projeto, com o título da subpágina', async () => {
     const app = await openRules();
 
-    expect(screen.getAllByRole('heading', { level: 2 }).map((title) => title.textContent)).toEqual([
-      'Projeto',
-      'Ambientes',
-      'Serviços',
-      'Regras',
-      'Aviso do pipeline',
-    ]);
     expect(app.consistency).toBeChecked();
     expect(app.pattern).toHaveValue('[A-Z]+-\\d+');
     expect(app.pattern).toHaveClass('font-mono');
@@ -193,7 +187,10 @@ describe('RulesPanel', () => {
     expect(app.duration).toHaveTextContent('24 horas');
     expect(app.status).toBeEmptyDOMElement();
     expect(screen.queryByText(/chegam em breve/)).not.toBeInTheDocument();
-    expect(within(panel()).getByRole('heading')).toHaveAttribute('tabindex', '-1');
+    expect(screen.getByRole('heading', { level: 1, name: 'Regras' })).toHaveAttribute(
+      'tabindex',
+      '-1',
+    );
 
     await app.user.click(app.duration);
     expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual([
@@ -438,11 +435,132 @@ describe('RulesPanel', () => {
   });
 });
 
+describe('RulesPanel: sair com alteração não salva', () => {
+  const sidebar = () => screen.getByRole('complementary', { name: 'Menu lateral' });
+  const servicesLink = () => within(sidebar()).getByRole('link', { name: 'Serviços' });
+  const ask = () => screen.findByRole('alertdialog', { name: 'Descartar alterações?' });
+
+  it('sem alteração, trocar de subpágina não pergunta', async () => {
+    const app = await openRules();
+
+    await app.user.click(servicesLink());
+
+    await screen.findByRole('heading', { level: 1, name: 'Serviços' });
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+
+  it('com alteração, pergunta; continuar fica na página, com o digitado e o foco no link', async () => {
+    const app = await openRules();
+    await app.user.type(app.pattern, 'x');
+
+    await app.user.click(servicesLink());
+
+    const dialog = await ask();
+    expect(dialog).toHaveTextContent('O que você alterou nas regras ainda não foi salvo');
+    const keep = within(dialog).getByRole('button', { name: 'Continuar editando' });
+    expect(keep).toHaveFocus();
+    await app.user.click(keep);
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(app.path()).toBe('/p/atlas/configuracoes/regras');
+    expect(controls().pattern).toHaveValue(`${DEFAULT_RULES.ticketRegex}x`);
+    expect(servicesLink()).toHaveFocus();
+  });
+
+  it('Esc no aviso também continua editando', async () => {
+    const app = await openRules();
+    await app.user.type(app.pattern, 'x');
+    await app.user.click(servicesLink());
+    await ask();
+
+    await app.user.keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(app.path()).toBe('/p/atlas/configuracoes/regras');
+  });
+
+  it('Descartar segue para a subpágina, com o foco no subitem, sem gravar nada', async () => {
+    const app = await openRules();
+    await app.user.type(app.pattern, 'x');
+    await app.user.click(servicesLink());
+
+    await app.user.click(within(await ask()).getByRole('button', { name: 'Descartar' }));
+
+    await screen.findByRole('heading', { level: 1, name: 'Serviços' });
+    expect(app.path()).toBe('/p/atlas/configuracoes/servicos');
+    expect(servicesLink()).toHaveFocus();
+    expect(app.backend.writes).toEqual([]);
+  });
+
+  it('pelo menu recolhido: continuar não deixa o foco preso ao título de quem foi recusado', async () => {
+    const app = await openRules();
+    await app.user.click(within(sidebar()).getByRole('button', { name: 'Recolher menu lateral' }));
+    await app.user.type(controls().pattern, 'x');
+    const icon = within(sidebar()).getByRole('button', { name: 'Configurações' });
+
+    await app.user.click(icon);
+    await app.user.click(await screen.findByRole('menuitem', { name: 'Serviços' }));
+    await app.user.click(within(await ask()).getByRole('button', { name: 'Continuar editando' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(app.path()).toBe('/p/atlas/configuracoes/regras');
+    // O item do painel sumiu: o foco vai ao título da página.
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { level: 1, name: 'Regras' })).toHaveFocus(),
+    );
+
+    // Desfeita a alteração, chegar a Serviços por outro caminho não rouba o foco para o título.
+    await app.user.click(controls().discard);
+    await act(() => app.router.navigate('/p/atlas/configuracoes/servicos'));
+    await screen.findByRole('heading', { level: 1, name: 'Serviços' });
+    expect(screen.getByRole('heading', { level: 1, name: 'Serviços' })).not.toHaveFocus();
+  });
+
+  it('aviso aberto durante o envio: Descartar desativado; salvo, segue para a página', async () => {
+    const app = await openRules();
+    const held = saveHeld(app.backend);
+    await app.user.type(app.pattern, 'x');
+    await app.user.click(app.save);
+    await app.user.click(servicesLink());
+
+    const dialog = await ask();
+    const discard = within(dialog).getByRole('button', { name: 'Descartar' });
+    expect(discard).toHaveAttribute('aria-disabled', 'true');
+    await app.user.click(discard);
+    expect(app.path()).toBe('/p/atlas/configuracoes/regras');
+
+    held.release();
+
+    await screen.findByRole('heading', { level: 1, name: 'Serviços' });
+    expect(app.path()).toBe('/p/atlas/configuracoes/servicos');
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(held.bodies).toHaveLength(1);
+  });
+
+  it('pelo menu recolhido: Descartar leva o foco ao título da subpágina', async () => {
+    const app = await openRules();
+    await app.user.click(within(sidebar()).getByRole('button', { name: 'Recolher menu lateral' }));
+    await app.user.type(controls().pattern, 'x');
+
+    await app.user.click(within(sidebar()).getByRole('button', { name: 'Configurações' }));
+    await app.user.click(await screen.findByRole('menuitem', { name: 'Serviços' }));
+    await app.user.click(within(await ask()).getByRole('button', { name: 'Descartar' }));
+
+    const title = await screen.findByRole('heading', { level: 1, name: 'Serviços' });
+    await waitFor(() => expect(title).toHaveFocus());
+  });
+});
+
 describe.each([
-  ['Ambientes', 'environments', 'os ambientes', []],
-  ['Serviços', 'services', 'os serviços', []],
-  ['Regras', 'rules', 'as regras', { ...DEFAULT_RULES, version: 0, suggestedTicketRegex: null }],
-])('estados do painel %s', (title, resource, subject, body) => {
+  ['Ambientes', 'environments', 'os ambientes', [], 'ambientes'],
+  ['Serviços', 'services', 'os serviços', [], 'servicos'],
+  [
+    'Regras',
+    'rules',
+    'as regras',
+    { ...DEFAULT_RULES, version: 0, suggestedTicketRegex: null },
+    'regras',
+  ],
+] as const)('estados do painel %s', (title, resource, subject, body, page) => {
   const url = `http://localhost:3333/projects/:project/${resource}`;
   const noun = subject.slice(3);
   const region = () => screen.getByRole('region', { name: title });
@@ -452,7 +570,7 @@ describe.each([
   it('carregando mostra o esqueleto, sem ações', async () => {
     server.use(http.get(url, () => new Promise<never>(() => {})));
 
-    await openPage();
+    await openPage(page);
 
     const loading = within(region())
       .getAllByRole('status')
@@ -464,7 +582,7 @@ describe.each([
   it('falha sem dados oferece tentar de novo e, dando certo, foca o título', async () => {
     let broken = true;
     server.use(http.get(url, () => (broken ? failure() : HttpResponse.json(body))));
-    const app = await openPage();
+    const app = await openPage(page);
 
     const banner = await within(region()).findByRole('alert');
     expect(banner).toHaveTextContent(`Não foi possível carregar ${subject}`);
@@ -473,11 +591,13 @@ describe.each([
     await app.user.click(within(banner).getByRole('button', { name: 'Tentar de novo' }));
 
     await waitFor(() => expect(within(region()).queryByRole('alert')).not.toBeInTheDocument());
-    await waitFor(() => expect(within(region()).getByRole('heading', { level: 2 })).toHaveFocus());
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { level: 1, name: title })).toHaveFocus(),
+    );
   });
 
   it('falha ao atualizar avisa e mantém o painel', async () => {
-    const app = await openPage();
+    const app = await openPage(page);
     await waitFor(() => expect(app.client.isFetching()).toBe(0));
     server.use(http.get(url, () => failure()));
 
@@ -504,7 +624,7 @@ describe.each([
       }),
     );
 
-    renderApp('/p/atlas/configuracoes');
+    renderApp(`/p/atlas/configuracoes/${page}`);
 
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Projeto não encontrado' }),

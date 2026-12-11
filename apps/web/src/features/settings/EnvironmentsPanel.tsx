@@ -3,7 +3,6 @@ import { Archive, Download } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { EnvName } from '../../components/env/EnvName';
 import { Button } from '../../components/ui/Button';
-import { Panel } from '../../components/ui/Panel';
 import { Tag } from '../../components/ui/Tag';
 import { useRescueFocus } from '../../lib/useRescueFocus';
 import { useProjectConnections } from '../projects/useProjectConnections';
@@ -12,6 +11,7 @@ import { ENVIRONMENT_LIMIT_MESSAGE } from './environmentLimit';
 import { EnvironmentModal } from './EnvironmentModal';
 import { ImportEnvironmentsModal } from './ImportEnvironmentsModal';
 import { AddButton, EmptyList, OptionalData, ROW_CLASS, Values } from './RecordList';
+import { SettingsPanel } from './SettingsPanel';
 import { PanelStates } from './SettingsStates';
 import { useEnvironments } from './useEnvironments';
 
@@ -35,7 +35,7 @@ export function EnvironmentsPanel() {
 
   return (
     <>
-      <Panel title="Ambientes" headingRef={heading}>
+      <SettingsPanel page="ambientes" headingRef={heading}>
         {(headingId) => (
           <>
             <PanelStates query={query} subject="os ambientes" skeleton="rows" heading={heading} />
@@ -89,7 +89,7 @@ export function EnvironmentsPanel() {
             )}
           </>
         )}
-      </Panel>
+      </SettingsPanel>
       {open?.kind === 'import' && (
         <ImportEnvironmentsModal sectionHeading={heading} onClose={close} />
       )}

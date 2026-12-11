@@ -204,8 +204,9 @@ function StatusChoice({ control, error, rules, onChange, canEdit }: StatusChoice
     );
   } else if (data?.state === 'no_tracker') {
     body = (
+      // Sem link: sair daqui perderia o que não foi salvo.
       <p className={HINT_CLASS}>
-        Este projeto ainda não tem conexão de tarefas. Escolha uma no painel Projeto.
+        Este projeto ainda não tem conexão de tarefas. Escolha uma em Configurações &gt; Projeto.
       </p>
     );
   } else if (data?.state === 'no_key') {

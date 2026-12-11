@@ -9,6 +9,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { RetryButton, type RetryProps } from '../../components/ui/RetryButton';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { focusTitleOnClick } from '../../lib/titleFocus';
+import { settingsPath } from '../settings/settingsPages';
 import { BoardColumns, EnvColumn } from './EnvColumn';
 import { StatusCommand } from './StatusLine';
 
@@ -98,7 +99,7 @@ function CardSkeleton() {
 }
 
 export function BoardEmpty({ name, slug }: { name: string; slug: string }) {
-  const settings = `/p/${slug}/configuracoes`;
+  const settings = settingsPath(slug, 'ambientes');
 
   return (
     <EmptyState

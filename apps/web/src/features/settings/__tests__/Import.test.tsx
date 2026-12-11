@@ -20,13 +20,18 @@ const created = (name: string, order: number): Service => ({
   version: 0,
 });
 
-async function openPanel(settings: Parameters<typeof settingsBackend>[0] = {}) {
+async function openPanel(
+  page: 'ambientes' | 'servicos',
+  settings: Parameters<typeof settingsBackend>[0] = {},
+) {
   const backend = settingsBackend(settings);
   seedSession();
   meAnswers(MEMBER);
   projectsBackend([ATLAS]);
-  const app = renderApp('/p/atlas/configuracoes');
-  await screen.findByRole('button', { name: 'Novo serviço' });
+  const app = renderApp(`/p/atlas/configuracoes/${page}`);
+  await screen.findByRole('button', {
+    name: page === 'servicos' ? 'Novo serviço' : 'Novo ambiente',
+  });
   return { ...app, backend };
 }
 
@@ -41,7 +46,7 @@ describe('importar serviços', () => {
     // Depois do backend de mentira: o último `server.use` vale.
     override: () => void = () => {},
   ) {
-    const app = await openPanel(settings);
+    const app = await openPanel('servicos', settings);
     override();
     await app.user.click(importButton('Serviços')!);
     const dialog = await screen.findByRole('dialog', { name: 'Importar serviços da plataforma' });
@@ -49,7 +54,7 @@ describe('importar serviços', () => {
   }
 
   it('sem conexão de código não há o botão', async () => {
-    await openPanel({ connections: { code: null, tracker: null } });
+    await openPanel('servicos', { connections: { code: null, tracker: null } });
     expect(importButton('Serviços')).not.toBeInTheDocument();
   });
 
@@ -166,7 +171,7 @@ describe('importar ambientes', () => {
     environments: Environment[] = [HYDRA_ENV],
   ) {
     server.use(http.get(`${BASE}/environments`, answer));
-    const app = await openPanel({ environments });
+    const app = await openPanel('ambientes', { environments });
     await app.user.click(importButton('Ambientes')!);
     const dialog = await screen.findByRole('dialog', { name: 'Importar ambientes da plataforma' });
     return { app, dialog, modal: within(dialog) };
@@ -233,7 +238,7 @@ describe('importar ambientes', () => {
       slug: `e${i}`,
       name: `E${i}`,
     }));
-    const app = await openPanel({ environments: full });
+    const app = await openPanel('ambientes', { environments: full });
     expect(importButton('Ambientes')).toHaveAttribute('aria-disabled', 'true');
     await app.user.click(importButton('Ambientes')!);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

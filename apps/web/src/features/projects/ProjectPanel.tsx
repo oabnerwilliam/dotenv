@@ -1,9 +1,10 @@
 import type { Project } from '@env/shared';
 import { Archive } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Button } from '../../components/ui/Button';
 import { focusTitleOn } from '../../lib/titleFocus';
+import { SettingsPanel } from '../settings/SettingsPanel';
 import { ProjectArchiveModal } from './ProjectArchiveModal';
 import { ProjectConnectionsFields } from './ProjectConnectionsFields';
 import { ProjectRenameModal } from './ProjectRenameModal';
@@ -18,7 +19,6 @@ export function ProjectPanel() {
   const project = useProject();
   const { data: projects } = useProjects();
   const navigate = useNavigate();
-  const titleId = useId();
   const [action, setAction] = useState<'rename' | 'archive' | null>(null);
   const close = () => setAction(null);
 
@@ -42,42 +42,40 @@ export function ProjectPanel() {
   }
 
   return (
-    <section
-      aria-labelledby={titleId}
-      className="flex w-full max-w-[1000px] flex-col gap-4 rounded-lg border border-line bg-surface-2 p-5"
-    >
-      <h2 id={titleId} className="text-base font-semibold">
-        Projeto
-      </h2>
-      <dl>
-        <div className={ROW_CLASS}>
-          <dt className="text-[13px] text-fg-muted">Nome</dt>
-          <dd className="text-sm wrap-anywhere">{project.name}</dd>
-        </div>
-        <div className={ROW_CLASS}>
-          <dt className="text-[13px] text-fg-muted">Endereço</dt>
-          <dd className="font-mono text-sm wrap-anywhere">{project.slug}</dd>
-        </div>
-      </dl>
-      <ProjectConnectionsFields />
-      <div className="flex flex-wrap gap-2">
-        <Button variant="ghost" size="sm" onClick={() => setAction('rename')}>
-          Renomear
-        </Button>
-        <Button variant="orange" size="sm" onClick={() => setAction('archive')}>
-          <Archive aria-hidden="true" size={16} strokeWidth={1.8} />
-          Arquivar
-        </Button>
-      </div>
-      {action === 'rename' && <ProjectRenameModal project={project} onClose={close} />}
-      {action === 'archive' && (
-        <ProjectArchiveModal
-          project={project}
-          isLast={projects?.length === 1}
-          onClose={close}
-          onArchived={leaveArchived}
-        />
+    <SettingsPanel page="projeto">
+      {() => (
+        <>
+          <dl>
+            <div className={ROW_CLASS}>
+              <dt className="text-[13px] text-fg-muted">Nome</dt>
+              <dd className="text-sm wrap-anywhere">{project.name}</dd>
+            </div>
+            <div className={ROW_CLASS}>
+              <dt className="text-[13px] text-fg-muted">Endereço</dt>
+              <dd className="font-mono text-sm wrap-anywhere">{project.slug}</dd>
+            </div>
+          </dl>
+          <ProjectConnectionsFields />
+          <div className="flex flex-wrap gap-2">
+            <Button variant="ghost" size="sm" onClick={() => setAction('rename')}>
+              Renomear
+            </Button>
+            <Button variant="orange" size="sm" onClick={() => setAction('archive')}>
+              <Archive aria-hidden="true" size={16} strokeWidth={1.8} />
+              Arquivar
+            </Button>
+          </div>
+          {action === 'rename' && <ProjectRenameModal project={project} onClose={close} />}
+          {action === 'archive' && (
+            <ProjectArchiveModal
+              project={project}
+              isLast={projects?.length === 1}
+              onClose={close}
+              onArchived={leaveArchived}
+            />
+          )}
+        </>
       )}
-    </section>
+    </SettingsPanel>
   );
 }

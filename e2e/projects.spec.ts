@@ -53,11 +53,18 @@ async function expectTitleKeepsFocus(page: Page) {
   await expect(heading(page, 'Board')).toBeFocused();
 }
 
+/** Abre uma subpágina das Configurações pelo grupo do menu lateral. */
+async function openSettingsPage(page: Page, name = 'Projeto') {
+  const group = sectionsNav(page).getByRole('button', { name: 'Configurações' });
+  if ((await group.getAttribute('aria-expanded')) !== 'true') await group.click();
+  await sectionsNav(page).getByRole('link', { name, exact: true }).click();
+}
+
 test('criar pelo seletor leva o foco ao título, de qualquer tela e largura', async ({ page }) => {
   await createTeam(page, 'Acme', 'Atlas');
 
   // Menu recolhido, a partir de outra seção do projeto.
-  await page.goto('/p/atlas/configuracoes');
+  await page.goto('/p/atlas/configuracoes/projeto');
   await button(page, 'Recolher menu lateral').click();
   await createProject(page, 'Vega');
   await expect(page).toHaveURL('/p/vega');
@@ -105,7 +112,7 @@ test('criar, renomear e arquivar um projeto', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(projectSelect(page)).toBeFocused();
 
-  await sectionsNav(page).getByRole('link', { name: 'Configurações' }).click();
+  await openSettingsPage(page);
   await button(page, 'Renomear').click();
   await expect(textbox(page, 'Nome do projeto')).toHaveValue('Draco');
   await textbox(page, 'Nome do projeto').fill('Draco Web');
@@ -114,7 +121,7 @@ test('criar, renomear e arquivar um projeto', async ({ page }) => {
   await expect(button(page, 'Renomear')).toBeFocused();
   await page.reload();
   await expect(sectionsNav(page).getByTitle('Draco Web')).toBeVisible();
-  await expect(page).toHaveURL('/p/draco/configuracoes');
+  await expect(page).toHaveURL('/p/draco/configuracoes/projeto');
 
   await button(page, 'Arquivar').click();
   await button(page, 'Arquivar projeto').click();
@@ -135,7 +142,7 @@ test('criar, renomear e arquivar um projeto', async ({ page }) => {
   await expect(page).toHaveURL('/p/atlas');
 
   // O último também pode ser arquivado; a equipe fica sem projeto até criar outro.
-  await sectionsNav(page).getByRole('link', { name: 'Configurações' }).click();
+  await openSettingsPage(page);
   await button(page, 'Arquivar').click();
   await expect(dialog(page, 'Arquivar projeto')).toContainText('último projeto da equipe');
   await button(page, 'Arquivar projeto').click();
@@ -153,7 +160,7 @@ test('criar, renomear e arquivar um projeto', async ({ page }) => {
 
 test('equipe sem projeto cria o primeiro pelo seletor, só com teclado', async ({ page }) => {
   await createTeam(page, 'Acme', 'Atlas');
-  await sectionsNav(page).getByRole('link', { name: 'Configurações' }).click();
+  await openSettingsPage(page);
   await button(page, 'Arquivar').click();
   await button(page, 'Arquivar projeto').click();
   await expect(heading(page, 'Nenhum projeto ainda')).toBeFocused();
@@ -287,9 +294,9 @@ test('casca, menu da equipe e modais são acessíveis', async ({ page }) => {
   await expectAccessibleScreen(page, 'histórico');
 
   await page.setViewportSize(DESKTOP);
-  await sectionsNav(page).getByRole('link', { name: 'Configurações' }).click();
-  await expect(heading(page, 'Configurações')).toBeVisible();
-  await expectAccessibleScreen(page, 'configurações');
+  await openSettingsPage(page);
+  await expect(heading(page, 'Projeto')).toBeVisible();
+  await expectAccessibleScreen(page, 'configurações, projeto');
 
   await button(page, 'Renomear').click();
   await expectAccessibleScreen(page, 'renomear projeto');
@@ -312,11 +319,11 @@ test('casca, menu da equipe e modais são acessíveis', async ({ page }) => {
   }
 });
 
-test('equipe sem projeto é acessível, com "Configurações" indisponível no menu', async ({
+test('equipe sem projeto é acessível, e o menu da equipe não tem Configurações', async ({
   page,
 }) => {
   await createTeam(page, 'Acme', 'Atlas');
-  await page.goto('/p/atlas/configuracoes');
+  await page.goto('/p/atlas/configuracoes/projeto');
   await button(page, 'Arquivar').click();
   await expectAccessibleScreen(page, 'arquivar o último projeto');
   await button(page, 'Arquivar projeto').click();
@@ -324,9 +331,7 @@ test('equipe sem projeto é acessível, com "Configurações" indisponível no m
   await expectAccessibleScreen(page, 'nenhum projeto');
 
   await button(page, 'Equipe Acme').click();
-  await expect(page.getByRole('menuitem', { name: /Configurações/ })).toHaveAttribute(
-    'aria-disabled',
-    'true',
-  );
+  await expect(page.getByRole('menuitem', { name: 'Membros' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: /Configurações/ })).toHaveCount(0);
   await expectAccessibleScreen(page, 'menu da equipe sem projeto');
 });

@@ -2,11 +2,13 @@ import type { DeployReading, DeployReadingReason } from '@env/shared';
 import { useRef, useState } from 'react';
 import { Banner } from '../../components/ui/Banner';
 import { Button } from '../../components/ui/Button';
-import { Panel } from '../../components/ui/Panel';
 import { Tag } from '../../components/ui/Tag';
 import { useMember } from '../../lib/auth';
 import { displayError } from '../../lib/mutations';
 import { tempoRelativo } from '../../lib/tempo';
+import { SettingsLink } from '../settings/SettingsLink';
+import { SettingsPanel } from '../settings/SettingsPanel';
+import { PanelStates } from '../settings/SettingsStates';
 import { usePipelineNotice, useRefreshReading } from './usePipelineNotice';
 
 // O que cada motivo de falha quer dizer, em palavras de quem usa a tela.
@@ -19,14 +21,28 @@ const REASON_TEXT: Record<DeployReadingReason, string> = {
 
 /**
  * O painel "Leitura do código" das Configurações: de onde o .env lê os deploys, serviço a
- * serviço. Usa a mesma consulta do aviso do pipeline: carregando e erro ficam com aquele painel.
+ * serviço. Usa a mesma consulta do aviso do pipeline; desde que cada painel tem a própria
+ * subpágina (ADR 0008), mostra também o carregando e a falha dela.
  */
 export function CodeReadingPanel() {
   const query = usePipelineNotice();
-  const reading = query.data?.reading;
-  if (!reading) return null;
+  const heading = useRef<HTMLHeadingElement>(null);
 
-  return <Panel title="Leitura do código">{() => <ReadingBody reading={reading} />}</Panel>;
+  return (
+    <SettingsPanel page="leituras" headingRef={heading}>
+      {() => (
+        <>
+          <PanelStates
+            query={query}
+            subject="as leituras do código"
+            skeleton="rows"
+            heading={heading}
+          />
+          {query.data && <ReadingBody reading={query.data.reading} />}
+        </>
+      )}
+    </SettingsPanel>
+  );
 }
 
 function ReadingBody({ reading }: { reading: DeployReading }) {
@@ -53,9 +69,9 @@ function ReadingBody({ reading }: { reading: DeployReading }) {
   if (!reading.available) {
     return (
       <p className="text-sm leading-normal text-fg-soft">
-        O .env ainda não lê os deploys direto da plataforma de código. Escolha, no painel Projeto,
-        uma conexão de código que tenha leitura de deploys e informe o repositório de cada serviço.
-        Enquanto isso, o aviso do pipeline continua valendo.
+        O .env ainda não lê os deploys direto da plataforma de código. Escolha, em{' '}
+        <SettingsLink page="projeto" />, uma conexão de código que tenha leitura de deploys e
+        informe o repositório de cada serviço. Enquanto isso, o aviso do pipeline continua valendo.
       </p>
     );
   }
@@ -72,8 +88,8 @@ function ReadingBody({ reading }: { reading: DeployReading }) {
 
       {reading.services.length === 0 ? (
         <p className="text-sm text-fg-muted">
-          Nenhum serviço do projeto tem repositório informado. Informe o repositório no painel
-          Serviços.
+          Nenhum serviço do projeto tem repositório informado. Informe o repositório em{' '}
+          <SettingsLink page="servicos" />.
         </p>
       ) : (
         <ul aria-label="Serviços lidos" className="flex flex-col">

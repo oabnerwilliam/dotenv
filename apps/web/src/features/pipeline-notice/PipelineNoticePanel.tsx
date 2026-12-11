@@ -3,10 +3,10 @@ import { KeyRound } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { Banner } from '../../components/ui/Banner';
 import { Button } from '../../components/ui/Button';
-import { Panel } from '../../components/ui/Panel';
 import { useMember } from '../../lib/auth';
 import { displayError } from '../../lib/mutations';
 import { dataHora, tempoRelativo } from '../../lib/tempo';
+import { SettingsPanel } from '../settings/SettingsPanel';
 import { PanelStates } from '../settings/SettingsStates';
 import { CopyButton } from './CopyButton';
 import { NoticeList } from './NoticeList';
@@ -23,7 +23,7 @@ export function PipelineNoticePanel() {
   const heading = useRef<HTMLHeadingElement>(null);
 
   return (
-    <Panel title="Aviso do pipeline" headingRef={heading}>
+    <SettingsPanel page="aviso-do-pipeline" headingRef={heading}>
       {() => (
         <>
           <PanelStates
@@ -35,7 +35,7 @@ export function PipelineNoticePanel() {
           {query.data && <NoticeBody view={query.data} heading={heading} />}
         </>
       )}
-    </Panel>
+    </SettingsPanel>
   );
 }
 

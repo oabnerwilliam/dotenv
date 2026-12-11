@@ -37,7 +37,7 @@ async function setup(page: Page) {
   });
 
   // O token é gerado pela tela, como o admin faria.
-  await page.goto('/p/atlas/configuracoes');
+  await page.goto('/p/atlas/configuracoes/aviso-do-pipeline');
   await button(page, 'Gerar token').click();
   const box = page.getByRole('group', { name: 'Token gerado. Copie agora.' });
   await expect(box).toBeFocused();

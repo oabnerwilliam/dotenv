@@ -20,14 +20,15 @@ test.beforeEach(async () => {
   await resetDb();
 });
 
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const button = (scope: Page | Locator, name: string) =>
+  scope.getByRole('button', { name, exact: true });
 const textbox = (scope: Page | Locator, name: string) =>
   scope.getByRole('textbox', { name, exact: true });
 const dialog = (page: Page, name: string) => page.getByRole('dialog', { name, exact: true });
 const panel = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
 const rows = (page: Page, name: string) => panel(page, name).getByRole('listitem');
 
-/** Cria a equipe com o projeto Atlas e abre as configurações dele. */
+/** Cria a equipe com o projeto Atlas e abre a subpágina Serviços das configurações dele. */
 async function openSettings(page: Page) {
   await loginAs(page, OWNER);
   await page.goto('/onboarding/equipe');
@@ -35,12 +36,22 @@ async function openSettings(page: Page) {
   await textbox(page, 'Primeiro projeto').fill('Atlas');
   await button(page, 'Criar equipe').click();
   await expect(page.getByRole('heading', { level: 1, name: 'Board' })).toBeVisible();
-  await page.goto('/p/atlas/configuracoes');
+  await page.goto('/p/atlas/configuracoes/servicos');
   await expect(button(page, 'Novo serviço')).toBeVisible();
-  await expect(button(page, 'Novo ambiente')).toBeVisible();
 }
 
-/** O campo do repositório só aceita texto com uma conexão de código no projeto. */
+/** Cada painel tem a própria subpágina (navegação 02). */
+async function goTo(page: Page, subpage: string, title: string) {
+  await page.goto(`/p/atlas/configuracoes/${subpage}`);
+  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+}
+
+const title = (page: Page, name: string) => page.getByRole('heading', { level: 1, name });
+
+/**
+ * O campo do repositório só aceita texto com uma conexão de código no projeto. Chamar na
+ * subpágina Serviços: recarrega e espera o painel.
+ */
 async function linkCodeConnection(page: Page) {
   await withTestDb(async (client) => {
     await client.query(`
@@ -91,9 +102,11 @@ test('criar 4 serviços e 2 ambientes, salvar uma regra e recarregar mantém tud
   await createService(page, 'server', 'acme/atlas-server');
   await createService(page, 'batch');
   await createService(page, 'menu');
+  await goTo(page, 'ambientes', 'Ambientes');
   await createEnvironment(page, 'Vega', 'Interno', 'vega');
   await createEnvironment(page, 'Hydra', 'Externo');
 
+  await goTo(page, 'regras', 'Regras');
   const rules = panel(page, 'Regras');
   const pattern = textbox(rules, 'Padrão do código do ticket na branch');
   await pattern.fill('AC-\\d+');
@@ -108,22 +121,24 @@ test('criar 4 serviços e 2 ambientes, salvar uma regra e recarregar mantém tud
 
   await page.reload();
 
-  await expect(rows(page, 'Serviços')).toHaveText([
-    /ui.*acme\/atlas-ui.*main/,
-    /server.*acme\/atlas-server.*main/,
-    /batch.*Não informado.*main/,
-    /menu.*Não informado.*main/,
-  ]);
-  await expect(rows(page, 'Ambientes')).toHaveText([
-    /Hydra.*Externo.*Não informado/,
-    /Vega.*Interno.*vega/,
-  ]);
   await expect(pattern).toHaveValue('AC-\\d+');
   await expect(
     rules.getByRole('switch', { name: 'Validar consistência de branch entre os serviços' }),
   ).not.toBeChecked();
   await expect(rules.getByRole('combobox')).toHaveText('3 dias');
   await expect(button(page, 'Salvar alterações')).toHaveAttribute('aria-disabled', 'true');
+  await goTo(page, 'servicos', 'Serviços');
+  await expect(rows(page, 'Serviços')).toHaveText([
+    /ui.*acme\/atlas-ui.*main/,
+    /server.*acme\/atlas-server.*main/,
+    /batch.*Não informado.*main/,
+    /menu.*Não informado.*main/,
+  ]);
+  await goTo(page, 'ambientes', 'Ambientes');
+  await expect(rows(page, 'Ambientes')).toHaveText([
+    /Hydra.*Externo.*Não informado/,
+    /Vega.*Interno.*vega/,
+  ]);
 
   // O nome repetido volta da API no próprio campo, sem diferenciar maiúsculas.
   await button(page, 'Novo ambiente').click();
@@ -134,16 +149,46 @@ test('criar 4 serviços e 2 ambientes, salvar uma regra e recarregar mantém tud
   );
   await page.keyboard.press('Escape');
 
-  // Arquivar e remover valem de verdade, e o foco vai ao título do painel.
+  // Arquivar e remover valem de verdade, e o foco vai ao título da subpágina.
   await button(page, 'Arquivar Hydra').click();
   await button(page, 'Arquivar ambiente').click();
-  await expect(panel(page, 'Ambientes').getByRole('heading')).toBeFocused();
-  await button(page, 'Remover menu').click();
-  await button(page, 'Remover serviço').click();
-  await expect(panel(page, 'Serviços').getByRole('heading')).toBeFocused();
+  await expect(title(page, 'Ambientes')).toBeFocused();
   await page.reload();
   await expect(rows(page, 'Ambientes')).toHaveCount(1);
+  await goTo(page, 'servicos', 'Serviços');
+  await button(page, 'Remover menu').click();
+  await button(page, 'Remover serviço').click();
+  await expect(title(page, 'Serviços')).toBeFocused();
+  await page.reload();
   await expect(rows(page, 'Serviços')).toHaveCount(3);
+});
+
+test('sair das Regras com alteração não salva pergunta antes de descartar', async ({ page }) => {
+  await openSettings(page);
+  await goTo(page, 'regras', 'Regras');
+  const pattern = textbox(panel(page, 'Regras'), 'Padrão do código do ticket na branch');
+  await pattern.fill('AC-\\d+');
+  const services = page
+    .getByRole('complementary', { name: 'Menu lateral' })
+    .getByRole('link', { name: 'Serviços' });
+  const ask = page.getByRole('alertdialog', { name: 'Descartar alterações?' });
+
+  await services.click();
+  await expect(ask).toBeVisible();
+  await expect(button(ask, 'Continuar editando')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(ask).toBeHidden();
+  await expect(page).toHaveURL('/p/atlas/configuracoes/regras');
+  await expect(pattern).toHaveValue('AC-\\d+');
+
+  await services.click();
+  await button(ask, 'Descartar').click();
+  await expect(title(page, 'Serviços')).toBeVisible();
+  await expect(services).toBeFocused();
+
+  // Descartado, voltar às Regras mostra o que estava salvo.
+  await goTo(page, 'regras', 'Regras');
+  await expect(pattern).not.toHaveValue('AC-\\d+');
 });
 
 test('reordenar pelo teclado mantém o foco na linha movida', async ({ page }) => {
@@ -199,7 +244,14 @@ async function expectNoOverflow(locator: Locator, where: string) {
   expect(content, `${where}: rolagem horizontal`).toBeLessThanOrEqual(box);
 }
 
-const PANELS = ['Ambientes', 'Serviços', 'Regras'];
+/** O painel não rola na horizontal em nenhuma largura. */
+async function expectNoOverflowAtWidths(page: Page, name: string) {
+  for (const width of [1280, 768, 375, 320]) {
+    await page.setViewportSize({ width, height: 720 });
+    await expectNoOverflow(panel(page, name), `${name}, ${width}px`);
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
+}
 
 async function expectScreen(page: Page, screen: string) {
   await expectAccessibleScreen(page, screen);
@@ -227,29 +279,32 @@ test('em 1280px e 375px, tela e modais são acessíveis e não rolam na horizont
 }) => {
   await openSettings(page);
   await expect(page.getByText('Nenhum serviço cadastrado.')).toBeVisible();
-  await expectScreen(page, 'configurações vazias');
-  await linkCodeConnection(page);
+  await expectScreen(page, 'serviços vazios');
+  await goTo(page, 'ambientes', 'Ambientes');
+  await expectScreen(page, 'ambientes vazios');
 
+  await goTo(page, 'servicos', 'Serviços');
+  await linkCodeConnection(page);
   await createService(page, 'ui', 'acme/atlas-ui');
   await createService(page, LONG_SERVICE, `acme/${'w'.repeat(135)}`);
-  await createEnvironment(page, 'Vega', 'Interno', 'vega');
-  await createEnvironment(page, LONG_ENVIRONMENT, 'Base', 'w'.repeat(80));
-  await expectScreen(page, 'configurações com cadastros');
-
-  for (const width of [1280, 768, 375, 320]) {
-    await page.setViewportSize({ width, height: 720 });
-    for (const name of PANELS) await expectNoOverflow(panel(page, name), `${name}, ${width}px`);
-  }
-  await page.setViewportSize({ width: 1280, height: 720 });
-
-  await expectModal(page, 'Novo ambiente', 'Novo ambiente');
-  await expectModal(page, 'Editar Vega', 'Editar Vega');
-  await expectModal(page, `Arquivar ${LONG_ENVIRONMENT}`, `Arquivar ${LONG_ENVIRONMENT}`);
+  await expectScreen(page, 'serviços com cadastros');
+  await expectNoOverflowAtWidths(page, 'Serviços');
   await expectModal(page, 'Novo serviço', 'Novo serviço');
   await expectModal(page, 'Editar ui', 'Editar serviço');
   await expectModal(page, `Remover ${LONG_SERVICE}`, 'Remover serviço');
 
+  await goTo(page, 'ambientes', 'Ambientes');
+  await createEnvironment(page, 'Vega', 'Interno', 'vega');
+  await createEnvironment(page, LONG_ENVIRONMENT, 'Base', 'w'.repeat(80));
+  await expectScreen(page, 'ambientes com cadastros');
+  await expectNoOverflowAtWidths(page, 'Ambientes');
+  await expectModal(page, 'Novo ambiente', 'Novo ambiente');
+  await expectModal(page, 'Editar Vega', 'Editar Vega');
+  await expectModal(page, `Arquivar ${LONG_ENVIRONMENT}`, `Arquivar ${LONG_ENVIRONMENT}`);
+
   // Erros de campo e botões ativos nas regras.
+  await goTo(page, 'regras', 'Regras');
+  await expectNoOverflowAtWidths(page, 'Regras');
   const rules = panel(page, 'Regras');
   await textbox(rules, 'Padrão do código do ticket na branch').fill('(');
   await button(page, 'Salvar alterações').click();
@@ -291,7 +346,8 @@ test('outra pessoa alterou o serviço e as regras: o envio é recusado e Recarre
     expect(rows).toEqual([{ base_branch: 'develop', version: 2 }]);
   });
 
-  // Regras: a mesma conversa, no próprio painel.
+  // Regras: a mesma conversa, na própria subpágina.
+  await goTo(page, 'regras', 'Regras');
   const rules = panel(page, 'Regras');
   await rules
     .getByRole('switch', { name: 'Validar consistência de branch entre os serviços' })

@@ -1,13 +1,13 @@
-// "Descartar alterações?": o aviso que Esc, X e o clique no scrim abrem quando o formulário de
-// edição tem algo não salvo. Fica por cima do drawer.
+// "Descartar alterações?": o aviso de quem vai perder o que não salvou. Fica por cima de tudo
+// (inclusive do drawer). Usado ao fechar o formulário de edição do ambiente e ao sair das Regras.
 import { Dialog } from 'radix-ui';
-import { useRef } from 'react';
-import { EnvName } from '../../components/env/EnvName';
-import { Button } from '../../components/ui/Button';
-import { useReturnFocus } from '../../components/ui/useReturnFocus';
+import { useRef, type ReactNode } from 'react';
+import { Button } from './Button';
+import { useReturnFocus } from './useReturnFocus';
 
 type DiscardDialogProps = {
-  name: string;
+  /** A frase que diz o que se perde. */
+  children: ReactNode;
   /** "Continuar editando", Esc ou o clique no scrim do aviso. */
   onContinue: () => void;
   onDiscard: () => void;
@@ -16,20 +16,26 @@ type DiscardDialogProps = {
    * clique no scrim tira o foco do campo). `null` deixa o foco onde está.
    */
   fallbackFocus: () => HTMLElement | null;
-  /** "Descartar" fecha o drawer, e é ele quem leva o foco ao card. */
-  discarding: { current: boolean };
+  /**
+   * Ao descartar, quem decide o foco é quem usa o aviso: aqui ele não é devolvido. Sem isto, o
+   * foco volta a quem o tinha, como ao continuar.
+   */
+  discarding?: { current: boolean };
+  /** "Descartar" desativado (só por `aria-disabled`, sem perder o foco): um envio está a caminho. */
+  discardDisabled?: boolean;
 };
 
 export function DiscardDialog({
-  name,
+  children,
   onContinue,
   onDiscard,
   fallbackFocus,
   discarding,
+  discardDisabled = false,
 }: DiscardDialogProps) {
   const keep = useRef<HTMLButtonElement>(null);
   const returnFocus = useReturnFocus((opener) => {
-    if (discarding.current) return null;
+    if (discarding?.current) return null;
     return opener?.isConnected && opener !== document.body ? opener : fallbackFocus();
   });
 
@@ -52,14 +58,18 @@ export function DiscardDialog({
             Descartar alterações?
           </Dialog.Title>
           <Dialog.Description className="text-[15px] leading-relaxed wrap-anywhere text-fg-soft">
-            O que você alterou em <EnvName name={name} size="inline" /> ainda não foi salvo e será
-            perdido.
+            {children}
           </Dialog.Description>
           <div className="flex flex-wrap gap-2">
             <Button ref={keep} variant="accent" prompt className="flex-auto" onClick={onContinue}>
               Continuar editando
             </Button>
-            <Button variant="orange" className="flex-auto" onClick={onDiscard}>
+            <Button
+              variant="orange"
+              className="flex-auto"
+              aria-disabled={discardDisabled}
+              onClick={() => !discardDisabled && onDiscard()}
+            >
               Descartar
             </Button>
           </div>

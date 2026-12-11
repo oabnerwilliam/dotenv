@@ -7,15 +7,18 @@ import { ATLAS, projectsBackend } from '../../../test/projects';
 import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
 import { seedSession } from '../../../test/session';
 import { HYDRA_ENV, SERVER, settingsBackend, UI, VEGA_ENV } from '../../../test/settings';
+import type { SettingsPageSlug } from '../settingsPages';
 
 const panel = (name: string) => within(screen.getByRole('region', { name }));
 const dialog = async (name: string) => within(await screen.findByRole('dialog', { name }));
 
 type App = ReturnType<typeof renderApp>;
 
-const ACTIONS: [string, (app: App) => Promise<void>][] = [
+// O caso, a subpágina em que ele acontece e o que a pessoa faz nela.
+const ACTIONS: [string, SettingsPageSlug, (app: App) => Promise<void>][] = [
   [
     'criar um ambiente',
+    'ambientes',
     async ({ user }) => {
       await user.click(panel('Ambientes').getByRole('button', { name: 'Novo ambiente' }));
       const modal = await dialog('Novo ambiente');
@@ -25,6 +28,7 @@ const ACTIONS: [string, (app: App) => Promise<void>][] = [
   ],
   [
     'editar um ambiente',
+    'ambientes',
     async ({ user }) => {
       await user.click(panel('Ambientes').getByRole('button', { name: 'Editar Vega' }));
       const modal = await dialog('Editar Vega');
@@ -33,6 +37,7 @@ const ACTIONS: [string, (app: App) => Promise<void>][] = [
   ],
   [
     'arquivar um ambiente',
+    'ambientes',
     async ({ user }) => {
       await user.click(panel('Ambientes').getByRole('button', { name: 'Arquivar Vega' }));
       const modal = await dialog('Arquivar Vega');
@@ -41,6 +46,7 @@ const ACTIONS: [string, (app: App) => Promise<void>][] = [
   ],
   [
     'criar um serviço',
+    'servicos',
     async ({ user }) => {
       await user.click(panel('Serviços').getByRole('button', { name: 'Novo serviço' }));
       const modal = await dialog('Novo serviço');
@@ -50,6 +56,7 @@ const ACTIONS: [string, (app: App) => Promise<void>][] = [
   ],
   [
     'editar um serviço',
+    'servicos',
     async ({ user }) => {
       await user.click(panel('Serviços').getByRole('button', { name: 'Editar ui' }));
       const modal = await dialog('Editar serviço');
@@ -58,12 +65,14 @@ const ACTIONS: [string, (app: App) => Promise<void>][] = [
   ],
   [
     'reordenar os serviços',
+    'servicos',
     async ({ user }) => {
       await user.click(panel('Serviços').getByRole('button', { name: 'Descer ui' }));
     },
   ],
   [
     'remover um serviço',
+    'servicos',
     async ({ user }) => {
       await user.click(panel('Serviços').getByRole('button', { name: 'Remover ui' }));
       const modal = await dialog('Remover serviço');
@@ -72,6 +81,7 @@ const ACTIONS: [string, (app: App) => Promise<void>][] = [
   ],
   [
     'salvar as regras',
+    'regras',
     async ({ user }) => {
       const rules = panel('Regras');
       await user.click(
@@ -85,7 +95,7 @@ const ACTIONS: [string, (app: App) => Promise<void>][] = [
 ];
 
 describe('o board depois de uma gravação nas Configurações', () => {
-  it.each(ACTIONS)('%s: ao voltar, o board não mostra o cache', async (_case, run) => {
+  it.each(ACTIONS)('%s: ao voltar, o board não mostra o cache', async (_case, page, run) => {
     const board = boardBackend([BOARD_VEGA]);
     const settings = settingsBackend({
       environments: [HYDRA_ENV, VEGA_ENV],
@@ -96,9 +106,10 @@ describe('o board depois de uma gravação nas Configurações', () => {
     projectsBackend([ATLAS]);
     const app = renderApp('/p/atlas');
     await screen.findByRole('link', { name: 'Vega' });
-    await act(() => app.router.navigate('/p/atlas/configuracoes'));
-    await screen.findByRole('button', { name: 'Editar Vega' });
-    await screen.findByRole('button', { name: 'Editar ui' });
+    await act(() => app.router.navigate(`/p/atlas/configuracoes/${page}`));
+    // A lista do painel carregada; as regras esperam o próprio campo.
+    if (page === 'ambientes') await screen.findByRole('button', { name: 'Editar Vega' });
+    if (page === 'servicos') await screen.findByRole('button', { name: 'Editar ui' });
 
     await run(app);
     await waitFor(() => expect(settings.writes).toHaveLength(1));

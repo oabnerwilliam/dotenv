@@ -7,12 +7,12 @@ import {
 } from '@env/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Check } from 'lucide-react';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Banner } from '../../components/ui/Banner';
 import { Button } from '../../components/ui/Button';
+import { DiscardDialog } from '../../components/ui/DiscardDialog';
 import { Field } from '../../components/ui/Field';
-import { Panel } from '../../components/ui/Panel';
 import { Select } from '../../components/ui/Select';
 import { Switch } from '../../components/ui/Switch';
 import { ApiError } from '../../lib/api';
@@ -21,8 +21,10 @@ import { useMember } from '../../lib/auth';
 import { displayError, isVersionConflict } from '../../lib/mutations';
 import { ConflictBanner } from './ConflictBanner';
 import { ReleaseRulesFields } from './ReleaseRulesFields';
+import { SettingsPanel } from './SettingsPanel';
 import { PanelStates } from './SettingsStates';
 import { useConflict } from './useConflict';
+import { useLeaveGuard } from './useLeaveGuard';
 import { useRules, useSaveRules } from './useRules';
 
 const DURATION_OPTIONS = durationSchema.options.map((value) => ({
@@ -49,14 +51,14 @@ export function RulesPanel() {
   const heading = useRef<HTMLHeadingElement>(null);
 
   return (
-    <Panel title="Regras" headingRef={heading}>
+    <SettingsPanel page="regras" headingRef={heading}>
       {() => (
         <>
           <PanelStates query={query} subject="as regras" skeleton="rules" heading={heading} />
-          {query.data && <RulesForm rules={query.data} refetch={query.refetch} />}
+          {query.data && <RulesForm rules={query.data} refetch={query.refetch} heading={heading} />}
         </>
       )}
-    </Panel>
+    </SettingsPanel>
   );
 }
 
@@ -64,10 +66,12 @@ type RulesFormProps = {
   /** O que está salvo no servidor, como a última consulta o trouxe. */
   rules: RulesResponse;
   refetch: ReturnType<typeof useRules>['refetch'];
+  /** O título da página: recebe o foco quando quem o tinha some. */
+  heading: RefObject<HTMLHeadingElement | null>;
 };
 
 /** Nasce das regras carregadas. */
-function RulesForm({ rules, refetch }: RulesFormProps) {
+function RulesForm({ rules, refetch, heading }: RulesFormProps) {
   const {
     register,
     control,
@@ -138,6 +142,8 @@ function RulesForm({ rules, refetch }: RulesFormProps) {
     setSaved(true);
   });
   const sending = save.isPending;
+  // Sair por um link com algo não salvo pergunta antes.
+  const leaving = useLeaveGuard(isDirty, sending, heading);
   const idle = !isDirty || sending;
   // Uma referência, e não `sending`: vale já no segundo envio, antes de a tela mudar.
   const locked = useRef(false);
@@ -299,6 +305,11 @@ function RulesForm({ rules, refetch }: RulesFormProps) {
           </span>
         )}
       </p>
+      {leaving.asking && (
+        <DiscardDialog {...leaving.dialog}>
+          O que você alterou nas regras ainda não foi salvo e será perdido.
+        </DiscardDialog>
+      )}
     </form>
   );
 }

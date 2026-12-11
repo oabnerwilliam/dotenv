@@ -29,8 +29,8 @@ async function open(
     rules: { ...DEFAULT_RULES, ...rules },
     ...(statuses ? { statuses } : {}),
   });
-  const app = renderApp('/p/atlas/configuracoes');
-  await screen.findByRole('heading', { level: 1, name: 'Configurações' });
+  const app = renderApp('/p/atlas/configuracoes/regras');
+  await screen.findByRole('heading', { level: 1, name: 'Regras' });
   await within(panel()).findByRole('textbox', { name: 'Padrão do código do ticket na branch' });
   const rulesPanel = within(panel());
   return {
@@ -122,7 +122,11 @@ describe('liberação automática', () => {
   });
 
   it.each([
-    ['no_tracker', 'Este projeto ainda não tem conexão de tarefas'],
+    // Sem link: sair daqui perderia o que não foi salvo.
+    [
+      'no_tracker',
+      'Este projeto ainda não tem conexão de tarefas. Escolha uma em Configurações > Projeto.',
+    ],
     ['no_key', 'Informe a chave do projeto para listar os status.'],
   ] as const)('sem lista (%s): diz o que falta, sem chips', async (state, text) => {
     const app = await open(

@@ -18,7 +18,7 @@ import {
 const LIMIT_MESSAGE = 'Um projeto pode ter no máximo 50 serviços.';
 
 const panel = () => screen.getByRole('region', { name: 'Serviços' });
-const heading = () => within(panel()).getByRole('heading', { level: 2, name: 'Serviços' });
+const heading = () => screen.getByRole('heading', { level: 1, name: 'Serviços' });
 const button = (name: string) => within(panel()).getByRole('button', { name });
 const status = () => within(panel()).getByRole('status');
 const list = () => within(panel()).getByRole('list', { name: 'Serviços' });
@@ -34,7 +34,7 @@ async function openPanel(
   seedSession();
   meAnswers(MEMBER);
   projectsBackend([ATLAS]);
-  const app = renderApp('/p/atlas/configuracoes');
+  const app = renderApp('/p/atlas/configuracoes/servicos');
   await screen.findByRole('button', { name: 'Novo serviço' });
   return { ...app, backend };
 }
@@ -179,7 +179,7 @@ describe('ServicesPanel: repositórios da conexão', () => {
     seedSession();
     meAnswers(MEMBER);
     projectsBackend([ATLAS]);
-    const app = renderApp('/p/atlas/configuracoes');
+    const app = renderApp('/p/atlas/configuracoes/servicos');
     await screen.findByRole('button', { name: 'Novo serviço' });
     await app.user.click(button('Novo serviço'));
     const dialog = await screen.findByRole('dialog', { name: 'Novo serviço' });
@@ -230,7 +230,7 @@ describe('ServicesPanel: repositório e conexão de código', () => {
     seedSession();
     meAnswers(MEMBER);
     projectsBackend([ATLAS]);
-    const app = renderApp('/p/atlas/configuracoes');
+    const app = renderApp('/p/atlas/configuracoes/servicos');
     await screen.findByRole('button', { name: 'Novo serviço' });
     await app.user.click(button('Editar server'));
     const dialog = await screen.findByRole('dialog', { name: 'Editar serviço' });
