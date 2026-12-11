@@ -1,6 +1,6 @@
 # 26 — Liga/desliga das automações por projeto
 
-**Estado:** a implementar (plano aprovado em 2026-12-11) · **Branch:** `feat/f2-26-liga-desliga-das-automacoes` · **Depende de:** chore 07 (não bloqueia: a janela do "mesmo deploy" não vira opção); nav 02 (concluída) · **Spec:** fase 2, §7 (Configurações > Regras), §8 (status automático); história 19 (ticket pela branch), história 20 (Dev pelo ticket) · **Tela:** alterada (Configurações > Regras) · **Decidido em 2026-12-11** (era pendência; plano em 2026-12-11)
+**Estado:** a implementar (plano aprovado em 2026-12-11) · **Branch:** `feat/f2-26-liga-desliga-das-automacoes` · **Depende de:** chore 07 (concluída; não bloqueou: a janela do "mesmo deploy" não vira opção); nav 02 (concluída) · **Spec:** fase 2, §7 (Configurações > Regras), §8 (status automático); história 19 (ticket pela branch), história 20 (Dev pelo ticket) · **Tela:** alterada (Configurações > Regras) · **Decidido em 2026-12-11** (era pendência; plano em 2026-12-11)
 
 Como admin de um projeto, quero ligar ou desligar as automações que preenchem o ambiente sozinhas, para a equipe que prefere controlar algo à mão não ter que desfazer o que o sistema fez.
 

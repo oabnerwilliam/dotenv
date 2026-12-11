@@ -1,6 +1,6 @@
 # 25 — Deploy em ambiente reservado vira aviso
 
-**Estado:** a planejar · **Branch:** `feat/f2-25-deploy-em-ambiente-reservado` · **Depende de:** 21 (ação "Usar" no reservado), chore 07 · **Spec:** fase 1, §7 ("Expiração"); fase 2, §5 (status automático: deploy em reservado) · **Tela:** alterada (card do board e drawer) · **Decidido em 2026-12-11**
+**Estado:** a planejar · **Branch:** `feat/f2-25-deploy-em-ambiente-reservado` · **Depende de:** 21 (ação "Usar" no reservado), chore 07 (concluída) · **Spec:** fase 1, §7 ("Expiração"); fase 2, §5 (status automático: deploy em reservado) · **Tela:** alterada (card do board e drawer) · **Decidido em 2026-12-11**
 
 Esqueleto de planejamento. O plano é escrito quando chegar a vez da história.
 

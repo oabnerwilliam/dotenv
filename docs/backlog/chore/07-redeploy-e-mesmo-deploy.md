@@ -1,6 +1,6 @@
 # Fix 07 — Redeploy é deploy novo; "mesmo deploy" só dentro da janela
 
-**Estado:** a implementar · **Branch:** `fix/f2-redeploy-e-mesmo-deploy` · **Depende de:** 10, 12 · **Spec:** fase 2, §5.4 (detectado × manual) · **Tela:** sem mudança · **Decidido em 2026-12-10** · **Substitui** a primeira versão desta chore ("deploy idêntico com a branch apagada"), que vira um caso da regra geral.
+**Estado:** concluída (especificado e entregue em 2026-12-11, [PR #101](https://github.com/oabnerwilliam/dotenv/pull/101)) · **Branch:** `fix/f2-redeploy-e-mesmo-deploy` · **Depende de:** 10, 12 · **Spec:** fase 2, §5.4 (detectado × manual) · **Tela:** sem mudança · **Decidido em 2026-12-10** · **Substitui** a primeira versão desta chore ("deploy idêntico com a branch apagada"), que vira um caso da regra geral.
 
 ## O problema
 
@@ -40,8 +40,8 @@ Branch ou commit diferentes seguem o caminho normal: precisa ser mais novo que o
 ## O que muda
 
 - Em `aplicarObservacao`, o atalho do "mesmo deploy" passa a olhar a **fonte** e a **hora**, conforme a tabela. A janela é uma constante nomeada em `packages/shared` (`SAME_DEPLOY_WINDOW_MS`, 5 min).
-- Em `ObservationApplier.fillTickets` (`apps/api/src/pipeline-notice/observation-applier.ts`), o ticket pela branch passa a valer para **todo deploy que mudou o visível** do ambiente (branch **ou** data), e não só quando a branch muda. Sem isso, o redeploy da mesma branch gera só a mudança de `deployedAt`, o `fillTickets` sai cedo e o ticket não volta (achado em 2026-12-11). O evento que recebe o ticket passa a ser o último deploy do ambiente que mudou o visível. Serviço manual em que só o detectado mudou continua sem preencher ticket (nada visível mudou).
-- Depois da [chore 12](12-deploy-na-base-nao-marca-em-uso.md) (entregue), `markInUse` não usa mais "o deploy mais novo do ambiente que valeu": o applier guarda o último deploy que valeu de **cada serviço** (`latest`, alimentado pelo `state !== current.get(key)`) e dele deriva `effective`, só com os de branch fora da base. Com a 07, o redeploy da mesma branch passa a entrar em `latest`; conferir que redeploy de feature continua marcando e redeploy da base continua não marcando.
+- Em `ObservationApplier.fillTickets` (`apps/api/src/pipeline-notice/observation-applier.ts`), o ticket pela branch passa a valer para **todo deploy que mudou o visível** do ambiente (branch **ou** data), e não só quando a branch muda. Sem isso, o redeploy da mesma branch gera só a mudança de `deployedAt`, o `fillTickets` sai cedo e o ticket não volta (achado em 2026-12-11). O evento que recebe o ticket passa a ser o último deploy do ambiente que mudou o visível. Serviço manual em que só o detectado mudou continua sem preencher ticket (nada visível mudou). **Refinado na revisão:** a mudança só de data de um deploy **da base** do serviço não pede ticket (branch que muda continua pedindo, como na história 19). Sem isso, o CD que refaz a base de um serviço trazia de volta, num ambiente liberado, o ticket da feature de outro serviço, e o ambiente seguia livre.
+- Depois da [chore 12](12-deploy-na-base-nao-marca-em-uso.md) (entregue), `markInUse` não usa mais "o deploy mais novo do ambiente que valeu": o applier guarda o último deploy que valeu de **cada serviço** (`latest`, alimentado pelo `state !== current.get(key)`) e dele deriva `effective`, só com os de branch fora da base. Com a 07, o redeploy da mesma branch passa a entrar em `latest`; conferir que redeploy de feature continua marcando e redeploy da base continua não marcando. **Exceção (revisão):** a troca só da fonte do detectado (o aviso do mesmo deploy que a leitura já contou, dentro da janela) não entra em `latest` (`onlySourceSwapped`); sem isso, o aviso reabriria um ambiente que a pessoa liberou entre a leitura e o aviso.
 - Ajuste da decisão 7 e da regra 2 da [história 10](../fase-2/10-aplicar-observacoes.md) (já feito nesta documentação).
 - Nada muda no modelo, no contrato nem na tela. Na API, só o gatilho do `fillTickets` acima.
 
@@ -58,6 +58,14 @@ Branch ou commit diferentes seguem o caminho normal: precisa ser mais novo que o
 - A diferença real de horas entre a leitura do GitHub e o aviso do mesmo deploy, nos eventos do teste local do usuário, para confirmar que 5 minutos bastam.
 
 Se alguma conferência mostrar o contrário, parar e voltar ao usuário antes de implementar.
+
+### Resultado das conferências (2026-12-11)
+
+Nenhuma contradiz a história; seguiu-se para a implementação.
+
+1. **`deployedAt` da leitura.** É a hora (`created_at`) do status mais recente do deployment, aceito só se for de sucesso (`github-code-provider.ts`, `successTime`). Um status criado não muda, então a mesma leitura traz a mesma hora; se o status mais recente deixa de ser sucesso, o deploy sai da leitura. Reler o mesmo deployment também é barrado por `dedupeKey` (`externalId`), que nunca reaplica a observação.
+2. **`deployedAt` do aviso.** A action não envia a hora (plano de 2026-12-07); a API grava o **minuto do recebimento** (`minuteOf`). A mesma chamada repetida no mesmo minuto cai na mesma observação (`dedupeKey` inclui a hora). Uma nova tentativa da action em **outro minuto** vira observação nova com hora posterior e, da mesma fonte, conta como redeploy, como a história já previa.
+3. **Diferença entre leitura e aviso.** No banco local não há par leitura × aviso do mesmo deploy para medir: os pares de mesmo commit (335 s e 395 s) são de ambientes diferentes (`red` × `blue`), e quando os dois chegam ao mesmo ambiente o gêmeo da leitura é removido (`removeCodeTwins`/`isTold`). O aviso sai do mesmo job que fez o deploy e chega em menos de 1 min (`received_at` − `deployed_at` nos 25 avisos locais), então 5 minutos bastam. O limite conhecido abaixo continua valendo.
 
 ## Testes (TDD)
 
@@ -80,18 +88,24 @@ Integração da API, em `apps/api/test/`:
 
 ## Limite conhecido
 
+**Leitura de redeploy depois de aviso do mesmo commit é descartada.** `isTold` (`deploy-reader.service.ts`) descarta a leitura cujo commit e ambiente já têm um aviso retido, sem olhar a hora. Em projeto que usa aviso e leitura juntos, um redeploy feito fora do pipeline, no mesmo commit, não chega ao `aplicarObservacao`. Raro; se aparecer, `isTold` passa a considerar a janela de 5 minutos.
+
+**O ticket apagado à mão volta com o deploy seguinte que mude branch ou data de um serviço** se as branches dos serviços (fora da base) ainda apontam para um ticket: é a decisão 2 desta chore. Um redeploy só da data da base não o traz de volta. Para o ambiente ficar sem ticket de propósito, é preciso mudar ou apagar as branches (ou usar "Liberar").
+
+**Deploy atrasado preenche o ticket sem marcar "em uso".** Um deploy de feature com data nova, mas anterior ao `usageSince` de um ambiente liberado, preenche o ticket e não volta o ambiente a "em uso" (`deployMarcaEmUso` olha a data). Já valia para mudança de branch (história 19) e agora vale também para a data. Raro.
+
 Fontes diferentes com o mesmo commit e a mais de 5 minutos de distância contam como deploy novo. Um aviso do pipeline que chega depois de mais de 5 minutos da leitura do mesmo deploy (pipeline muito lento) gera um segundo evento. Raro e inofensivo; se a conferência acima mostrar o contrário, a janela sobe. A "mesma branch em dois ambientes" não é tratada aqui: cada ambiente é avaliado sozinho.
 
 **Dev apagado à mão não volta com o redeploy.** Regra da consulta do ticket (`aplicarResponsavel`, `packages/shared/src/dev-detected.ts`): Dev vazio de origem manual só segue o gerenciador quando o responsável muda em relação ao detectado guardado. Apagar o Dev na edição mantém o detectado; o responsável igual não o traz de volta ("Restaurar" traz). Depois de **Liberar**, o detectado também é limpo (`releasedColumns`), e o Dev volta na consulta seguinte ao ticket preenchido. Fora do escopo desta chore.
 
 ## Critérios de aceite
 
-- [ ] Redeploy da mesma branch e commit, posterior ao detectado, gera o fluxo completo, em ambiente liberado e em serviço sem branch.
-- [ ] A leitura do GitHub e o aviso do pipeline do mesmo deploy, a até 5 minutos um do outro, contam como um deploy só (sem evento duplicado e sem reabrir o ambiente).
-- [ ] Ambiente sem ticket recebe o ticket pela branch também num redeploy idêntico (só a data muda).
-- [ ] O detectado não é apagado pela edição manual; "Restaurar" continua funcionando.
-- [ ] A decisão 7 e a regra 2 da história 10 registram a regra nova.
-- [ ] Portões verdes e parecer do revisor.
+- [x] Redeploy da mesma branch e commit, posterior ao detectado, gera o fluxo completo, em ambiente liberado e em serviço sem branch.
+- [x] A leitura do GitHub e o aviso do pipeline do mesmo deploy, a até 5 minutos um do outro, contam como um deploy só (sem evento duplicado e sem reabrir o ambiente).
+- [x] Ambiente sem ticket recebe o ticket pela branch também num redeploy idêntico (só a data muda).
+- [x] O detectado não é apagado pela edição manual; "Restaurar" continua funcionando.
+- [x] A decisão 7 e a regra 2 da história 10 registram a regra nova.
+- [x] Portões verdes e parecer do revisor (segunda revisão: aprovado).
 
 ## Plano de implementação
 
@@ -100,3 +114,5 @@ Fontes diferentes com o mesmo commit e a mais de 5 minutos de distância contam 
 3. Ajustar o atalho em `deploy-apply.ts` com `SAME_DEPLOY_WINDOW_MS`; testes passando.
 4. Testes de integração da API falhando (liberado, branch apagada, ticket apagado à mão); ajustar o gatilho do `fillTickets` para "o visível mudou"; testes passando.
 5. `pnpm gates`, revisor, PR `fix(fase 2): redeploy da mesma branch e commit é deploy novo`.
+
+Todos os passos feitos em 2026-12-11 (conferências, testes de unidade e integração, ajuste do `fillTickets`, duas revisões, PR).

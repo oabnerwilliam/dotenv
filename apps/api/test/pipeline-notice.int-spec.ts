@@ -742,16 +742,192 @@ describe('aviso do pipeline', () => {
       expect(await prisma.event.count()).toBe(0);
     });
 
-    it('o pipeline que repete o aviso do mesmo commit não gera outro evento', async () => {
+    it('o mesmo aviso repetido em outra hora (mesmo commit) é um redeploy: deploy novo, evento e versão', async () => {
       const { token, env, service } = await setup();
       const body = { ...NOTICE, commit: 'abc1234' };
       await notify(token, { ...body, deployedAt: T2 });
       const version = await versionOf(env.id);
       await notify(token, { ...body, deployedAt: T3 });
       expect(await observations()).toHaveLength(2);
-      expect(await prisma.event.count()).toBe(1);
-      expect(await versionOf(env.id)).toBe(version);
-      expect((await rowOf(env.id, service.id)).deployedAt).toEqual(new Date(T2));
+      expect(await prisma.event.count()).toBe(2);
+      expect(await versionOf(env.id)).toBe(version + 1);
+      expect(await rowOf(env.id, service.id)).toMatchObject({
+        deployedAt: new Date(T3),
+        detectedDeployedAt: new Date(T3),
+      });
+    });
+
+    // Chore 07: um deploy posterior é deploy novo, mesmo na mesma branch e no mesmo commit.
+    describe('redeploy da mesma branch e commit', () => {
+      const LONG_AGO = new Date('2026-12-01T00:00:00Z');
+      const body = { ...NOTICE, commit: 'abc1234' };
+      const envOf = (id: string) => prisma.environment.findUniqueOrThrow({ where: { id } });
+      const lastEvent = async () =>
+        (await prisma.event.findMany({ orderBy: { occurredAt: 'desc' }, take: 1 }))[0]!;
+      const noTicket = { ticketKey: null, ticketTitle: null, ticketStatus: null };
+
+      // O primeiro deploy deixa o ambiente "em uso", com o ticket da branch e o detectado guardado.
+      async function deployedOnce() {
+        const token = await tokenOfA();
+        const env = await seedEnvironment({ usageSince: LONG_AGO });
+        const service = await seedService('api', 1);
+        await notify(token, { ...body, deployedAt: T2 });
+        expect(await envOf(env.id)).toMatchObject({ usage: 'in_use', ticketKey: 'ABC-12' });
+        const events = await prisma.event.count();
+        return { token, env, service, events };
+      }
+      // "Liberar": o ambiente volta a livre e perde o ticket; as branches dos serviços ficam.
+      const release = (id: string) =>
+        prisma.environment.update({
+          where: { id },
+          data: { usage: 'free', usageSince: new Date(T2), usageOrigin: 'manual', ...noTicket },
+        });
+
+      it('depois de liberar o ambiente: branch e data novas, evento, versão, "em uso" e ticket', async () => {
+        const { token, env, service, events } = await deployedOnce();
+        await release(env.id);
+        const version = await versionOf(env.id);
+
+        await notify(token, { ...body, deployedAt: T3 });
+
+        expect(await envOf(env.id)).toMatchObject({
+          usage: 'in_use',
+          usageOrigin: 'pipeline',
+          usageSince: new Date(T3),
+          ticketKey: 'ABC-12',
+          version: version + 1,
+        });
+        expect(await rowOf(env.id, service.id)).toMatchObject({
+          branch: NOTICE.branch,
+          deployedAt: new Date(T3),
+          detectedDeployedAt: new Date(T3),
+        });
+        expect(await prisma.event.count()).toBe(events + 1);
+        expect((await lastEvent()).data).toMatchObject({
+          changes: [
+            { field: 'deployedAt', service: 'api', from: T2.replace('Z', '.000Z'), to: T3.replace('Z', '.000Z') },
+            { field: 'usage', from: 'free', to: 'in_use' },
+            { field: 'ticketKey', from: null, to: 'ABC-12' },
+          ],
+        });
+      });
+
+      it('com a branch apagada à mão no serviço: a branch volta, o ambiente fica "em uso" e o ticket vem', async () => {
+        const { token, env, service, events } = await deployedOnce();
+        await release(env.id);
+        // O detectado fica guardado: a edição manual só apaga o visível.
+        await prisma.environmentService.update({
+          where: { environmentId_serviceId: { environmentId: env.id, serviceId: service.id } },
+          data: { branch: null, deployedAt: null, branchOrigin: 'manual' },
+        });
+        const version = await versionOf(env.id);
+
+        await notify(token, { ...body, deployedAt: T3 });
+
+        expect(await rowOf(env.id, service.id)).toMatchObject({
+          branch: NOTICE.branch,
+          deployedAt: new Date(T3),
+          branchOrigin: 'pipeline',
+        });
+        expect(await envOf(env.id)).toMatchObject({
+          usage: 'in_use',
+          ticketKey: 'ABC-12',
+          version: version + 1,
+        });
+        expect(await prisma.event.count()).toBe(events + 1);
+        expect((await lastEvent()).data).toMatchObject({
+          changes: expect.arrayContaining([
+            { field: 'branch', service: 'api', from: null, to: NOTICE.branch },
+            { field: 'ticketKey', from: null, to: 'ABC-12' },
+          ]),
+        });
+      });
+
+      it('com o ticket apagado à mão e as branches mantidas: só a data muda e o ticket volta, no evento do deploy', async () => {
+        const { token, env, service, events } = await deployedOnce();
+        await prisma.environment.update({ where: { id: env.id }, data: noTicket });
+        const version = await versionOf(env.id);
+
+        await notify(token, { ...body, deployedAt: T3 });
+
+        expect(await rowOf(env.id, service.id)).toMatchObject({ deployedAt: new Date(T3) });
+        expect(await envOf(env.id)).toMatchObject({
+          usage: 'in_use',
+          ticketKey: 'ABC-12',
+          ticketOrigin: 'pipeline',
+          version: version + 1,
+        });
+        expect(await prisma.event.count()).toBe(events + 1);
+        const { changes } = (await lastEvent()).data as { changes: { field: string }[] };
+        expect(changes.map((change) => change.field)).toEqual(['deployedAt', 'ticketKey']);
+      });
+
+      it('com a branch digitada diferente (só o detectado muda): nada visível muda e o ticket não é preenchido', async () => {
+        const { token, env, service, events } = await deployedOnce();
+        // O serviço passa a manual com outra branch; o ambiente já estava em uso, sem ticket.
+        await prisma.environmentService.update({
+          where: { environmentId_serviceId: { environmentId: env.id, serviceId: service.id } },
+          data: { branch: 'feat/ABC-99-outra', deployedAt: new Date(T1), branchOrigin: 'manual' },
+        });
+        await prisma.environment.update({ where: { id: env.id }, data: noTicket });
+        const version = await versionOf(env.id);
+
+        await notify(token, { ...body, deployedAt: T3 });
+
+        expect(await rowOf(env.id, service.id)).toMatchObject({
+          branch: 'feat/ABC-99-outra',
+          deployedAt: new Date(T1),
+          detectedDeployedAt: new Date(T3),
+        });
+        expect(await envOf(env.id)).toMatchObject({ ...noTicket, version });
+        expect(await prisma.event.count()).toBe(events);
+      });
+
+      it('ambiente liberado: o redeploy da base em outro serviço (só a data) não traz o ticket de volta', async () => {
+        const { token, env } = await deployedOnce();
+        await release(env.id);
+        const web = await seedService('web', 2);
+        await prisma.environmentService.create({
+          data: {
+            environmentId: env.id,
+            serviceId: web.id,
+            branch: 'main',
+            deployedAt: new Date(T1),
+            branchOrigin: 'pipeline',
+          },
+        });
+
+        await notify(token, { ...NOTICE, service: 'web', branch: 'main', commit: 'def5678', deployedAt: T3 });
+
+        expect(await prisma.environmentService.findFirstOrThrow({ where: { serviceId: web.id } }))
+          .toMatchObject({ deployedAt: new Date(T3) });
+        expect(await envOf(env.id)).toMatchObject({ usage: 'free', ...noTicket });
+      });
+
+      it('redeploy da base não marca o ambiente livre "em uso"; o de feature marca (chore 12)', async () => {
+        const token = await tokenOfA();
+        const env = await seedEnvironment({ usageSince: LONG_AGO });
+        const service = await seedService('api', 1);
+        const base = { ...body, branch: 'main' };
+        await notify(token, { ...base, deployedAt: T1 });
+        await notify(token, { ...base, deployedAt: T2 });
+
+        // O segundo deploy da base mudou a data (deploy novo), mas o ambiente segue livre.
+        expect(await rowOf(env.id, service.id)).toMatchObject({
+          branch: 'main',
+          deployedAt: new Date(T2),
+        });
+        expect(await envOf(env.id)).toMatchObject({ usage: 'free', ...noTicket });
+        expect(await prisma.event.count()).toBe(2);
+
+        await notify(token, { ...body, deployedAt: T3 });
+        await prisma.environment.update({
+          where: { id: env.id },
+          data: { usage: 'free', usageSince: new Date(T3), usageOrigin: 'manual' },
+        });
+        await notify(token, { ...body, deployedAt: '2026-12-06T13:00:00Z' });
+        expect(await envOf(env.id)).toMatchObject({ usage: 'in_use', usageOrigin: 'pipeline' });
+      });
     });
 
     it('o estado do ambiente sobrevive à poda das observações', async () => {

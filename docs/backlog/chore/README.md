@@ -14,7 +14,7 @@ Quando um item nasce de uma ideia ainda sem plano, entra como **esqueleto de pla
 | [04 Trecho do GitHub Actions com a action v2 (só a base)](04-action-v2-base.md) | chore | concluída |
 | [05 `safeFetch` cancelável e reserva pela hora do banco](05-safefetch-e-reserva.md) | chore | concluída |
 | [06 Ajustes de interface](06-ajustes-de-interface.md) | chore (só front) | a planejar |
-| [07 Redeploy é deploy novo; "mesmo deploy" só dentro da janela](07-redeploy-e-mesmo-deploy.md) | fix | a implementar |
+| [07 Redeploy é deploy novo; "mesmo deploy" só dentro da janela](07-redeploy-e-mesmo-deploy.md) | fix | concluída |
 | [08 Título e status do ticket chegam junto da chave](08-titulo-do-ticket-junto-da-chave.md) | chore | a planejar (rascunho) |
 | [09 A consulta de tickets não apaga o pedido de nova leitura](09-ticketsync-reset-no-meio.md) | fix | a implementar |
 | [10 Sem resumo "1/1 alinhado" com um só serviço](10-sem-resumo-com-um-servico.md) | chore | a implementar |

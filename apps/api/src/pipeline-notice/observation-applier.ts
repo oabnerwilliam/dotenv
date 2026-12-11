@@ -57,9 +57,9 @@ interface EffectiveDeploy {
 // datas (regra em `deployMarcaEmUso`). A mudança de uso entra no evento do deploy, e a `version`
 // sobe uma vez.
 //
-// Depois, o ambiente sem ticket cuja branch mudou recebe o ticket das branches, se elas apontam
-// para um só (história 19, regra em `ticketParaPreencher`). A mudança entra no evento da última
-// observação que mudou a branch dele.
+// Depois, o ambiente sem ticket cujo visível mudou (branch ou data: um redeploy da mesma branch só
+// muda a data) recebe o ticket das branches, se elas apontam para um só (história 19, regra em
+// `ticketParaPreencher`). A mudança entra no evento do último deploy que mudou o visível dele.
 @Injectable()
 export class ObservationApplier {
   constructor(
@@ -134,7 +134,9 @@ export class ObservationApplier {
         },
         service.name,
       );
-      if (state !== current.get(key)) {
+      // Só a troca da fonte do detectado (o aviso do mesmo deploy que a leitura já contou) não é um
+      // deploy que valeu: não pode marcar o ambiente "em uso" nem reabrir um que ficou livre.
+      if (state !== current.get(key) && !onlySourceSwapped(current.get(key), state)) {
         latest.set(key, { observation, baseBranch: service.baseBranch });
       }
       current.set(key, state);
@@ -245,8 +247,9 @@ export class ObservationApplier {
     }
   }
 
-  // Ticket pela branch deployada (história 19): só nos ambientes cuja branch visível mudou agora,
-  // e só se estiverem sem ticket. As branches já gravadas acima são lidas de novo, na transação.
+  // Ticket pela branch deployada (história 19): só nos ambientes cujo visível (branch ou data)
+  // mudou agora, e só se estiverem sem ticket. Um deploy que só mudou o detectado (serviço manual)
+  // não conta: nada visível mudou. As branches já gravadas acima são lidas de novo, na transação.
   // Com uma conexão de tarefas que a API sabe ler, o ticket segue o gerenciador (`tracker`) e a
   // consulta periódica (história 11) traz título e status na próxima rodada do agendador.
   private async fillTickets(
@@ -255,16 +258,13 @@ export class ObservationApplier {
     pending: { observation: SavedObservation & { environmentId: string }; changes: Change[] }[],
     bumped: ReadonlySet<string>,
   ): Promise<void> {
-    // O último evento que mudou a branch de cada ambiente: o ticket entra nele.
-    const lastBranchEvent = new Map<string, (typeof pending)[number]>();
-    for (const entry of pending) {
-      if (entry.changes.some((change) => change.field === 'branch')) {
-        lastBranchEvent.set(entry.observation.environmentId, entry);
-      }
-    }
-    if (lastBranchEvent.size === 0) return;
+    // Candidatos: os eventos que mudaram o visível. A mudança de uso (`usage`) sozinha não conta.
+    const changedVisible = pending.filter((entry) =>
+      entry.changes.some((change) => change.field === 'branch' || change.field === 'deployedAt'),
+    );
+    if (changedVisible.length === 0) return;
 
-    const environmentIds = [...lastBranchEvent.keys()];
+    const environmentIds = [...new Set(changedVisible.map((entry) => entry.observation.environmentId))];
     const [project, environments, services, rows] = await Promise.all([
       tx.project.findUniqueOrThrow({
         where: { id: projectId },
@@ -285,6 +285,22 @@ export class ObservationApplier {
       }),
     ]);
 
+    // O último evento que mudou o visível de cada ambiente: o ticket entra nele. Só a data de um
+    // deploy da base do serviço (o CD que refaz a base) não pede ticket: com o ambiente liberado,
+    // ele traria de volta o ticket da feature que ficou em outro serviço sem o ambiente voltar a
+    // "em uso". Branch que mudou conta sempre (história 19).
+    const baseOf = new Map(services.map((service) => [service.id, service.baseBranch]));
+    const lastVisibleEvent = new Map<string, (typeof pending)[number]>();
+    for (const entry of changedVisible) {
+      const { observation, changes } = entry;
+      const onlyBaseDate =
+        !changes.some((change) => change.field === 'branch') &&
+        !!observation.serviceId &&
+        observation.branch === baseOf.get(observation.serviceId);
+      if (!onlyBaseDate) lastVisibleEvent.set(observation.environmentId, entry);
+    }
+    if (lastVisibleEvent.size === 0) return;
+
     const extract = createTicketExtractor(project.ticketRegex);
     const provider = project.trackerConnection?.provider;
     const followsTracker =
@@ -295,6 +311,8 @@ export class ObservationApplier {
 
     let filled = false;
     for (const environment of environments) {
+      const entry = lastVisibleEvent.get(environment.id);
+      if (!entry) continue;
       const key = ticketParaPreencher(
         {
           key: environment.ticketKey,
@@ -311,7 +329,6 @@ export class ObservationApplier {
         ),
       );
       if (!key) continue;
-      const entry = lastBranchEvent.get(environment.id)!;
       // A condição repete "sem ticket": o que foi lido acima vale até aqui (projeto travado), mas
       // a gravação nunca passa por cima de um ticket.
       const { count } = await tx.environment.updateMany({
@@ -340,6 +357,18 @@ export class ObservationApplier {
       await tx.project.update({ where: { id: projectId }, data: { ticketsTriedAt: null } });
     }
   }
+}
+
+// O detectado trocou só de fonte: mesma branch e mesma hora (o aviso tomou o lugar da leitura).
+function onlySourceSwapped(before: DeployState | undefined, after: DeployState): boolean {
+  const was = before?.detected;
+  const now = after.detected;
+  return (
+    !!was &&
+    !!now &&
+    was.branch === now.branch &&
+    Date.parse(was.deployedAt) === Date.parse(now.deployedAt)
+  );
 }
 
 function toDeployStateOf(state: DeployState | undefined): DeployState {

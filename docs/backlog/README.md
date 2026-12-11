@@ -41,7 +41,7 @@ Não tem tarefas, testes detalhados nem critérios de aceite fechados: isso entr
 |---|---|---|---|---|
 | Fase 1 | 20 | 0 | 0 | 21 (a 12 foi substituída pela infra em VPS) |
 | Fase 2 | 14 | 3 | 9 | 26 (a 18 não existe) |
-| Manutenção | 5 | 5 | 2 | 12 |
+| Manutenção | 7 | 3 | 2 | 12 |
 | Navegação | 0 | 0 | 4 (1 com plano completo) | 4 |
 
 Neste momento nada está em desenvolvimento: a `main` está limpa, e o que não está concluído espera a vez.
@@ -96,16 +96,15 @@ Depois da fase 2 vem a publicação em VPS com Docker ([spec da infra](../superp
 
 [Pasta](chore/)
 
-**Concluídas (6):** 01 Portões locais recortados · 02 Limpeza de pendências · 03 Trecho do GitHub Actions usa a action `notify-deploy` · 04 Action v2 (só a base do .env) · 05 `safeFetch` cancelável e reserva pela hora do banco · 12 Deploy na branch base não marca o ambiente "em uso" ([PR #99](https://github.com/oabnerwilliam/dotenv/pull/99)).
+**Concluídas (7):** 01 Portões locais recortados · 02 Limpeza de pendências · 03 Trecho do GitHub Actions usa a action `notify-deploy` · 04 Action v2 (só a base do .env) · 05 `safeFetch` cancelável e reserva pela hora do banco · 12 Deploy na branch base não marca o ambiente "em uso" ([PR #99](https://github.com/oabnerwilliam/dotenv/pull/99)) · 07 Redeploy é deploy novo; "mesmo deploy" só dentro da janela ([PR #101](https://github.com/oabnerwilliam/dotenv/pull/101)).
 
-**Faltam (6):**
+**Faltam (5):**
 
 | # | Item | Tipo | Estado |
 |---|---|---|---|
 | [11](chore/11-paginacao-dos-deploys-recentes.md) | Paginação dos "Deploys recentes" (5 por página; vem **antes** da nav 02) | chore | a implementar |
 | [10](chore/10-sem-resumo-com-um-servico.md) | Sem resumo "1/1 alinhado" quando o ambiente tem um só serviço | chore | a implementar |
 | [09](chore/09-ticketsync-reset-no-meio.md) | A consulta de tickets não apaga o pedido de nova leitura (irmã da 08) | fix | a implementar |
-| [07](chore/07-redeploy-e-mesmo-deploy.md) | Redeploy é deploy novo; "mesmo deploy" só dentro da janela | fix | a implementar |
 | [08](chore/08-titulo-do-ticket-junto-da-chave.md) | Título e status do ticket chegam junto da chave (irmã da 09) | chore | a planejar (rascunho) |
 | [06](chore/06-ajustes-de-interface.md) | Ajustes de interface (tabela de deploys, dicas dos campos, cards compactos do board) | chore | a planejar |
 
@@ -136,7 +135,7 @@ Quatro histórias **em sequência** (cada PR depende do anterior):
 
 Não é uma regra, só o que as dependências já pedem:
 
-1. **Manutenção** que corrige comportamento hoje (07, 09, 10) e a **chore 11** (paginação).
+1. **Manutenção** que corrige comportamento hoje (09, 10) e a **chore 11** (paginação).
 2. **Navegação 01 a 02** (depende da chore 11).
 3. **Fase 2, 24** (depois da nav 02, que muda o caminho do painel) e a **23**.
 4. **Navegação 03 e 04**.

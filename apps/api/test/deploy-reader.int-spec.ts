@@ -458,7 +458,11 @@ describe('leitura de deploys da plataforma de código', () => {
       await connect();
       const lyra = await addEnvironment('lyra');
       const api = await addService('api', 'acme/atlas-server');
-      fakeDeployments.byRepository['acme/atlas-server'] = [deploy(1)];
+      // O deploy termina logo antes do aviso (o do pipeline vale o minuto do recebimento, 12:00):
+      // a poucos segundos um do outro, são o mesmo deploy.
+      fakeDeployments.byRepository['acme/atlas-server'] = [
+        deploy(1, { deployedAt: '2026-12-06T11:59:30.000Z' }),
+      ];
       await reader.readDue();
       expect(await observations()).toHaveLength(1);
 
@@ -475,7 +479,7 @@ describe('leitura de deploys da plataforma de código', () => {
         branchOrigin: 'pipeline',
         detectedOrigin: 'pipeline',
         // A data continua a do deploy: o aviso sem hora não é um deploy novo.
-        deployedAt: new Date('2026-12-06T11:30:00.000Z'),
+        deployedAt: new Date('2026-12-06T11:59:30.000Z'),
       });
       // O mesmo deploy, contado duas vezes, vale um evento só.
       expect(await prisma.event.count()).toBe(1);
@@ -504,12 +508,85 @@ describe('leitura de deploys da plataforma de código', () => {
       expect(await prisma.event.count()).toBe(1);
     });
 
+    it('leitura e aviso do mesmo deploy, a segundos um do outro: um evento só, sem reabrir o ambiente liberado', async () => {
+      await connect();
+      const lyra = await prisma.environment.create({
+        data: {
+          projectId: teams.a.project.id,
+          name: 'lyra',
+          slug: 'lyra',
+          type: 'internal',
+          usageSince: new Date('2026-12-01T00:00:00.000Z'),
+        },
+      });
+      await addService('api', 'acme/atlas-server');
+      fakeDeployments.byRepository['acme/atlas-server'] = [
+        deploy(1, { deployedAt: '2026-12-06T11:59:20.000Z' }),
+      ];
+      await reader.readDue();
+      expect(await prisma.environment.findUniqueOrThrow({ where: { id: lyra.id } })).toMatchObject({
+        usage: 'in_use',
+        usageOrigin: 'code',
+      });
+
+      // A pessoa libera o ambiente depois da leitura (11:59:50); o aviso do mesmo deploy chega a
+      // seguir e vale o minuto do recebimento (12:00:00), posterior a quando ficou livre. Só a
+      // regra do "mesmo deploy" o impede de reabrir o ambiente.
+      await prisma.environment.update({
+        where: { id: lyra.id },
+        data: {
+          usage: 'free',
+          usageSince: new Date('2026-12-06T11:59:50.000Z'),
+          usageOrigin: 'manual',
+        },
+      });
+      expect((await notify(await ingestToken())).status).toBe(202);
+
+      expect(await prisma.environment.findUniqueOrThrow({ where: { id: lyra.id } })).toMatchObject({
+        usage: 'free',
+        usageOrigin: 'manual',
+      });
+      expect(await prisma.event.count()).toBe(1);
+    });
+
+    it('redeploy lido da plataforma (mesmo commit, deployment novo): deploy novo, com evento e versão', async () => {
+      await connect();
+      const lyra = await addEnvironment('lyra');
+      const api = await addService('api', 'acme/atlas-server');
+      fakeDeployments.byRepository['acme/atlas-server'] = [deploy(1)];
+      await reader.readDue();
+      expect(await prisma.event.count()).toBe(1);
+      const version = (await prisma.environment.findUniqueOrThrow({ where: { id: lyra.id } }))
+        .version;
+
+      // Outro deployment do mesmo commit, mais tarde: o deploy foi refeito.
+      advance(10 * MINUTE);
+      fakeDeployments.byRepository['acme/atlas-server'] = [
+        deploy(2, { deployedAt: '2026-12-06T12:05:00.000Z' }),
+        deploy(1),
+      ];
+      await reader.readDue();
+
+      expect(await prisma.event.count()).toBe(2);
+      expect(
+        (await prisma.environment.findUniqueOrThrow({ where: { id: lyra.id } })).version,
+      ).toBe(version + 1);
+      expect(
+        await prisma.environmentService.findUniqueOrThrow({
+          where: { environmentId_serviceId: { environmentId: lyra.id, serviceId: api.id } },
+        }),
+      ).toMatchObject({ deployedAt: new Date('2026-12-06T12:05:00.000Z'), branchOrigin: 'code' });
+      expect(await observations()).toHaveLength(2);
+    });
+
     it('aviso e leitura do mesmo deploy ao mesmo tempo: uma observação só', async () => {
       await connect();
       await addEnvironment('lyra');
       await addService('api', 'acme/atlas-server');
       const token = await ingestToken();
-      fakeDeployments.byRepository['acme/atlas-server'] = [deploy(1)];
+      fakeDeployments.byRepository['acme/atlas-server'] = [
+        deploy(1, { deployedAt: '2026-12-06T11:59:30.000Z' }),
+      ];
 
       await Promise.all([notify(token), reader.readDue()]);
 
