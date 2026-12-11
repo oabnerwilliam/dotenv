@@ -14,24 +14,51 @@ const livre = {
 };
 
 describe('deployMarcaEmUso', () => {
-  it('marca o ambiente livre quando o deploy é depois de ele ficar livre', () => {
-    expect(deployMarcaEmUso(livre, '2026-12-01T10:00:01.000Z')).toBe(true);
+  const feature = {
+    deployedAt: '2026-12-01T10:00:01.000Z',
+    branch: 'feat/ACME-1',
+    baseBranches: ['main'],
+  };
+
+  it('marca o ambiente livre quando o deploy de uma branch fora da base é depois de ele ficar livre', () => {
+    expect(deployMarcaEmUso(livre, feature)).toBe(true);
   });
 
   it('não marca um deploy anterior ou do mesmo instante em que ficou livre', () => {
-    expect(deployMarcaEmUso(livre, '2026-12-01T10:00:00.000Z')).toBe(false);
-    expect(deployMarcaEmUso(livre, '2026-11-30T10:00:00.000Z')).toBe(false);
+    expect(deployMarcaEmUso(livre, { ...feature, deployedAt: '2026-12-01T10:00:00.000Z' })).toBe(
+      false,
+    );
+    expect(deployMarcaEmUso(livre, { ...feature, deployedAt: '2026-11-30T10:00:00.000Z' })).toBe(
+      false,
+    );
   });
 
   it('só atua em ambiente livre: reservado, bloqueado ou em uso ficam como estão', () => {
-    const deployedAt = '2026-12-02T10:00:00.000Z';
-    expect(deployMarcaEmUso({ ...livre, status: 'reservado' }, deployedAt)).toBe(false);
-    expect(deployMarcaEmUso({ ...livre, status: 'bloqueado' }, deployedAt)).toBe(false);
-    expect(deployMarcaEmUso({ ...livre, usage: 'in_use', status: 'uso' }, deployedAt)).toBe(false);
+    const deploy = { ...feature, deployedAt: '2026-12-02T10:00:00.000Z' };
+    expect(deployMarcaEmUso({ ...livre, status: 'reservado' }, deploy)).toBe(false);
+    expect(deployMarcaEmUso({ ...livre, status: 'bloqueado' }, deploy)).toBe(false);
+    expect(deployMarcaEmUso({ ...livre, usage: 'in_use', status: 'uso' }, deploy)).toBe(false);
   });
 
   it('uma data ilegível não marca', () => {
-    expect(deployMarcaEmUso(livre, 'ontem')).toBe(false);
+    expect(deployMarcaEmUso(livre, { ...feature, deployedAt: 'ontem' })).toBe(false);
+  });
+
+  it('deploy na branch base não marca: é o ambiente voltando ao neutro', () => {
+    expect(deployMarcaEmUso(livre, { ...feature, branch: 'main' })).toBe(false);
+  });
+
+  it('com várias bases, qualquer uma delas não marca', () => {
+    const baseBranches = ['main', 'release/1.x'];
+    expect(deployMarcaEmUso(livre, { ...feature, baseBranches, branch: 'main' })).toBe(false);
+    expect(deployMarcaEmUso(livre, { ...feature, baseBranches, branch: 'release/1.x' })).toBe(
+      false,
+    );
+    expect(deployMarcaEmUso(livre, { ...feature, baseBranches })).toBe(true);
+  });
+
+  it('compara o texto exato: Main não é a base main', () => {
+    expect(deployMarcaEmUso(livre, { ...feature, branch: 'Main' })).toBe(true);
   });
 });
 

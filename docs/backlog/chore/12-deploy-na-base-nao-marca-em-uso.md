@@ -1,6 +1,6 @@
 # Fix 12 — Deploy na branch base não marca o ambiente "em uso"
 
-**Estado:** a implementar (especificado em 2026-12-11, a pedido do usuário) · **Branch:** `fix/f2-deploy-na-base-nao-marca-em-uso` · **Depende de:** fase 2: 10, 12 · **Spec:** fase 2, §8 ("Status automático") · **Tela:** sem mudança · **Origem:** relato do usuário em 2026-12-11
+**Estado:** concluída (especificado em 2026-12-11, a pedido do usuário) · **Branch:** `fix/f2-deploy-na-base-nao-marca-em-uso` · **Depende de:** fase 2: 10, 12 · **Spec:** fase 2, §8 ("Status automático") · **Tela:** sem mudança · **Origem:** relato do usuário em 2026-12-11
 
 ## O problema
 
@@ -26,6 +26,7 @@ Deploy da base não é ninguém usando o ambiente: é o ambiente voltando ao est
 3. **Comparação por texto exato** com a `baseBranch` do serviço, como na consistência. Quando a [história 22](../fase-2/22-varias-branches-base.md) transformar a base numa lista, a regra passa a valer para qualquer base da lista: a função já recebe uma lista.
 4. **Ambiente já "em uso":** nada muda. Deploy da base **não libera** (a liberação continua sendo à mão ou pelas regras da história 12).
 5. **Regra fixa**, não é uma das opções da [história 26](../fase-2/26-liga-desliga-das-automacoes.md). Com `autoMarkInUse` desligado, nenhum deploy marca; ligado, só os de fora da base.
+6. **Vale o último deploy de cada serviço** (decisão do usuário na revisão, 2026-12-11). Se, na mesma rodada, um serviço teve um deploy de feature e depois um da base, ele terminou na base e não conta para marcar. O item 2 passa a ser lido assim: o ambiente passa a "em uso" se **algum serviço terminou a rodada** numa branch fora da base, com o deploy posterior a `usageSince`; a origem e o `usageSince` são os do mais novo desses.
 
 ## O que muda
 
@@ -39,7 +40,7 @@ Deploy da base não é ninguém usando o ambiente: é o ambiente voltando ao est
   Devolve `false` se `baseBranches.includes(branch)`; o resto da regra fica igual. Atualizar o comentário.
 - `observation-applier.ts`:
   - a consulta dos serviços lê também `baseBranch`;
-  - `effective` passa a guardar, por ambiente, o deploy mais novo que valeu **e** é de fora da base (o critério do item 2);
+  - `effective` passa a guardar, por ambiente, o mais novo entre os últimos deploys de cada serviço que valeram **e** são de fora da base (itens 2 e 6), junto com a base do serviço;
   - `markInUse` passa `{ deployedAt, branch, baseBranches: [baseBranch] }`.
   - O comentário do topo passa a dizer "um deploy novo de branch fora da base".
 - Spec fase 2, §8, "Status automático": "Um deploy observado de branch **fora da base do serviço**, num ambiente livre, passa o `uso` para 'em uso'. Deploy na base só atualiza branch e data."
@@ -55,16 +56,16 @@ Deploy da base não é ninguém usando o ambiente: é o ambiente voltando ao est
 - Integração (`apps/api/test/pipeline-notice.int-spec.ts`):
   - aviso com a base num ambiente livre: branch e data mudam, ambiente continua livre, o evento não tem mudança de uso;
   - aviso com branch de feature: "em uso", como hoje;
-  - um aviso com dois serviços, um na base e outro em feature: "em uso", com origem e `usageSince` do deploy da feature;
+  - uma rodada com dois serviços, um na base e outro em feature: "em uso", com origem e `usageSince` do deploy da feature. O aviso do pipeline traz um deploy por chamada, então esse caso (e o do item 6, mesmo serviço com feature e depois base) está em `apps/api/test/deploy-reader.int-spec.ts`, na leitura da plataforma de código;
   - ambiente livre com um serviço em feature (sobra de antes do Liberar) e deploy da base em outro serviço: continua livre.
 - Conferir os testes atuais que deployam a `main` (ou a base) e esperam "em uso": passam a usar uma branch de feature. Os que verificam "em uso" pela leitura de deploys (`deploy-reader`, `merge-release`) também.
 
 ## Critérios de aceite
 
-- [ ] Deploy da base num ambiente livre não o marca "em uso", pelo aviso do pipeline e pela leitura da plataforma de código.
-- [ ] Deploy de branch fora da base continua marcando, como hoje.
-- [ ] Spec fase 2, §8, atualizada.
-- [ ] Portões verdes e parecer do revisor.
+- [x] Deploy da base num ambiente livre não o marca "em uso", pelo aviso do pipeline e pela leitura da plataforma de código.
+- [x] Deploy de branch fora da base continua marcando, como hoje.
+- [x] Spec fase 2, §8, atualizada.
+- [x] Portões verdes e parecer do revisor.
 
 ## Plano de implementação
 

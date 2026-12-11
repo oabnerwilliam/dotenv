@@ -14,17 +14,20 @@ export interface PullRequestState {
 
 /**
  * Um deploy observado passa o ambiente a "em uso"? Só se ele está **livre** (nem reservado, nem
- * bloqueado, nem já em uso) e o deploy é **depois** de o ambiente ficar livre: um deploy antigo
- * lido de novo não volta a marcar o que alguém acabou de liberar.
+ * bloqueado, nem já em uso), o deploy é **depois** de o ambiente ficar livre (um deploy antigo lido
+ * de novo não volta a marcar o que alguém acabou de liberar) **e** a branch deployada não é uma das
+ * bases do serviço: deploy da base é o ambiente voltando ao neutro, não alguém usando. Conta a
+ * branch do deploy, não o estado do ambiente; comparação por texto exato, como na consistência.
  */
 export function deployMarcaEmUso(
   environment: { usage: 'free' | 'in_use'; status: EnvStatus; usageSince: string },
-  deployedAt: string,
+  deploy: { deployedAt: string; branch: string; baseBranches: readonly string[] },
 ): boolean {
   if (environment.usage !== 'free' || environment.status !== 'livre') return false;
-  const deploy = Date.parse(deployedAt);
+  if (deploy.baseBranches.includes(deploy.branch)) return false;
+  const deployedAt = Date.parse(deploy.deployedAt);
   const since = Date.parse(environment.usageSince);
-  return !Number.isNaN(deploy) && !Number.isNaN(since) && deploy > since;
+  return !Number.isNaN(deployedAt) && !Number.isNaN(since) && deployedAt > since;
 }
 
 /**

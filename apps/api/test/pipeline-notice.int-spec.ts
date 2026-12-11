@@ -881,6 +881,40 @@ describe('aviso do pipeline', () => {
         expect(await envOf(env.id)).toMatchObject({ usage: 'free' });
       });
 
+      it('deploy da branch base num ambiente livre: branch e data mudam, o ambiente continua livre', async () => {
+        const { token, env } = await freeSetup();
+
+        await notify(token, { ...NOTICE, branch: 'main', deployedAt: T2 });
+
+        expect(await envOf(env.id)).toMatchObject({ usage: 'free', usageOrigin: 'manual' });
+        expect((await board()).services[0]).toMatchObject({ branch: 'main' });
+        const [event] = await prisma.event.findMany();
+        expect(event!.data).toMatchObject({
+          changes: expect.arrayContaining([{ service: 'api', field: 'branch', from: null, to: 'main' }]),
+        });
+        expect(event!.data).toMatchObject({
+          changes: expect.not.arrayContaining([expect.objectContaining({ field: 'usage' })]),
+        });
+      });
+
+      it('deploy da base não marca um ambiente cujo outro serviço ainda está numa branch de feature (sobra do uso anterior)', async () => {
+        const { token, env } = await freeSetup();
+        const web = await seedService('web', 2);
+        // O "Liberar" preserva as branches: o ambiente está livre, mas o web segue na feature.
+        await prisma.environmentService.create({
+          data: {
+            environmentId: env.id,
+            serviceId: web.id,
+            branch: 'feat/ABC-1-antiga',
+            deployedAt: new Date(T1),
+          },
+        });
+
+        await notify(token, { ...NOTICE, branch: 'main', deployedAt: T2 });
+
+        expect(await envOf(env.id)).toMatchObject({ usage: 'free', usageOrigin: 'manual' });
+      });
+
       it('branch digitada à mão: o deploy só vira detectado, mas o ambiente livre passa a "em uso"', async () => {
         const token = await tokenOfA();
         const env = await seedEnvironment({ usageSince: LONG_AGO });

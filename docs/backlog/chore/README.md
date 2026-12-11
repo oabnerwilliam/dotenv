@@ -19,7 +19,7 @@ Quando um item nasce de uma ideia ainda sem plano, entra como **esqueleto de pla
 | [09 A consulta de tickets não apaga o pedido de nova leitura](09-ticketsync-reset-no-meio.md) | fix | a implementar |
 | [10 Sem resumo "1/1 alinhado" com um só serviço](10-sem-resumo-com-um-servico.md) | chore | a implementar |
 | [11 Paginação dos "Deploys recentes"](11-paginacao-dos-deploys-recentes.md) | chore | a implementar |
-| [12 Deploy na branch base não marca o ambiente "em uso"](12-deploy-na-base-nao-marca-em-uso.md) | fix | a implementar |
+| [12 Deploy na branch base não marca o ambiente "em uso"](12-deploy-na-base-nao-marca-em-uso.md) | fix | concluída |
 
 ## Relações entre os itens
 

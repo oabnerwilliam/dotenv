@@ -36,6 +36,12 @@ export interface SavedObservation {
   source: 'manual' | 'code' | 'tracker' | 'pipeline';
 }
 
+/** O deploy de um ambiente que pode marcá-lo "em uso", com a base do serviço em que aconteceu. */
+interface EffectiveDeploy {
+  observation: SavedObservation & { environmentId: string; source: 'pipeline' | 'code' };
+  baseBranch: string;
+}
+
 // Aplica as observações de deploy aos serviços dos ambientes (fase 2, história 10). Chamar na
 // transação que gravou as observações, com o projeto travado (`lockProject`): as duas entradas e a
 // edição manual passam uma de cada vez, e o que se leu aqui continua valendo na gravação.
@@ -45,9 +51,11 @@ export interface SavedObservation {
 // ambiente cresce (quem estava editando recebe o aviso de conflito) e cada observação que mudou
 // branch ou data vira um evento sem autor, com a origem da fonte.
 //
-// Status automático (história 12): um deploy novo num ambiente **livre** o passa a "em uso", com a
-// origem da fonte; reservado, bloqueado ou já em uso só têm as branches e datas atualizadas (regra em
-// `deployMarcaEmUso`). A mudança de uso entra no evento do deploy, e a `version` sobe uma vez.
+// Status automático (história 12 e chore 12): um deploy novo de branch **fora da base** do serviço
+// (o último de cada serviço na rodada), num ambiente **livre**, o passa a "em uso", com a origem da
+// fonte; deploy na base, ou em ambiente reservado, bloqueado ou já em uso, só atualiza branches e
+// datas (regra em `deployMarcaEmUso`). A mudança de uso entra no evento do deploy, e a `version`
+// sobe uma vez.
 //
 // Depois, o ambiente sem ticket cuja branch mudou recebe o ticket das branches, se elas apontam
 // para um só (história 19, regra em `ticketParaPreencher`). A mudança entra no evento da última
@@ -91,14 +99,14 @@ export class ObservationApplier {
       }),
       tx.service.findMany({
         where: { id: { in: serviceIds }, projectId },
-        select: { id: true, name: true },
+        select: { id: true, name: true, baseBranch: true },
       }),
       tx.environmentService.findMany({
         where: { environmentId: { in: environmentIds }, serviceId: { in: serviceIds } },
       }),
     ]);
     const active = new Set(environments.map((environment) => environment.id));
-    const names = new Map(services.map((service) => [service.id, service.name]));
+    const serviceOf = new Map(services.map((service) => [service.id, service]));
     const pairKey = (environmentId: string, serviceId: string) => `${environmentId}:${serviceId}`;
     const original = new Map(
       rows.map((row) => [pairKey(row.environmentId, row.serviceId), toDeployState(row)]),
@@ -107,12 +115,14 @@ export class ObservationApplier {
 
     // Os eventos ficam para o fim: o do ticket entra no último evento do ambiente.
     const pending: { observation: (typeof usable)[number]; changes: Change[] }[] = [];
-    // O deploy mais novo de cada ambiente que de fato valeu (mudou o visível ou o detectado).
-    const effective = new Map<string, (typeof usable)[number]>();
+    // O último deploy de cada serviço que de fato valeu (mudou o visível ou o detectado). Um deploy
+    // da base depois de um de feature, no mesmo serviço, tira o serviço da feature: o ambiente
+    // voltou ao neutro e a rodada não o marca.
+    const latest = new Map<string, { observation: (typeof usable)[number]; baseBranch: string }>();
     for (const observation of usable) {
       const { environmentId, serviceId } = observation;
-      const name = names.get(serviceId);
-      if (!active.has(environmentId) || !name) continue;
+      const service = serviceOf.get(serviceId);
+      if (!active.has(environmentId) || !service) continue;
       const key = pairKey(environmentId, serviceId);
       const { state, changes } = aplicarObservacao(
         toDeployStateOf(current.get(key)),
@@ -122,11 +132,24 @@ export class ObservationApplier {
           commit: observation.commit,
           source: observation.source,
         },
-        name,
+        service.name,
       );
-      if (state !== current.get(key)) effective.set(environmentId, observation);
+      if (state !== current.get(key)) {
+        latest.set(key, { observation, baseBranch: service.baseBranch });
+      }
       current.set(key, state);
       if (changes.length > 0) pending.push({ observation, changes });
+    }
+
+    // De cada ambiente, o mais novo desses últimos deploys que é de branch fora da base: só ele pode
+    // marcar o ambiente "em uso", e a origem e a data gravadas são as dele.
+    const effective = new Map<string, EffectiveDeploy>();
+    for (const { observation, baseBranch } of latest.values()) {
+      if (observation.branch === baseBranch) continue;
+      const known = effective.get(observation.environmentId);
+      if (!known || observation.deployedAt >= known.observation.deployedAt) {
+        effective.set(observation.environmentId, { observation, baseBranch });
+      }
     }
 
     const bumped = new Set<string>();
@@ -171,10 +194,7 @@ export class ObservationApplier {
   private async markInUse(
     tx: Prisma.TransactionClient,
     projectId: string,
-    effective: ReadonlyMap<
-      string,
-      SavedObservation & { environmentId: string; source: 'pipeline' | 'code' }
-    >,
+    effective: ReadonlyMap<string, EffectiveDeploy>,
     pending: { observation: SavedObservation & { environmentId: string }; changes: Change[] }[],
     bumped: Set<string>,
     now: Date,
@@ -189,14 +209,18 @@ export class ObservationApplier {
       heldEnvironmentIds(tx, environmentIds, now),
     ]);
     for (const environment of environments) {
-      const observation = effective.get(environment.id)!;
+      const { observation, baseBranch } = effective.get(environment.id)!;
       // Reservado ou bloqueado (o que vence entre os dois não importa aqui): não é "livre".
       const status = held.has(environment.id) ? 'reservado' : 'livre';
       const deployedAt = observation.deployedAt.toISOString();
       if (
         !deployMarcaEmUso(
           { usage: environment.usage, status, usageSince: environment.usageSince.toISOString() },
-          deployedAt,
+          {
+            deployedAt,
+            branch: observation.branch,
+            baseBranches: [baseBranch],
+          },
         )
       ) {
         continue;

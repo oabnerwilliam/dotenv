@@ -168,7 +168,7 @@ Telas novas ou alteradas passam por design antes do código, como na Fase 1.
 Continua a ordem da Fase 1: bloqueio aberto → bloqueado; reserva ativa → reservado; senão o campo `uso`. **Nenhuma automação mexe em reserva ou bloqueio.**
 
 ### Status automático **(proposta)**
-- Um deploy observado num ambiente **livre** passa o `uso` para "em uso", com origem da integração e evento no histórico.
+- Um deploy observado de branch **fora da base do serviço**, num ambiente **livre**, passa o `uso` para "em uso", com origem da integração e evento no histórico. Deploy na base só atualiza branch e data: é o ambiente voltando ao neutro, não alguém usando (chore 12 da fase 2).
 - Se o ambiente está **reservado** ou **bloqueado**, o deploy só atualiza branches e datas; não muda o status.
 - Se o ambiente está "em uso" por edição **manual**, o deploy atualiza branches e datas; o `uso` manual permanece.
 

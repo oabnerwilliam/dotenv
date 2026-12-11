@@ -8,7 +8,7 @@ Como admin, quero regras que atualizem e liberem ambientes sozinhas, para o boar
 ## Direção
 
 - `getPullRequest` na porta de código (adaptador GitHub primeiro).
-- **Status automático:** deploy observado num ambiente livre passa a "em uso"; reservado e bloqueado só atualizam branches e datas; "em uso" manual permanece.
+- **Status automático:** deploy observado num ambiente livre passa a "em uso" (desde a [chore 12](../chore/12-deploy-na-base-nao-marca-em-uso.md), só o de branch fora da base); reservado e bloqueado só atualizam branches e datas; "em uso" manual permanece.
 - **Status que disparam a liberação:** o admin escolhe, em chips, os nomes exatos de status da plataforma (listados pelo adaptador); status renomeado ou removido vira aviso e não dispara.
 - **Liberação automática:** desligada por padrão, por projeto; só atinge "em uso"; sempre com evento (origem `pipeline` ou `tracker`); dúvida ou divergência não libera.
 - Tela Regras com chips de status.

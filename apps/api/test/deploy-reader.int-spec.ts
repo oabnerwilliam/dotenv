@@ -121,6 +121,79 @@ describe('leitura de deploys da plataforma de código', () => {
   const observations = () => prisma.deployObservation.findMany({ orderBy: { deployedAt: 'asc' } });
   const stateOf = (id: string) => prisma.service.findUniqueOrThrow({ where: { id } });
 
+  describe('status automático: só deploy fora da base marca o ambiente "em uso"', () => {
+    const since = new Date('2026-12-01T00:00:00.000Z');
+    const setup = async () => {
+      await connect();
+      const lyra = await prisma.environment.create({
+        data: {
+          projectId: teams.a.project.id,
+          name: 'lyra',
+          slug: 'lyra',
+          type: 'internal',
+          usageSince: since,
+        },
+      });
+      await addService('api', 'acme/atlas-server', 0);
+      await addService('web', 'acme/atlas-web', 1);
+      return lyra;
+    };
+    const reload = (id: string) => prisma.environment.findUniqueOrThrow({ where: { id } });
+
+    it('só a base deployada: o ambiente continua livre, com a branch e a data gravadas', async () => {
+      const lyra = await setup();
+      fakeDeployments.byRepository['acme/atlas-server'] = [deploy(1, { branch: 'main' })];
+
+      await reader.readDue();
+
+      expect(await reload(lyra.id)).toMatchObject({ usage: 'free', usageOrigin: 'manual' });
+      const rows = await prisma.environmentService.findMany({ where: { environmentId: lyra.id } });
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({
+        branch: 'main',
+        deployedAt: new Date('2026-12-06T11:30:00.000Z'),
+      });
+    });
+
+    it('o mesmo serviço com feature e depois a base na mesma rodada: vale o último, o ambiente continua livre', async () => {
+      const lyra = await setup();
+      fakeDeployments.byRepository['acme/atlas-server'] = [
+        deploy(1, { deployedAt: '2026-12-06T11:20:00.000Z' }),
+        deploy(2, { branch: 'main', deployedAt: '2026-12-06T11:40:00.000Z' }),
+      ];
+
+      await reader.readDue();
+
+      expect(await reload(lyra.id)).toMatchObject({ usage: 'free', usageOrigin: 'manual' });
+      // A feature foi aplicada e depois substituída pela base, não ignorada.
+      const [row] = await prisma.environmentService.findMany({ where: { environmentId: lyra.id } });
+      expect(row).toMatchObject({
+        branch: 'main',
+        deployedAt: new Date('2026-12-06T11:40:00.000Z'),
+      });
+      expect(await prisma.event.count({ where: { environmentId: lyra.id } })).toBe(2);
+    });
+
+    it('um serviço na base e outro em feature na mesma rodada: "em uso", com a hora do deploy da feature', async () => {
+      const lyra = await setup();
+      // A base é a mais nova: a origem e a data gravadas são as do deploy da feature.
+      fakeDeployments.byRepository['acme/atlas-server'] = [
+        deploy(1, { branch: 'main', deployedAt: '2026-12-06T11:50:00.000Z' }),
+      ];
+      fakeDeployments.byRepository['acme/atlas-web'] = [
+        deploy(2, { deployedAt: '2026-12-06T11:30:00.000Z' }),
+      ];
+
+      await reader.readDue();
+
+      expect(await reload(lyra.id)).toMatchObject({
+        usage: 'in_use',
+        usageOrigin: 'code',
+        usageSince: new Date('2026-12-06T11:30:00.000Z'),
+      });
+    });
+  });
+
   it('guarda o deploy como observação, ligada ao ambiente e ao serviço cadastrados', async () => {
     await connect();
     const lyra = await addEnvironment('lyra');
