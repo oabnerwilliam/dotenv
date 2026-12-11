@@ -1,6 +1,6 @@
 # Fix 07 — Redeploy é deploy novo; "mesmo deploy" só dentro da janela
 
-**Estado:** implementada, aguardando commit e PR · **Branch:** `fix/f2-redeploy-e-mesmo-deploy` · **Depende de:** 10, 12 · **Spec:** fase 2, §5.4 (detectado × manual) · **Tela:** sem mudança · **Decidido em 2026-12-10** · **Substitui** a primeira versão desta chore ("deploy idêntico com a branch apagada"), que vira um caso da regra geral.
+**Estado:** concluída (especificado e entregue em 2026-12-11, [PR #101](https://github.com/oabnerwilliam/dotenv/pull/101)) · **Branch:** `fix/f2-redeploy-e-mesmo-deploy` · **Depende de:** 10, 12 · **Spec:** fase 2, §5.4 (detectado × manual) · **Tela:** sem mudança · **Decidido em 2026-12-10** · **Substitui** a primeira versão desta chore ("deploy idêntico com a branch apagada"), que vira um caso da regra geral.
 
 ## O problema
 
@@ -114,3 +114,5 @@ Fontes diferentes com o mesmo commit e a mais de 5 minutos de distância contam 
 3. Ajustar o atalho em `deploy-apply.ts` com `SAME_DEPLOY_WINDOW_MS`; testes passando.
 4. Testes de integração da API falhando (liberado, branch apagada, ticket apagado à mão); ajustar o gatilho do `fillTickets` para "o visível mudou"; testes passando.
 5. `pnpm gates`, revisor, PR `fix(fase 2): redeploy da mesma branch e commit é deploy novo`.
+
+Todos os passos feitos em 2026-12-11 (conferências, testes de unidade e integração, ajuste do `fillTickets`, duas revisões, PR).

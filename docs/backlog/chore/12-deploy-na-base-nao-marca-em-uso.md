@@ -44,7 +44,7 @@ Deploy da base não é ninguém usando o ambiente: é o ambiente voltando ao est
   - `markInUse` passa `{ deployedAt, branch, baseBranches: [baseBranch] }`.
   - O comentário do topo passa a dizer "um deploy novo de branch fora da base".
 - Spec fase 2, §8, "Status automático": "Um deploy observado de branch **fora da base do serviço**, num ambiente livre, passa o `uso` para 'em uso'. Deploy na base só atualiza branch e data."
-- Se a [chore 07](07-redeploy-e-mesmo-deploy.md) for implementada antes ou depois, as duas mexem na decisão de "o deploy valeu". Depois da entrega desta, o applier guarda o último deploy que valeu de cada serviço (`latest`) e deriva `effective` dele; a 07 muda **se** um deploy valeu (o `state !== current.get(key)` que alimenta `latest`). Quem vier depois ajusta o que a outra deixou; as regras não conflitam (a 07 decide **se** o deploy valeu; esta decide **se** ele marca "em uso").
+- A [chore 07](07-redeploy-e-mesmo-deploy.md) (entregue depois, [PR #101](https://github.com/oabnerwilliam/dotenv/pull/101)) mexeu na mesma decisão de "o deploy valeu": o redeploy da mesma branch passou a entrar em `latest`, e a troca só da fonte do detectado (`onlySourceSwapped`) não entra. Depois da entrega desta, o applier guarda o último deploy que valeu de cada serviço (`latest`) e deriva `effective` dele; a 07 muda **se** um deploy valeu (o `state !== current.get(key)` que alimenta `latest`). Quem vier depois ajusta o que a outra deixou; as regras não conflitam (a 07 decide **se** o deploy valeu; esta decide **se** ele marca "em uso").
 
 ## Testes (TDD)
 
