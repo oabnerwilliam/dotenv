@@ -1,0 +1,31 @@
+# Manutenção (chore) — ajustes, correções e processo
+
+Esta pasta reúne itens pequenos que **não têm spec própria** e não pertencem a uma fase nem a uma iniciativa: ajustes de interface, correções de comportamento, melhorias de processo e dívidas técnicas que apareceram durante o trabalho. Cada item é independente e a ordem é livre, salvo quando a história diz o contrário (`Depende de`).
+
+Numeração própria (`NN-slug.md`), em ordem de criação. Branch `chore/…` ou `fix/…` (com `f2` no nome quando o item mexe em código da fase 2, como `fix/f2-redeploy-e-mesmo-deploy`) e PR com o mesmo prefixo (`chore: …`, `fix: …`). Regra no `CLAUDE.md`, "Git e GitHub". Cada arquivo traz, no cabeçalho, o estado, a branch, de quem depende, a spec que toca e se mexe em tela.
+
+Quando um item nasce de uma ideia ainda sem plano, entra como **esqueleto de planejamento** (estado "a planejar"; formato no [README do backlog](../README.md)). Itens do tipo *Fix* corrigem comportamento que já existe; os de tipo *Chore* melhoram ou reorganizam sem corrigir um erro.
+
+| Item | Tipo | Estado |
+|---|---|---|
+| [01 Portões locais recortados](01-portoes-locais.md) | chore (processo) | concluída |
+| [02 Limpeza de pendências antes da fase 1](02-limpeza-pendencias.md) | chore | concluída |
+| [03 Trecho do GitHub Actions usa a action `notify-deploy`](03-action-aviso-pipeline.md) | chore | concluída |
+| [04 Trecho do GitHub Actions com a action v2 (só a base)](04-action-v2-base.md) | chore | concluída |
+| [05 `safeFetch` cancelável e reserva pela hora do banco](05-safefetch-e-reserva.md) | chore | concluída |
+| [06 Ajustes de interface](06-ajustes-de-interface.md) | chore (só front) | a planejar |
+| [07 Redeploy é deploy novo; "mesmo deploy" só dentro da janela](07-redeploy-e-mesmo-deploy.md) | fix | a implementar |
+| [08 Título e status do ticket chegam junto da chave](08-titulo-do-ticket-junto-da-chave.md) | chore | a planejar (rascunho) |
+| [09 A consulta de tickets não apaga o pedido de nova leitura](09-ticketsync-reset-no-meio.md) | fix | a implementar |
+| [10 Sem resumo "1/1 alinhado" com um só serviço](10-sem-resumo-com-um-servico.md) | chore | a implementar |
+| [11 Paginação dos "Deploys recentes"](11-paginacao-dos-deploys-recentes.md) | chore | a implementar |
+| [12 Deploy na branch base não marca o ambiente "em uso"](12-deploy-na-base-nao-marca-em-uso.md) | fix | a implementar |
+
+## Relações entre os itens
+
+- **08 e 09** são irmãs: as duas vêm do relato de 2026-12-10 sobre a consulta de tickets e dependem das histórias 11 e 19 da fase 2.
+- **07, 09, 10 e 12** corrigem ou ajustam comportamentos da fase 2; as dependências exatas de cada uma estão no cabeçalho do arquivo.
+- **11** (paginação) deve ser feita **depois** da [navegação 02](../navegacao/02-configuracoes-em-subpaginas.md), porque o parâmetro `?avisos=` fica na subpágina "Aviso do pipeline".
+- **06** inclui uma mudança visual grande nos cards do board: o design é ajustado e volta para o usuário aprovar antes de implementar.
+- **03 e 04** dependem da história 05 da fase 2 (aviso do pipeline); a 04 depende da 03.
+- **05** depende da história 07 da fase 2 (leitura de deploys).
