@@ -53,7 +53,7 @@ describe('rotas de projeto', () => {
     ],
     [
       '/p/atlas/configuracoes/leituras',
-      'Leitura do código',
+      'Leituras das conexões',
       '~/projetos/atlas/configuracoes/leituras',
       null,
     ],

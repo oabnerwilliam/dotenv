@@ -6,7 +6,7 @@ import { createMemoryRouter, Link, useLocation } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { describe, expect, it } from 'vitest';
 import { syncWindowUrl } from '../../test/syncWindowUrl';
-import { destaqueParser } from '../urlState';
+import { destaqueParser, leituraParser } from '../urlState';
 
 // Uma página mínima, com o adaptador de verdade e o mesmo apoio que o `renderApp` usa.
 function Probe() {
@@ -85,5 +85,61 @@ describe('destaqueParser', () => {
 
     await act(() => router.navigate(-1));
     expect(await screen.findByText('destaque: nenhum')).toBeInTheDocument();
+  });
+});
+
+describe('leituraParser', () => {
+  function LeituraProbe() {
+    const [leitura, setLeitura] = useQueryState('leitura', leituraParser);
+    const { search } = useLocation();
+    return (
+      <>
+        <p>leitura: {leitura}</p>
+        <p>roteador: {search || 'sem busca'}</p>
+        <button type="button" onClick={() => void setLeitura('tarefas', { history: 'replace' })}>
+          tarefas
+        </button>
+      </>
+    );
+  }
+
+  function openLeitura(entry: string) {
+    const router = createMemoryRouter(
+      [
+        {
+          path: '/p/atlas',
+          element: (
+            <NuqsAdapter>
+              <LeituraProbe />
+            </NuqsAdapter>
+          ),
+        },
+      ],
+      { initialEntries: [entry] },
+    );
+    syncWindowUrl(router);
+    render(<RouterProvider router={router} />);
+    return { router, user: userEvent.setup() };
+  }
+
+  it.each([
+    ['', 'codigo'],
+    ['?leitura=codigo', 'codigo'],
+    ['?leitura=tarefas', 'tarefas'],
+    ['?leitura=outra', 'codigo'],
+    ['?leitura=TAREFAS', 'codigo'],
+  ])('%j abre a aba "%s"', async (search, tab) => {
+    openLeitura(`/p/atlas${search}`);
+
+    expect(await screen.findByText(`leitura: ${tab}`)).toBeInTheDocument();
+  });
+
+  it('gravar a aba chega ao react-router, sem empilhar o histórico', async () => {
+    const { router, user } = openLeitura('/p/atlas');
+
+    await user.click(await screen.findByRole('button', { name: 'tarefas' }));
+
+    expect(await screen.findByText('roteador: ?leitura=tarefas')).toBeInTheDocument();
+    expect(router.state.historyAction).toBe('REPLACE');
   });
 });

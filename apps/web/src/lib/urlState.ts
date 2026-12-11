@@ -44,3 +44,14 @@ export const historyParsers = {
     history: 'replace',
   }),
 };
+
+/**
+ * `?leitura=codigo|tarefas`: a aba aberta nas "Leituras das conexões". Sem o parâmetro, ou com um
+ * valor desconhecido, abre Código. Quem grava usa `history: 'replace'`: trocar de aba não enche o
+ * histórico do navegador.
+ */
+export const LEITURAS = ['codigo', 'tarefas'] as const;
+export type Leitura = (typeof LEITURAS)[number];
+export const leituraParser = parseAsStringLiteral(LEITURAS)
+  .withDefault('codigo')
+  .withOptions({ shallow: false });
