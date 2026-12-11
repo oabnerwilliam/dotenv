@@ -122,7 +122,11 @@ describe('liberação automática', () => {
   });
 
   it.each([
-    ['no_tracker', 'Este projeto ainda não tem conexão de tarefas'],
+    // Sem link: sair daqui perderia o que não foi salvo.
+    [
+      'no_tracker',
+      'Este projeto ainda não tem conexão de tarefas. Escolha uma em Configurações > Projeto.',
+    ],
     ['no_key', 'Informe a chave do projeto para listar os status.'],
   ] as const)('sem lista (%s): diz o que falta, sem chips', async (state, text) => {
     const app = await open(

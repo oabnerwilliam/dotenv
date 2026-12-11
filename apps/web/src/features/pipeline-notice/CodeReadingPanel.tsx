@@ -6,6 +6,7 @@ import { Tag } from '../../components/ui/Tag';
 import { useMember } from '../../lib/auth';
 import { displayError } from '../../lib/mutations';
 import { tempoRelativo } from '../../lib/tempo';
+import { SettingsLink } from '../settings/SettingsLink';
 import { SettingsPanel } from '../settings/SettingsPanel';
 import { PanelStates } from '../settings/SettingsStates';
 import { usePipelineNotice, useRefreshReading } from './usePipelineNotice';
@@ -68,9 +69,9 @@ function ReadingBody({ reading }: { reading: DeployReading }) {
   if (!reading.available) {
     return (
       <p className="text-sm leading-normal text-fg-soft">
-        O .env ainda não lê os deploys direto da plataforma de código. Escolha, no painel Projeto,
-        uma conexão de código que tenha leitura de deploys e informe o repositório de cada serviço.
-        Enquanto isso, o aviso do pipeline continua valendo.
+        O .env ainda não lê os deploys direto da plataforma de código. Escolha, em{' '}
+        <SettingsLink page="projeto" />, uma conexão de código que tenha leitura de deploys e
+        informe o repositório de cada serviço. Enquanto isso, o aviso do pipeline continua valendo.
       </p>
     );
   }
@@ -87,8 +88,8 @@ function ReadingBody({ reading }: { reading: DeployReading }) {
 
       {reading.services.length === 0 ? (
         <p className="text-sm text-fg-muted">
-          Nenhum serviço do projeto tem repositório informado. Informe o repositório no painel
-          Serviços.
+          Nenhum serviço do projeto tem repositório informado. Informe o repositório em{' '}
+          <SettingsLink page="servicos" />.
         </p>
       ) : (
         <ul aria-label="Serviços lidos" className="flex flex-col">

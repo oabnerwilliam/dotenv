@@ -1,15 +1,12 @@
 import { detectadoDiverge, type EnvironmentServiceView, type EnvironmentView } from '@env/shared';
 import { Check, TriangleAlert } from 'lucide-react';
-import { Link } from 'react-router';
 import { NotInformed } from '../../components/ui/NotInformed';
 import { cn } from '../../lib/cn';
 import { dataHora, tempoRelativo } from '../../lib/tempo';
-import { focusTitleOnClick } from '../../lib/titleFocus';
 import { useRescueFocus } from '../../lib/useRescueFocus';
 import { RestoreButton } from '../actions/RestoreButton';
 import { ConsistencyLabel } from '../board/ConsistencyLabel';
-import { useProject } from '../projects/ProjectScope';
-import { settingsPath } from '../settings/settingsPages';
+import { SettingsLink } from '../settings/SettingsLink';
 import { DrawerSection } from './DrawerSection';
 import { OriginTag } from './OriginTag';
 
@@ -175,21 +172,9 @@ function Row({ environment, onChanged, service, now, checked, diverges }: RowPro
 
 /** Projeto sem serviços: o caminho até o cadastro, como link (aqui não há edição a perder). */
 function NoServices() {
-  const { slug } = useProject();
-  const services = settingsPath(slug, 'servicos');
-
   return (
     <p className="text-sm leading-normal text-fg-muted">
-      Nenhum serviço cadastrado. Cadastre os serviços em{' '}
-      <Link
-        to={services}
-        // O drawer some com o board: a subpágina que chega põe o foco no título.
-        onClick={focusTitleOnClick(services)}
-        className="inline-flex min-h-11 items-center text-accent underline"
-      >
-        Configurações &gt; Serviços
-      </Link>
-      .
+      Nenhum serviço cadastrado. Cadastre os serviços em <SettingsLink page="servicos" />.
     </p>
   );
 }

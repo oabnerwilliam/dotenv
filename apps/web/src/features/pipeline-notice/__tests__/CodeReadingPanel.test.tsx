@@ -52,7 +52,25 @@ describe('painel Leitura do código', () => {
 
     const area = within(await panel());
     expect(area.getByText(/ainda não lê os deploys/)).toBeInTheDocument();
+    expect(area.getByRole('link', { name: 'Configurações > Projeto' })).toHaveAttribute(
+      'href',
+      '/p/atlas/configuracoes/projeto',
+    );
     expect(area.queryByRole('button', { name: 'Atualizar agora' })).not.toBeInTheDocument();
+  });
+
+  it('nenhum serviço com repositório: leva a Configurações > Serviços', async () => {
+    noticeBackend({ reading: { ...READING, services: [] } });
+    await openPage();
+
+    const area = within(await panel());
+    expect(
+      area.getByText(/Nenhum serviço do projeto tem repositório informado/),
+    ).toBeInTheDocument();
+    expect(area.getByRole('link', { name: 'Configurações > Serviços' })).toHaveAttribute(
+      'href',
+      '/p/atlas/configuracoes/servicos',
+    );
   });
 
   it('cada serviço diz, em texto, se foi lido, se falhou (e por quê) ou se espera a primeira leitura', async () => {
