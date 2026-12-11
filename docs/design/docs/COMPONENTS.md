@@ -15,6 +15,8 @@ Tamanhos: `md` (48px) e `sm` (44px), ambos com `px-[18px]`; `row` (44px, `px-3.5
 | `ghost` (cancelar, secundário) | `line-strong`, texto `fg-soft` | transparente | `surface-hover-2` |
 Ações principais levam o glifo `>` em mono antes do rótulo (`> Reservar`); `Bloquear` leva o ícone `Lock`. Ícone-botão: 44×44, `rounded-md`, borda `line-strong`; também aceita `aria-disabled="true"`, com a aparência de desativado e sem hover (setas de ordenar). Em rodapé de drawer/modal os botões ficam em linha com `flex-1`, quebrando linha se faltar espaço. Botão secundário dentro de tabela: altura 44.
 
+Ícone à esquerda (prop `icon`, um ícone do `lucide-react`): 16, traço 1.8, `aria-hidden`, fora do nome do botão; `spinning` gira o ícone (`animate-spin motion-reduce:animate-none`) enquanto a ação anda. Usado por "Atualizar agora" das Leituras das conexões (`RefreshCw`), no lugar do glifo `>`.
+
 Em envio: `disabled`, rótulo mantido (o nome acessível não muda) e, abaixo, uma linha de situação `role="status"` em `text-[13.5px] text-fg-muted` ("Criando a equipe…"). A região existe antes de ter texto, para o leitor de tela anunciar a troca; vazia, não deve ocupar espaço visível. O texto garante que a situação não dependa só do botão esmaecido. Exceção: quando o botão fica na tela, com o foco, enquanto o pedido corre ("Criar equipe", "Convidar", "Tentar de novo", "Continuar com Google", "Salvar alterações", "Descartar" e as setas de ordenar), ele usa `aria-disabled="true"` no lugar de `disabled` (que tira o foco), com a mesma aparência, e quem o usa ignora novos acionamentos.
 
 ## AuthLayout e Logo (`app/layout/`)
@@ -165,6 +167,13 @@ Centralizado, `max-w-[540px]`, fundo `surface`, borda `line-strong`, `rounded-lg
 - Switch: trilho 44×26 `rounded-full`, ligado `livre/25` com bolinha `livre`; desligado `avatar` com bolinha `fg-muted`; rótulo à esquerda, linha 48.
 - Radio em chips (prazo da reserva): `min-h-11 px-4 py-1.5 rounded-sm` (altura mínima 44; texto longo, mesmo sem espaços, quebra), marcado `livre` com `livre/12`. O hover só muda o chip desmarcado.
 - Chips de múltipla escolha (status do ticket, repositórios): `role="checkbox"`, `h-11`, marcado com `Check` e cor `livre`; status do ticket em mono.
+
+## Tabs (`components/ui/Tabs`)
+Abas de uma mesma tela (história 24: "Leituras das conexões"). Montado sobre o Radix Tabs, que dá `tablist`/`tab`/`tabpanel`, `aria-selected`, `aria-controls`, foco por setas (←/→ trocam e marcam a aba), Home e End, e só monta o painel da aba marcada. A lista é nomeada (`aria-label`).
+- Lista: `flex border-b border-line-subtle`. Aba: `min-h-11 flex-1 px-4 text-sm font-semibold text-fg-soft`, borda inferior de 2px (`-mb-px`); hover `surface-hover-2`; marcada: `border-accent text-fg` (o sublinhado marca, além da cor). Abaixo de `md` as abas dividem a largura (duas lado a lado, sem rolagem); de `md` em diante ficam com a largura do texto.
+- Foco: o anel padrão (`accent`, 2px). Só a aba marcada entra na ordem do Tab; o painel (`tabIndex=0`) vem logo depois.
+- Painel: `flex flex-col gap-4`, nomeado pela aba.
+- A aba escolhida pode morar na URL (`?leitura=codigo|tarefas`, nuqs, `history: 'replace'`).
 
 ## Tabela / lista
 Nas Configurações as linhas empilham em vez de rolar (ver "Configurações do projeto"). Cabeçalho 12px `fg-muted`; linhas 52–56px com borda superior `line-subtle`; hover `bg-surface`. Em largura estreita: caixa `overflow-x-auto` com `min-w-[620px]`. Histórico: `grid-cols-[56px_128px_1fr_84px]` (hora mono, ambiente, evento, origem em Tag), agrupado por dia ("Hoje · quarta, 25 nov").
