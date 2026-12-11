@@ -1,6 +1,6 @@
 # Backlog — visão geral
 
-**Atualizado em:** 2026-12-10 · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
+**Atualizado em:** 2026-12-11 · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
 
 ## Como as pastas se chamam
 
@@ -21,14 +21,26 @@ Também há [`pendencias.md`](pendencias.md): sugestões e limites conhecidos qu
 | **concluída** | Mergeada na `main`. |
 | **a implementar** | Plano aprovado; espera a vez. |
 | **plano completo, aguardando aprovação** | Plano escrito; falta o aval do usuário. |
-| **a planejar** | Só há direcionamento; o plano é escrito quando chegar a vez. |
+| **a planejar** | Só há o esqueleto de planejamento (abaixo); o plano é escrito quando chegar a vez. |
+
+### Esqueleto de planejamento
+
+É a história registrada antes de ter plano: guarda o que já foi decidido para não se perder, sem fingir que está pronta para implementar. Estado **a planejar**. Tem:
+
+- **Cabeçalho:** estado, branch, dependências, trechos da spec e se há tela nova ou alterada, e a data da decisão (e de onde veio: pendência, pedido do usuário, outra história).
+- A frase "Esqueleto de planejamento. O plano é escrito quando chegar a vez da história."
+- **A história** em uma frase ("Como …, quero …, para …").
+- **Direção** ou **Decisões**: o que o usuário já decidiu, com data.
+- **A ver no planejamento:** as perguntas em aberto e os pontos de contato com outras histórias.
+
+Não tem tarefas, testes detalhados nem critérios de aceite fechados: isso entra no planejamento (passo 1 do fluxo no `CLAUDE.md`), que confere o esqueleto contra o código e a spec da época, completa o plano e o leva à aprovação. Quando uma pendência vira esqueleto, a linha sai de `pendencias.md`.
 
 ## Resumo
 
 | Trilha | Concluídas | A implementar | Em planejamento | Total |
 |---|---|---|---|---|
 | Fase 1 | 20 | 0 | 0 | 21 (a 12 foi substituída pela infra em VPS) |
-| Fase 2 | 14 | 2 | 7 | 23 (a 18 não existe) |
+| Fase 2 | 14 | 2 | 10 | 26 (a 18 não existe) |
 | Manutenção | 5 | 4 | 2 | 11 |
 | Navegação | 0 | 0 | 4 (1 com plano completo) | 4 |
 
@@ -59,13 +71,16 @@ Neste momento nada está em desenvolvimento: a `main` está limpa, e o que não 
 | 19 | Ticket pela branch deployada |
 | 20 | Dev pelo ticket e combobox de Dev e QA |
 
-**Faltam (9):**
+**Faltam (12):**
 
 | # | História | Estado |
 |---|---|---|
 | [23](fase-2/23-ligar-observacoes-guardadas.md) | Ligar deploys guardados a ambientes e serviços novos | a implementar |
 | [24](fase-2/24-leituras-das-conexoes.md) | Leituras das conexões (código e tarefas, em abas) | a implementar |
 | [21](fase-2/21-botao-usar.md) | Botão "Usar" no drawer | a planejar |
+| [25](fase-2/25-deploy-em-ambiente-reservado.md) | Deploy em ambiente reservado vira aviso (depois da 21) | a planejar |
+| [26](fase-2/26-liga-desliga-das-automacoes.md) | Liga/desliga das automações por projeto | a planejar |
+| [27](fase-2/27-identidade-e-atribuir-a-mim.md) | Identidade do membro nas plataformas e "atribuir a mim" | a planejar |
 | [22](fase-2/22-varias-branches-base.md) | Várias branches base por serviço | a planejar |
 | [13](fase-2/13-sync-na-interface.md) | Sync na interface (indicadores no board e no drawer) | a planejar |
 | [14](fase-2/14-adaptador-gitlab.md) | Adaptador GitLab | a planejar |
@@ -125,7 +140,7 @@ Não é uma regra, só o que as dependências já pedem:
 2. **Navegação 01 a 02** (depende da chore 11).
 3. **Fase 2, 24** (depois da nav 02, que muda o caminho do painel) e a **23**.
 4. **Navegação 03 e 04**.
-5. **Fase 2, 21 e 22** e depois **13** e os adaptadores **14 a 17**, quando uma equipe pedir.
+5. **Fase 2, 21 e 22**, depois **25** (usa o "Usar" da 21), **26** e **27** (depois da nav 04), e então **13** e os adaptadores **14 a 17**, quando uma equipe pedir.
 
 ## Como manter esta página
 

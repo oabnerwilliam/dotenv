@@ -14,6 +14,13 @@ Como pessoa da equipe, quero marcar um ambiente como "em uso" direto do drawer, 
 - Hoje não há caminho de reservado para em uso: editar o uso não muda o status exibido (a reserva vence) e Liberar zera o uso.
 - **Regra nova (2026-12-09): não vai para "em uso" sem Dev**, por Editar e pelo "Usar". Ticket e QA continuam opcionais; a reserva não muda. A regra vai em `packages/shared`.
 
+## Quem pode usar no reservado (usuário, 2026-12-11)
+
+- **Quem reservou, o Dev e o QA** do ambiente (quem é as duas coisas conta uma vez só). Admin: confirmar no planejamento (hoje admin libera reserva de outra pessoa).
+- Reconhecer o Dev e o QA exige saber que o membro logado é aquela pessoa, e hoje Dev e QA são texto livre. Depende da **identidade do membro nas plataformas** (`pendencias.md`). Se esta história vier antes, entra só "quem reservou" (e admin, se confirmado), e o Dev e o QA ficam anotados na pendência da identidade; se a identidade vier antes, entram aqui.
+- O botão "Está em uso" do aviso de deploy em ambiente reservado ([25](25-deploy-em-ambiente-reservado.md)) é esta mesma ação.
+- **Ticket pela branch na passagem:** ao passar de reservado para "em uso", o ticket é preenchido pelas branches atuais, se o ambiente ainda não tem um (`ticketParaPreencher`). Vale também para a 25.
+
 ## A ver no planejamento
 
 Mensagem de erro quando falta o Dev (no campo, em Editar; no próprio drawer, no "Usar"); o que o botão faz com ambiente bloqueado (provavelmente nada); estados do botão (enviando, falha).
