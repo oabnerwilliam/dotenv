@@ -33,7 +33,7 @@ Conferido no código do app e no código do GoTrue (`supabase/auth`).
 
 ## Plano de implementação
 
-**Como saiu:** os sete passos do roteiro passaram. No passo 4 usou-se "Sair de todas as contas" (com duas contas, "Sair" passa para a outra). A conferência de CORS aceita `*`, que o GoTrue responde e não deixa restringir.
+**Como saiu:** os sete passos do roteiro passaram. No passo 4 usou-se "Sair de todas as contas" (com duas contas, "Sair" passa para a outra). No passo 6 o contêiner do login foi recriado, o que cobre o reinício. A conferência de CORS aceita `*`, que o GoTrue responde e não deixa restringir.
 
 Execução na sessão principal (`superpowers:executing-plans`), com revisor no fim.
 

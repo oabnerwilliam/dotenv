@@ -21,6 +21,12 @@ function exigir(condicao, motivo) {
   if (!condicao) throw new Error(motivo);
 }
 
+// O GoTrue manda o código em `error_code` ou em `code`, conforme a versão da API pedida.
+async function codigoDoErro(resposta) {
+  const corpo = await resposta.json();
+  return corpo.error_code ?? corpo.code;
+}
+
 /** Um token de administrador assinado por uma chave que o GoTrue não conhece. */
 function tokenDeOutraChave() {
   const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
@@ -86,17 +92,21 @@ const ITENS = {
     const nossa = await pedir('/admin/users', comoAdmin(SERVICE_ROLE_KEY));
     const status = [semToken.status, outraChave.status, nossa.status].join(', ');
     exigir(status === '401, 403, 200', `status ${status}`);
+
+    // A rota que a API usa. Chave errada tem de ser erro, nunca "conta não existe": a API
+    // religaria um membro cuja conta está de pé.
+    const porId = await pedir(`/admin/users/${randomUUID()}`, comoAdmin(tokenDeOutraChave()));
+    exigir(porId.status === 403, `por id: status ${porId.status}`);
+    const codigo = await codigoDoErro(porId);
+    exigir(codigo !== 'user_not_found', `por id: código ${codigo}`);
   },
 
   async 'Conta inexistente'() {
     const resposta = await pedir(`/admin/users/${randomUUID()}`, comoAdmin(SERVICE_ROLE_KEY));
     exigir(resposta.status === 404, `status ${resposta.status}`);
-    const corpo = await resposta.json();
     // A API só trata a conta como apagada com este código (ADR 0004).
-    exigir(
-      (corpo.error_code ?? corpo.code) === 'user_not_found',
-      `código ${corpo.error_code ?? corpo.code}`,
-    );
+    const codigo = await codigoDoErro(resposta);
+    exigir(codigo === 'user_not_found', `código ${codigo}`);
   },
 
   async 'Sem senha'() {
@@ -105,7 +115,9 @@ const ITENS = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: 'ninguem@acme.example', password: randomUUID() }),
     });
-    exigir(resposta.status >= 400 && resposta.status < 500, `status ${resposta.status}`);
+    // O código diz por que recusou: um 404 ou um 429 não provam que a entrada está desligada.
+    const codigo = await codigoDoErro(resposta);
+    exigir(codigo === 'email_provider_disabled', `status ${resposta.status}, código ${codigo}`);
   },
 
   async 'Ida ao Google'() {
