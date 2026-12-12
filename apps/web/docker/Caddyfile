@@ -1,0 +1,39 @@
+# Serve os arquivos estáticos do front, só em http: quem cuida do TLS é o Caddy da borda.
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:8080 {
+	root * /srv
+	encode zstd gzip
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+	# A Content-Security-Policy, gerada no build com os endereços deste front.
+	import /etc/caddy/csp.caddy
+
+	# Arquivos com o hash no nome. Um que não existe (aba antiga depois de um deploy) é 404, nunca
+	# o index.html, e o 404 não fica guardado.
+	handle /assets/* {
+		@existe file
+		header @existe Cache-Control "public, max-age=31536000, immutable"
+		# O `respond` responde dentro da cadeia: um 404 do `file_server` sai como erro, e o erro
+		# perde os cabeçalhos definidos acima.
+		@falta not file
+		respond @falta 404
+		file_server
+	}
+
+	# Qualquer outro caminho é uma rota do app. O `templates` põe o nonce no index.html, que por
+	# isso não pode ser guardado: cada carga tem o seu.
+	handle {
+		header Cache-Control no-store
+		try_files {path} /index.html
+		templates
+		file_server
+	}
+}

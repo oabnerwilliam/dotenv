@@ -77,7 +77,7 @@ Esta spec substitui a parte de hospedagem da história 12 da fase 1 (spec da fas
 
 ```
 Internet ── 443 ─► Caddy (TLS automático)
-                    ├─ seudominio.example       → arquivos estáticos do front (build do Vite)
+                    ├─ seudominio.example       → web:8080 (arquivos estáticos do front)
                     ├─ api.seudominio.example   → api:3333
                     └─ auth.seudominio.example/auth/v1/* → auth:9999 (prefixo retirado)
 
@@ -87,7 +87,7 @@ Volumes: dados do Postgres e dados do Caddy (certificados). Backups: fora da VPS
 
 Pontos de desenho:
 
-1. **Serviços do Compose:** `caddy`, `web` (só gera os arquivos estáticos, ou eles vêm numa imagem do Caddy), `api`, `auth` (GoTrue), `db` (Postgres), mais um job único `migrate` (`prisma migrate deploy`) que roda antes da API.
+1. **Serviços do Compose:** `caddy`, `web` (imagem própria com os arquivos estáticos, um Caddy pequeno e a CSP, [ADR 0010](../../adr/0010-imagens-de-producao.md)), `api`, `auth` (GoTrue), `db` (Postgres), mais um job único `migrate` (`prisma migrate deploy`) que roda antes da API.
 2. **Login (GoTrue):** `API_EXTERNAL_URL=https://auth.seudominio.example/auth/v1`, Google por `GOTRUE_EXTERNAL_GOOGLE_*` (redirect `https://auth.seudominio.example/auth/v1/callback`), `GOTRUE_SITE_URL` e lista de redirecionamentos com o endereço do front, chaves ES256 em `GOTRUE_JWT_KEYS`, métodos válidos incluindo ES256. O cadastro livre fica **ligado**: desligado, o GoTrue recusa o primeiro login de um convidado (o acesso é controlado por convite na API). Desligam-se e-mail/senha e telefone. CORS precisa de `GOTRUE_CORS_ALLOWED_HEADERS=apikey`, e a `SUPABASE_SECRET_KEY` é um JWT `service_role` gerado por nós ([ADR 0009](../../adr/0009-gotrue-isolado.md)).
 3. **Emissor do token:** o GoTrue atende na raiz, então o Caddy retira o `/auth/v1` também numa porta interna, não publicada, por onde a API chega (`SUPABASE_URL=http://caddy:8000`). A API aceita o emissor público por `SUPABASE_JWT_ISSUER=https://auth.seudominio.example/auth/v1`. Provado na história 1.
 4. **Banco:** um Postgres, dois donos lógicos. O app usa o schema `public`; o GoTrue usa o schema `auth`, com o papel `supabase_auth_admin`, criados antes de ele subir. A API conecta como dona das tabelas, como hoje (RLS ligado, sem políticas).

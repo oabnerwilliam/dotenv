@@ -11,12 +11,12 @@ import { Field } from '../components/ui/Field';
 import { ApiError, apiFetch } from '../lib/api';
 import { useSession } from '../lib/auth';
 import { applyApiErrors } from '../lib/forms';
+import { displayError } from '../lib/mutations';
 import { queryKeys } from '../lib/queryKeys';
 import { TERMO_EQUIPE } from '../lib/termos';
 import { focusTitleOn } from '../lib/titleFocus';
 import { isSigningOut, useSigningOut } from '../lib/useSigningOut';
 
-const NO_RESPONSE = new ApiError(0, 'INTERNAL', 'Confira sua conexão e tente de novo.');
 
 /** O primeiro campo da tela com erro. O endereço do projeto não aparece: conta o nome dele. */
 function firstInvalidField(hasError: (key: string) => boolean) {
@@ -71,7 +71,7 @@ export function CreateTeamPage() {
     onError: (error) => {
       locked.current = false;
       const failure = error instanceof ApiError ? error : undefined;
-      applyApiErrors(failure?.status === 0 ? NO_RESPONSE : error, setError);
+      applyApiErrors(displayError(error), setError);
       const field = firstInvalidField((key) => Boolean(failure?.fields?.[key]));
       if (field) setFocus(field);
       // A equipe já existe: o `/me` diz para onde esta pessoa vai agora.

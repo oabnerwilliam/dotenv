@@ -14,6 +14,8 @@ const [MEMBERS] = queryKeys.members(null);
 
 // Erro 4xx é resposta definitiva (sem sessão, sem permissão, dado inválido): repetir não muda.
 function shouldRetry(failureCount: number, error: Error): boolean {
+  // Cada tentativa esperaria o prazo inteiro, e a tela ficaria minutos carregando.
+  if (error instanceof ApiError && error.timedOut) return false;
   const isClientError = error instanceof ApiError && error.status >= 400 && error.status < 500;
   return !isClientError && failureCount < MAX_RETRIES;
 }
@@ -25,6 +27,8 @@ export function createQueryClient(): QueryClient {
   const mutationCache: MutationCache = new MutationCache({
     onError: (error, _variables, _context, mutation) => {
       reactToLostAccess(error);
+      // O servidor pode ter gravado sem a resposta chegar: o que está na tela é relido.
+      if (error instanceof ApiError && error.timedOut) void client.invalidateQueries();
       // Quem perdeu o acesso já vê a tela mudar.
       if (error instanceof ApiError && error.code === 'NOT_INVITED') return;
       if (watchers.get(mutation)) return;

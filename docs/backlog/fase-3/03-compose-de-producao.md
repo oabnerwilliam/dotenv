@@ -40,3 +40,9 @@ Volumes: dados do Postgres e dados do Caddy (certificados).
 - Definir `GOTRUE_RATE_LIMIT_HEADER` com o cabeçalho que o Caddy preenche: sem ela o GoTrue não limita por IP (revisão da 01).
 - Se `conferir.mjs` vier para cá, falta provar que um `redirect_to` fora da lista é ignorado: o GoTrue cai no `SITE_URL` sem erro (revisão da 01).
 - Estratégia de rollback das migrações: só para frente, como hoje.
+- **Vindo da 02** ([ADR 0010](../../adr/0010-imagens-de-producao.md), [guia das imagens](../../operacao/imagens.md)):
+  - A API atrás do Caddy precisa de `TRUST_PROXY=1` e `PUBLIC_API_URL`; o serviço `migrate` usa o alvo `migrate` do Dockerfile da API.
+  - O front é o serviço `web` (porta 8080, só http). O Caddy da borda põe o `Strict-Transport-Security` e **não sobrescreve** a `Content-Security-Policy` nem guarda o `index.html`.
+  - O Caddy do front roda sem root; o binário oficial tem capacidade de abrir porta baixa, então `cap_drop: [ALL]` pode impedir a partida: testar ao endurecer os contêineres.
+  - Variável opcional **vazia** no compose não é o mesmo que ausente (`PUBLIC_API_URL=` falha na validação; `TRUST_PROXY=` vira 0).
+- Rota inexistente (404) e corpo recusado (400 e 413) não contam no limite de requisições da API (herança da antiga 12): ver junto do limite na borda.

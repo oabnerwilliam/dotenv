@@ -1,4 +1,21 @@
 // Monta o app inteiro (rotas, sessão e cache de verdade) num roteador em memória.
+//
+// Os imports abaixo adiantam as telas que o roteador carrega à parte. Sem eles, a primeira carga de
+// cada uma (transformar e avaliar o módulo) gastaria o prazo do próprio teste, e com a máquina
+// ocupada ele estoura.
+import '../features/connections/ConnectionsPage';
+import '../features/history/HistoryPage';
+import '../features/members/MembersPage';
+import '../features/pipeline-notice/ConnectionReadingsPanel';
+import '../features/pipeline-notice/PipelineNoticePanel';
+import '../features/projects/ProjectPanel';
+import '../features/settings/EnvironmentsPanel';
+import '../features/settings/RulesPanel';
+import '../features/settings/ServicesPanel';
+import '../features/team/TeamOverviewPage';
+import '../pages/CreateTeamPage';
+import '../pages/NoAccessPage';
+import '../pages/StatusPage';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

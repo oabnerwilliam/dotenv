@@ -175,4 +175,84 @@ describe('loadEnv', () => {
       'PUBLIC_API_URL',
     );
   });
+
+  it('TRUST_PROXY é o número de proxies na frente, com padrão 0', () => {
+    expect(loadEnv(VALID).TRUST_PROXY).toBe(0);
+    expect(loadEnv({ ...VALID, TRUST_PROXY: '2' }).TRUST_PROXY).toBe(2);
+  });
+
+  it.each(['-1', '11', '1.5', 'true'])('recusa TRUST_PROXY %s', (value) => {
+    expect(() => loadEnv({ ...VALID, TRUST_PROXY: value })).toThrow('TRUST_PROXY');
+  });
+
+  it.each([
+    'https://api.acme.example?',
+    'https://api.acme.example/?a=1',
+    'https://api.acme.example#',
+    'https://api.acme.example/#topo',
+  ])('recusa PUBLIC_API_URL com "?" ou "#" (%s)', (value) => {
+    expect(() => loadEnv({ ...VALID, PUBLIC_API_URL: value })).toThrow('PUBLIC_API_URL');
+  });
+});
+
+describe('loadEnv em produção', () => {
+  const PRODUCTION = {
+    ...VALID,
+    NODE_ENV: 'production',
+    WEB_ORIGIN: 'https://acme.example',
+    PUBLIC_API_URL: 'https://api.acme.example',
+  };
+
+  it('aceita a configuração com https', () => {
+    expect(loadEnv(PRODUCTION).PUBLIC_API_URL).toBe('https://api.acme.example');
+  });
+
+  // Esquecer o `https://` tem de citar a variável, e não derrubar a validação com "Invalid URL".
+  it.each([
+    ['WEB_ORIGIN', 'acme.example'],
+    ['WEB_ORIGIN', ''],
+    ['PUBLIC_API_URL', 'api.acme.example'],
+  ])('%s=%j, que nem é uma URL, é recusada pelo nome', (name, value) => {
+    expect(() => loadEnv({ ...PRODUCTION, [name]: value })).toThrow(
+      `ausentes ou inválidas: ${name}.`,
+    );
+  });
+
+  it('exige PUBLIC_API_URL', () => {
+    expect(messageOf({ ...PRODUCTION, PUBLIC_API_URL: undefined })).toContain('PUBLIC_API_URL');
+  });
+
+  it('recusa PUBLIC_API_URL em http', () => {
+    expect(messageOf({ ...PRODUCTION, PUBLIC_API_URL: 'http://api.acme.example' })).toContain(
+      'PUBLIC_API_URL',
+    );
+  });
+
+  it('recusa WEB_ORIGIN em http', () => {
+    expect(messageOf({ ...PRODUCTION, WEB_ORIGIN: 'http://acme.example' })).toContain('WEB_ORIGIN');
+  });
+
+  // Um endereço que só parece local não vale.
+  it('recusa http num domínio que começa com localhost', () => {
+    expect(messageOf({ ...PRODUCTION, WEB_ORIGIN: 'http://localhost.acme.example' })).toContain(
+      'WEB_ORIGIN',
+    );
+  });
+
+  it.each(['http://localhost:3333', 'http://127.0.0.1:3333', 'http://[::1]:3333'])(
+    'aceita %s, para rodar as imagens no próprio computador',
+    (url) => {
+      const env = loadEnv({ ...PRODUCTION, PUBLIC_API_URL: url, WEB_ORIGIN: url });
+
+      expect(env.PUBLIC_API_URL).toBe(url);
+      expect(env.WEB_ORIGIN).toBe(url);
+    },
+  );
+
+  it('fora de produção nada disso é exigido', () => {
+    const env = loadEnv({ ...VALID, NODE_ENV: 'development', WEB_ORIGIN: 'http://acme.example' });
+
+    expect(env.WEB_ORIGIN).toBe('http://acme.example');
+    expect(env.PUBLIC_API_URL).toBeUndefined();
+  });
 });

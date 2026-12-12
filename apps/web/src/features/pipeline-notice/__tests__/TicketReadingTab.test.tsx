@@ -178,3 +178,20 @@ describe('aba Tarefas das leituras das conexões', () => {
     expect(area.getByText(/Só administradores atualizam/)).toBeInTheDocument();
   });
 });
+
+describe('"Atualizar agora": prazo', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  // O servidor lê a plataforma por até 90 s antes de responder: os 30 s padrão cortariam a espera.
+  it('espera 100 s', async () => {
+    ticketReadingBackend();
+    const { user } = await openTasks();
+    const button = await within(await panel()).findByRole('button', { name: 'Atualizar agora' });
+    const timers = vi.spyOn(globalThis, 'setTimeout');
+
+    await user.click(button);
+    await within(await panel()).findByText('Leitura atualizada.');
+
+    expect(timers).toHaveBeenCalledWith(expect.any(Function), 100_000);
+  });
+});

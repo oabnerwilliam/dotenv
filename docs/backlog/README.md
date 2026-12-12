@@ -1,6 +1,6 @@
 # Backlog — visão geral
 
-**Atualizado em:** 2026-12-12 (fase 3, história 01) · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
+**Atualizado em:** 2026-12-12 (fase 3, história 02) · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
 
 ## Como as pastas se chamam
 
@@ -41,7 +41,7 @@ Não tem tarefas, testes detalhados nem critérios de aceite fechados: isso entr
 |---|---|---|---|---|
 | Fase 1 | 20 | 0 | 0 | 21 (a 12 foi substituída pela infra em VPS) |
 | Fase 2 | 15 | 2 | 10 | 27 (a 18 não existe) |
-| Fase 3 | 1 | 0 | 5 | 6 |
+| Fase 3 | 2 | 0 | 4 | 6 |
 | Manutenção | 8 | 3 | 2 | 13 |
 | Navegação | 4 | 0 | 1 | 5 |
 
@@ -51,7 +51,7 @@ Neste momento nada está em desenvolvimento: a `main` está limpa, e o que não 
 
 ## Próximas tarefas
 
-Ordem geral de prioridade entre as trilhas, definida pelo usuário em 2026-12-11. **Pausada em 2026-12-12:** a [fase 3](fase-3/README.md) vem primeiro, e a próxima é a 02. Quando a fila voltar, pega sempre a **primeira linha não concluída**; ao concluir uma, ela sai daqui (e ganha o merge no arquivo da história).
+Ordem geral de prioridade entre as trilhas, definida pelo usuário em 2026-12-11. **Pausada em 2026-12-12:** a [fase 3](fase-3/README.md) vem primeiro, e a próxima é a 03. Quando a fila voltar, pega sempre a **primeira linha não concluída**; ao concluir uma, ela sai daqui (e ganha o merge no arquivo da história).
 
 | # | Trilha e história | Estado | O que tem pela frente |
 |---|---|---|---|
@@ -127,7 +127,7 @@ Seis histórias **em sequência** (cada PR depende do anterior), só com esquele
 | # | História | Estado | Fila |
 |---|---|---|---|
 | [01](fase-3/01-teste-do-gotrue.md) | Teste descartável do GoTrue isolado (portão de risco; [ADR 0009](../adr/0009-gotrue-isolado.md)) | concluída | — |
-| [02](fase-3/02-dockerfiles-de-producao.md) | Dockerfiles de produção e `trust proxy` | a planejar | — |
+| [02](fase-3/02-dockerfiles-de-producao.md) | Dockerfiles de produção e `trust proxy` | concluída | — |
 | [03](fase-3/03-compose-de-producao.md) | Compose de produção, Caddy e migração (testado em máquina local) | a planejar | — |
 | [04](fase-3/04-vps-e-primeiro-deploy.md) | Preparar a VPS e primeiro deploy (DNS, endurecimento, segredos, Google de produção) | a planejar | — |
 | [05](fase-3/05-pipeline-de-imagens.md) | Pipeline de imagens (GitHub Actions para GHCR), deploy e rollback | a planejar | — |

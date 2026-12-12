@@ -166,3 +166,40 @@ describe('limite de requisições', () => {
     await request(server).get('/health').expect(200);
   });
 });
+
+describe('limite de requisições atrás de um proxy', () => {
+  let app: INestApplication;
+  const previous = {
+    limit: process.env.RATE_LIMIT_PER_MINUTE,
+    trust: process.env.TRUST_PROXY,
+  };
+
+  beforeAll(async () => {
+    process.env.RATE_LIMIT_PER_MINUTE = '3';
+    process.env.TRUST_PROXY = '1';
+    app = await startApp();
+  });
+
+  afterAll(async () => {
+    await app?.close();
+    process.env.RATE_LIMIT_PER_MINUTE = previous.limit;
+    // Atribuir `undefined` a uma variável grava o texto "undefined".
+    if (previous.trust === undefined) delete process.env.TRUST_PROXY;
+    else process.env.TRUST_PROXY = previous.trust;
+  });
+
+  const from = (forwardedFor: string) =>
+    request(app.getHttpServer())
+      .get('/probe')
+      .set('Authorization', 'Bearer nao-e-um-token')
+      .set('X-Forwarded-For', forwardedFor);
+
+  it('conta o IP que o proxy informa, e não o que o cliente inventa', async () => {
+    for (let i = 0; i < 3; i++) await from('203.0.113.7').expect(401);
+    await from('203.0.113.7').expect(429);
+    // Outra pessoa atrás do mesmo proxy tem o limite dela.
+    await from('203.0.113.8').expect(401);
+    // O proxy acrescenta o IP real no fim: o que veio antes é do cliente e não conta.
+    await from('198.51.100.1, 203.0.113.7').expect(429);
+  });
+});

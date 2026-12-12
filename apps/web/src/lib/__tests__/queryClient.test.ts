@@ -1,7 +1,7 @@
 import { MutationObserver, QueryObserver, type QueryClient } from '@tanstack/react-query';
 import type { ErrorCode } from '@env/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError } from '../api';
+import { ApiError, WRITE_TIMEOUT_MESSAGE } from '../api';
 import { createQueryClient } from '../queryClient';
 import { useSubmitFailure } from '../useSubmitFailure';
 
@@ -19,6 +19,32 @@ describe('createQueryClient', () => {
       await expect(attemptsFor(new ApiError(status, 'INTERNAL', 'x'))).resolves.toBe(1);
     },
   );
+
+  // Cada tentativa esperaria o prazo inteiro: a tela ficaria minutos carregando.
+  it('não repete a consulta que estourou o prazo', async () => {
+    const timedOut = new ApiError(0, 'INTERNAL', 'x', undefined, true);
+
+    await expect(attemptsFor(timedOut)).resolves.toBe(1);
+  });
+
+  // O servidor pode ter gravado: a tela precisa reler antes de a pessoa decidir o que fazer.
+  it('um envio que estourou o prazo marca as consultas para reler', async () => {
+    const client = createQueryClient();
+    client.setQueryData(['teste'], 'velho');
+
+    await failMutation(client, new ApiError(0, 'INTERNAL', 'x', undefined, true));
+
+    expect(client.getQueryState(['teste'])?.isInvalidated).toBe(true);
+  });
+
+  it('um envio sem rede não relê nada', async () => {
+    const client = createQueryClient();
+    client.setQueryData(['teste'], 'velho');
+
+    await failMutation(client, new ApiError(0, 'INTERNAL', 'x'));
+
+    expect(client.getQueryState(['teste'])?.isInvalidated).toBe(false);
+  });
 
   it.each([
     ['erro do servidor', new ApiError(500, 'INTERNAL', 'x')],
@@ -216,6 +242,12 @@ describe('falha de um envio que ninguém mais acompanha', () => {
     expect(useSubmitFailure.getState().failure?.message).toBe(
       'Confira sua conexão e tente de novo.',
     );
+  });
+
+  it('sem resposta no prazo, o texto avisa que pode ter sido gravado', async () => {
+    await send(new ApiError(0, 'INTERNAL', WRITE_TIMEOUT_MESSAGE, undefined, true), true);
+
+    expect(useSubmitFailure.getState().failure?.message).toBe(WRITE_TIMEOUT_MESSAGE);
   });
 
   it('não avisa quando o modal ainda está aberto: ele mesmo mostra a falha', async () => {

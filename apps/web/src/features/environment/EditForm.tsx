@@ -4,6 +4,7 @@ import { STATUS_LABEL, type EditEnvironment, type EnvironmentView } from '@env/s
 import { Check, Info, RefreshCw } from 'lucide-react';
 import { RadioGroup } from 'radix-ui';
 import { useId, type FormEvent } from 'react';
+import { WRITE_TIMEOUT_MESSAGE } from '../../lib/api';
 import { Controller, useFieldArray, useWatch, type UseFormReturn } from 'react-hook-form';
 import { PersonField } from '../../components/env/PersonField';
 import { TicketField } from '../../components/env/TicketField';
@@ -45,6 +46,8 @@ type EditFormProps = {
   reloading: boolean;
   onReload: () => void;
   failed: boolean;
+  /** A falha foi o prazo: a alteração pode ter sido salva. */
+  timedOut: boolean;
 };
 
 export function EditForm({
@@ -56,6 +59,7 @@ export function EditForm({
   reloading,
   onReload,
   failed,
+  timedOut,
 }: EditFormProps) {
   const { control, register, formState, setValue } = form;
   const ticket = useWatch({ control, name: 'ticket' });
@@ -111,7 +115,9 @@ export function EditForm({
       )}
       {failed && (
         <Banner status="bloqueado" title="Não foi possível salvar o ambiente">
-          Confira sua conexão e tente de novo. O que você digitou foi mantido.
+          {timedOut
+            ? WRITE_TIMEOUT_MESSAGE
+            : 'Confira sua conexão e tente de novo. O que você digitou foi mantido.'}
         </Banner>
       )}
 

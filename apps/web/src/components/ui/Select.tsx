@@ -2,6 +2,7 @@ import { Check, ChevronDown, ChevronUp } from 'lucide-react';
 import { Select as SelectPrimitive } from 'radix-ui';
 import { useId, useRef, useState, type ReactNode, type Ref } from 'react';
 import { cn } from '../../lib/cn';
+import { cspNonce } from '../../lib/csp';
 import { Backdrop } from './Backdrop';
 import { CONTROL_CLASS, FieldError, LABEL_CLASS } from './fieldParts';
 
@@ -158,7 +159,7 @@ export function Select({
             <SelectPrimitive.ScrollUpButton className={SCROLL_CLASS}>
               <ChevronUp aria-hidden="true" size={16} strokeWidth={1.8} />
             </SelectPrimitive.ScrollUpButton>
-            <SelectPrimitive.Viewport className="flex flex-col gap-0.5">
+            <SelectPrimitive.Viewport nonce={cspNonce} className="flex flex-col gap-0.5">
               {options.length === 0 && !action && (
                 <p className="px-3 py-2.5 text-sm font-normal text-fg-muted">{emptyText}</p>
               )}

@@ -1,7 +1,7 @@
 // Riscos da saída e da perda de acesso: consultas em laço e renovação de token.
 import { screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { forgetReturnPath, readReturnPath, saveReturnPath } from '../../lib/returnPath';
 import { MEMBERS_URL, membersBackend } from '../../test/members';
 import { PROJECTS_URL } from '../../test/projects';
@@ -32,7 +32,12 @@ describe('perda de acesso', () => {
     };
     server.use(
       http.get(MEMBERS_URL, refuse('members')),
-      http.get(PROJECTS_URL, refuse('projects')),
+      // A recusa dos projetos espera o pedido dos membros sair: a tela deles é carregada à parte,
+      // e sem isto ela poderia nem chegar a consultar.
+      http.get(PROJECTS_URL, async () => {
+        await vi.waitFor(() => expect(asked.members).toBe(1), { timeout: 5000 });
+        return refuse('projects')();
+      }),
     );
 
     const app = renderApp('/equipe/membros');

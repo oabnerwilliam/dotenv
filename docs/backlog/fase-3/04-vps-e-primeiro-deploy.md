@@ -25,5 +25,6 @@ Como dono do app, quero o app no ar na minha VPS, com domínio e HTTPS, para con
 - Guia de religação de membro (história 15 da fase 1): se a conta antiga ainda existe no GoTrue, a saída é excluí-la de vez, depois de confirmar quem controla o e-mail.
 - Conferir, num banco recém-criado, que uma tabela nova em `public` não recebe `GRANT` automático (lembrança da antiga 12).
 - O board busca a cada 30 s por aba: conferir o limite de 300 requisições por minuto por IP com a equipe atrás do mesmo endereço, já com o `trust proxy` da 02.
+- Conferir na VPS que o IP contado é o do cliente, e não o da rede do Docker (a 02 provou a regra; o caminho real só existe no ar).
 - Conferência no navegador e nos celulares (retorno de foco no Safari, leitor de tela, zoom de 200%) e o resto da lista de acessibilidade herdada da antiga 12: decidir o que entra e o que vira pendência.
 - **Webhooks** do GitHub e do gerenciador de tarefas (pendência da história 07 da fase 2): com a URL pública existindo, decidir se viram uma história desta fase ou da seguinte.

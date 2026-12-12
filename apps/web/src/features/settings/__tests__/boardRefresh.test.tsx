@@ -111,6 +111,8 @@ describe('o board depois de uma gravação nas Configurações', () => {
     if (page === 'ambientes') await screen.findByRole('button', { name: 'Editar Vega' });
     if (page === 'servicos') await screen.findByRole('button', { name: 'Editar ui' });
 
+    if (page === 'regras') await screen.findByRole('region', { name: 'Regras' });
+
     await run(app);
     await waitFor(() => expect(settings.writes).toHaveLength(1));
     await waitFor(() => expect(app.client.isMutating()).toBe(0));

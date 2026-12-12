@@ -2,27 +2,53 @@ import { NuqsAdapter } from 'nuqs/adapters/react-router/v7';
 import { lazy, Suspense, type ReactNode } from 'react';
 import { Navigate, Outlet, type RouteObject } from 'react-router';
 import { BoardPage } from '../features/board/BoardPage';
-import { HistoryPage } from '../features/history/HistoryPage';
-import { ConnectionsPage } from '../features/connections/ConnectionsPage';
-import { MembersPage } from '../features/members/MembersPage';
 import { ProjectScope } from '../features/projects/ProjectScope';
-import { ConnectionReadingsPanel } from '../features/pipeline-notice/ConnectionReadingsPanel';
-import { PipelineNoticePanel } from '../features/pipeline-notice/PipelineNoticePanel';
-import { ProjectPanel } from '../features/projects/ProjectPanel';
-import { EnvironmentsPanel } from '../features/settings/EnvironmentsPanel';
-import { RulesPanel } from '../features/settings/RulesPanel';
-import { ServicesPanel } from '../features/settings/ServicesPanel';
 import { SettingsRedirect } from '../features/settings/SettingsRedirect';
 import { type SettingsPageSlug, SETTINGS_PAGES } from '../features/settings/settingsPages';
-import { TeamOverviewPage } from '../features/team/TeamOverviewPage';
 import { AuthCallbackPage } from '../pages/AuthCallbackPage';
-import { CreateTeamPage } from '../pages/CreateTeamPage';
 import { HomePage } from '../pages/HomePage';
 import { LoginPage } from '../pages/LoginPage';
-import { NoAccessPage } from '../pages/NoAccessPage';
-import { StatusPage } from '../pages/StatusPage';
 import { AppShell } from './layout/AppShell';
+import { lazyPage, PageChunk } from './layout/PageChunk';
 import { RequireMember, RequireState } from './RequireMember';
+
+// O que a pessoa vê logo ao entrar (board, início e login) vai no primeiro arquivo. O resto
+// carrega quando é aberto, cada tela no seu.
+const ConnectionReadingsPanel = lazyPage(() =>
+  import('../features/pipeline-notice/ConnectionReadingsPanel').then((m) => m.ConnectionReadingsPanel),
+);
+const ConnectionsPage = lazyPage(() =>
+  import('../features/connections/ConnectionsPage').then((m) => m.ConnectionsPage),
+);
+const CreateTeamPage = lazyPage(() =>
+  import('../pages/CreateTeamPage').then((m) => m.CreateTeamPage),
+);
+const EnvironmentsPanel = lazyPage(() =>
+  import('../features/settings/EnvironmentsPanel').then((m) => m.EnvironmentsPanel),
+);
+const HistoryPage = lazyPage(() =>
+  import('../features/history/HistoryPage').then((m) => m.HistoryPage),
+);
+const MembersPage = lazyPage(() =>
+  import('../features/members/MembersPage').then((m) => m.MembersPage),
+);
+const NoAccessPage = lazyPage(() => import('../pages/NoAccessPage').then((m) => m.NoAccessPage));
+const PipelineNoticePanel = lazyPage(() =>
+  import('../features/pipeline-notice/PipelineNoticePanel').then((m) => m.PipelineNoticePanel),
+);
+const ProjectPanel = lazyPage(() =>
+  import('../features/projects/ProjectPanel').then((m) => m.ProjectPanel),
+);
+const RulesPanel = lazyPage(() =>
+  import('../features/settings/RulesPanel').then((m) => m.RulesPanel),
+);
+const ServicesPanel = lazyPage(() =>
+  import('../features/settings/ServicesPanel').then((m) => m.ServicesPanel),
+);
+const StatusPage = lazyPage(() => import('../pages/StatusPage').then((m) => m.StatusPage));
+const TeamOverviewPage = lazyPage(() =>
+  import('../features/team/TeamOverviewPage').then((m) => m.TeamOverviewPage),
+);
 
 // Vitrine de componentes: só em desenvolvimento. Com `import.meta.env.DEV` falso, o build de
 // produção descarta o `import()` e a página nem é empacotada.
@@ -58,12 +84,36 @@ function MemberShell({ children }: { children: ReactNode }) {
 
 // Cada subpágina das Configurações e o painel dela (ADR 0008).
 const SETTINGS_PANELS: Record<SettingsPageSlug, ReactNode> = {
-  projeto: <ProjectPanel />,
-  ambientes: <EnvironmentsPanel />,
-  servicos: <ServicesPanel />,
-  regras: <RulesPanel />,
-  'aviso-do-pipeline': <PipelineNoticePanel />,
-  leituras: <ConnectionReadingsPanel />,
+  projeto: (
+    <PageChunk>
+      <ProjectPanel />
+    </PageChunk>
+  ),
+  ambientes: (
+    <PageChunk>
+      <EnvironmentsPanel />
+    </PageChunk>
+  ),
+  servicos: (
+    <PageChunk>
+      <ServicesPanel />
+    </PageChunk>
+  ),
+  regras: (
+    <PageChunk>
+      <RulesPanel />
+    </PageChunk>
+  ),
+  'aviso-do-pipeline': (
+    <PageChunk>
+      <PipelineNoticePanel />
+    </PageChunk>
+  ),
+  leituras: (
+    <PageChunk>
+      <ConnectionReadingsPanel />
+    </PageChunk>
+  ),
 };
 
 // Uma lista só: o app monta o roteador do navegador e os testes, um em memória.
@@ -84,7 +134,9 @@ export const routes: RouteObject[] = [
     path: '/onboarding/equipe',
     element: (
       <RequireState state="needs_team">
-        <CreateTeamPage />
+        <PageChunk frame="auth">
+          <CreateTeamPage />
+        </PageChunk>
       </RequireState>
     ),
   },
@@ -92,7 +144,9 @@ export const routes: RouteObject[] = [
     path: '/sem-permissao',
     element: (
       <RequireState state="not_invited">
-        <NoAccessPage />
+        <PageChunk frame="auth">
+          <NoAccessPage />
+        </PageChunk>
       </RequireState>
     ),
   },
@@ -117,7 +171,14 @@ export const routes: RouteObject[] = [
               { path: 'ambientes/:ambiente', element: null },
             ],
           },
-          { path: 'historico', element: <HistoryPage /> },
+          {
+            path: 'historico',
+            element: (
+              <PageChunk>
+                <HistoryPage />
+              </PageChunk>
+            ),
+          },
           {
             path: 'configuracoes',
             children: [
@@ -129,12 +190,40 @@ export const routes: RouteObject[] = [
           },
         ],
       },
-      { path: '/equipe', element: <TeamOverviewPage /> },
-      { path: '/equipe/membros', element: <MembersPage /> },
-      { path: '/equipe/conexoes', element: <ConnectionsPage /> },
+      {
+        path: '/equipe',
+        element: (
+          <PageChunk>
+            <TeamOverviewPage />
+          </PageChunk>
+        ),
+      },
+      {
+        path: '/equipe/membros',
+        element: (
+          <PageChunk>
+            <MembersPage />
+          </PageChunk>
+        ),
+      },
+      {
+        path: '/equipe/conexoes',
+        element: (
+          <PageChunk>
+            <ConnectionsPage />
+          </PageChunk>
+        ),
+      },
     ],
   },
-  { path: '/status', element: <StatusPage /> },
+  {
+    path: '/status',
+    element: (
+      <PageChunk frame="auth">
+        <StatusPage />
+      </PageChunk>
+    ),
+  },
   ...devRoutes,
   { path: '*', element: <Navigate to="/" replace /> },
 ];

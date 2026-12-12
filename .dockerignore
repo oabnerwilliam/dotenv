@@ -29,3 +29,10 @@ node_modules
 test-results
 
 apps/api/src/generated
+# Nada disto entra em imagem nenhuma.
+.superpowers
+docs
+e2e
+infra
+supabase
+playwright-report

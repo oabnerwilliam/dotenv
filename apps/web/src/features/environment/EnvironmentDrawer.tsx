@@ -276,6 +276,7 @@ export function EnvironmentDrawer({
           reloading={edit.reloading}
           onReload={() => void edit.reload()}
           failed={edit.failed}
+          timedOut={edit.timedOut}
         />
       )}
       {asking && (

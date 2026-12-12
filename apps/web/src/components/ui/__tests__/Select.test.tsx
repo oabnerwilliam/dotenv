@@ -4,6 +4,8 @@ import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Select } from '../Select';
 
+vi.mock('../../../lib/csp', () => ({ cspNonce: 'nonce-de-teste' }));
+
 const OPTIONS = [
   { value: 'migracao', label: 'Migração de banco' },
   { value: 'deploy', label: 'Deploy quebrado' },
@@ -32,6 +34,20 @@ function Controlled({ onValueChange, ...props }: Props) {
 const trigger = () => screen.getByRole('combobox', { name: 'Motivo' });
 
 describe('Select', () => {
+  // Sem o nonce, a CSP do app publicado barra o estilo que o Radix cria na lista.
+  it('o estilo da lista aberta leva o nonce da página', async () => {
+    const user = userEvent.setup();
+    render(<Controlled />);
+
+    await user.click(trigger());
+    await screen.findByRole('option', { name: 'Deploy quebrado' });
+
+    const style = [...document.querySelectorAll('style')].find((element) =>
+      element.textContent.includes('data-radix-select-viewport'),
+    );
+    expect(style).toHaveAttribute('nonce', 'nonce-de-teste');
+  });
+
   it('abre com Enter, escolhe com setas e Enter', async () => {
     const user = userEvent.setup();
     const onValueChange = vi.fn();

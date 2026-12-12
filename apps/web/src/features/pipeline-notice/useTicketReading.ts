@@ -2,7 +2,7 @@
 // leitura não esconder a outra (a do código usa a consulta do aviso do pipeline).
 import { ticketReadingSchema } from '@env/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiFetch, isNotFound } from '../../lib/api';
+import { apiFetch, isNotFound, SLOW_REQUEST_TIMEOUT_MS } from '../../lib/api';
 import { useSession } from '../../lib/auth';
 import { queryKeys } from '../../lib/queryKeys';
 import { useProject } from '../projects/ProjectScope';
@@ -41,6 +41,7 @@ export function useRefreshTicketReading() {
     mutationFn: () =>
       apiFetch(`/projects/${slug}/ticket-reading/refresh`, ticketReadingSchema, {
         method: 'POST',
+        timeoutMs: SLOW_REQUEST_TIMEOUT_MS,
       }),
     // Sem rede o envio deve falhar na hora, não ficar em pausa.
     networkMode: 'always',
