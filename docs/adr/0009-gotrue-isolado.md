@@ -8,7 +8,7 @@ Na VPS, o app precisa de Postgres e de um serviço de login. Do Supabase ele só
 
 ## Decisão
 
-Rodar **só o GoTrue**, ao lado do Postgres da VPS, atrás do Caddy. O teste em `infra/teste-gotrue/` (GoTrue `v2.197.0`, a versão do Supabase local) mostrou que o app funciona sem nenhuma mudança em `apps/` ou `packages/`, só com configuração.
+Rodar **só o GoTrue**, ao lado do Postgres da VPS, atrás do Caddy. O teste da história 01 (pasta `infra/teste-gotrue/`, removida na 03) usou o GoTrue `v2.197.0`, a versão do Supabase local, e mostrou que o app funciona sem nenhuma mudança em `apps/` ou `packages/`, só com configuração.
 
 ## O que o teste provou
 
@@ -26,16 +26,16 @@ Rodar **só o GoTrue**, ao lado do Postgres da VPS, atrás do Caddy. O teste em 
 ## O que a produção precisa configurar
 
 - **Prefixo:** o GoTrue atende na raiz. O Caddy retira o `/auth/v1`, no endereço público e numa porta **interna**, sem publicar, por onde a API chega: `SUPABASE_URL=http://caddy:8000` e `SUPABASE_JWT_ISSUER` com o endereço público.
-- **Banco, antes de o GoTrue subir:** papel `supabase_auth_admin`, schema `auth` e `search_path` do papel (`infra/teste-gotrue/01-auth.sql`).
+- **Banco, antes de o GoTrue subir:** papel `supabase_auth_admin`, schema `auth` e `search_path` do papel (`infra/producao/01-auth.sql`).
 - **Chaves:** um JWK privado ES256 em `GOTRUE_JWT_KEYS`; `GOTRUE_JWT_SECRET` é obrigatório mesmo sem uso de HS256.
-- **Chave de serviço:** não há `sb_secret_…`. `SUPABASE_SECRET_KEY` é um JWT `role: service_role` assinado com a chave acima, com validade (`infra/teste-gotrue/chaves.mjs` gera), e `GOTRUE_JWT_ADMIN_ROLES=service_role`.
+- **Chave de serviço:** não há `sb_secret_…`. `SUPABASE_SECRET_KEY` é um JWT `role: service_role` assinado com a chave acima, com validade (`infra/producao/chaves.mjs` gera e reemite), e `GOTRUE_JWT_ADMIN_ROLES=service_role`.
 - **Chave publicável:** o GoTrue a ignora; `VITE_SUPABASE_PUBLISHABLE_KEY` só precisa não estar vazia.
 - **CORS:** `GOTRUE_CORS_ALLOWED_HEADERS=apikey`, que o `supabase-js` envia.
 - **Entradas:** e-mail/senha e telefone desligados (`GOTRUE_EXTERNAL_EMAIL_ENABLED=false`, `GOTRUE_EXTERNAL_PHONE_ENABLED=false`). O **cadastro continua ligado**: `GOTRUE_DISABLE_SIGNUP` barraria o primeiro login de um convidado. Quem não tem convite é barrado pela API.
 
 ### Variáveis
 
-Valores de produção; os do teste estão em `infra/teste-gotrue/compose.yml`.
+Valores de produção; a montagem está em `infra/producao/compose.yml`.
 
 | Onde | Variável | Valor |
 |---|---|---|
@@ -63,7 +63,7 @@ Valores de produção; os do teste estão em `infra/teste-gotrue/compose.yml`.
 - **Operar o login é nosso:** atualizar o GoTrue (que roda migrações no banco ao subir), guardar e trocar chaves.
 - **A chave de serviço vence.** Vencida, quem já é membro continua entrando e usando o app (a API só precisa do JWKS), mas falha com erro interno tudo o que consulta a Admin API: criar a equipe, o primeiro acesso, a religação e **remover um membro**, ou seja, o admin não consegue tirar o acesso de ninguém. Isto vem da leitura do código, não foi testado. A produção precisa da data anotada e de um passo que reemita só essa chave.
 - **Trocar a chave de assinatura**, retirando a antiga de `GOTRUE_JWT_KEYS`, invalida os tokens em uso e a chave de serviço. Manter a antiga só para verificação não foi testado.
-- **Endurecimento que o teste não fez:** o proxy expõe `/auth/v1/admin/*` também no endereço público, e sem `GOTRUE_RATE_LIMIT_HEADER` o GoTrue não limita pedidos por IP. Histórias 03 e 04.
-- O GoTrue responde CORS com `*` e não deixa restringir a origem. O login não usa cookie, então outro site não age em nome de ninguém; se quisermos restringir, é no Caddy.
+- **Endurecimento que o teste não fez**, feito na história 03: o Caddy fecha `/auth/v1/admin/*` no endereço público e `GOTRUE_RATE_LIMIT_HEADER` liga o limite por IP.
+- O GoTrue responde CORS com `*` e não deixa restringir a origem. O login não usa cookie, então outro site não age em nome de ninguém; ainda assim, o Caddy restringe ao front (história 03).
 - O `v2.197.0` avisa que `GOTRUE_JWT_DEFAULT_GROUP_NAME` será removida: conferir a claim `role` ao atualizar (a API não a usa).
-- O teste não cobriu TLS, domínio real nem o Google de produção: histórias 03 e 04.
+- O teste não cobriu TLS e domínio real (história 03) nem o Google de produção (04).
