@@ -207,6 +207,17 @@ describe('loadEnv em produção', () => {
     expect(loadEnv(PRODUCTION).PUBLIC_API_URL).toBe('https://api.acme.example');
   });
 
+  // Esquecer o `https://` tem de citar a variável, e não derrubar a validação com "Invalid URL".
+  it.each([
+    ['WEB_ORIGIN', 'acme.example'],
+    ['WEB_ORIGIN', ''],
+    ['PUBLIC_API_URL', 'api.acme.example'],
+  ])('%s=%j, que nem é uma URL, é recusada pelo nome', (name, value) => {
+    expect(() => loadEnv({ ...PRODUCTION, [name]: value })).toThrow(
+      `ausentes ou inválidas: ${name}.`,
+    );
+  });
+
   it('exige PUBLIC_API_URL', () => {
     expect(messageOf({ ...PRODUCTION, PUBLIC_API_URL: undefined })).toContain('PUBLIC_API_URL');
   });

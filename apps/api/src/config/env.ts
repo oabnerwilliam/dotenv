@@ -6,6 +6,8 @@ const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 // Em produção, `http` só no próprio computador, para rodar as imagens localmente.
 function isExposedHttp(url: string): boolean {
+  // O `superRefine` roda mesmo com o campo já recusado: o que nem é URL já tem o seu erro.
+  if (!URL.canParse(url)) return false;
   const { protocol, hostname } = new URL(url);
   return protocol === 'http:' && !LOCAL_HOSTS.has(hostname);
 }
