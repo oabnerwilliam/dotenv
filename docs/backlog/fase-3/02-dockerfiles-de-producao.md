@@ -1,19 +1,19 @@
 # 02 — Dockerfiles de produção e `trust proxy`
 
-**Estado:** a fazer · **Branch:** `chore/f3-02-dockerfiles-de-producao` · **Depende de:** 01 · **Spec:** [infra em VPS](../../superpowers/specs/2026-12-01-infra-vps-design.md), "Desenho" itens 5 e 6 · **Tela:** nenhuma nova (um estado de erro e um de carregamento com componentes existentes)
+**Estado:** concluída ([PR #109](https://github.com/oabnerwilliam/dotenv/pull/109)) · **Branch:** `chore/f3-02-dockerfiles-de-producao` · **Depende de:** 01 · **Spec:** [infra em VPS](../../superpowers/specs/2026-12-01-infra-vps-design.md), "Desenho" itens 5 e 6 · **Tela:** nenhuma nova (um estado de erro e um de carregamento com componentes existentes)
 
 Como dono do app, quero imagens de produção enxutas e seguras da API e do front, e a API identificando o IP real do cliente atrás de um proxy, para o compose (03) rodar o que vai para a VPS sem remendo.
 
 ## Critérios de aceite
 
-- [ ] A imagem da API é multi-estágio, roda sem root, atende na `PORT` (padrão 3333), tem `HEALTHCHECK` que exige o banco de pé e não carrega devDependencies nem o CLI do Prisma.
-- [ ] O mesmo `Dockerfile` gera a imagem de migração (alvo `migrate`), que aplica `prisma migrate deploy` e encerra.
-- [ ] A imagem do front é própria, serve os arquivos estáticos com um Caddy sem root na porta 8080, abre link direto e não usa `vite preview`.
-- [ ] O front envia CSP com nonce por carregamento, e o app publicado não gera nenhuma violação (login de teste, modal, menu e seletor).
-- [ ] Com `TRUST_PROXY=1`, o limite de requisições conta o IP do cliente; com o padrão 0, o `X-Forwarded-For` é ignorado.
-- [ ] Em produção a API não sobe sem `PUBLIC_API_URL`, nem com ela ou `WEB_ORIGIN` em `http` fora de `localhost`.
-- [ ] O JavaScript é dividido por rota, nenhum arquivo passa de 500 kB e uma aba antiga depois de um deploy pede para recarregar em vez de ficar em branco.
-- [ ] Todo pedido do front à API tem prazo.
+- [x] A imagem da API é multi-estágio, roda sem root, atende na `PORT` (padrão 3333), tem `HEALTHCHECK` que exige o banco de pé e não carrega devDependencies nem o CLI do Prisma.
+- [x] O mesmo `Dockerfile` gera a imagem de migração (alvo `migrate`), que aplica `prisma migrate deploy` e encerra.
+- [x] A imagem do front é própria, serve os arquivos estáticos com um Caddy sem root na porta 8080, abre link direto e não usa `vite preview`.
+- [x] O front envia CSP com nonce por carregamento, e o app publicado não gera nenhuma violação (login de teste, modal, menu e seletor).
+- [x] Com `TRUST_PROXY=1`, o limite de requisições conta o IP do cliente; com o padrão 0, o `X-Forwarded-For` é ignorado.
+- [x] Em produção a API não sobe sem `PUBLIC_API_URL`, nem com ela ou `WEB_ORIGIN` em `http` fora de `localhost`.
+- [x] O JavaScript é dividido por rota, nenhum arquivo passa de 500 kB e uma aba antiga depois de um deploy pede para recarregar em vez de ficar em branco.
+- [x] Todo pedido do front à API tem prazo.
 
 ## Fora de escopo
 
@@ -68,12 +68,12 @@ Execução na sessão principal (`superpowers:executing-plans`), com TDD, commit
 
 **Produz:** `Env.TRUST_PROXY: number`; `configureApp` aplica `trust proxy` (a aplicação é `NestExpressApplication`).
 
-- [ ] Testes de `loadEnv`: `TRUST_PROXY` padrão 0; aceita `'2'`; recusa `'-1'`, `'11'` e `'1.5'`. Com `NODE_ENV=production`: falha citando `PUBLIC_API_URL` se ausente ou `http://api.acme.example`; falha citando `WEB_ORIGIN` se `http://acme.example`; aceita `http://localhost:3333`, `http://127.0.0.1:3333` e `http://[::1]:3333`. Sem `production`, nada disso é exigido. `PUBLIC_API_URL` com `?` ou `#` (inclusive vazios) falha sempre.
-- [ ] Rodar e ver falhar; implementar; rodar e ver passar.
-- [ ] Integração, `limite de requisições atrás de um proxy` (`TRUST_PROXY=1`, limite 3): três pedidos com `X-Forwarded-For: 203.0.113.7` passam e o quarto dá 429; o mesmo com `203.0.113.8` ainda passa; `X-Forwarded-For: 198.51.100.1, 203.0.113.7` dá 429 (vale o último salto). O teste existente, com 0, continua passando sem mudança.
-- [ ] Ver falhar, aplicar `app.set('trust proxy', env.TRUST_PROXY)`, ver passar.
-- [ ] `.env.example`: `TRUST_PROXY` comentado e o texto de `PUBLIC_API_URL` atualizado.
-- [ ] Commit: `chore(fase 3): configura o proxy confiável e as exigências de produção`.
+- [x] Testes de `loadEnv`: `TRUST_PROXY` padrão 0; aceita `'2'`; recusa `'-1'`, `'11'` e `'1.5'`. Com `NODE_ENV=production`: falha citando `PUBLIC_API_URL` se ausente ou `http://api.acme.example`; falha citando `WEB_ORIGIN` se `http://acme.example`; aceita `http://localhost:3333`, `http://127.0.0.1:3333` e `http://[::1]:3333`. Sem `production`, nada disso é exigido. `PUBLIC_API_URL` com `?` ou `#` (inclusive vazios) falha sempre.
+- [x] Rodar e ver falhar; implementar; rodar e ver passar.
+- [x] Integração, `limite de requisições atrás de um proxy` (`TRUST_PROXY=1`, limite 3): três pedidos com `X-Forwarded-For: 203.0.113.7` passam e o quarto dá 429; o mesmo com `203.0.113.8` ainda passa; `X-Forwarded-For: 198.51.100.1, 203.0.113.7` dá 429 (vale o último salto). O teste existente, com 0, continua passando sem mudança.
+- [x] Ver falhar, aplicar `app.set('trust proxy', env.TRUST_PROXY)`, ver passar.
+- [x] `.env.example`: `TRUST_PROXY` comentado e o texto de `PUBLIC_API_URL` atualizado.
+- [x] Commit: `chore(fase 3): configura o proxy confiável e as exigências de produção`.
 
 ### Tarefa 2: imagens da API e da migração
 
@@ -81,11 +81,11 @@ Execução na sessão principal (`superpowers:executing-plans`), com TDD, commit
 
 **Produz:** `docker build -f apps/api/Dockerfile -t env-api .` e `... --target migrate -t env-migrate .`
 
-- [ ] Teste do `healthcheck.mjs` (`node --test`, ligado ao `pnpm test` da API): sai 0 com `{status:'ok',database:'up'}`; sai 1 com `database:'down'`, com 500 e sem ninguém ouvindo. Porta de `PORT`, padrão 3333.
-- [ ] Ver falhar; implementar; ver passar.
-- [ ] Reescrever o `Dockerfile`: `build` (instala só `@env/api...`, gera o client, compila, `pnpm --filter @env/api deploy --prod --legacy`); `migrate` (CLI, `prisma.config.ts`, schema e migrações; `CMD` `prisma migrate deploy`; usuário `node`); final (só o resultado do deploy, `NODE_ENV=production`, `USER node`, `EXPOSE 3333`, `HEALTHCHECK`, `CMD ["node","dist/main.js"]`). O final é o último estágio, para ser o alvo padrão.
-- [ ] Construir os dois alvos. Na imagem final, conferir que `node_modules/.pnpm` não tem `prisma@`, `typescript@`, `@nestjs+cli@` nem `jest@`. Se o `prisma` vier como dependência par, removê-lo do resultado do deploy no estágio `build` e conferir que a API ainda sobe.
-- [ ] Commit: `chore(fase 3): reescreve a imagem da API e separa a migração`.
+- [x] Teste do `healthcheck.mjs` (`node --test`, ligado ao `pnpm test` da API): sai 0 com `{status:'ok',database:'up'}`; sai 1 com `database:'down'`, com 500 e sem ninguém ouvindo. Porta de `PORT`, padrão 3333.
+- [x] Ver falhar; implementar; ver passar.
+- [x] Reescrever o `Dockerfile`: `build` (instala só `@env/api...`, gera o client, compila, `pnpm --filter @env/api deploy --prod --legacy`); `migrate` (CLI, `prisma.config.ts`, schema e migrações; `CMD` `prisma migrate deploy`; usuário `node`); final (só o resultado do deploy, `NODE_ENV=production`, `USER node`, `EXPOSE 3333`, `HEALTHCHECK`, `CMD ["node","dist/main.js"]`). O final é o último estágio, para ser o alvo padrão.
+- [x] Construir os dois alvos. Na imagem final, conferir que `node_modules/.pnpm` não tem `prisma@`, `typescript@`, `@nestjs+cli@` nem `jest@`. Se o `prisma` vier como dependência par, removê-lo do resultado do deploy no estágio `build` e conferir que a API ainda sobe.
+- [x] Commit: `chore(fase 3): reescreve a imagem da API e separa a migração`.
 
 ### Tarefa 3: imagem do front e CSP
 
@@ -101,14 +101,14 @@ default-src 'self'; style-src 'self' 'nonce-{http.request.uuid}'; img-src 'self'
 
 Mais `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` e sem o cabeçalho `Server`. O HSTS fica na borda (03).
 
-- [ ] Testes do `buildCsp` (`node --test`, ligado ao `pnpm test` do web): `https://api.acme.example/` vira `https://api.acme.example`; URL com caminho vira só a origem; URL ausente ou que não é `http(s)` lança. Executado sem a chave publicável, o script sai com 1.
-- [ ] Ver falhar; implementar; ver passar.
-- [ ] Testes de `lib/csp.ts`: lê o nonce de `<meta name="csp-nonce">`; devolve `undefined` sem a meta ou com o marcador `{{…}}` ainda literal (desenvolvimento); importar o módulo chama `setNonce` e liga o `jitless`. Teste do `Select`: o `<style>` do viewport recebe o nonce.
-- [ ] Ver falhar; implementar (`import './lib/csp'` como primeiro import do `main.tsx`; `<meta name="csp-nonce" content='{{placeholder "http.request.uuid"}}'>` no `index.html`); ver passar.
-- [ ] Caddyfile: `admin off`, `auto_https off`, `:8080`, `encode zstd gzip`; `/assets/*` com `Cache-Control: public, max-age=31536000, immutable` e **404** quando não existe; o resto com `try_files {path} /index.html`, `templates` e `Cache-Control: no-store`.
-- [ ] `Dockerfile`: estágio de build (só `@env/web...`) e final `caddy:2-alpine` com `dist` e o Caddyfile, usuário sem privilégio, `EXPOSE 8080`, `HEALTHCHECK` por `wget`.
-- [ ] Construir, subir e conferir com `curl`: `/`, link direto `/p/x/historico`, `/assets/nao-existe.js` (404), cabeçalhos, e nonce do corpo igual ao do cabeçalho e diferente a cada pedido.
-- [ ] Commit: `chore(fase 3): serve o front numa imagem própria com CSP`.
+- [x] Testes do `buildCsp` (`node --test`, ligado ao `pnpm test` do web): `https://api.acme.example/` vira `https://api.acme.example`; URL com caminho vira só a origem; URL ausente ou que não é `http(s)` lança. Executado sem a chave publicável, o script sai com 1.
+- [x] Ver falhar; implementar; ver passar.
+- [x] Testes de `lib/csp.ts`: lê o nonce de `<meta name="csp-nonce">`; devolve `undefined` sem a meta ou com o marcador `{{…}}` ainda literal (desenvolvimento); importar o módulo chama `setNonce` e liga o `jitless`. Teste do `Select`: o `<style>` do viewport recebe o nonce.
+- [x] Ver falhar; implementar (`import './lib/csp'` como primeiro import do `main.tsx`; `<meta name="csp-nonce" content='{{placeholder "http.request.uuid"}}'>` no `index.html`); ver passar.
+- [x] Caddyfile: `admin off`, `auto_https off`, `:8080`, `encode zstd gzip`; `/assets/*` com `Cache-Control: public, max-age=31536000, immutable` e **404** quando não existe; o resto com `try_files {path} /index.html`, `templates` e `Cache-Control: no-store`.
+- [x] `Dockerfile`: estágio de build (só `@env/web...`) e final `caddy:2-alpine` com `dist` e o Caddyfile, usuário sem privilégio, `EXPOSE 8080`, `HEALTHCHECK` por `wget`.
+- [x] Construir, subir e conferir com `curl`: `/`, link direto `/p/x/historico`, `/assets/nao-existe.js` (404), cabeçalhos, e nonce do corpo igual ao do cabeçalho e diferente a cada pedido.
+- [x] Commit: `chore(fase 3): serve o front numa imagem própria com CSP`.
 
 ### Tarefa 4: JavaScript dividido por rota
 
@@ -120,10 +120,10 @@ Ficam no arquivo inicial: board, início, login e retorno do login. Carregam à 
 
 Textos: "Não foi possível carregar a tela." / "Pode ter saído uma versão nova do app. Recarregue a página." / botão "Recarregar".
 
-- [ ] Testes do `PageChunk`: mostra o carregando (`role="status"`); com `import()` rejeitado mostra os textos, e o botão recarrega a página; a casca (nav) continua na tela; trocar de rota limpa o erro. Na rota, o foco no título depois de navegar continua funcionando.
-- [ ] Ver falhar; implementar com `React.lazy` e uma fronteira de erro; ver passar, junto da suíte do web.
-- [ ] `check-bundle.mjs` falha se algum `.js` passar de 500 kB; ver falhar e separar as bibliotecas em `manualChunks` até passar.
-- [ ] Commit: `feat(fase 3): divide o JavaScript por rota`.
+- [x] Testes do `PageChunk`: mostra o carregando (`role="status"`); com `import()` rejeitado mostra os textos, e o botão recarrega a página; a casca (nav) continua na tela; trocar de rota limpa o erro. Na rota, o foco no título depois de navegar continua funcionando.
+- [x] Ver falhar; implementar com `React.lazy` e uma fronteira de erro; ver passar, junto da suíte do web.
+- [x] `check-bundle.mjs` falha se algum `.js` passar de 500 kB; ver falhar e separar as bibliotecas em `manualChunks` até passar.
+- [x] Commit: `feat(fase 3): divide o JavaScript por rota`.
 
 ### Tarefa 5: prazo nos pedidos do front
 
@@ -133,9 +133,9 @@ Textos: "Não foi possível carregar a tela." / "Pode ter saído uma versão nov
 
 Prazo padrão de 30 s; 100 s nas duas rotas de "Atualizar agora" (o servidor espera até 90 s). Texto para envio sem resposta no prazo: "A resposta demorou demais. Atualize a tela antes de tentar de novo: a alteração pode ter sido feita."
 
-- [ ] Testes (relógio falso): estoura em 30 s com `status 0` e `timedOut`; o prazo cobre a leitura do corpo; cancelamento de quem chamou continua saindo como cancelamento; as rotas de atualização esperam 100 s; consulta que estourou não é repetida; envio que estourou mostra o texto acima e invalida as consultas; consulta que estourou mostra o erro de conexão de hoje.
-- [ ] Ver falhar; implementar (`AbortController` e `setTimeout`, sem `AbortSignal.any`); ver passar.
-- [ ] Commit: `feat(fase 3): dá prazo aos pedidos do front`.
+- [x] Testes (relógio falso): estoura em 30 s com `status 0` e `timedOut`; o prazo cobre a leitura do corpo; cancelamento de quem chamou continua saindo como cancelamento; as rotas de atualização esperam 100 s; consulta que estourou não é repetida; envio que estourou mostra o texto acima e invalida as consultas; consulta que estourou mostra o erro de conexão de hoje.
+- [x] Ver falhar; implementar (`AbortController` e `setTimeout`, sem `AbortSignal.any`); ver passar.
+- [x] Commit: `feat(fase 3): dá prazo aos pedidos do front`.
 
 ### Tarefa 6: conferir as imagens de ponta a ponta
 
@@ -143,17 +143,17 @@ Prazo padrão de 30 s; 100 s nas duas rotas de "Atualizar agora" (o servidor esp
 
 **Consome:** as três imagens. Banco `env_test`, pela mesma trava do e2e.
 
-- [ ] O script constrói as imagens, roda a de migração, sobe a API (`NODE_ENV=test`, `AUTH_TEST_MODE=true`, porta 3333) e o front (`-p 5173:8080`), espera os dois `healthcheck`, roda o Playwright e remove os contêineres, também quando falha. Alcança o Supabase local por `host.docker.internal` (`--add-host=host.docker.internal:host-gateway` no Linux).
-- [ ] O spec registra `securitypolicyviolation` e erros do console, entra com o login de teste, abre um modal, um menu e o seletor, navega para uma tela carregada à parte, recarrega num link direto e exige zero violações. Confere também usuário não root nas três imagens.
-- [ ] `pnpm smoke:images` local passa. Teste negativo: sem o `nonce` no `Select`, o spec falha.
-- [ ] Job `images` no CI, com as actions fixadas por SHA.
-- [ ] Commit: `chore(fase 3): confere as imagens no CI`.
+- [x] O script constrói as imagens, roda a de migração, sobe a API (`NODE_ENV=test`, `AUTH_TEST_MODE=true`, porta 3333) e o front (`-p 5173:8080`), espera os dois `healthcheck`, roda o Playwright e remove os contêineres, também quando falha. Alcança o Supabase local por `host.docker.internal` (`--add-host=host.docker.internal:host-gateway` no Linux).
+- [x] O spec registra `securitypolicyviolation` e erros do console, entra com o login de teste, abre um modal, um menu e o seletor, navega para uma tela carregada à parte, recarrega num link direto e exige zero violações. Confere também usuário não root nas três imagens.
+- [ ] `pnpm smoke:images` local passa. Teste negativo: sem o `nonce` no `Select`, o spec falha. **Não feito:** faltou disco na máquina local; o `smoke:images` passou no job `images` do CI e o teste negativo não foi rodado.
+- [x] Job `images` no CI, com as actions fixadas por SHA.
+- [x] Commit: `chore(fase 3): confere as imagens no CI`.
 
 ### Tarefa 7: registrar
 
 **Arquivos:** `docs/adr/0010-imagens-de-producao.md`, `docs/operacao/imagens.md`, `docs/design/docs/SCREENS.md`, `docs/backlog/pendencias.md`, `03-compose-de-producao.md`, `fase-3/README.md`, `docs/backlog/README.md`, a spec de infra
 
-- [ ] ADR 0010 (front em imagem própria, CSP com nonce, migração à parte) e o guia: construir, variáveis, `-p 5173:8080` para o uso local, e que trocar o domínio exige reconstruir o front.
-- [ ] Tirar de `pendencias.md` a linha do `PUBLIC_API_URL`.
-- [ ] Anotar na 03: `TRUST_PROXY=1`; alvo `migrate`; o Caddy da borda põe o HSTS e não sobrescreve a CSP; conferir `cap_drop` com o Caddy sem root; variável opcional vazia no compose. Na 04: conferir na VPS que o IP contado é o do cliente.
-- [ ] `pnpm gates --all`, revisor, destinos das sugestões, PR `chore(fase 3): cria as imagens de produção da API e do front`.
+- [x] ADR 0010 (front em imagem própria, CSP com nonce, migração à parte) e o guia: construir, variáveis, `-p 5173:8080` para o uso local, e que trocar o domínio exige reconstruir o front.
+- [x] Tirar de `pendencias.md` a linha do `PUBLIC_API_URL`.
+- [x] Anotar na 03: `TRUST_PROXY=1`; alvo `migrate`; o Caddy da borda põe o HSTS e não sobrescreve a CSP; conferir `cap_drop` com o Caddy sem root; variável opcional vazia no compose. Na 04: conferir na VPS que o IP contado é o do cliente.
+- [x] `pnpm gates --all`, revisor, destinos das sugestões, PR `chore(fase 3): cria as imagens de produção da API e do front`. O `gates --all` não rodou inteiro na máquina local (disco); o CI cobriu.
