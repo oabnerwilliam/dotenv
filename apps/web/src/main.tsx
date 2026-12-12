@@ -1,3 +1,4 @@
+import './lib/csp'; // precisa ser o primeiro: prepara o app para a CSP antes de qualquer schema
 import '@fontsource-variable/inter';
 import '@fontsource-variable/jetbrains-mono';
 import { QueryClientProvider } from '@tanstack/react-query';
