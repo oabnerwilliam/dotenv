@@ -101,6 +101,9 @@ if (plan.unit === 'all') {
       '--passWithNoTests',
     ]);
   else skipped.push('testes do web (nada mudou em apps/web)');
+  // Os scripts da montagem de produção, também no `node --test`.
+  if (plan.unit.infra)
+    run('scripts da montagem (infra)', 'node', ['--test', '"infra/**/__tests__/*.test.mjs"']);
 }
 
 if (plan.e2e === 'all') run('e2e (tudo)', 'pnpm', ['test:e2e']);

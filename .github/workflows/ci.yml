@@ -123,3 +123,7 @@ jobs:
 
       - name: Construir as imagens e usar o app publicado
         run: pnpm smoke:images
+
+      # O compose de produção do zero, com dados fictícios: sem segredo nenhum.
+      - name: Subir a montagem de produção e conferir
+        run: pnpm smoke:stack

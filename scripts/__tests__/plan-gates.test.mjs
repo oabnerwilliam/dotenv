@@ -6,19 +6,23 @@ const plan = (changedFiles, extra = {}) =>
   planGates({ changedFiles, e2eSpecs: [], all: false, ...extra });
 
 test('sem mudanças: nada de testes de unidade', () => {
-  assert.deepEqual(plan([]).unit, { api: false, web: false });
+  assert.deepEqual(plan([]).unit, { api: false, web: false, infra: false });
 });
 
 test('só web', () => {
-  assert.deepEqual(plan(['apps/web/src/a.tsx']).unit, { api: false, web: true });
+  assert.deepEqual(plan(['apps/web/src/a.tsx']).unit, { api: false, web: true, infra: false });
 });
 
 test('só API', () => {
-  assert.deepEqual(plan(['apps/api/src/a.ts']).unit, { api: true, web: false });
+  assert.deepEqual(plan(['apps/api/src/a.ts']).unit, { api: true, web: false, infra: false });
 });
 
 test('API e web', () => {
-  assert.deepEqual(plan(['apps/api/src/a.ts', 'apps/web/src/b.ts']).unit, { api: true, web: true });
+  assert.deepEqual(plan(['apps/api/src/a.ts', 'apps/web/src/b.ts']).unit, { api: true, web: true, infra: false });
+});
+
+test('só a montagem de produção', () => {
+  assert.deepEqual(plan(['infra/producao/chaves.mjs']).unit, { api: false, web: false, infra: true });
 });
 
 test('mudou o shared: roda tudo', () => {
