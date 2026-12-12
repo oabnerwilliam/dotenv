@@ -1,6 +1,6 @@
 # Backlog — visão geral
 
-**Atualizado em:** 2026-12-11 (fase 3 registrada) · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
+**Atualizado em:** 2026-12-12 (fase 3, história 01) · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
 
 ## Como as pastas se chamam
 
@@ -41,7 +41,7 @@ Não tem tarefas, testes detalhados nem critérios de aceite fechados: isso entr
 |---|---|---|---|---|
 | Fase 1 | 20 | 0 | 0 | 21 (a 12 foi substituída pela infra em VPS) |
 | Fase 2 | 15 | 2 | 10 | 27 (a 18 não existe) |
-| Fase 3 | 0 | 0 | 6 | 6 |
+| Fase 3 | 1 | 0 | 5 | 6 |
 | Manutenção | 8 | 3 | 2 | 13 |
 | Navegação | 4 | 0 | 1 | 5 |
 
@@ -51,7 +51,7 @@ Neste momento nada está em desenvolvimento: a `main` está limpa, e o que não 
 
 ## Próximas tarefas
 
-Ordem geral de prioridade entre as trilhas, definida pelo usuário em 2026-12-11. Pega sempre a **primeira linha não concluída**; ao concluir uma, ela sai daqui (e ganha o merge no arquivo da história).
+Ordem geral de prioridade entre as trilhas, definida pelo usuário em 2026-12-11. **Pausada em 2026-12-12:** a [fase 3](fase-3/README.md) vem primeiro, e a próxima é a 02. Quando a fila voltar, pega sempre a **primeira linha não concluída**; ao concluir uma, ela sai daqui (e ganha o merge no arquivo da história).
 
 | # | Trilha e história | Estado | O que tem pela frente |
 |---|---|---|---|
@@ -70,7 +70,7 @@ Ainda não entraram na ordem de prioridade; entram quando o usuário decidir.
 
 - **Fase 2:** [23](fase-2/23-ligar-observacoes-guardadas.md) (a implementar), [27](fase-2/27-identidade-e-atribuir-a-mim.md) (depois da nav 04), [22](fase-2/22-varias-branches-base.md), [13](fase-2/13-sync-na-interface.md) e os adaptadores [14](fase-2/14-adaptador-gitlab.md) a [17](fase-2/17-adaptador-taiga.md) (quando uma equipe pedir).
 - **Chore:** [06 Ajustes de interface](chore/06-ajustes-de-interface.md) (a planejar; tem mudança visual grande, que volta para o usuário aprovar).
-- **Fase 3** (depois da fase 2): a publicação em VPS com Docker, [seis histórias sequenciais](fase-3/README.md) ([spec da infra](../superpowers/specs/2026-12-01-infra-vps-design.md)).
+- **Fase 3** (em execução, à frente desta fila): a publicação em VPS com Docker, [seis histórias sequenciais](fase-3/README.md) ([spec da infra](../superpowers/specs/2026-12-01-infra-vps-design.md)).
 - **Pendências** sem história: [`pendencias.md`](pendencias.md).
 
 ---
@@ -122,11 +122,11 @@ Ainda não entraram na ordem de prioridade; entram quando o usuário decidir.
 
 [Pasta](fase-3/) · [Índice da fase](fase-3/README.md) · Spec: [infra em VPS](../superpowers/specs/2026-12-01-infra-vps-design.md) (substitui a antiga história 12 da fase 1)
 
-Seis histórias **em sequência** (cada PR depende do anterior), só com esqueleto de planejamento. Ficam **fora da fila** de próximas tarefas: o usuário decidiu fazê-las depois da fase 2 e as puxa quando quiser. Passos dele (domínio e VPS) antes da 04.
+Seis histórias **em sequência** (cada PR depende do anterior), só com esqueleto de planejamento. O usuário as puxou em 2026-12-12, à frente da fila de próximas tarefas. Passos dele (domínio e VPS) antes da 04.
 
 | # | História | Estado | Fila |
 |---|---|---|---|
-| [01](fase-3/01-teste-do-gotrue.md) | Teste descartável do GoTrue isolado (portão de risco; vira um ADR) | a planejar | — |
+| [01](fase-3/01-teste-do-gotrue.md) | Teste descartável do GoTrue isolado (portão de risco; [ADR 0009](../adr/0009-gotrue-isolado.md)) | concluída | — |
 | [02](fase-3/02-dockerfiles-de-producao.md) | Dockerfiles de produção e `trust proxy` | a planejar | — |
 | [03](fase-3/03-compose-de-producao.md) | Compose de produção, Caddy e migração (testado em máquina local) | a planejar | — |
 | [04](fase-3/04-vps-e-primeiro-deploy.md) | Preparar a VPS e primeiro deploy (DNS, endurecimento, segredos, Google de produção) | a planejar | — |

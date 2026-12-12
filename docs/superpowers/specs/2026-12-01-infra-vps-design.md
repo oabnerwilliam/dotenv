@@ -1,8 +1,10 @@
 # Hospedagem em VPS com Docker: design
 
-Data: 2026-12-01. Estado: **planejada; nada implementado**. O momento de executar ainda não foi decidido (ver "Quando executar"). Desde 2026-12-11 as seis histórias estão registradas como esqueletos em [`docs/backlog/fase-3/`](../../backlog/fase-3/README.md) (**fase 3**).
+Data: 2026-12-01. Estado: **em execução** (história 01 concluída; ver "Quando executar"). Desde 2026-12-11 as seis histórias estão registradas como esqueletos em [`docs/backlog/fase-3/`](../../backlog/fase-3/README.md) (**fase 3**).
 
 ## Quando executar
+
+**Em 2026-12-12 o usuário puxou a fase 3** e pausou a fase 2 e a navegação: quer o app em produção, com as próximas funcionalidades já saindo por lá. O registro abaixo é o anterior a essa decisão.
 
 O usuário quer fazer isto **depois da fase 2**. Registro do que isso implica, para decidir de novo quando chegar a hora:
 
@@ -79,16 +81,16 @@ Internet ── 443 ─► Caddy (TLS automático)
                     ├─ api.seudominio.example   → api:3333
                     └─ auth.seudominio.example/auth/v1/* → auth:9999 (prefixo retirado)
 
-Rede interna do Docker (sem portas publicadas): api ─► db:5432, api ─► auth:9999, auth ─► db:5432
+Rede interna do Docker (sem portas publicadas): api ─► db:5432, api ─► caddy:8000 ─► auth:9999, auth ─► db:5432
 Volumes: dados do Postgres e dados do Caddy (certificados). Backups: fora da VPS.
 ```
 
 Pontos de desenho:
 
 1. **Serviços do Compose:** `caddy`, `web` (só gera os arquivos estáticos, ou eles vêm numa imagem do Caddy), `api`, `auth` (GoTrue), `db` (Postgres), mais um job único `migrate` (`prisma migrate deploy`) que roda antes da API.
-2. **Login (GoTrue):** `GOTRUE_API_EXTERNAL_URL=https://auth.seudominio.example/auth/v1`, Google por `GOTRUE_EXTERNAL_GOOGLE_*` (redirect `https://auth.seudominio.example/auth/v1/callback`), `GOTRUE_SITE_URL` e lista de redirecionamentos com o endereço do front, chaves ES256 em `GOTRUE_JWT_KEYS`, métodos válidos incluindo ES256. Cadastro livre desligado se o GoTrue permitir sem quebrar o fluxo do app (o acesso já é controlado por convite na API).
-3. **Emissor do token:** a API fala com o GoTrue por `http://auth:9999` (`SUPABASE_URL`) e aceita o emissor público por `SUPABASE_JWT_ISSUER=https://auth.seudominio.example/auth/v1`. O JWKS é buscado em `${SUPABASE_URL}/auth/v1/.well-known/jwks.json`, então o GoTrue precisa responder também sob `/auth/v1` na rede interna. Confirmar no teste do ES256 (história 1).
-4. **Banco:** um Postgres, dois donos lógicos. O app usa o schema `public`; o GoTrue usa o schema `auth`, com o próprio papel. Confirmar no teste do ES256 o que o GoTrue exige criar antes (schema e papel). A API conecta como dona das tabelas, como hoje (RLS ligado, sem políticas).
+2. **Login (GoTrue):** `GOTRUE_API_EXTERNAL_URL=https://auth.seudominio.example/auth/v1`, Google por `GOTRUE_EXTERNAL_GOOGLE_*` (redirect `https://auth.seudominio.example/auth/v1/callback`), `GOTRUE_SITE_URL` e lista de redirecionamentos com o endereço do front, chaves ES256 em `GOTRUE_JWT_KEYS`, métodos válidos incluindo ES256. O cadastro livre fica **ligado**: desligado, o GoTrue recusa o primeiro login de um convidado (o acesso é controlado por convite na API). Desligam-se e-mail/senha e telefone. CORS precisa de `GOTRUE_CORS_ALLOWED_HEADERS=apikey`, e a `SUPABASE_SECRET_KEY` é um JWT `service_role` gerado por nós ([ADR 0009](../../adr/0009-gotrue-isolado.md)).
+3. **Emissor do token:** o GoTrue atende na raiz, então o Caddy retira o `/auth/v1` também numa porta interna, não publicada, por onde a API chega (`SUPABASE_URL=http://caddy:8000`). A API aceita o emissor público por `SUPABASE_JWT_ISSUER=https://auth.seudominio.example/auth/v1`. Provado na história 1.
+4. **Banco:** um Postgres, dois donos lógicos. O app usa o schema `public`; o GoTrue usa o schema `auth`, com o papel `supabase_auth_admin`, criados antes de ele subir. A API conecta como dona das tabelas, como hoje (RLS ligado, sem políticas).
 5. **Dockerfiles reescritos** (a base é o PR #25): multi-estágio, só dependências de produção na imagem final, usuário sem privilégio, `EXPOSE` e `PORT` coerentes, `HEALTHCHECK`. O front deixa de usar `vite preview`.
 6. **API atrás de proxy:** conferir o limite de requisições por IP e o IP real do cliente (`trust proxy`). Hoje não há configuração disso no `main.ts`; sem ela todo mundo parece vir do IP do proxy.
 7. **Deploy:** o plano é construir as imagens no GitHub Actions, publicar no GHCR e a VPS apenas baixar e subir (`docker compose pull && up -d`). Decisão final do construtor, com a alternativa de construir na VPS no começo.
@@ -109,7 +111,7 @@ Os PRs #24 (`SUPABASE_JWT_ISSUER`) e #25 (Docker) **já foram mergeados na `main
 
 ## Decisões em aberto
 
-- Se o GoTrue isolado cumprir o que a API exige (JWKS ES256 sob `/auth/v1`, Admin API com a chave secreta): **testado na história 1**.
+- ~~Se o GoTrue isolado cumpre o que a API exige~~: **cumpre**, provado na história 1 ([ADR 0009](../../adr/0009-gotrue-isolado.md)).
 - Registro e backup externo: onde guardar os dumps (outra máquina do usuário, armazenamento de objetos barato). Decide o usuário na história 6.
 - Construir imagens no CI ou na VPS (item 7): decide o construtor, com a recomendação acima.
 

@@ -1,16 +1,16 @@
 # 01 — Teste descartável do GoTrue isolado
 
-**Estado:** a implementar · **Branch:** `chore/f3-01-teste-do-gotrue` · **Depende de:** nada (primeira da fase; roda no computador do usuário, sem VPS) · **Spec:** [infra em VPS](../../superpowers/specs/2026-12-01-infra-vps-design.md), "Desenho" itens 2 a 4 e "Decisões em aberto" · **ADR:** `docs/adr/0009-gotrue-isolado.md` (a escrever na tarefa 4) · **Tela:** nenhuma
+**Estado:** concluída · **Branch:** `chore/f3-01-teste-do-gotrue` · **Depende de:** nada (primeira da fase; roda no computador do usuário, sem VPS) · **Spec:** [infra em VPS](../../superpowers/specs/2026-12-01-infra-vps-design.md), "Desenho" itens 2 a 4 e "Decisões em aberto" · **ADR:** [0009](../../adr/0009-gotrue-isolado.md) · **Tela:** nenhuma
 
 Como dono do app, quero provar que o GoTrue sozinho (sem o Supabase completo) atende o que a API e o front exigem do login, para decidir com evidência se a hospedagem própria do login é viável antes de construir a infra em cima dela.
 
 ## Critérios de aceite
 
-- [ ] `conferir.mjs` passa inteiro, do computador (`http://127.0.0.1:54321`) e de dentro da rede do Docker (`http://proxy:8000`).
-- [ ] As migrações do app aplicam no mesmo Postgres do GoTrue, sem mudança, e toda tabela do app fica com RLS ligado.
-- [ ] O roteiro de login (tarefa 3) passa inteiro, com a API alcançando o GoTrue por um endereço diferente do emissor do token.
-- [ ] Nenhum arquivo de `apps/` ou `packages/` muda.
-- [ ] ADR 0009 com a decisão e o resultado de cada item. Se algo falhar e não se resolver só com configuração, **parar e perguntar** (volta a escolha entre a opção A e a B completa da spec).
+- [x] `conferir.mjs` passa inteiro, do computador (`http://127.0.0.1:54321`) e de dentro da rede do Docker (`http://proxy:8000`).
+- [x] As migrações do app aplicam no mesmo Postgres do GoTrue, sem mudança, e toda tabela do app fica com RLS ligado.
+- [x] O roteiro de login (tarefa 3) passa inteiro, com a API alcançando o GoTrue por um endereço diferente do emissor do token.
+- [x] Nenhum arquivo de `apps/` ou `packages/` muda.
+- [x] ADR 0009 com a decisão e o resultado de cada item. Se algo falhar e não se resolver só com configuração, **parar e perguntar** (volta a escolha entre a opção A e a B completa da spec).
 
 ## O que a análise mostrou (2026-12-12)
 
@@ -32,6 +32,8 @@ Conferido no código do app e no código do GoTrue (`supabase/auth`).
 - Ids de conta: o GoTrue novo emite ids novos. Não há dados reais em produção, então não há migração de contas.
 
 ## Plano de implementação
+
+**Como saiu:** os sete passos do roteiro passaram. No passo 4 usou-se "Sair de todas as contas" (com duas contas, "Sair" passa para a outra). A conferência de CORS aceita `*`, que o GoTrue responde e não deixa restringir.
 
 Execução na sessão principal (`superpowers:executing-plans`), com revisor no fim.
 
@@ -65,11 +67,11 @@ Execução na sessão principal (`superpowers:executing-plans`), com revisor no 
 - `SERVICE_ROLE_KEY`: cabeçalho `{alg: "ES256", kid, typ: "JWT"}` e claims `{role: "service_role", iss: "teste-gotrue", iat, exp}`. Assinatura com `dsaEncoding: 'ieee-p1363'`.
 - Senhas e `GOTRUE_JWT_SECRET`: 32 bytes aleatórios em hexadecimal (cabem em URL de conexão).
 
-- [ ] Escrever os testes: `a chave de servico e verificada pela parte publica` (assinatura válida, `kid` igual ao do JWK, `role === 'service_role'`, `exp - iat === 365 * 86400`); `a chave privada serve para assinar` (`key_ops` contém `sign`, `crv === 'P-256'`); `cada geracao e unica`; `nao sobrescreve um env existente` (`escreverEnv` lança e o arquivo fica como estava).
-- [ ] `node --test "infra/teste-gotrue/__tests__/*.test.mjs"` → falha (módulo não existe).
-- [ ] Implementar `chaves.mjs`.
-- [ ] Mesmo comando → 4 testes passam.
-- [ ] Commit: `chore(fase 3): gera as chaves do teste do GoTrue`.
+- [x] Escrever os testes: `a chave de servico e verificada pela parte publica` (assinatura válida, `kid` igual ao do JWK, `role === 'service_role'`, `exp - iat === 365 * 86400`); `a chave privada serve para assinar` (`key_ops` contém `sign`, `crv === 'P-256'`); `cada geracao e unica`; `nao sobrescreve um env existente` (`escreverEnv` lança e o arquivo fica como estava).
+- [x] `node --test "infra/teste-gotrue/__tests__/*.test.mjs"` → falha (módulo não existe).
+- [x] Implementar `chaves.mjs`.
+- [x] Mesmo comando → 4 testes passam.
+- [x] Commit: `chore(fase 3): gera as chaves do teste do GoTrue`.
 
 ### Tarefa 2: montagem e conferência automática
 
@@ -91,13 +93,13 @@ Primeiro o `conferir.mjs` (é o teste da tarefa). Uma linha `OK`/`FALHOU` por it
 
 `apagar <email>`: procura a conta em `/admin/users` e faz `DELETE`; sai com 1 se não achar.
 
-- [ ] Escrever `conferir.mjs` e rodá-lo → tudo falha (nada no ar).
-- [ ] `docker ps`: se houver outro Supabase ligado, pedir ao usuário antes de parar. `pnpm db:stop`.
-- [ ] Escrever `01-auth.sql` (senha via `\getenv`), `Caddyfile` (`auto_https off`, site `:8000`, `handle_path /auth/v1/*` → `auth:9999`, resto 404) e `compose.yml` (projeto `env-teste-gotrue`; `db` com `healthcheck` e volume próprio; portas só em `127.0.0.1`; `conferir` em um `profile`, com `BASE=http://proxy:8000` e a pasta montada só leitura).
-- [ ] Variáveis do `auth`: `API_EXTERNAL_URL=http://127.0.0.1:54321/auth/v1`; `GOTRUE_API_HOST=0.0.0.0`; `GOTRUE_API_PORT=9999`; `GOTRUE_DB_DRIVER=postgres`; `GOTRUE_DB_DATABASE_URL` com `supabase_auth_admin`; `GOTRUE_SITE_URL=http://localhost:5173`; `GOTRUE_URI_ALLOW_LIST=http://localhost:5173/auth/callback`; `GOTRUE_JWT_KEYS`; `GOTRUE_JWT_SECRET`; `GOTRUE_JWT_ISSUER=http://127.0.0.1:54321/auth/v1`; `GOTRUE_JWT_AUD=authenticated`; `GOTRUE_JWT_DEFAULT_GROUP_NAME=authenticated`; `GOTRUE_JWT_ADMIN_ROLES=service_role`; `GOTRUE_JWT_EXP=${JWT_EXP:-3600}`; `GOTRUE_EXTERNAL_EMAIL_ENABLED=false`; `GOTRUE_EXTERNAL_PHONE_ENABLED=false`; `GOTRUE_EXTERNAL_GOOGLE_ENABLED=true`, `_CLIENT_ID`, `_SECRET`, `_REDIRECT_URI`; `GOTRUE_CORS_ALLOWED_HEADERS=apikey`.
-- [ ] Subir: `docker compose -f infra/teste-gotrue/compose.yml --env-file .env --env-file infra/teste-gotrue/.env up -d --wait`.
-- [ ] `conferir.mjs` do computador e de dentro da rede (`... run --rm conferir`) → tudo `OK`. Nome de variável que o GoTrue não aceite é corrigido aqui e anotado para o ADR.
-- [ ] Commit: `chore(fase 3): sobe o GoTrue isolado com proxy e conferência`.
+- [x] Escrever `conferir.mjs` e rodá-lo → tudo falha (nada no ar).
+- [x] `docker ps`: se houver outro Supabase ligado, pedir ao usuário antes de parar. `pnpm db:stop`.
+- [x] Escrever `01-auth.sql` (senha via `\getenv`), `Caddyfile` (`auto_https off`, site `:8000`, `handle_path /auth/v1/*` → `auth:9999`, resto 404) e `compose.yml` (projeto `env-teste-gotrue`; `db` com `healthcheck` e volume próprio; portas só em `127.0.0.1`; `conferir` em um `profile`, com `BASE=http://proxy:8000` e a pasta montada só leitura).
+- [x] Variáveis do `auth`: `API_EXTERNAL_URL=http://127.0.0.1:54321/auth/v1`; `GOTRUE_API_HOST=0.0.0.0`; `GOTRUE_API_PORT=9999`; `GOTRUE_DB_DRIVER=postgres`; `GOTRUE_DB_DATABASE_URL` com `supabase_auth_admin`; `GOTRUE_SITE_URL=http://localhost:5173`; `GOTRUE_URI_ALLOW_LIST=http://localhost:5173/auth/callback`; `GOTRUE_JWT_KEYS`; `GOTRUE_JWT_SECRET`; `GOTRUE_JWT_ISSUER=http://127.0.0.1:54321/auth/v1`; `GOTRUE_JWT_AUD=authenticated`; `GOTRUE_JWT_DEFAULT_GROUP_NAME=authenticated`; `GOTRUE_JWT_ADMIN_ROLES=service_role`; `GOTRUE_JWT_EXP=${JWT_EXP:-3600}`; `GOTRUE_EXTERNAL_EMAIL_ENABLED=false`; `GOTRUE_EXTERNAL_PHONE_ENABLED=false`; `GOTRUE_EXTERNAL_GOOGLE_ENABLED=true`, `_CLIENT_ID`, `_SECRET`, `_REDIRECT_URI`; `GOTRUE_CORS_ALLOWED_HEADERS=apikey`.
+- [x] Subir: `docker compose -f infra/teste-gotrue/compose.yml --env-file .env --env-file infra/teste-gotrue/.env up -d --wait`.
+- [x] `conferir.mjs` do computador e de dentro da rede (`... run --rm conferir`) → tudo `OK`. Nome de variável que o GoTrue não aceite é corrigido aqui e anotado para o ADR.
+- [x] Commit: `chore(fase 3): sobe o GoTrue isolado com proxy e conferência`.
 
 ### Tarefa 3: o app de verdade sobre o teste
 
@@ -105,10 +107,10 @@ Primeiro o `conferir.mjs` (é o teste da tarefa). Uma linha `OK`/`FALHOU` por it
 
 `rodar.mjs <comando...>` roda o comando com `DATABASE_URL` (porta 55432), `SUPABASE_URL=http://localhost:54321`, `SUPABASE_JWT_ISSUER=http://127.0.0.1:54321/auth/v1` e `SUPABASE_SECRET_KEY=SERVICE_ROLE_KEY`. O endereço e o emissor diferentes reproduzem o desenho da VPS. O `.env` das apps não sobrescreve variáveis já definidas.
 
-- [ ] Escrever `rodar.mjs` e o `README.md`.
-- [ ] `node infra/teste-gotrue/rodar.mjs pnpm --filter @env/api exec prisma migrate deploy` → todas as migrações aplicadas.
-- [ ] No `psql` do `db`: `select tablename from pg_tables where schemaname='public' and not rowsecurity and tablename <> '_prisma_migrations'` → nenhuma linha; o schema `auth` tem as tabelas do GoTrue.
-- [ ] `node infra/teste-gotrue/rodar.mjs pnpm dev` e o roteiro abaixo. **Os logins no Google são do usuário.**
+- [x] Escrever `rodar.mjs` e o `README.md`.
+- [x] `node infra/teste-gotrue/rodar.mjs pnpm --filter @env/api exec prisma migrate deploy` → todas as migrações aplicadas.
+- [x] No `psql` do `db`: `select tablename from pg_tables where schemaname='public' and not rowsecurity and tablename <> '_prisma_migrations'` → nenhuma linha; o schema `auth` tem as tabelas do GoTrue.
+- [x] `node infra/teste-gotrue/rodar.mjs pnpm dev` e o roteiro abaixo. **Os logins no Google são do usuário.**
 
 | # | Passo | Passa quando | O que prova |
 |---|---|---|---|
@@ -120,15 +122,15 @@ Primeiro o `conferir.mjs` (é o teste da tarefa). Uma linha `OK`/`FALHOU` por it
 | 6 | `docker compose restart auth` com o app aberto | segue logado | chaves fixas fora do contêiner |
 | 7 | `conferir.mjs apagar <segunda conta>` e entrar de novo com ela | volta como o mesmo membro e a API registra a religação no log | conta apagada reconhecida (ADR 0004) |
 
-- [ ] Commit: `chore(fase 3): roda o app sobre o GoTrue isolado`.
-- [ ] Desmontar: `docker compose ... down -v` (apaga só o volume do teste) e `pnpm db:start`.
+- [x] Commit: `chore(fase 3): roda o app sobre o GoTrue isolado`.
+- [x] Desmontar: `docker compose ... down -v` (apaga só o volume do teste) e `pnpm db:start`.
 
 ### Tarefa 4: registrar a decisão
 
-- [ ] `docs/adr/0009-gotrue-isolado.md`: contexto, decisão, alternativas (Supabase Cloud só para login, Supabase completo, login próprio), o resultado de cada critério, o que a produção precisa configurar e os riscos (operar e atualizar o GoTrue; validade e troca da chave de serviço e da chave de assinatura).
-- [ ] Spec de infra: proxy interno no desenho e nos itens 2 e 3; cadastro, CORS e chave de serviço; "Quando executar" (o usuário puxou a fase 3 em 2026-12-12 e pausou a fase 2 e a navegação).
-- [ ] História 03: caminho interno e variáveis confirmadas. História 04: chave de serviço e de assinatura nos segredos.
-- [ ] `fase-3/README.md` e `docs/backlog/README.md`: estado e ordem atuais.
+- [x] `docs/adr/0009-gotrue-isolado.md`: contexto, decisão, alternativas (Supabase Cloud só para login, Supabase completo, login próprio), o resultado de cada critério, o que a produção precisa configurar e os riscos (operar e atualizar o GoTrue; validade e troca da chave de serviço e da chave de assinatura).
+- [x] Spec de infra: proxy interno no desenho e nos itens 2 e 3; cadastro, CORS e chave de serviço; "Quando executar" (o usuário puxou a fase 3 em 2026-12-12 e pausou a fase 2 e a navegação).
+- [x] História 03: caminho interno e variáveis confirmadas. História 04: chave de serviço e de assinatura nos segredos.
+- [x] `fase-3/README.md` e `docs/backlog/README.md`: estado e ordem atuais.
 - [ ] `pnpm gates`, revisor, destinos das sugestões, PR `chore(fase 3): prova o login com o GoTrue isolado`.
 
 ## Foco da revisão

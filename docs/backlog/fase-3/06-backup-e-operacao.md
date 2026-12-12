@@ -24,3 +24,4 @@ Como dono do app, quero um backup do banco agendado e copiado para fora da VPS, 
 - A pendência do 409 `CONFLICT` do aviso do pipeline (história 10 da fase 2): dizer no guia que o 409 pede nova tentativa e conferir se a action já tenta de novo.
 - Política de rotação de logs do Docker (deixada para quem constrói na spec).
 - Como lembrar a pessoa de testar a restauração de tempos em tempos (um item no guia, não um alerta).
+- Do teste da 01 ([ADR 0009](../../adr/0009-gotrue-isolado.md)): o papel `supabase_auth_admin` é do servidor Postgres e **não vai no `pg_dump`** de um banco; a restauração precisa criá-lo antes. A chave de assinatura e a chave de serviço do login são guardadas com os segredos, como a `CONNECTION_ENCRYPTION_KEY`; a troca da chave de serviço, que vence, entra no guia.
