@@ -237,6 +237,14 @@ Cabeçalho de página (`PageHeader`): caminho em mono e `h1`.
 ### Painel "Projeto"
 Em Configurações: `h2` "Projeto", "Nome" e "Endereço" (mono, só leitura) em lista de definição, botões "Renomear" (ghost, 44) e "Arquivar" (laranja, 44, ícone `Archive`).
 
+## Telas carregadas à parte e pedidos sem resposta (fase 3, história 02)
+
+Sem artboard: só componentes que já existem.
+
+- **Carregando uma tela:** `Skeleton` (um título e um bloco) com `role="status"` e o texto "Carregando a tela" para leitor de tela. Nas telas sem a casca, dentro da moldura das telas de acesso.
+- **O arquivo da tela não veio** (aba aberta durante um deploy): faixa "Não foi possível carregar a tela." / "Pode ter saído uma versão nova do app. Recarregue a página.", com o botão "Recarregar". A nav continua na tela.
+- **Envio sem resposta no prazo:** "A resposta demorou demais. Atualize a tela antes de tentar de novo: a alteração pode ter sido feita.", no lugar de falha do próprio formulário. Consulta sem resposta mostra o mesmo texto de sem conexão.
+
 ## Visão geral da equipe (navegação 03)
 
 Rota `/equipe`, dentro da casca, sem projeto atual, aberta pelo grupo Equipe do menu lateral. Só leitura, igual para admin e membro; usa só o que a API já devolve (`/me`, `/members`, `/connections`). Não depende da lista de projetos. Telas `App-Equipe-Visao-Geral` e `App-Equipe-Visao-Geral-Estados`.

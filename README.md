@@ -66,7 +66,7 @@ Preencha as variáveis de ambiente, configure o [login com Google](docs/operacao
 pnpm dev
 ```
 
-A web abre em <http://localhost:5173>. Variáveis, scripts, testes e problemas comuns estão no [guia de desenvolvimento](docs/operacao/desenvolvimento.md).
+A web abre em <http://localhost:5173>. Variáveis, scripts, testes e problemas comuns estão no [guia de desenvolvimento](docs/operacao/desenvolvimento.md). Para construir e conferir as imagens Docker de produção, veja o [guia das imagens](docs/operacao/imagens.md).
 
 ## Documentos
 
