@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Component, type ReactNode } from 'react';
 import { createMemoryRouter } from 'react-router';
@@ -51,6 +51,18 @@ describe('PageChunk', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Carregando a tela');
   });
 
+  // O router troca de rota dentro de uma transição, e nela o React segura a tela antiga numa
+  // fronteira que já apareceu: sem uma nova, o clique parece não fazer nada.
+  it('também avisa ao passar de uma página para outra', async () => {
+    const router = renderAt('/ok');
+    await screen.findByRole('heading', { name: 'Histórico' });
+
+    await act(() => router.navigate('/carregando'));
+
+    expect(screen.getByRole('status')).toHaveTextContent('Carregando a tela');
+    expect(screen.queryByRole('heading', { name: 'Histórico' })).not.toBeInTheDocument();
+  });
+
   // O caso real: a aba ficou aberta, saiu uma versão nova e o arquivo antigo não existe mais.
   it('sem o arquivo da tela, pede para recarregar', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -61,9 +73,7 @@ describe('PageChunk', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Não foi possível carregar a tela.');
-    expect(alert).toHaveTextContent(
-      'Pode ter saído uma versão nova do app. Recarregue a página.',
-    );
+    expect(alert).toHaveTextContent('Pode ter saído uma versão nova do app. Recarregue a página.');
     await user.click(screen.getByRole('button', { name: 'Recarregar' }));
     expect(reload).toHaveBeenCalledOnce();
   });

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { server } from '../../test/server';
 import { logoutAnswers, seedSession, storedSession } from '../../test/session';
 import { ApiError, apiFetch } from '../api';
+import { supabase } from '../supabase';
 import { useSigningOut } from '../useSigningOut';
 
 const HEALTH_URL = 'http://localhost:3333/health';
@@ -197,7 +198,10 @@ describe('apiFetch durante a saída', () => {
 });
 
 describe('apiFetch: prazo', () => {
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
 
   /** Um pedido que a API nunca responde. */
   function silent() {
@@ -257,6 +261,24 @@ describe('apiFetch: prazo', () => {
     await vi.advanceTimersByTimeAsync(30_000);
 
     expect(request.error).toMatchObject({ status: 0, timedOut: true });
+  });
+
+  // Com o token vencido, o `getSession` vai ao Auth renovar antes de o pedido sair.
+  it('a renovação da sessão sem resposta também acaba no prazo, e nada é enviado', async () => {
+    const sent = vi.fn();
+    server.use(http.all(HEALTH_URL, () => void sent()));
+    vi.spyOn(supabase.auth, 'getSession').mockReturnValue(new Promise<never>(() => {}));
+    vi.useFakeTimers();
+    const request = watch(fetchHealth({ method: 'POST' }));
+
+    await vi.advanceTimersByTimeAsync(30_000);
+
+    expect(request.error).toMatchObject({
+      status: 0,
+      timedOut: true,
+      message: 'Não foi possível conectar à API.',
+    });
+    expect(sent).not.toHaveBeenCalled();
   });
 
   it('quem chama pode dar um prazo maior', async () => {

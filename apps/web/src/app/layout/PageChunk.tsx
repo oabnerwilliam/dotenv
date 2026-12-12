@@ -116,9 +116,11 @@ export function PageChunk({ children, frame }: PageChunkProps) {
 
   return (
     <ChunkBoundary resetKey={pathname} fallback={framed(<PageLoadError />)}>
-      <Suspense fallback={framed(<PageLoading />)}>
+      {/* Uma fronteira por página: a troca de rota acontece numa transição, e uma fronteira já
+          revelada seguraria a tela anterior em vez de avisar que a próxima está vindo. */}
+      <Suspense key={pathname} fallback={framed(<PageLoading />)}>
         {children}
-        <PageReady key={pathname} />
+        <PageReady />
       </Suspense>
     </ChunkBoundary>
   );

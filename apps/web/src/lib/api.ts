@@ -43,6 +43,22 @@ function untilAborted(signal?: AbortSignal | null): Promise<never> {
 }
 
 /**
+ * A sessão, com o mesmo prazo do pedido: com o token vencido, o `getSession` vai ao Auth renovar, e
+ * um Auth que não responde seguraria a tela antes de o pedido sair.
+ */
+async function readSession(timeoutMs: number) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), timeoutMs);
+  });
+  try {
+    return await Promise.race([supabase.auth.getSession(), late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
  * `fetch` com prazo, que cobre também a leitura do corpo. O cancelamento de quem chamou continua
  * saindo como cancelamento. Sem `AbortSignal.any`, que o Safari só tem a partir do 17.4.
  */
@@ -84,11 +100,13 @@ export async function apiFetch<T>(
   { timeoutMs = REQUEST_TIMEOUT_MS, ...init }: RequestInit & { timeoutMs?: number } = {},
 ): Promise<T> {
   // O `getSession` renova o token quando ele está para vencer.
-  const { data } = await supabase.auth.getSession();
-  const token = data.session?.access_token;
+  const session = await readSession(timeoutMs);
+  const token = session?.data.session?.access_token;
   // Na saída, a sessão some antes de a tela mudar (sem rede, a renovação ainda segura a resposta
   // por cerca de 30 s). Um pedido sem token só voltaria como erro numa tela que está indo embora.
   if (!token && isSigningOut()) return untilAborted(init.signal);
+  // Nada saiu daqui: o texto é o de sem conexão, mesmo num envio.
+  if (!session) throw new ApiError(0, 'INTERNAL', UNREACHABLE, undefined, true);
   const headers = new Headers(init.headers);
   if (token) headers.set('Authorization', `Bearer ${token}`);
 
