@@ -4,7 +4,7 @@ import { editEnvironmentSchema, type EditEnvironment, type EnvironmentView } fro
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { useForm } from 'react-hook-form';
-import { ApiError } from '../../lib/api';
+import { ApiError, WRITE_TIMEOUT_MESSAGE } from '../../lib/api';
 import { applyApiErrors } from '../../lib/forms';
 import { displayError } from '../../lib/mutations';
 import { toEditValues, type EditValues } from './editValues';
@@ -108,6 +108,7 @@ export function useEditSession({ environment, onEditingChange, onReload }: EditS
     reloading,
     saved,
     failed: Boolean(form.formState.errors.root),
+    timedOut: form.formState.errors.root?.message === WRITE_TIMEOUT_MESSAGE,
     begin,
     cancel,
     submit,

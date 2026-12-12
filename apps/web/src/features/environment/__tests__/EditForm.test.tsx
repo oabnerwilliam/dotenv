@@ -4,7 +4,7 @@
 import type { EnvironmentView } from '@env/shared';
 import { focusManager, onlineManager } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   BOARD_HYDRA,
   BOARD_VEGA,
@@ -358,6 +358,23 @@ describe('erros', () => {
     expect(await screen.findByText(TOO_LONG)).toBeInTheDocument();
     expect(field('Chave')).toHaveFocus();
     expect(app.board.edits).toHaveLength(0);
+  });
+
+  // Repetir às cegas não é o convite: a alteração pode ter sido gravada.
+  it('sem resposta no prazo, a faixa avisa que pode ter sido salvo', async () => {
+    const app = await openEdit(BOARD_VEGA);
+    app.board.holdEdit();
+    await app.user.type(field('Dev'), 'Maria');
+    vi.useFakeTimers();
+
+    fireEvent.click(saveButton());
+    await vi.advanceTimersByTimeAsync(30_000);
+    vi.useRealTimers();
+
+    const banner = await screen.findByRole('alert');
+    expect(banner).toHaveTextContent('A resposta demorou demais.');
+    expect(banner).toHaveTextContent('a alteração pode ter sido feita.');
+    expect(field('Dev')).toHaveValue('Maria');
   });
 
   it('a falha geral aparece na faixa e mantém o digitado', async () => {

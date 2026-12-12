@@ -8,7 +8,7 @@ import {
   type PipelineNoticeView,
 } from '@env/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ApiError, apiFetch, isNotFound } from '../../lib/api';
+import { ApiError, apiFetch, isNotFound, SLOW_REQUEST_TIMEOUT_MS } from '../../lib/api';
 import { useSession } from '../../lib/auth';
 import { withBody } from '../../lib/mutations';
 import { queryKeys } from '../../lib/queryKeys';
@@ -91,7 +91,10 @@ export function useRefreshReading() {
   const { slug } = useProject();
   return useMutation({
     mutationFn: () =>
-      apiFetch(`/projects/${slug}/deploy-reading/refresh`, deployReadingSchema, { method: 'POST' }),
+      apiFetch(`/projects/${slug}/deploy-reading/refresh`, deployReadingSchema, {
+        method: 'POST',
+        timeoutMs: SLOW_REQUEST_TIMEOUT_MS,
+      }),
     // Sem rede o envio deve falhar na hora, não ficar em pausa.
     networkMode: 'always',
     onSuccess: async (reading) => {

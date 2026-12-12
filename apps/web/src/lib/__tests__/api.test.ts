@@ -1,12 +1,14 @@
 import { healthSchema } from '@env/shared';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { server } from '../../test/server';
 import { logoutAnswers, seedSession, storedSession } from '../../test/session';
 import { ApiError, apiFetch } from '../api';
 import { useSigningOut } from '../useSigningOut';
 
 const HEALTH_URL = 'http://localhost:3333/health';
+const WRITE_TIMEOUT =
+  'A resposta demorou demais. Atualize a tela antes de tentar de novo: a alteração pode ter sido feita.';
 
 function fetchHealth(init?: RequestInit) {
   return apiFetch('/health', healthSchema, init);
@@ -191,5 +193,92 @@ describe('apiFetch durante a saída', () => {
 
     await expect(fetchHealth()).resolves.toMatchObject({ status: 'ok' });
     expect(asked).toEqual(['Bearer token-alex']);
+  });
+});
+
+describe('apiFetch: prazo', () => {
+  afterEach(() => vi.useRealTimers());
+
+  /** Um pedido que a API nunca responde. */
+  function silent() {
+    server.use(http.all(HEALTH_URL, () => new Promise<never>(() => {})));
+    vi.useFakeTimers();
+  }
+
+  /** Acompanha o pedido sem deixar a recusa solta, e diz se ela já veio. */
+  function watch(promise: Promise<unknown>) {
+    const state: { error?: unknown } = {};
+    void promise.catch((error: unknown) => {
+      state.error = error;
+    });
+    return state;
+  }
+
+  it('uma consulta sem resposta desiste em 30 s, com o texto de sem conexão', async () => {
+    silent();
+    const request = watch(fetchHealth());
+
+    await vi.advanceTimersByTimeAsync(29_999);
+    expect(request.error).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(request.error).toMatchObject({
+      status: 0,
+      timedOut: true,
+      message: 'Não foi possível conectar à API.',
+    });
+  });
+
+  it.each(['POST', 'PATCH', 'PUT', 'DELETE'])(
+    'um envio %s sem resposta avisa que pode ter sido gravado',
+    async (method) => {
+      silent();
+      const request = watch(fetchHealth({ method }));
+
+      await vi.advanceTimersByTimeAsync(30_000);
+
+      expect(request.error).toMatchObject({ status: 0, timedOut: true, message: WRITE_TIMEOUT });
+    },
+  );
+
+  it('o prazo cobre também a leitura do corpo', async () => {
+    server.use(
+      http.get(
+        HEALTH_URL,
+        () =>
+          new HttpResponse(new ReadableStream({ start() {} }), {
+            headers: { 'Content-Type': 'application/json' },
+          }),
+      ),
+    );
+    vi.useFakeTimers();
+    const request = watch(fetchHealth());
+
+    await vi.advanceTimersByTimeAsync(30_000);
+
+    expect(request.error).toMatchObject({ status: 0, timedOut: true });
+  });
+
+  it('quem chama pode dar um prazo maior', async () => {
+    silent();
+    const request = watch(apiFetch('/health', healthSchema, { timeoutMs: 100_000 }));
+
+    await vi.advanceTimersByTimeAsync(99_999);
+    expect(request.error).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(request.error).toMatchObject({ timedOut: true });
+  });
+
+  it('cancelar durante a espera continua sendo cancelamento, não prazo', async () => {
+    silent();
+    const controller = new AbortController();
+    const request = watch(fetchHealth({ signal: controller.signal }));
+    await vi.advanceTimersByTimeAsync(10);
+
+    controller.abort();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(request.error).toMatchObject({ name: 'AbortError' });
   });
 });
