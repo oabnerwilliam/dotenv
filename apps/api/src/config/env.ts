@@ -2,6 +2,14 @@ import { normalizeEmail } from '@env/shared';
 import { z } from 'zod';
 import { parseKeyRing } from '../connections/crypto';
 
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+// Em produção, `http` só no próprio computador, para rodar as imagens localmente.
+function isExposedHttp(url: string): boolean {
+  const { protocol, hostname } = new URL(url);
+  return protocol === 'http:' && !LOCAL_HOSTS.has(hostname);
+}
+
 const envSchema = z
   .object({
     PORT: z.coerce.number().int().min(1).max(65535).default(3333),
@@ -21,6 +29,9 @@ const envSchema = z
       .default('false')
       .transform((value) => value === 'true'),
     RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(300),
+    // Quantos proxies há na frente da API (o Caddy é um). É o que diz de onde ler o IP do cliente
+    // no `X-Forwarded-For`; com 0 o cabeçalho é ignorado, porque qualquer pessoa o inventa.
+    TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0),
     // Cifra dos tokens das conexões (32 bytes em base64). Perder esta chave inutiliza todas as
     // conexões: guarde-a junto dos demais segredos.
     CONNECTION_ENCRYPTION_KEY: z.string().min(1),
@@ -34,10 +45,11 @@ const envSchema = z
       .default('false')
       .transform((value) => value === 'true'),
     // Endereço público desta API, mostrado nos trechos do aviso do pipeline. Sem ele, vale o
-    // endereço da própria requisição (atrás de um proxy, defina esta variável, com https: a action
-    // pública de aviso do pipeline recusa http fora de localhost).
+    // endereço da própria requisição; em produção ele é obrigatório e com https, porque a action
+    // pública de aviso do pipeline recusa http fora de localhost. Ela também recusa `?` e `#`.
     PUBLIC_API_URL: z
       .url({ protocol: /^https?$/ })
+      .refine((url) => !/[?#]/.test(url))
       .transform((url) => url.replace(/\/+$/, ''))
       .optional(),
     // De quanto em quanto tempo cada serviço tem os deploys lidos na plataforma de código. 0 desliga
@@ -67,6 +79,12 @@ const envSchema = z
   // com ele quando `NODE_ENV` é exatamente `test`.
   .refine((env) => !env.AUTH_TEST_MODE || env.NODE_ENV === 'test', {
     path: ['AUTH_TEST_MODE'],
+  })
+  .superRefine((env, ctx) => {
+    if (env.NODE_ENV !== 'production') return;
+    const invalid = (path: string) => ctx.addIssue({ code: 'custom', path: [path] });
+    if (isExposedHttp(env.WEB_ORIGIN)) invalid('WEB_ORIGIN');
+    if (!env.PUBLIC_API_URL || isExposedHttp(env.PUBLIC_API_URL)) invalid('PUBLIC_API_URL');
   })
   // A mensagem do erro de chave não é usada: `loadEnv` cita só o nome da variável.
   .superRefine((env, ctx) => {
