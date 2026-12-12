@@ -2,13 +2,16 @@
   "name": "@env/api",
   "version": "0.0.0",
   "private": true,
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "dev": "nest start --watch",
     "build": "nest build",
     "start": "node dist/main.js",
     "generate": "prisma generate",
     "typecheck": "tsc --noEmit",
-    "test": "jest --runInBand"
+    "test": "node --test \"docker/__tests__/*.test.mjs\" && jest --runInBand"
   },
   "dependencies": {
     "@env/shared": "workspace:*",
