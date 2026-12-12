@@ -119,7 +119,7 @@ Remove-Item caddy-local.crt
 
 ### Desfazer
 
-`docker compose -f infra/producao/compose.yml down`, tire a linha do arquivo `hosts` e rode `Start-Service Apache2.4`. Antes de usar o mesmo `.env` de referência na VPS, apague `CADDY_CERTS` e `HSTS_SEGUNDOS`.
+`docker compose -f infra/producao/compose.yml down`, tire a linha do arquivo `hosts` e rode `Start-Service Apache2.4`. Na VPS, o `.env` é outro, sem `CADDY_CERTS` nem `HSTS_SEGUNDOS`.
 
 ## Problemas comuns
 
