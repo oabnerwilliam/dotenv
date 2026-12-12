@@ -8,7 +8,8 @@ Aqui as pastas são chamadas de **trilhas**. Cada trilha reúne histórias de um
 
 | Trilha | Pasta | O que é | Numeração e branch |
 |---|---|---|---|
-| **Fase** | `fase-1/`, `fase-2/`, `fase-3/` | Um marco do produto, com spec própria. As histórias entregam funcionalidade nova (a fase 3 entrega infraestrutura, sem mudar o produto). | `NN` (recomeça a cada fase); `feat/f2-NN-slug`, `chore/f3-NN-slug` |
+| **Fase** | `fase-1/`, `fase-2/`, `fase-3/` | Um período do produto, com spec própria; **só existem estas três** (o nome foi aposentado: o que vier depois é um **marco**). As histórias entregam funcionalidade nova (a fase 3 entrega infraestrutura, sem mudar o produto). | `NN` (recomeça a cada fase); `feat/f2-NN-slug`, `chore/f3-NN-slug` |
+| **Marco** | `marco-1/`, `marco-2/`… | O período que **substitui a fase** (decisão do usuário, 2026-12-11): um objetivo entregue, com spec própria e histórias em ordem, sem prazo nem equipe (diferente de sprint). A numeração recomeça em 1; as fases 1 a 3 foram as únicas "fases". Pasta criada quando o primeiro marco for planejado. | `NN` (recomeça a cada marco); `feat/m1-NN-slug` |
 | **Manutenção** (chore) | `chore/` | Ajustes, correções e processo, sem spec própria. Cada item é pequeno e de ordem livre. | `NN`; `chore/…` ou `fix/…` |
 | **Iniciativa** | `navegacao/` | Um tema que atravessa várias telas, dividido em histórias **sequenciais**, com spec própria. | `NN`; `feat/nav-NN-slug` |
 
