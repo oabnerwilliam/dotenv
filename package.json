@@ -19,6 +19,7 @@
     "test": "pnpm run codegen && pnpm -r run test",
     "test:e2e": "pnpm run codegen && playwright test",
     "smoke:images": "node scripts/smoke-images.mjs",
+    "smoke:stack": "node scripts/smoke-stack.mjs",
     "build": "pnpm run codegen && pnpm -r run build"
   },
   "devDependencies": {

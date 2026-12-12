@@ -1,0 +1,15 @@
+# O Caddy da borda da montagem de produção.
+
+# Porta interna, sem publicar: é por aqui que a API chega ao login. O GoTrue atende na raiz, e a API
+# (como o `supabase-js`) chama `/auth/v1/...`.
+:8000 {
+	handle /saude {
+		respond 200
+	}
+	handle_path /auth/v1/* {
+		reverse_proxy auth:9999
+	}
+	handle {
+		respond 404
+	}
+}
