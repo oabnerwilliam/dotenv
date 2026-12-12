@@ -11,7 +11,7 @@ Como dono do app, quero o app no ar na minha VPS, com domínio e HTTPS, para con
 - **Passos do usuário, antes de começar:** comprar o domínio, contratar a VPS (4 GB ou mais) e criar as credenciais do Google de produção.
 - **DNS:** os três endereços apontados para a VPS (`seudominio.example`, `api.` e `auth.`).
 - **Endurecimento da VPS:** usuário sem root, SSH só por chave, firewall liberando só 22, 80 e 443, atualizações automáticas de segurança.
-- **Segredos:** `.env` de produção na VPS, fora do git, com `CONNECTION_ENCRYPTION_KEY` guardada com os demais segredos (perdê-la inutiliza as conexões), `OWNER_EMAIL`, chave secreta do login e `PUBLIC_API_URL` com `https`.
+- **Segredos:** `.env` de produção na VPS, fora do git, com `CONNECTION_ENCRYPTION_KEY` guardada com os demais segredos (perdê-la inutiliza as conexões), `OWNER_EMAIL`, a chave de assinatura ES256 e a chave de serviço do login (um JWT com validade: anotar a data e como trocar; ADR 0009) e `PUBLIC_API_URL` com `https`.
 - **Primeiro deploy** com o compose da 03 (a imagem pode ser construída na VPS no começo; a 05 muda isso), e o **Google em produção** (redirect `https://auth.seudominio.example/auth/v1/callback`).
 - **Anti-objetivos:** banco exposto na internet, segredo em imagem, no git ou em `VITE_*`, e produção com `AUTH_TEST_MODE=true`.
 - **Roteiro de fumaça** no ar, com duas contas: login, convite, reserva, bloqueio e histórico.
@@ -20,7 +20,7 @@ Como dono do app, quero o app no ar na minha VPS, com domínio e HTTPS, para con
 
 - Que verificações provam o endurecimento: portas abertas vistas de fora, a chave pública sem ler tabelas, cadastro por e-mail desativado, CORS recusando outra origem, link direto para qualquer rota funcionando no front.
 - URLs de retorno no login: testar se outros caminhos e subdomínios são recusados (risco da antiga 12).
-- Desligar o login por e-mail e senha: ligado, uma conta criada antes com o e-mail de outra pessoa pode fazer a API recusar o login dela.
+- Conferir no ar que o login por e-mail e senha está desligado (a 01 provou como): ligado, uma conta criada antes com o e-mail de outra pessoa pode fazer a API recusar o login dela.
 - Conferir que `SUPABASE_URL` e a chave são do GoTrue certo: apontada para outro, a API vê as contas antigas como inexistentes e passa a religar membros (ADR 0004).
 - Guia de religação de membro (história 15 da fase 1): se a conta antiga ainda existe no GoTrue, a saída é excluí-la de vez, depois de confirmar quem controla o e-mail.
 - Conferir, num banco recém-criado, que uma tabela nova em `public` não recebe `GRANT` automático (lembrança da antiga 12).

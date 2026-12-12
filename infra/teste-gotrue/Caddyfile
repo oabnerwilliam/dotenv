@@ -1,0 +1,14 @@
+{
+	# Teste local, só http: sem certificado.
+	auto_https off
+}
+
+:8000 {
+	# O GoTrue atende na raiz; o `supabase-js` e a API chamam `/auth/v1/...`.
+	handle_path /auth/v1/* {
+		reverse_proxy auth:9999
+	}
+	handle {
+		respond 404
+	}
+}

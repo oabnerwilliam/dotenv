@@ -6,11 +6,11 @@ Esta fase **substitui a história 12 da fase 1** (Publicação) e leva o app par
 
 A numeração recomeça em 01 nesta pasta. Branch `chore/f3-NN-slug` (ou `feat/f3-NN-slug`, `fix/`, `docs/`) e PR `chore(fase 3): …` (ou `feat(fase 3): …`), como manda o `CLAUDE.md` ("Git e GitHub"): a maioria destas histórias não muda o produto, então o tipo é `chore`. O título do PR vira o assunto do squash.
 
-Todas as histórias têm só um **esqueleto de planejamento** (ver o [README do backlog](../README.md)); o plano de cada uma é escrito quando chegar a vez dela.
+As histórias 02 a 06 têm só um **esqueleto de planejamento** (ver o [README do backlog](../README.md)); o plano de cada uma é escrito quando chegar a vez dela.
 
 ## Quando executar
 
-Depois da fase 2 (decisão do usuário), e fora da fila de [próximas tarefas](../README.md#próximas-tarefas) até ele a puxar. O que isso implica está na seção "Quando executar" da spec: só o aviso do pipeline (a spec o chama de "história 03"; hoje é a [05 da fase 2](../fase-2/05-aviso-do-pipeline.md), concluída) exige URL pública, porque o CI de quem usa o produto chama a nossa API de fora. Ele e o webhook real só serão testados de ponta a ponta depois da publicação.
+**Agora.** Em 2026-12-12 o usuário puxou a fase 3 e pausou a fase 2 e a navegação. Antes, o plano era fazê-la depois da fase 2; o que a ordem implicava está na seção "Quando executar" da spec: só o aviso do pipeline (a spec o chama de "história 03"; hoje é a [05 da fase 2](../fase-2/05-aviso-do-pipeline.md), concluída) exige URL pública, porque o CI de quem usa o produto chama a nossa API de fora. Ele e o webhook real só serão testados de ponta a ponta depois da publicação.
 
 ## Ordem das histórias
 
@@ -18,14 +18,14 @@ Sequenciais: cada PR depende do anterior.
 
 | Ordem | História | Estado |
 |---|---|---|
-| 1 | [01 Teste descartável do GoTrue isolado](01-teste-do-gotrue.md) | a planejar |
+| 1 | [01 Teste descartável do GoTrue isolado](01-teste-do-gotrue.md) | concluída |
 | 2 | [02 Dockerfiles de produção e `trust proxy`](02-dockerfiles-de-producao.md) | a planejar |
 | 3 | [03 Compose de produção, Caddy e migração](03-compose-de-producao.md) | a planejar |
 | 4 | [04 Preparar a VPS e primeiro deploy](04-vps-e-primeiro-deploy.md) | a planejar |
 | 5 | [05 Pipeline de imagens, deploy e rollback](05-pipeline-de-imagens.md) | a planejar |
 | 6 | [06 Backup, restauração testada e operação](06-backup-e-operacao.md) | a planejar |
 
-A 01 é um **portão de risco**: se o GoTrue isolado não cumprir o que a API exige, a decisão de login volta para a opção A (Supabase Cloud só para o login) ou B completa, e as histórias seguintes são reescritas.
+A 01 era um **portão de risco** e passou: o GoTrue isolado cumpre o que a API exige ([ADR 0009](../../adr/0009-gotrue-isolado.md)).
 
 ## Decisões já tomadas (resumo; o detalhe está na spec)
 
