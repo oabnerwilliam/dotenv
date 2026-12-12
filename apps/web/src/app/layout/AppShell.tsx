@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { useMatch } from 'react-router';
 import {
   ProjectsError,
@@ -10,6 +10,7 @@ import { useMember } from '../../lib/auth';
 import { useAccountNotice } from '../../lib/useAccountNotice';
 import { useRescueFocus } from '../../lib/useRescueFocus';
 import { AccountNotice } from './AccountNotice';
+import { PageReadyContext } from './PageChunk';
 import { SubmitFailureNotice } from './SubmitFailureNotice';
 import { SideNav } from './SideNav';
 import { TopNav } from './TopNav';
@@ -37,6 +38,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
   // Fechar o aviso precisa redesenhar a casca, para o foco ser conferido.
   useAccountNotice((state) => state.visible);
+  // O mesmo quando uma tela carregada à parte entra: o título dela só existe a partir daí.
+  const [, setPagesShown] = useState(0);
+  const pageReady = useCallback(() => setPagesShown((count) => count + 1), []);
   if (!member) return null;
 
   const retry = { retrying: projects.isFetching, onRetry: () => void projects.refetch() };
@@ -70,7 +74,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <ProjectsError {...retry} pageHasTitle={standalone} />
               )}
             </div>
-            {(projects.data || standalone) && children}
+            <PageReadyContext value={pageReady}>
+              {(projects.data || standalone) && children}
+            </PageReadyContext>
             {!projects.data && !projects.failedToLoad && !standalone && <ProjectsLoading />}
           </div>
         </main>
