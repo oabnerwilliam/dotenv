@@ -31,3 +31,4 @@ Como dono do app, quero o app no ar na minha VPS, com domínio e HTTPS, para con
 - Da revisão da 03, não verificado em Linux:
   - Com registro AAAA no DNS e a rede do compose sem IPv6, o Docker entrega os clientes IPv6 pelo proxy interno, todos com o IP do gateway: o limite do login e o da API virariam um só para todos. Ligar IPv6 na rede ou não publicar AAAA, e conferir o IP que chega.
   - Com `umask 077` no clone, o `Caddyfile` fica ilegível para o Caddy (root sem `DAC_OVERRIDE`) e o `01-auth.sql` para o Postgres, que deixaria o banco sem o papel do login. Conferir as permissões antes do primeiro `up`.
+  - O `chaves.mjs servico` troca o dono do `.env` pelo de quem o roda: com `sudo`, o usuário do deploy deixa de lê-lo. Rodar como ele.

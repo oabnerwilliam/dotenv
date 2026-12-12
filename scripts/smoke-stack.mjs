@@ -46,7 +46,7 @@ function ler(...args) {
   return resultado.stdout.trim();
 }
 
-// Além destas, a API não liga o modo de teste em produção.
+// O que não pode chegar à API aqui: as opcionais que o `.env` não define e o modo de teste.
 const OPCIONAIS_DA_API =
   /^(AUTH_TEST_MODE|CONNECTION_ENCRYPTION_(KEY_VERSION|OLD_KEYS)|RATE_LIMIT_PER_MINUTE|ALLOW_PRIVATE_BASE_URLS|(CODE_SYNC|TRACKER_SYNC|RELEASE_CHECK)_INTERVAL_SECONDS)=/;
 
