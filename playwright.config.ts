@@ -13,6 +13,8 @@ const supabase = supabaseStatus();
 
 export default defineConfig({
   testDir: 'e2e',
+  // Rodam contra as imagens de produção, pelo `pnpm smoke:images`.
+  testIgnore: 'images/**',
   // No CI, um `test.only` esquecido derruba a execução em vez de pular os outros testes.
   forbidOnly: !!process.env.CI,
   // Um teste por vez: o `resetDb()` apaga o banco que todos compartilham.

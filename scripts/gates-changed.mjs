@@ -56,6 +56,18 @@ function run(label, command, commandArgs) {
   ran.push(label);
 }
 
+// Os scripts das imagens (`apps/*/docker`) são testados com o `node --test`, que o Jest e o Vitest
+// não enxergam. São rápidos: rodam sempre que o app deles mudou.
+const dockerTests = (app) =>
+  run(`scripts da imagem (${app})`, 'pnpm', [
+    '--filter',
+    `@env/${app}`,
+    'exec',
+    'node',
+    '--test',
+    '"docker/__tests__/*.test.mjs"',
+  ]);
+
 console.log(`Arquivos alterados desde ${BASE}: ${changedFiles.length}`);
 
 run('lint', 'pnpm', ['lint']);
@@ -75,6 +87,8 @@ if (plan.unit === 'all') {
       '--passWithNoTests',
     ]);
   else skipped.push('testes da API (nada mudou em apps/api)');
+  if (plan.unit.api) dockerTests('api');
+  if (plan.unit.web) dockerTests('web');
   if (plan.unit.web)
     run('testes do web (recortados)', 'pnpm', [
       '--filter',

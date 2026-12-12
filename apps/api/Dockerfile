@@ -5,18 +5,22 @@
 
 FROM node:22.24.0-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS build
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+# Os pacotes baixados ficam num cache do Docker: uma queda de rede no meio não recomeça do zero.
+ENV npm_config_store_dir=/pnpm/store npm_config_fetch_retries=5
 RUN corepack enable
 WORKDIR /repo
 # Primeiro só os manifestos: enquanto eles não mudam, o Docker reaproveita a instalação.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY packages/shared/package.json packages/shared/
 COPY apps/api/package.json apps/api/
-RUN pnpm install --frozen-lockfile --filter @env/api...
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+  pnpm install --frozen-lockfile --filter @env/api...
 COPY packages/shared packages/shared
 COPY apps/api apps/api
 RUN pnpm --filter @env/api run generate && pnpm --filter @env/api... build
 # Separa o que a API precisa para rodar: o `dist` e as dependências de produção.
-RUN pnpm --filter @env/api deploy --prod --legacy /out
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+  pnpm --filter @env/api deploy --prod --legacy /out
 # O CLI do Prisma entra junto, como dependência par opcional: sai aqui.
 RUN node apps/api/docker/prune.mjs /out
 

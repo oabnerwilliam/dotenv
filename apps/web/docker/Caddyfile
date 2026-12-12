@@ -21,6 +21,10 @@
 	handle /assets/* {
 		@existe file
 		header @existe Cache-Control "public, max-age=31536000, immutable"
+		# O `respond` responde dentro da cadeia: um 404 do `file_server` sai como erro, e o erro
+		# perde os cabeçalhos definidos acima.
+		@falta not file
+		respond @falta 404
 		file_server
 	}
 
