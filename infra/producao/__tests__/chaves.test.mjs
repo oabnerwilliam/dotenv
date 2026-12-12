@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createPublicKey, verify } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -10,6 +10,7 @@ import {
   gerarSegredos,
   preencherEnv,
   reemitirChaveDeServico,
+  reemitirNoArquivo,
   validadeDaChave,
 } from '../chaves.mjs';
 
@@ -138,4 +139,20 @@ for (const [nome, fim] of [
 
 test('reemitir sem a chave de assinatura e erro claro', () => {
   assert.throws(() => reemitirChaveDeServico(MODELO), /GOTRUE_JWT_KEYS/);
+});
+
+test('reemitir grava o arquivo inteiro de uma vez: se falhar, os segredos continuam la', (t) => {
+  const caminho = join(pastaTemporaria(t), '.env');
+  const antes = preencherEnv(MODELO, gerarSegredos({ agora: 0 }));
+  writeFileSync(caminho, antes);
+  // Uma pasta no lugar do arquivo temporario faz a gravacao falhar antes de tocar no .env.
+  mkdirSync(`${caminho}.novo`);
+
+  assert.throws(() => reemitirNoArquivo(caminho));
+  assert.equal(readFileSync(caminho, 'utf8'), antes);
+
+  rmSync(`${caminho}.novo`, { recursive: true });
+  reemitirNoArquivo(caminho);
+  assert.notEqual(readFileSync(caminho, 'utf8'), antes);
+  assert.equal(existsSync(`${caminho}.novo`), false);
 });

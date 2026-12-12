@@ -25,6 +25,12 @@ const pedir = (url, opcoes) =>
 
 const portador = (token) => ({ Authorization: `Bearer ${token}` });
 
+// O GoTrue manda o código em `error_code` ou em `code`, conforme a versão da API pedida.
+async function codigoDoErro(resposta) {
+  const corpo = await resposta.json();
+  return corpo.error_code ?? corpo.code;
+}
+
 function assinar(claims, chave) {
   const parte = (valor) => Buffer.from(JSON.stringify(valor)).toString('base64url');
   const assinado = `${parte({ alg: 'ES256', kid: jwk.kid, typ: 'JWT' })}.${parte(claims)}`;
@@ -74,7 +80,8 @@ const preflight = (url, origem) =>
     headers: {
       Origin: origem,
       'Access-Control-Request-Method': 'POST',
-      'Access-Control-Request-Headers': 'apikey,authorization,content-type,x-client-info',
+      'Access-Control-Request-Headers':
+        'apikey,authorization,content-type,x-client-info,x-supabase-api-version',
     },
   });
 
@@ -114,6 +121,28 @@ const ITENS = {
         headers: portador(SUPABASE_SECRET_KEY),
       });
     }
+  },
+
+  // A API só trata uma conta como apagada com este código (ADR 0004): uma versão nova do GoTrue que
+  // o mude não pode passar.
+  async 'Conta inexistente'() {
+    const resposta = await pedir(`${AUTH_INTERNO}/admin/users/${randomUUID()}`, {
+      headers: portador(SUPABASE_SECRET_KEY),
+    });
+    exigir(resposta.status === 404, `status ${resposta.status}`);
+    const codigo = await codigoDoErro(resposta);
+    exigir(codigo === 'user_not_found', `código ${codigo}`);
+  },
+
+  async 'Sem cadastro com senha'() {
+    const resposta = await pedir(`${EMISSOR}/signup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'ninguem@acme.example', password: randomUUID() }),
+    });
+    // O código diz por que recusou: um 404 ou um 429 não provam que a entrada está desligada.
+    const codigo = await codigoDoErro(resposta);
+    exigir(codigo === 'email_provider_disabled', `status ${resposta.status}, código ${codigo}`);
   },
 
   async 'Front em https, com a CSP e o cache da imagem'() {
@@ -180,6 +209,11 @@ const ITENS = {
       '/auth/v1/x/../admin/users',
       '/auth/v1/x/%2e%2e/admin/users',
       '/admin/users',
+      // O convite também exige a chave de serviço, mas não fica sob `/admin`.
+      '/auth/v1/invite',
+      '/auth/v1/Invite',
+      '/auth/v1//invite',
+      '/auth/v1/%69nvite',
     ];
     const abertos = [];
     for (const caminho of caminhos) {
@@ -197,7 +231,10 @@ const ITENS = {
       const liberada = resposta.headers.get('access-control-allow-origin');
       exigir(liberada === FRONT, `de ${origem}, liberou ${liberada}`);
       const cabecalhos = (resposta.headers.get('access-control-allow-headers') ?? '').toLowerCase();
-      exigir(cabecalhos.includes('apikey'), `cabeçalhos: ${cabecalhos}`);
+      // Os que o `supabase-js` envia além dos comuns.
+      for (const nome of ['apikey', 'x-supabase-api-version']) {
+        exigir(cabecalhos.includes(nome), `cabeçalhos: ${cabecalhos}`);
+      }
     }
   },
 

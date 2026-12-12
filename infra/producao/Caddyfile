@@ -32,6 +32,10 @@ auth.{$DOMINIO} {
 	handle /auth/v1/admin* {
 		respond 404
 	}
+	# O convite também exige a chave de serviço, mas o GoTrue o atende fora de `/admin`.
+	handle /auth/v1/invite* {
+		respond 404
+	}
 	handle_path /auth/v1/* {
 		reverse_proxy auth:9999 {
 			# É por este cabeçalho que o GoTrue limita os pedidos por IP.

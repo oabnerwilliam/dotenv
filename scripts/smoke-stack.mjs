@@ -46,6 +46,10 @@ function ler(...args) {
   return resultado.stdout.trim();
 }
 
+// Além destas, a API não liga o modo de teste em produção.
+const OPCIONAIS_DA_API =
+  /^(AUTH_TEST_MODE|CONNECTION_ENCRYPTION_(KEY_VERSION|OLD_KEYS)|RATE_LIMIT_PER_MINUTE|ALLOW_PRIVATE_BASE_URLS|(CODE_SYNC|TRACKER_SYNC|RELEASE_CHECK)_INTERVAL_SECONDS)=/;
+
 /** O que só se vê de fora dos contêineres: portas, redes, privilégios e logs. */
 function conferirContainers() {
   const ids = ler(...COMPOSE, 'ps', '-a', '-q').split(/\s+/);
@@ -69,6 +73,25 @@ function conferirContainers() {
     exigir(dadas === esperadas, `cap_add: ${dadas}`);
     // O Caddy da borda é o oficial, que roda como root (sem nenhuma outra capacidade).
     if (nome !== 'caddy') exigir(Config.User && !/^(root|0)(:|$)/.test(Config.User), 'roda como root');
+  }
+
+  for (const { Config, NetworkSettings } of servicos) {
+    const nome = Config.Labels['com.docker.compose.service'];
+    const redes = Object.keys(NetworkSettings.Networks).join(' ');
+    // O banco e a migração só na rede sem saída.
+    if ((nome === 'db' || nome === 'migrate') && redes !== 'env-conferencia_dados') {
+      problemas.push(`${nome}: redes ${redes}`);
+    }
+    if (nome !== 'api') continue;
+    // O `.env` daqui não define nenhuma opcional: nenhuma pode chegar, nem vazia.
+    const indevidas = Config.Env.filter((linha) => OPCIONAIS_DA_API.test(linha) || /^\w+=$/.test(linha));
+    if (indevidas.length > 0) problemas.push(`api: variáveis a mais: ${indevidas.join(', ')}`);
+  }
+
+  const { services } = JSON.parse(ler(...COMPOSE, 'config', '--format', 'json'));
+  const espera = services.api.depends_on.migrate?.condition;
+  if (espera !== 'service_completed_successfully') {
+    problemas.push(`api: não espera a migração dar certo (${espera})`);
   }
 
   const interna = ler('network', 'inspect', '-f', '{{.Internal}}', 'env-conferencia_dados');

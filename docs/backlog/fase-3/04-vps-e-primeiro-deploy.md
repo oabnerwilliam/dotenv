@@ -28,3 +28,6 @@ Como dono do app, quero o app no ar na minha VPS, com domínio e HTTPS, para con
 - Conferir na VPS que o IP contado é o do cliente, e não o da rede do Docker (a 02 provou a regra; o caminho real só existe no ar).
 - Conferência no navegador e nos celulares (retorno de foco no Safari, leitor de tela, zoom de 200%) e o resto da lista de acessibilidade herdada da antiga 12: decidir o que entra e o que vira pendência.
 - **Webhooks** do GitHub e do gerenciador de tarefas (pendência da história 07 da fase 2): com a URL pública existindo, decidir se viram uma história desta fase ou da seguinte.
+- Da revisão da 03, não verificado em Linux:
+  - Com registro AAAA no DNS e a rede do compose sem IPv6, o Docker entrega os clientes IPv6 pelo proxy interno, todos com o IP do gateway: o limite do login e o da API virariam um só para todos. Ligar IPv6 na rede ou não publicar AAAA, e conferir o IP que chega.
+  - Com `umask 077` no clone, o `Caddyfile` fica ilegível para o Caddy (root sem `DAC_OVERRIDE`) e o `01-auth.sql` para o Postgres, que deixaria o banco sem o papel do login. Conferir as permissões antes do primeiro `up`.

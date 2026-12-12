@@ -4,7 +4,7 @@
 //   node infra/producao/chaves.mjs validade   mostra até quando a chave de serviço vale
 // Sem dependências: onde não houver Node, roda num contêiner (docs/operacao/producao-local.md).
 import { createPrivateKey, generateKeyPairSync, randomBytes, randomUUID, sign } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
 
@@ -100,6 +100,17 @@ export function reemitirChaveDeServico(texto, opcoes) {
   };
 }
 
+/**
+ * Reemite a chave no arquivo. Grava ao lado e troca o nome: disco cheio ou interrupção no meio não
+ * deixa o `.env` pela metade, com os outros segredos perdidos.
+ */
+export function reemitirNoArquivo(caminho) {
+  const { texto, expiraEm } = reemitirChaveDeServico(readFileSync(caminho, 'utf8'));
+  writeFileSync(`${caminho}.novo`, texto, { mode: 0o600 });
+  renameSync(`${caminho}.novo`, caminho);
+  return expiraEm;
+}
+
 const caminhoDe = (nome) => fileURLToPath(new URL(nome, import.meta.url));
 const dia = (data) => data.toISOString().slice(0, 10);
 
@@ -110,9 +121,7 @@ const COMANDOS = {
     console.log(`Segredos gravados em ${caminho}. Preencha o que falta nele.`);
   },
   servico() {
-    const caminho = caminhoDe('.env');
-    const { texto, expiraEm } = reemitirChaveDeServico(readFileSync(caminho, 'utf8'));
-    writeFileSync(caminho, texto);
+    const expiraEm = reemitirNoArquivo(caminhoDe('.env'));
     console.log(`Chave de serviço nova, válida até ${dia(expiraEm)}. Recrie a API para usá-la.`);
   },
   validade() {

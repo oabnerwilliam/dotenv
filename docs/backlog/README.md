@@ -20,7 +20,7 @@ Também há [`pendencias.md`](pendencias.md): sugestões e limites conhecidos qu
 |---|---|
 | **concluída** | Mergeada na `main`. |
 | **a implementar** | Plano aprovado; espera a vez. |
-| **a implementar** | Plano escrito; falta o aval do usuário. |
+| **plano completo, aguardando aprovação** | Plano escrito; falta o aval do usuário. |
 | **a planejar** | Só há o esqueleto de planejamento (abaixo); o plano é escrito quando chegar a vez. |
 
 ### Esqueleto de planejamento
@@ -41,7 +41,7 @@ Não tem tarefas, testes detalhados nem critérios de aceite fechados: isso entr
 |---|---|---|---|---|
 | Fase 1 | 20 | 0 | 0 | 21 (a 12 foi substituída pela infra em VPS) |
 | Fase 2 | 15 | 2 | 10 | 27 (a 18 não existe) |
-| Fase 3 | 2 | 0 | 4 | 6 |
+| Fase 3 | 2 | 1 | 3 | 6 |
 | Manutenção | 8 | 3 | 3 | 14 |
 | Navegação | 4 | 0 | 1 | 5 |
 

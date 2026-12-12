@@ -1,22 +1,22 @@
 # 03 — Compose de produção, Caddy e migração
 
-**Estado:** a implementar · **Branch:** `chore/f3-03-compose-de-producao` · **Depende de:** 01 e 02 · **Spec:** [infra em VPS](../../superpowers/specs/2026-12-01-infra-vps-design.md), "Desenho" itens 1 a 4 e 10 · **Tela:** nenhuma
+**Estado:** a implementar (tarefas 1 a 6 feitas; falta a 7, o login com o Google, com o usuário) · **Branch:** `chore/f3-03-compose-de-producao` · **Depende de:** 01 e 02 · **Spec:** [infra em VPS](../../superpowers/specs/2026-12-01-infra-vps-design.md), "Desenho" itens 1 a 4 e 10 · **Tela:** nenhuma
 
 Como dono do app, quero subir tudo (proxy, front, API, login, banco e migração) com um só `docker compose up`, rodando na minha máquina com o meu domínio, para chegar à VPS com a montagem já provada.
 
 ## Critérios de aceite
 
-- [ ] Com o `infra/producao/.env` preenchido, um `docker compose up` sobe `db`, `auth`, `api`, `web` e `caddy`, e o `migrate` aplica as migrações e encerra antes de a API subir.
-- [ ] Só o `caddy` publica portas (80 e 443). O banco não tem porta nem saída para a internet.
-- [ ] `seudominio.example`, `api.` e `auth.` atendem em https, o http redireciona, e a CSP e o cache do front chegam como a imagem os manda.
-- [ ] A API alcança o login pela porta interna do Caddy e aceita o token emitido com o endereço público.
-- [ ] No endereço público do login, `/auth/v1/admin/*` responde 404, e-mail/senha e telefone estão desligados, o cadastro está ligado, há limite por IP e o CORS libera só o front.
-- [ ] Se a migração falhar, a API nova não sobe.
-- [ ] `down` seguido de `up` mantém os dados, o certificado e as sessões.
-- [ ] O gerador de chaves não sobrescreve um `.env`, reemite só a chave de serviço e mostra a validade dela.
-- [ ] O `pnpm test` roda os testes do gerador, e o CI sobe a montagem inteira e a confere.
+- [x] Com o `infra/producao/.env` preenchido, um `docker compose up` sobe `db`, `auth`, `api`, `web` e `caddy`, e o `migrate` aplica as migrações e encerra antes de a API subir.
+- [x] Só o `caddy` publica portas (80 e 443). O banco não tem porta nem saída para a internet.
+- [x] `seudominio.example`, `api.` e `auth.` atendem em https, o http redireciona, e a CSP e o cache do front chegam como a imagem os manda.
+- [x] A API alcança o login pela porta interna do Caddy e aceita o token emitido com o endereço público.
+- [x] No endereço público do login, `/auth/v1/admin/*` e `/auth/v1/invite` respondem 404, e-mail/senha e telefone estão desligados, o cadastro está ligado, há limite por IP e o CORS libera só o front.
+- [x] Se a migração falhar, a API nova não sobe.
+- [ ] `down` seguido de `up` mantém os dados, o certificado (conferidos) e as sessões (tarefa 7).
+- [x] O gerador de chaves não sobrescreve um `.env`, reemite só a chave de serviço e mostra a validade dela.
+- [x] O `pnpm test` roda os testes do gerador, e o CI sobe a montagem inteira e a confere.
 - [ ] Login com o Google de verdade, no computador, com o domínio do usuário.
-- [ ] `infra/teste-gotrue/` apagada. Nenhum domínio real, segredo ou `.env` no git.
+- [x] `infra/teste-gotrue/` apagada. Nenhum domínio real, segredo ou `.env` no git.
 
 ## Fora de escopo
 
@@ -77,9 +77,9 @@ Execução na sessão principal (`superpowers:executing-plans`), com TDD, commit
 
 `.env.example`: os segredos vazios; `DOMINIO`, `OWNER_EMAIL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET=''`, `CADDY_CERTS`, `HSTS_SEGUNDOS`; e as opcionais da API comentadas.
 
-- [ ] Testes, a partir dos atuais: todo segredo gerado tem linha no `.env.example` e sai preenchido; o `.env.example` não traz valor em nenhum segredo; a chave de cifra tem 32 bytes; reemitir muda só a linha `SUPABASE_SECRET_KEY`, mantém o `kid` e verifica com a chave pública, com CRLF preservado; `validade` devolve a data do `exp`; não sobrescreve.
-- [ ] Ver falhar (`node --test "infra/producao/__tests__/*.test.mjs"`), implementar, ver passar.
-- [ ] Commit: `chore(fase 3): leva o gerador de chaves para a montagem de produção`.
+- [x] Testes, a partir dos atuais: todo segredo gerado tem linha no `.env.example` e sai preenchido; o `.env.example` não traz valor em nenhum segredo; a chave de cifra tem 32 bytes; reemitir muda só a linha `SUPABASE_SECRET_KEY`, mantém o `kid` e verifica com a chave pública, com CRLF preservado; `validade` devolve a data do `exp`; não sobrescreve.
+- [x] Ver falhar (`node --test "infra/producao/__tests__/*.test.mjs"`), implementar, ver passar.
+- [x] Commit: `chore(fase 3): leva o gerador de chaves para a montagem de produção`.
 
 ### Tarefa 2: banco, migração, login e API
 
@@ -96,11 +96,11 @@ Login: as variáveis da tabela do [ADR 0009](../../adr/0009-gotrue-isolado.md), 
 
 API: `DATABASE_URL` para `db`, `SUPABASE_URL=http://caddy:8000`, `SUPABASE_JWT_ISSUER=https://auth.${DOMINIO}/auth/v1`, `WEB_ORIGIN`, `PUBLIC_API_URL`, `TRUST_PROXY=1`. Obrigatórias com `${NOME:?}`; opcionais só pelo nome.
 
-- [ ] `conferir.mjs`, item **Cadeia do login:** cria uma conta em `http://caddy:8000/auth/v1/admin/users`, assina um token ES256 (`sub` da conta, emissor público, `aud` e `role` `authenticated`, `app_metadata.provider: google`), chama `http://api:3333/me` → 200 com `state: not_invited`; token de outra chave → 401; apaga a conta.
-- [ ] Item **API:** `/health` com `database: up`.
-- [ ] Rodar `pnpm smoke:stack` e ver falhar; escrever o compose; ver passar.
-- [ ] Conferir com `docker compose config` que nenhuma variável opcional chega vazia.
-- [ ] Commit: `chore(fase 3): monta banco, migração, login e API no compose de produção`.
+- [x] `conferir.mjs`, item **Cadeia do login:** cria uma conta em `http://caddy:8000/auth/v1/admin/users`, assina um token ES256 (`sub` da conta, emissor público, `aud` e `role` `authenticated`, `app_metadata.provider: google`), chama `http://api:3333/me` → 200 com `state: not_invited`; token de outra chave → 401; apaga a conta.
+- [x] Item **API:** `/health` com `database: up`.
+- [x] Rodar `pnpm smoke:stack` e ver falhar; escrever o compose; ver passar.
+- [x] Conferir com `docker compose config` que nenhuma variável opcional chega vazia.
+- [x] Commit: `chore(fase 3): monta banco, migração, login e API no compose de produção`.
 
 ### Tarefa 3: a borda (Caddy e front)
 
@@ -117,37 +117,37 @@ API: `DATABASE_URL` para `db`, `SUPABASE_URL=http://caddy:8000`, `SUPABASE_JWT_I
 | `auth.{DOMINIO}`, o resto | 404 |
 | `:8000/auth/v1/*` (interna) | `auth:9999`, sem o prefixo |
 
-- [ ] Itens do `conferir`, antes do Caddyfile: front 200 com CSP, `Cache-Control: no-store` e HSTS, inclusive num link direto; http redireciona para https; API libera o CORS do front e não o de outra origem; login com JWKS ES256 sem a parte privada, Google ligado, e-mail e telefone desligados, cadastro ligado; admin 404 público com a chave de serviço, em todas as variações do foco 1; `Access-Control-Allow-Origin` do front; ida ao Google com `redirect_uri=https://auth.{DOMINIO}/auth/v1/callback`; `redirect_to` de fora da lista volta para o front (testar pelo `/auth/v1/verify` com token inválido); por último, o limite: chamadas repetidas a `/auth/v1/token`, cada uma com um `X-Real-IP` diferente, chegam a 429 (quantidade conforme o padrão da versão).
-- [ ] Ver falhar, escrever o Caddyfile e os serviços, ver passar.
-- [ ] Commit: `chore(fase 3): põe o Caddy de borda com os três endereços`.
+- [x] Itens do `conferir`, antes do Caddyfile: front 200 com CSP, `Cache-Control: no-store` e HSTS, inclusive num link direto; http redireciona para https; API libera o CORS do front e não o de outra origem; login com JWKS ES256 sem a parte privada, Google ligado, e-mail e telefone desligados, cadastro ligado; admin 404 público com a chave de serviço, em todas as variações do foco 1; `Access-Control-Allow-Origin` do front; ida ao Google com `redirect_uri=https://auth.{DOMINIO}/auth/v1/callback`; `redirect_to` de fora da lista volta para o front (testar pelo `/auth/v1/verify` com token inválido); por último, o limite: chamadas repetidas a `/auth/v1/token`, cada uma com um `X-Real-IP` diferente, chegam a 429 (quantidade conforme o padrão da versão).
+- [x] Ver falhar, escrever o Caddyfile e os serviços, ver passar.
+- [x] Commit: `chore(fase 3): põe o Caddy de borda com os três endereços`.
 
 ### Tarefa 4: endurecimento e operação
 
 **Arquivos:** `compose.yml`, `scripts/smoke-stack.mjs`, `.github/dependabot.yml`
 
-- [ ] No `smoke:stack`: só o `caddy` tem porta publicada; a rede `dados` é interna; nenhum contêiner `api`, `web` ou `auth` roda como root.
-- [ ] `no-new-privileges` em todos; `cap_drop: [ALL]` em `api` e `auth`; em `web` e `caddy`, `cap_drop: [ALL]` com `cap_add: [NET_BIND_SERVICE]`. O `db` fica como vem (a partida dele troca de usuário).
-- [ ] Rotação de logs.
-- [ ] Dependabot: `docker-compose` em `/infra/producao`, sem versão principal.
-- [ ] À mão, com a pilha de conferência: `down` e `up` mantêm uma conta criada e o certificado; um `migrate` forçado a falhar não sobe a API, e anotar o que acontece com a API que já estava no ar (vai para o guia).
-- [ ] Commit: `chore(fase 3): endurece os contêineres de produção`.
+- [x] No `smoke:stack`: só o `caddy` tem porta publicada; a rede `dados` é interna; nenhum contêiner `api`, `web` ou `auth` roda como root.
+- [x] `no-new-privileges` em todos; `cap_drop: [ALL]` em `api` e `auth`; em `web` e `caddy`, `cap_drop: [ALL]` com `cap_add: [NET_BIND_SERVICE]`. O `db` fica como vem (a partida dele troca de usuário).
+- [x] Rotação de logs.
+- [x] Dependabot: `docker-compose` em `/infra/producao`, sem versão principal.
+- [x] À mão, com a pilha de conferência: `down` e `up` mantêm uma conta criada e o certificado; um `migrate` forçado a falhar não sobe a API, e anotar o que acontece com a API que já estava no ar (vai para o guia).
+- [x] Commit: `chore(fase 3): endurece os contêineres de produção`.
 
 ### Tarefa 5: portões e CI
 
 **Arquivos:** `package.json` (`test`), `scripts/lib/plan-gates.mjs`, `scripts/gates-changed.mjs`, `scripts/__tests__/plan-gates.test.mjs`, `.github/workflows/ci.yml`
 
-- [ ] Teste do `planGates`: mudou algo em `infra/`, o plano roda os testes de `infra`.
-- [ ] Implementar; o `pnpm test` roda `node --test "infra/**/__tests__/*.test.mjs"`.
-- [ ] Job `images` do CI: `pnpm smoke:stack` depois do `smoke:images`, sem segredo nenhum.
-- [ ] Commit: `chore(fase 3): confere a montagem de produção no CI`.
+- [x] Teste do `planGates`: mudou algo em `infra/`, o plano roda os testes de `infra`.
+- [x] Implementar; o `pnpm test` roda `node --test "infra/**/__tests__/*.test.mjs"`.
+- [x] Job `images` do CI: `pnpm smoke:stack` depois do `smoke:images`, sem segredo nenhum.
+- [x] Commit: `chore(fase 3): confere a montagem de produção no CI`.
 
 ### Tarefa 6: guia e limpeza
 
 **Arquivos:** `docs/operacao/producao-local.md` (novo), `docs/operacao/imagens.md`, `docs/adr/0009-gotrue-isolado.md`, `README.md` (se citar Docker), índices do backlog; apagar `infra/teste-gotrue/`
 
-- [ ] Guia: criar o `.env`, subir (`docker compose -f infra/producao/compose.yml up -d --build --wait`; `--build` porque o domínio entra no front), ler logs, reemitir a chave de serviço (também com `docker run` do Node, para a VPS), o que acontece se a migração falhar, e o teste com domínio no computador (tarefa 7).
-- [ ] Atualizar os caminhos no ADR 0009.
-- [ ] Commit: `docs(fase 3): documenta a montagem de produção e apaga o teste do GoTrue`.
+- [x] Guia: criar o `.env`, subir (`docker compose -f infra/producao/compose.yml up -d --build --wait`; `--build` porque o domínio entra no front), ler logs, reemitir a chave de serviço (também com `docker run` do Node, para a VPS), o que acontece se a migração falhar, e o teste com domínio no computador (tarefa 7).
+- [x] Atualizar os caminhos no ADR 0009.
+- [x] Commit: `docs(fase 3): documenta a montagem de produção e apaga o teste do GoTrue`.
 
 ### Tarefa 7: login com o Google no computador (com o usuário)
 

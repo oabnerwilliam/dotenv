@@ -21,7 +21,7 @@ node infra/producao/chaves.mjs
 Onde não houver Node (a VPS), rode num contêiner. No Linux, o `--user` faz o arquivo ser seu, e não do `root`:
 
 ```sh
-docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/infra/producao:/producao" node:22-alpine node /producao/chaves.mjs
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/infra/producao:/producao" node:22.24.0-alpine node /producao/chaves.mjs
 ```
 
 Depois preencha no arquivo `DOMINIO`, `OWNER_EMAIL`, `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`. Os segredos já vêm gerados; guarde uma cópia do `.env` fora da máquina.
@@ -43,15 +43,31 @@ O `--build` é necessário porque o domínio entra no JavaScript e na CSP do fro
 
 ## Atualizar
 
-Em dois passos, para a API antiga continuar no ar se a migração falhar:
+Com o código novo já baixado, nesta ordem, para a API antiga continuar no ar se a migração falhar:
 
 ```sh
 docker compose -f infra/producao/compose.yml build
 docker compose -f infra/producao/compose.yml run --rm migrate
 docker compose -f infra/producao/compose.yml up -d --wait
+docker compose -f infra/producao/compose.yml up -d --force-recreate --no-deps caddy
 ```
 
-Se o segundo falhar, **não rode o terceiro**: o app segue na versão anterior. Um `up -d` direto, com a migração falhando, remove a API antiga e não sobe a nova: o front abre e nada funciona até corrigir. As migrações só andam para a frente.
+O último é porque o compose não percebe mudança no `Caddyfile`: sem ele, o proxy segue com as regras antigas. Um `up -d` direto, sem os dois primeiros, e com a migração falhando, remove a API antiga e não sobe a nova. As migrações só andam para a frente.
+
+### Se a migração falhar
+
+**Pare no segundo comando e não rode nenhum `up`**, nem o da chave de serviço: as imagens novas já estão construídas, e um `up` removeria a API antiga, que segue no ar.
+
+A migração que falhou **pode ter ficado pela metade** (o banco não a desfaz sozinho), e as anteriores a ela continuam aplicadas. Até resolver, todo `migrate` para com o erro `P3009`, mesmo voltando o código.
+
+1. Anote o nome da migração que o erro mostra e veja o que ela chegou a fazer:
+   `docker compose -f infra/producao/compose.yml exec db psql -U postgres`
+2. Desfaça à mão o que ficou e marque a migração como desfeita:
+
+   ```sh
+   docker compose -f infra/producao/compose.yml run --rm migrate node_modules/.bin/prisma migrate resolve --rolled-back NOME_DA_MIGRACAO
+   ```
+3. Corrija a migração (ou volte para a versão anterior do código) e repita a atualização do começo.
 
 ## Operar
 
@@ -72,6 +88,8 @@ node infra/producao/chaves.mjs validade
 node infra/producao/chaves.mjs servico
 docker compose -f infra/producao/compose.yml up -d api
 ```
+
+Não rode o último com uma [migração falhada](#se-a-migração-falhar) pendente.
 
 O `servico` troca só essa chave: sessões e senhas continuam. Sem Node, use o `docker run` de cima, com `validade` ou `servico` no fim.
 
