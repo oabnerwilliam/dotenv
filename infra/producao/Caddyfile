@@ -1,4 +1,49 @@
-# O Caddy da borda da montagem de produção.
+# O Caddy da borda da montagem de produção: os três endereços públicos, com TLS, e uma porta
+# interna para a API chegar ao login.
+{
+	# `local_certs` no computador e no CI; vazio na VPS, com certificados do Let's Encrypt.
+	{$CADDY_CERTS}
+	# Sem HTTP/3: dispensa a porta 443/UDP no firewall.
+	servers {
+		protocols h1 h2
+	}
+}
+
+# O HSTS é da borda, nos três endereços: o `>` faz valer por cima do que o serviço mandar.
+(hsts) {
+	header >Strict-Transport-Security "max-age={$HSTS_SEGUNDOS:31536000}"
+}
+
+{$DOMINIO} {
+	import hsts
+	# A CSP e o cache são da imagem do front e passam como vêm.
+	reverse_proxy web:8080
+}
+
+api.{$DOMINIO} {
+	import hsts
+	reverse_proxy api:3333
+}
+
+auth.{$DOMINIO} {
+	import hsts
+	# A administração é só da API, pela porta interna. Precisa ser um `handle`: um `respond` solto
+	# rodaria depois do bloco de baixo e nunca seria alcançado.
+	handle /auth/v1/admin* {
+		respond 404
+	}
+	handle_path /auth/v1/* {
+		reverse_proxy auth:9999 {
+			# É por este cabeçalho que o GoTrue limita os pedidos por IP.
+			header_up X-Real-IP {remote_host}
+			# O GoTrue responde `*` e não deixa restringir.
+			header_down Access-Control-Allow-Origin https://{$DOMINIO}
+		}
+	}
+	handle {
+		respond 404
+	}
+}
 
 # Porta interna, sem publicar: é por aqui que a API chega ao login. O GoTrue atende na raiz, e a API
 # (como o `supabase-js`) chama `/auth/v1/...`.

@@ -113,11 +113,33 @@ services:
       RELEASE_CHECK_INTERVAL_SECONDS:
     networks: [borda, dados]
 
+  # O front: arquivos estáticos e um Caddy pequeno, com a CSP (ADR 0010).
+  web:
+    image: env-producao-web:${TAG:-local}
+    build:
+      context: ../..
+      dockerfile: apps/web/Dockerfile
+      args:
+        # Entram no JavaScript e na CSP: trocar o domínio exige reconstruir (`up --build`).
+        VITE_API_URL: https://api.${DOMINIO}
+        VITE_SUPABASE_URL: https://auth.${DOMINIO}
+        # O GoTrue ignora a chave publicável; o front só exige que não esteja vazia.
+        VITE_SUPABASE_PUBLISHABLE_KEY: sem-uso
+    restart: unless-stopped
+    networks: [borda]
+
+  # A única porta de entrada.
   caddy:
     image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     restart: unless-stopped
+    ports:
+      - '${PORTA_HTTP:-80}:80'
+      - '${PORTA_HTTPS:-443}:443'
     environment:
       DOMINIO: ${DOMINIO}
+      # Só pelo nome: ausentes no `.env`, valem o Let's Encrypt e um ano de HSTS.
+      CADDY_CERTS:
+      HSTS_SEGUNDOS:
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_dados:/data
