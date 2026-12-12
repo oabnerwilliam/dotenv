@@ -1,6 +1,6 @@
 # Hospedagem em VPS com Docker: design
 
-Data: 2026-12-01. Estado: **planejada; nada implementado**. O momento de executar ainda não foi decidido (ver "Quando executar").
+Data: 2026-12-01. Estado: **planejada; nada implementado**. O momento de executar ainda não foi decidido (ver "Quando executar"). Desde 2026-12-11 as seis histórias estão registradas como esqueletos em [`docs/backlog/fase-3/`](../../backlog/fase-3/README.md) (**fase 3**).
 
 ## Quando executar
 

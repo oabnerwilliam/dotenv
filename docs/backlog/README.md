@@ -1,6 +1,6 @@
 # Backlog — visão geral
 
-**Atualizado em:** 2026-12-11 · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
+**Atualizado em:** 2026-12-11 (fase 3 registrada) · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
 
 ## Como as pastas se chamam
 
@@ -8,7 +8,7 @@ Aqui as pastas são chamadas de **trilhas**. Cada trilha reúne histórias de um
 
 | Trilha | Pasta | O que é | Numeração e branch |
 |---|---|---|---|
-| **Fase** | `fase-1/`, `fase-2/` | Um marco do produto, com spec própria. As histórias entregam funcionalidade nova. | `NN` (recomeça a cada fase); `feat/f2-NN-slug` |
+| **Fase** | `fase-1/`, `fase-2/`, `fase-3/` | Um marco do produto, com spec própria. As histórias entregam funcionalidade nova (a fase 3 entrega infraestrutura, sem mudar o produto). | `NN` (recomeça a cada fase); `feat/f2-NN-slug`, `chore/f3-NN-slug` |
 | **Manutenção** (chore) | `chore/` | Ajustes, correções e processo, sem spec própria. Cada item é pequeno e de ordem livre. | `NN`; `chore/…` ou `fix/…` |
 | **Iniciativa** | `navegacao/` | Um tema que atravessa várias telas, dividido em histórias **sequenciais**, com spec própria. | `NN`; `feat/nav-NN-slug` |
 
@@ -41,6 +41,7 @@ Não tem tarefas, testes detalhados nem critérios de aceite fechados: isso entr
 |---|---|---|---|---|
 | Fase 1 | 20 | 0 | 0 | 21 (a 12 foi substituída pela infra em VPS) |
 | Fase 2 | 15 | 2 | 10 | 27 (a 18 não existe) |
+| Fase 3 | 0 | 0 | 6 | 6 |
 | Manutenção | 8 | 3 | 2 | 13 |
 | Navegação | 4 | 0 | 1 | 5 |
 
@@ -69,7 +70,7 @@ Ainda não entraram na ordem de prioridade; entram quando o usuário decidir.
 
 - **Fase 2:** [23](fase-2/23-ligar-observacoes-guardadas.md) (a implementar), [27](fase-2/27-identidade-e-atribuir-a-mim.md) (depois da nav 04), [22](fase-2/22-varias-branches-base.md), [13](fase-2/13-sync-na-interface.md) e os adaptadores [14](fase-2/14-adaptador-gitlab.md) a [17](fase-2/17-adaptador-taiga.md) (quando uma equipe pedir).
 - **Chore:** [06 Ajustes de interface](chore/06-ajustes-de-interface.md) (a planejar; tem mudança visual grande, que volta para o usuário aprovar).
-- **Depois da fase 2:** a publicação em VPS com Docker ([spec da infra](../superpowers/specs/2026-12-01-infra-vps-design.md)).
+- **Fase 3** (depois da fase 2): a publicação em VPS com Docker, [seis histórias sequenciais](fase-3/README.md) ([spec da infra](../superpowers/specs/2026-12-01-infra-vps-design.md)).
 - **Pendências** sem história: [`pendencias.md`](pendencias.md).
 
 ---
@@ -115,7 +116,22 @@ Ainda não entraram na ordem de prioridade; entram quando o usuário decidir.
 | [16](fase-2/16-adaptador-bitbucket.md) | Adaptador Bitbucket | a planejar | — |
 | [17](fase-2/17-adaptador-taiga.md) | Adaptador Taiga | a planejar | — |
 
-Depois da fase 2 vem a publicação em VPS com Docker ([spec da infra](../superpowers/specs/2026-12-01-infra-vps-design.md)), que substituiu a antiga história 12 da fase 1.
+---
+
+## Fase 3 — hospedagem em VPS com Docker
+
+[Pasta](fase-3/) · [Índice da fase](fase-3/README.md) · Spec: [infra em VPS](../superpowers/specs/2026-12-01-infra-vps-design.md) (substitui a antiga história 12 da fase 1)
+
+Seis histórias **em sequência** (cada PR depende do anterior), só com esqueleto de planejamento. Ficam **fora da fila** de próximas tarefas: o usuário decidiu fazê-las depois da fase 2 e as puxa quando quiser. Passos dele (domínio e VPS) antes da 04.
+
+| # | História | Estado | Fila |
+|---|---|---|---|
+| [01](fase-3/01-teste-do-gotrue.md) | Teste descartável do GoTrue isolado (portão de risco; vira um ADR) | a planejar | — |
+| [02](fase-3/02-dockerfiles-de-producao.md) | Dockerfiles de produção e `trust proxy` | a planejar | — |
+| [03](fase-3/03-compose-de-producao.md) | Compose de produção, Caddy e migração (testado em máquina local) | a planejar | — |
+| [04](fase-3/04-vps-e-primeiro-deploy.md) | Preparar a VPS e primeiro deploy (DNS, endurecimento, segredos, Google de produção) | a planejar | — |
+| [05](fase-3/05-pipeline-de-imagens.md) | Pipeline de imagens (GitHub Actions para GHCR), deploy e rollback | a planejar | — |
+| [06](fase-3/06-backup-e-operacao.md) | Backup, restauração testada e documento de operação | a planejar | — |
 
 ---
 
@@ -161,6 +177,6 @@ Cinco histórias **em sequência** (cada PR depende do anterior), na ordem em qu
 
 ## Como manter esta página
 
-Ao fechar uma história: trocar a linha `**Estado:**` no arquivo dela, atualizar a tabela da trilha e a linha do **Resumo** aqui, tirar a linha de **Próximas tarefas** (a fila anda; renumerar a coluna **Fila** das tabelas das trilhas) e atualizar o índice da trilha (`fase-2/README.md`, `chore/README.md` ou `navegacao/README.md`).
+Ao fechar uma história: trocar a linha `**Estado:**` no arquivo dela, atualizar a tabela da trilha e a linha do **Resumo** aqui, tirar a linha de **Próximas tarefas** (a fila anda; renumerar a coluna **Fila** das tabelas das trilhas) e atualizar o índice da trilha (`fase-2/README.md`, `fase-3/README.md`, `chore/README.md` ou `navegacao/README.md`).
 
 A ordem das próximas tarefas é do usuário: mudar só quando ele pedir. A **fase 2, 27** só pode entrar depois da nav 04 (posição 3); as demais dependências da fila já estão cumpridas ou respeitadas pela própria ordem (a 25 vem depois da 21).
