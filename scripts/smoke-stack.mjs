@@ -39,9 +39,49 @@ const compose = (...args) => spawnSync('docker', [...COMPOSE, ...args], { stdio:
 
 const apagar = () => compose('--profile', 'conferir', 'down', '-v', '--remove-orphans');
 
+/** A saída de um comando do Docker, lida como JSON ou texto. */
+function ler(...args) {
+  const resultado = spawnSync('docker', args, { encoding: 'utf8' });
+  if (resultado.status !== 0) throw new Error(`docker ${args[0]}: ${resultado.stderr}`);
+  return resultado.stdout.trim();
+}
+
+/** O que só se vê de fora dos contêineres: portas, redes, privilégios e logs. */
+function conferirContainers() {
+  const ids = ler(...COMPOSE, 'ps', '-a', '-q').split(/\s+/);
+  const problemas = [];
+  const servicos = JSON.parse(ler('inspect', ...ids));
+
+  for (const { Config, HostConfig } of servicos) {
+    const nome = Config.Labels['com.docker.compose.service'];
+    const exigir = (condicao, motivo) => condicao || problemas.push(`${nome}: ${motivo}`);
+    const portas = Object.keys(HostConfig.PortBindings ?? {}).sort().join(' ');
+    exigir(portas === (nome === 'caddy' ? '443/tcp 80/tcp' : ''), `portas publicadas: ${portas}`);
+    exigir(HostConfig.SecurityOpt?.includes('no-new-privileges:true'), 'sem no-new-privileges');
+    const { Type, Config: log } = HostConfig.LogConfig;
+    exigir(Type === 'json-file' && log['max-size'] && log['max-file'], 'log sem rotação');
+
+    // O `db` troca de usuário na partida e o `migrate` roda uma vez: ficam como vêm.
+    if (nome === 'db' || nome === 'migrate') continue;
+    exigir(HostConfig.CapDrop?.join() === 'ALL', `cap_drop: ${HostConfig.CapDrop}`);
+    const dadas = (HostConfig.CapAdd ?? []).map((cap) => cap.replace('CAP_', '')).join();
+    const esperadas = nome === 'web' || nome === 'caddy' ? 'NET_BIND_SERVICE' : '';
+    exigir(dadas === esperadas, `cap_add: ${dadas}`);
+    // O Caddy da borda é o oficial, que roda como root (sem nenhuma outra capacidade).
+    if (nome !== 'caddy') exigir(Config.User && !/^(root|0)(:|$)/.test(Config.User), 'roda como root');
+  }
+
+  const interna = ler('network', 'inspect', '-f', '{{.Internal}}', 'env-conferencia_dados');
+  if (interna !== 'true') problemas.push('a rede dos dados tem saída para a internet');
+  if (problemas.length > 0) throw new Error(`Contêineres:\n  ${problemas.join('\n  ')}`);
+  console.log(`OK      Portas, redes, privilégios e logs de ${servicos.length} contêineres`);
+}
+
 try {
   apagar();
   if (compose('up', '-d', '--build', '--wait') !== 0) throw new Error('A montagem não subiu.');
+  // Antes do `conferir`, para a lista ter só os serviços da montagem.
+  conferirContainers();
   if (compose('run', '--rm', 'conferir') !== 0) throw new Error('A conferência falhou.');
   console.log('\n✔ A montagem de produção passou.');
 } catch (erro) {

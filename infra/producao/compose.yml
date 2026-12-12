@@ -4,10 +4,21 @@
 # Guia: docs/operacao/producao-local.md
 name: env-producao
 
+# O que vale para todos os serviços. Nenhum processo ganha privilégio novo, e os logs não crescem
+# até encher o disco.
+x-servico: &servico
+  restart: unless-stopped
+  security_opt: ['no-new-privileges:true']
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: '5'
+
 services:
   db:
+    <<: *servico
     image: postgres:17.12-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
-    restart: unless-stopped
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
       AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?}
@@ -25,6 +36,7 @@ services:
 
   # Aplica as migrações do app e encerra. A API só sobe se ele der certo.
   migrate:
+    <<: *servico
     image: env-producao-migrate:${TAG:-local}
     build:
       context: ../..
@@ -40,8 +52,9 @@ services:
 
   # Login (GoTrue, ADR 0009). Usa o schema `auth` do mesmo Postgres, com um papel dele.
   auth:
+    <<: *servico
     image: supabase/gotrue:v2.197.0@sha256:1736a63078f5922b198c4cbe50f80ab9a2d3b54fe8b7b6cfb2e9dc5dbbc12c6b
-    restart: unless-stopped
+    cap_drop: [ALL]
     depends_on:
       db:
         condition: service_healthy
@@ -81,11 +94,12 @@ services:
       start_interval: 2s
 
   api:
+    <<: *servico
     image: env-producao-api:${TAG:-local}
     build:
       context: ../..
       dockerfile: apps/api/Dockerfile
-    restart: unless-stopped
+    cap_drop: [ALL]
     depends_on:
       db:
         condition: service_healthy
@@ -115,6 +129,7 @@ services:
 
   # O front: arquivos estáticos e um Caddy pequeno, com a CSP (ADR 0010).
   web:
+    <<: *servico
     image: env-producao-web:${TAG:-local}
     build:
       context: ../..
@@ -125,13 +140,17 @@ services:
         VITE_SUPABASE_URL: https://auth.${DOMINIO}
         # O GoTrue ignora a chave publicável; o front só exige que não esteja vazia.
         VITE_SUPABASE_PUBLISHABLE_KEY: sem-uso
-    restart: unless-stopped
+    # O binário do Caddy declara a capacidade de abrir porta baixa: sem ela, nem parte.
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
     networks: [borda]
 
   # A única porta de entrada.
   caddy:
+    <<: *servico
     image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
-    restart: unless-stopped
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
     ports:
       - '${PORTA_HTTP:-80}:80'
       - '${PORTA_HTTPS:-443}:443'

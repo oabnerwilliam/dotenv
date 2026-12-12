@@ -36,3 +36,15 @@ updates:
     ignore:
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
+
+  # As imagens da montagem de produção (banco, login e proxy). Versão principal do Postgres muda o
+  # formato dos dados em disco: nunca automática.
+  - package-ecosystem: docker-compose
+    directory: /infra/producao
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
