@@ -62,7 +62,7 @@ Valores de produção; os do teste estão em `infra/teste-gotrue/compose.yml`.
 
 - **Operar o login é nosso:** atualizar o GoTrue (que roda migrações no banco ao subir), guardar e trocar chaves.
 - **A chave de serviço vence.** Vencida, quem já é membro continua entrando e usando o app (a API só precisa do JWKS), mas falha com erro interno tudo o que consulta a Admin API: criar a equipe, o primeiro acesso, a religação e **remover um membro**, ou seja, o admin não consegue tirar o acesso de ninguém. Isto vem da leitura do código, não foi testado. A produção precisa da data anotada e de um passo que reemita só essa chave.
-- **Trocar a chave de assinatura** invalida a chave de serviço e, se a antiga for retirada de `GOTRUE_JWT_KEYS`, os tokens em uso. Manter a antiga só para verificação não foi testado.
+- **Trocar a chave de assinatura**, retirando a antiga de `GOTRUE_JWT_KEYS`, invalida os tokens em uso e a chave de serviço. Manter a antiga só para verificação não foi testado.
 - **Endurecimento que o teste não fez:** o proxy expõe `/auth/v1/admin/*` também no endereço público, e sem `GOTRUE_RATE_LIMIT_HEADER` o GoTrue não limita pedidos por IP. Histórias 03 e 04.
 - O GoTrue responde CORS com `*` e não deixa restringir a origem. O login não usa cookie, então outro site não age em nome de ninguém; se quisermos restringir, é no Caddy.
 - O `v2.197.0` avisa que `GOTRUE_JWT_DEFAULT_GROUP_NAME` será removida: conferir a claim `role` ao atualizar (a API não a usa).
