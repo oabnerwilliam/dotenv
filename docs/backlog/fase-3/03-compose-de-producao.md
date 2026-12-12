@@ -1,0 +1,35 @@
+# 03 — Compose de produção, Caddy e migração
+
+**Estado:** a planejar · **Branch:** `chore/f3-03-compose-de-producao` · **Depende de:** 01 e 02 · **Spec:** infra em VPS, "Desenho" itens 1 a 4 e 10 · **Tela:** nenhuma
+
+Esqueleto de planejamento. O plano é escrito quando chegar a vez da história.
+
+Como dono do app, quero subir tudo (proxy, front, API, login, banco e migração) com um só `docker compose up`, rodando na minha máquina com um domínio de teste, para chegar à VPS com a montagem já provada.
+
+## Direção
+
+```
+Internet ── 443 ─► Caddy (TLS automático)
+                    ├─ seudominio.example       → arquivos estáticos do front
+                    ├─ api.seudominio.example   → api:3333
+                    └─ auth.seudominio.example/auth/v1/* → auth:9999 (prefixo retirado)
+
+Rede interna do Docker (sem portas publicadas): api ─► db:5432, api ─► auth:9999, auth ─► db:5432
+Volumes: dados do Postgres e dados do Caddy (certificados).
+```
+
+- **Serviços:** `caddy`, `web` (só gera os arquivos estáticos, ou eles vêm numa imagem do Caddy), `api`, `auth` (GoTrue), `db` (Postgres) e um job único `migrate` (`prisma migrate deploy`) que roda antes da API.
+- **Login (GoTrue):** `GOTRUE_API_EXTERNAL_URL=https://auth.seudominio.example/auth/v1`, Google por `GOTRUE_EXTERNAL_GOOGLE_*` (redirect `https://auth.seudominio.example/auth/v1/callback`), `GOTRUE_SITE_URL` e lista de redirecionamentos com o endereço do front, chaves ES256 em `GOTRUE_JWT_KEYS`, métodos válidos incluindo ES256.
+- **Emissor do token:** a API fala com o GoTrue por `http://auth:9999` (`SUPABASE_URL`) e aceita o emissor público por `SUPABASE_JWT_ISSUER=https://auth.seudominio.example/auth/v1`. A necessidade de `SUPABASE_JWT_ISSUER` (PR #24) é revista aqui.
+- **Banco:** um Postgres, dois donos lógicos (schema `public` do app; schema `auth` do GoTrue, com o próprio papel). Nenhuma porta publicada.
+- **Máquina local:** domínio de teste via `localhost` ou arquivo `hosts`. Um compose de desenvolvimento para testar as imagens é bem-vindo, mas **não substitui** `pnpm db:start` nem os portões atuais.
+- **Segredos** só em arquivos `.env` fora do git e em `.env.example` sem valor real; nunca em imagem nem em `VITE_*`.
+
+## A ver no planejamento
+
+- Nomes dos arquivos de compose (base, produção e desenvolvimento), de volumes e de redes; formato do `Caddyfile`; política de rotação de logs (a spec deixa para quem constrói).
+- Limite de requisições na borda e por token de ingestão (pendência da história 05 da fase 2): o token vazado apaga o histórico de avisos e sobe a `version` do ambiente; ver se o Caddy ou a API segura isso e mover a pendência para cá.
+- Ordem de subida (`db` saudável antes de `auth` e `migrate`; `migrate` concluído antes da `api`) e o que acontece se o `migrate` falhar.
+- CORS: `WEB_ORIGIN` com o domínio do front (já coberto), e o Google só aceitando `https` com domínio real: como testar o login completo localmente sem domínio real.
+- Cadastro livre do GoTrue desligado, se o teste da 01 confirmou que dá.
+- Estratégia de rollback das migrações: só para frente, como hoje.

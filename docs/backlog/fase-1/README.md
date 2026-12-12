@@ -32,7 +32,7 @@ A 04 foi feita depois da 05, porque depende do menu de equipe criado nela.
 |---|---|
 | [12 Publicação](12-publicacao.md) | substituída |
 
-Não será feita como está escrita: virou a hospedagem em VPS com Docker ([spec da infra](../../superpowers/specs/2026-12-01-infra-vps-design.md)), prevista para depois da fase 2. O texto da história fica só para consulta.
+Não será feita como está escrita: virou a hospedagem em VPS com Docker ([spec da infra](../../superpowers/specs/2026-12-01-infra-vps-design.md)), a [fase 3](../fase-3/README.md), prevista para depois da fase 2. O texto da história fica só para consulta.
 
 ### Ajustes e pendências (13 a 21)
 

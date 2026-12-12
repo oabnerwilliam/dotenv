@@ -85,7 +85,7 @@ O plano escrito em cada história, aprovado pelo usuário, autoriza implementá-
 - ação destrutiva ou irreversível fora do fluxo normal de PR;
 - o git-guard bloqueou algo;
 - portões continuam vermelhos após três tentativas de correção;
-- história 12 (publicação).
+- fase 3, histórias 04 a 06 (VPS, domínio, segredos e Google de produção; a antiga história 12 da fase 1).
 
 Nunca fazer merge com portão vermelho, teste pulado ou parecer REPROVADO.
 

@@ -1,6 +1,6 @@
 # 12 — Publicação
 
-**Estado:** substituída pela hospedagem em VPS com Docker ([spec](../../superpowers/specs/2026-12-01-infra-vps-design.md)), a fazer depois da fase 2. Não será feita como está abaixo; o texto fica só para consulta. A fase 1 foi dada por concluída em 2026-12-09 sem esta história.
+**Estado:** substituída pela hospedagem em VPS com Docker ([spec](../../superpowers/specs/2026-12-01-infra-vps-design.md)), a [fase 3](../fase-3/README.md), a fazer depois da fase 2. Não será feita como está abaixo; o texto fica só para consulta. A fase 1 foi dada por concluída em 2026-12-09 sem esta história.
 
 **Estado original:** a fazer · **Depende de:** 04, 11, 15, 16 e 21 · **Spec:** §11
 
