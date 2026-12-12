@@ -1,6 +1,6 @@
 # 01 — Teste descartável do GoTrue isolado
 
-**Estado:** concluída · **Branch:** `chore/f3-01-teste-do-gotrue` · **Depende de:** nada (primeira da fase; roda no computador do usuário, sem VPS) · **Spec:** [infra em VPS](../../superpowers/specs/2026-12-01-infra-vps-design.md), "Desenho" itens 2 a 4 e "Decisões em aberto" · **ADR:** [0009](../../adr/0009-gotrue-isolado.md) · **Tela:** nenhuma
+**Estado:** concluída ([PR #108](https://github.com/oabnerwilliam/dotenv/pull/108)) · **Branch:** `chore/f3-01-teste-do-gotrue` · **Depende de:** nada (primeira da fase; roda no computador do usuário, sem VPS) · **Spec:** [infra em VPS](../../superpowers/specs/2026-12-01-infra-vps-design.md), "Desenho" itens 2 a 4 e "Decisões em aberto" · **ADR:** [0009](../../adr/0009-gotrue-isolado.md) · **Tela:** nenhuma
 
 Como dono do app, quero provar que o GoTrue sozinho (sem o Supabase completo) atende o que a API e o front exigem do login, para decidir com evidência se a hospedagem própria do login é viável antes de construir a infra em cima dela.
 
@@ -131,7 +131,7 @@ Primeiro o `conferir.mjs` (é o teste da tarefa). Uma linha `OK`/`FALHOU` por it
 - [x] Spec de infra: proxy interno no desenho e nos itens 2 e 3; cadastro, CORS e chave de serviço; "Quando executar" (o usuário puxou a fase 3 em 2026-12-12 e pausou a fase 2 e a navegação).
 - [x] História 03: caminho interno e variáveis confirmadas. História 04: chave de serviço e de assinatura nos segredos.
 - [x] `fase-3/README.md` e `docs/backlog/README.md`: estado e ordem atuais.
-- [ ] `pnpm gates`, revisor, destinos das sugestões, PR `chore(fase 3): prova o login com o GoTrue isolado`.
+- [x] `pnpm gates`, revisor, destinos das sugestões, PR `chore(fase 3): prova o login com o GoTrue isolado`.
 
 ## Foco da revisão
 
