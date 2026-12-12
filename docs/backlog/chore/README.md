@@ -21,6 +21,7 @@ Quando um item nasce de uma ideia ainda sem plano, entra como **esqueleto de pla
 | [11 Paginação dos "Deploys recentes"](11-paginacao-dos-deploys-recentes.md) | chore | a implementar |
 | [12 Deploy na branch base não marca o ambiente "em uso"](12-deploy-na-base-nao-marca-em-uso.md) | fix | concluída |
 | [13 Leitura de redeploy depois de um aviso do mesmo commit](13-leitura-de-redeploy-depois-do-aviso.md) | fix | concluída |
+| [14 Limite por token de ingestão e poda do Histórico](14-limite-por-token-de-ingestao.md) | chore | a planejar |
 
 ## Relações entre os itens
 

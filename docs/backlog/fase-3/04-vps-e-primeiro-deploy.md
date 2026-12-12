@@ -8,7 +8,7 @@ Como dono do app, quero o app no ar na minha VPS, com domínio e HTTPS, para con
 
 ## Direção
 
-- **Passos do usuário, antes de começar:** comprar o domínio, contratar a VPS (4 GB ou mais) e criar as credenciais do Google de produção.
+- **Passos do usuário, antes de começar:** contratar a VPS (4 GB ou mais) e criar as credenciais do Google de produção (se não tiverem sido criadas no teste da 03). O domínio já existe (2026-12-12).
 - **DNS:** os três endereços apontados para a VPS (`seudominio.example`, `api.` e `auth.`).
 - **Endurecimento da VPS:** usuário sem root, SSH só por chave, firewall liberando só 22, 80 e 443, atualizações automáticas de segurança.
 - **Segredos:** `.env` de produção na VPS, fora do git, com `CONNECTION_ENCRYPTION_KEY` guardada com os demais segredos (perdê-la inutiliza as conexões), `OWNER_EMAIL`, a chave de assinatura ES256 e a chave de serviço do login (um JWT com validade: anotar a data e como trocar; ADR 0009) e `PUBLIC_API_URL` com `https`.
