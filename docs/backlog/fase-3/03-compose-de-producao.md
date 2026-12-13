@@ -1,6 +1,6 @@
 # 03 — Compose de produção, Caddy e migração
 
-**Estado:** a implementar (tarefas 1 a 6 feitas; falta a 7, o login com o Google, com o usuário) · **Branch:** `chore/f3-03-compose-de-producao` · **Depende de:** 01 e 02 · **Spec:** [infra em VPS](../../superpowers/specs/2026-12-01-infra-vps-design.md), "Desenho" itens 1 a 4 e 10 · **Tela:** nenhuma
+**Estado:** concluída ([PR #113](https://github.com/oabnerwilliam/dotenv/pull/113)) · **Branch:** `chore/f3-03-compose-de-producao` · **Depende de:** 01 e 02 · **Spec:** [infra em VPS](../../superpowers/specs/2026-12-01-infra-vps-design.md), "Desenho" itens 1 a 4 e 10 · **Tela:** nenhuma
 
 Como dono do app, quero subir tudo (proxy, front, API, login, banco e migração) com um só `docker compose up`, rodando na minha máquina com o meu domínio, para chegar à VPS com a montagem já provada.
 
@@ -12,10 +12,10 @@ Como dono do app, quero subir tudo (proxy, front, API, login, banco e migração
 - [x] A API alcança o login pela porta interna do Caddy e aceita o token emitido com o endereço público.
 - [x] No endereço público do login, `/auth/v1/admin/*` e `/auth/v1/invite` respondem 404, e-mail/senha e telefone estão desligados, o cadastro está ligado, há limite por IP e o CORS libera só o front.
 - [x] Se a migração falhar, a API nova não sobe.
-- [ ] `down` seguido de `up` mantém os dados, o certificado (conferidos) e as sessões (tarefa 7).
+- [ ] `down` seguido de `up` mantém os dados, o certificado (conferidos) e as sessões (não conferidas no teste; passou para a [04](04-vps-e-primeiro-deploy.md)).
 - [x] O gerador de chaves não sobrescreve um `.env`, reemite só a chave de serviço e mostra a validade dela.
 - [x] O `pnpm test` roda os testes do gerador, e o CI sobe a montagem inteira e a confere.
-- [ ] Login com o Google de verdade, no computador, com o domínio do usuário.
+- [x] Login com o Google de verdade, no computador, com o domínio do usuário.
 - [x] `infra/teste-gotrue/` apagada. Nenhum domínio real, segredo ou `.env` no git.
 
 ## Fora de escopo
@@ -160,3 +160,5 @@ API: `DATABASE_URL` para `db`, `SUPABASE_URL=http://caddy:8000`, `SUPABASE_JWT_I
 
 - [ ] Roteiro: entrar, criar a equipe, recarregar, entrar com uma segunda conta convidada, trocar de conta, sair; recriar o `auth` com o app aberto e continuar logado.
 - [ ] Desfazer: tirar as linhas do `hosts`, `down`, `Start-Service Apache2.4`.
+
+Resultado (2026-12-12): o usuário entrou com o Google, criou a equipe, usou o app e informou que deu certo. A segunda conta, a troca de conta e o `auth` recriado com o app aberto não foram relatados um a um. O "desfazer" fica com o usuário.

@@ -8,7 +8,7 @@ Como dono do app, quero o app no ar na minha VPS, com domínio e HTTPS, para con
 
 ## Direção
 
-- **Passos do usuário, antes de começar:** contratar a VPS (4 GB ou mais) e criar as credenciais do Google de produção (se não tiverem sido criadas no teste da 03). O domínio já existe (2026-12-12).
+- **Passos do usuário, antes de começar:** contratar a VPS (4 GB ou mais). O domínio já existe e o cliente OAuth do Google foi criado no teste da 03 (2026-12-12), com o endereço que vale para a produção; falta publicar o app em Audience, porque em "Testing" só entram os usuários de teste.
 - **DNS:** os três endereços apontados para a VPS (`seudominio.example`, `api.` e `auth.`).
 - **Endurecimento da VPS:** usuário sem root, SSH só por chave, firewall liberando só 22, 80 e 443, atualizações automáticas de segurança.
 - **Segredos:** `.env` de produção na VPS, fora do git, com `CONNECTION_ENCRYPTION_KEY` guardada com os demais segredos (perdê-la inutiliza as conexões), `OWNER_EMAIL`, a chave de assinatura ES256 e a chave de serviço do login (um JWT com validade: anotar a data e como trocar; ADR 0009) e `PUBLIC_API_URL` com `https`.
@@ -19,6 +19,7 @@ Como dono do app, quero o app no ar na minha VPS, com domínio e HTTPS, para con
 ## A ver no planejamento
 
 - Que verificações provam o endurecimento: portas abertas vistas de fora, a chave pública sem ler tabelas, cadastro por e-mail desativado, CORS recusando outra origem, link direto para qualquer rota funcionando no front.
+- Vindo da 03, não conferido no teste com o usuário: quem está logado continua logado depois de um `down` e `up` e de recriar o `auth` com o app aberto; uma segunda conta convidada entra e a troca entre as duas funciona.
 - URLs de retorno no login: testar se outros caminhos e subdomínios são recusados (risco da antiga 12).
 - Conferir no ar que o login por e-mail e senha está desligado (a 01 provou como): ligado, uma conta criada antes com o e-mail de outra pessoa pode fazer a API recusar o login dela.
 - Conferir que `SUPABASE_URL` e a chave são do GoTrue certo: apontada para outro, a API vê as contas antigas como inexistentes e passa a religar membros (ADR 0004).
