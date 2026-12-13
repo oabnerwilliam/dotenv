@@ -1,6 +1,6 @@
 # Backlog — visão geral
 
-**Atualizado em:** 2026-12-12 (fase 3, história 02) · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
+**Atualizado em:** 2026-12-13 (fase 3, história 04) · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
 
 ## Como as pastas se chamam
 
@@ -41,11 +41,11 @@ Não tem tarefas, testes detalhados nem critérios de aceite fechados: isso entr
 |---|---|---|---|---|
 | Fase 1 | 20 | 0 | 0 | 21 (a 12 foi substituída pela infra em VPS) |
 | Fase 2 | 15 | 2 | 10 | 27 (a 18 não existe) |
-| Fase 3 | 3 | 0 | 3 | 6 |
+| Fase 3 | 3 | 1 | 2 | 6 |
 | Manutenção | 8 | 3 | 3 | 14 |
 | Navegação | 4 | 0 | 1 | 5 |
 
-Neste momento nada está em desenvolvimento: a `main` está limpa, e o que não está concluído espera a vez.
+Em desenvolvimento: a [04 da fase 3](fase-3/04-vps-e-primeiro-deploy.md) (publicar na VPS). O que não está concluído espera a vez.
 
 ---
 
@@ -122,14 +122,14 @@ Ainda não entraram na ordem de prioridade; entram quando o usuário decidir.
 
 [Pasta](fase-3/) · [Índice da fase](fase-3/README.md) · Spec: [infra em VPS](../superpowers/specs/2026-12-01-infra-vps-design.md) (substitui a antiga história 12 da fase 1)
 
-Seis histórias **em sequência** (cada PR depende do anterior), só com esqueleto de planejamento. O usuário as puxou em 2026-12-12, à frente da fila de próximas tarefas. Passos dele (domínio e VPS) antes da 04.
+Seis histórias **em sequência** (cada PR depende do anterior); as que faltam planejar têm só o esqueleto. O usuário as puxou em 2026-12-12, à frente da fila de próximas tarefas. Passos dele (domínio e VPS) antes da 04.
 
 | # | História | Estado | Fila |
 |---|---|---|---|
 | [01](fase-3/01-teste-do-gotrue.md) | Teste descartável do GoTrue isolado (portão de risco; [ADR 0009](../adr/0009-gotrue-isolado.md)) | concluída | — |
 | [02](fase-3/02-dockerfiles-de-producao.md) | Dockerfiles de produção e `trust proxy` | concluída | — |
 | [03](fase-3/03-compose-de-producao.md) | Compose de produção, Caddy e migração (testado em máquina local) | concluída | — |
-| [04](fase-3/04-vps-e-primeiro-deploy.md) | Preparar a VPS e primeiro deploy (DNS, endurecimento, segredos, Google de produção) | a planejar | — |
+| [04](fase-3/04-vps-e-primeiro-deploy.md) | Preparar a VPS e primeiro deploy (DNS, endurecimento, segredos, Google de produção) | em andamento | — |
 | [05](fase-3/05-pipeline-de-imagens.md) | Pipeline de imagens (GitHub Actions para GHCR), deploy e rollback | a planejar | — |
 | [06](fase-3/06-backup-e-operacao.md) | Backup, restauração testada e documento de operação | a planejar | — |
 
