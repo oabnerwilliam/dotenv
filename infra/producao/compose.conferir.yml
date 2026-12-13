@@ -24,5 +24,6 @@ services:
       NODE_EXTRA_CA_CERTS: /caddy-dados/caddy/pki/authorities/local/root.crt
     volumes:
       - ./conferir.mjs:/conferir.mjs:ro
+      - ./conferir-publico.mjs:/conferir-publico.mjs:ro
       - caddy_dados:/caddy-dados:ro
     command: ['node', '/conferir.mjs']
