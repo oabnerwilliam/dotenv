@@ -21,7 +21,7 @@ Sequenciais: cada PR depende do anterior.
 | 1 | [01 Teste descartável do GoTrue isolado](01-teste-do-gotrue.md) | concluída |
 | 2 | [02 Dockerfiles de produção e `trust proxy`](02-dockerfiles-de-producao.md) | concluída |
 | 3 | [03 Compose de produção, Caddy e migração](03-compose-de-producao.md) | concluída |
-| 4 | [04 Preparar a VPS e primeiro deploy](04-vps-e-primeiro-deploy.md) | a planejar |
+| 4 | [04 Preparar a VPS e primeiro deploy](04-vps-e-primeiro-deploy.md) | a fazer |
 | 5 | [05 Pipeline de imagens, deploy e rollback](05-pipeline-de-imagens.md) | a planejar |
 | 6 | [06 Backup, restauração testada e operação](06-backup-e-operacao.md) | a planejar |
 

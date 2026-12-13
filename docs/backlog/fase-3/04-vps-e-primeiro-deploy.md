@@ -1,35 +1,132 @@
 # 04 — Preparar a VPS e primeiro deploy
 
-**Estado:** a planejar · **Branch:** `chore/f3-04-vps-e-primeiro-deploy` · **Depende de:** 03 e dos passos do usuário (domínio e VPS) · **Spec:** infra em VPS, "Restrições" e "Desenho" item 8 · **Tela:** nenhuma
+**Estado:** a fazer (plano aguardando aprovação) · **Branch:** `chore/f3-04-vps-e-primeiro-deploy` · **Depende de:** 03 · **Spec:** [infra em VPS](../../superpowers/specs/2026-12-01-infra-vps-design.md), "Restrições" e "Desenho" item 8 · **Tela:** nenhuma
 
-Esqueleto de planejamento. O plano é escrito quando chegar a vez da história. **É a primeira história que toca a produção real:** vale a regra "parar e perguntar" do `CLAUDE.md` (DNS, firewall, segredos e Google de produção são do usuário).
+**É a primeira história que toca a produção real:** vale a regra "parar e perguntar" do `CLAUDE.md` (DNS, firewall, segredos e Google de produção são do usuário).
 
 Como dono do app, quero o app no ar na minha VPS, com domínio e HTTPS, para convidar colegas.
 
-## Direção
+## Critérios de aceite
 
-- **Passos do usuário, antes de começar:** contratar a VPS (4 GB ou mais). O domínio já existe e o cliente OAuth do Google foi criado no teste da 03 (2026-12-12), com o endereço que vale para a produção; falta publicar o app em Audience, porque em "Testing" só entram os usuários de teste.
-- **DNS:** os três endereços apontados para a VPS (`seudominio.example`, `api.` e `auth.`).
-- **Endurecimento da VPS:** usuário sem root, SSH só por chave, firewall liberando só 22, 80 e 443, atualizações automáticas de segurança.
-- **Segredos:** `.env` de produção na VPS, fora do git, com `CONNECTION_ENCRYPTION_KEY` guardada com os demais segredos (perdê-la inutiliza as conexões), `OWNER_EMAIL`, a chave de assinatura ES256 e a chave de serviço do login (um JWT com validade: anotar a data e como trocar; ADR 0009) e `PUBLIC_API_URL` com `https`.
-- **Primeiro deploy** com o compose da 03 (a imagem pode ser construída na VPS no começo; a 05 muda isso), e o **Google em produção** (redirect `https://auth.seudominio.example/auth/v1/callback`).
-- **Anti-objetivos:** banco exposto na internet, segredo em imagem, no git ou em `VITE_*`, e produção com `AUTH_TEST_MODE=true`.
-- **Roteiro de fumaça** no ar, com duas contas: login, convite, reserva, bloqueio e histórico.
+- [x] VPS com usuário sem root, SSH só por chave e sem senha, firewall liberando só 22, 80 e 443, e atualizações de segurança automáticas.
+- [ ] DNS: `seudominio.example`, `api.` e `auth.` apontam para a VPS por IPv4 (feito), sem registro AAAA (apagado no painel, ainda respondido pelo DNS em 2026-12-13).
+- [ ] O app atende em https nos três endereços, com certificados do Let's Encrypt, e `www.` redireciona para o domínio.
+- [ ] O `.env` de produção existe só na VPS, com segredos próprios, e há uma cópia fora dela. A validade da chave de serviço está anotada.
+- [ ] O app do Google está publicado (Audience), e o login funciona com uma conta que não é usuária de teste.
+- [ ] `node infra/producao/conferir-publico.mjs seudominio.example`, rodado de fora da VPS, passa em todos os itens. O CI roda os mesmos itens na montagem local.
+- [ ] Roteiro com duas contas no ar: login, convite, reserva, bloqueio, histórico e troca de conta.
+- [ ] Quem está logado continua logado depois de `down` e `up`, de recriar o `auth` com o app aberto e de reiniciar a VPS.
+- [ ] O IP que o login registra é o de quem acessa, e não o da rede do Docker.
+- [ ] `docs/operacao/vps.md` permite repetir a publicação do zero.
 
-## A ver no planejamento
+## Fora de escopo
 
-- Que verificações provam o endurecimento: portas abertas vistas de fora, a chave pública sem ler tabelas, cadastro por e-mail desativado, CORS recusando outra origem, link direto para qualquer rota funcionando no front.
-- Vindo da 03, não conferido no teste com o usuário: quem está logado continua logado depois de um `down` e `up` e de recriar o `auth` com o app aberto; uma segunda conta convidada entra e a troca entre as duas funciona.
-- URLs de retorno no login: testar se outros caminhos e subdomínios são recusados (risco da antiga 12).
-- Conferir no ar que o login por e-mail e senha está desligado (a 01 provou como): ligado, uma conta criada antes com o e-mail de outra pessoa pode fazer a API recusar o login dela.
-- Conferir que `SUPABASE_URL` e a chave são do GoTrue certo: apontada para outro, a API vê as contas antigas como inexistentes e passa a religar membros (ADR 0004).
-- Guia de religação de membro (história 15 da fase 1): se a conta antiga ainda existe no GoTrue, a saída é excluí-la de vez, depois de confirmar quem controla o e-mail.
-- Conferir, num banco recém-criado, que uma tabela nova em `public` não recebe `GRANT` automático (lembrança da antiga 12).
-- O board busca a cada 30 s por aba: conferir o limite de 300 requisições por minuto por IP com a equipe atrás do mesmo endereço, já com o `trust proxy` da 02.
-- Conferir na VPS que o IP contado é o do cliente, e não o da rede do Docker (a 02 provou a regra; o caminho real só existe no ar).
-- Conferência no navegador e nos celulares (retorno de foco no Safari, leitor de tela, zoom de 200%) e o resto da lista de acessibilidade herdada da antiga 12: decidir o que entra e o que vira pendência.
-- **Webhooks** do GitHub e do gerenciador de tarefas (pendência da história 07 da fase 2): com a URL pública existindo, decidir se viram uma história desta fase ou da seguinte.
-- Da revisão da 03, não verificado em Linux:
-  - Com registro AAAA no DNS e a rede do compose sem IPv6, o Docker entrega os clientes IPv6 pelo proxy interno, todos com o IP do gateway: o limite do login e o da API virariam um só para todos. Ligar IPv6 na rede ou não publicar AAAA, e conferir o IP que chega.
-  - Com `umask 077` no clone, o `Caddyfile` fica ilegível para o Caddy (root sem `DAC_OVERRIDE`) e o `01-auth.sql` para o Postgres, que deixaria o banco sem o papel do login. Conferir as permissões antes do primeiro `up`.
-  - O `chaves.mjs servico` troca o dono do `.env` pelo de quem o roda: com `sudo`, o usuário do deploy deixa de lê-lo. Rodar como ele.
+Imagens no CI e voltar versão (05). Backup (06): **até lá os dados da produção não têm cópia**. Webhooks (depois das seis histórias). Acessibilidade herdada da antiga 12 (vai para `pendencias.md`).
+
+## Decisões
+
+Do usuário, em 2026-12-13:
+- **O usuário roda os comandos na VPS**, com o guia; a sessão escreve, explica e confere de fora.
+- **Conferência por script**, reaproveitada nas atualizações.
+- **Acessibilidade** (Safari, leitor de tela, zoom de 200%, foco perdido) vira pendência.
+- **AAAA apagado** em vez de ligar IPv6 na rede do Docker.
+
+Da sessão (ajustáveis):
+- A imagem é construída na VPS (a 05 muda isso), a partir da `main`, com o código e o guia mergeados antes do deploy.
+- `docker` sempre com `sudo`: entrar no grupo `docker` equivale a ser root.
+- `www.` redireciona para o domínio sem `www`.
+- O cliente OAuth do teste da 03 é o de produção.
+
+## O que a análise mostrou (2026-12-13)
+
+- A conferência da 03 roda dentro da rede, com certificado local. Os itens que dependem só de https servem de fora; os que usam a chave de serviço, a porta interna ou o limite do login continuam só lá.
+- O Docker publica portas por fora do `ufw`. A proteção do banco é o compose não publicá-lo.
+- Na rede do provedor, uma porta liberada sem programa escutando não responde "recusada": fica sem resposta, igual a uma bloqueada. Para testar o firewall antes do deploy, suba um servidor temporário numa pasta vazia.
+- O item herdado sobre `GRANT` automático em tabela nova não se aplica: não há Data API nem papel `anon` na montagem.
+- `SUPABASE_URL` é fixa no compose (`http://caddy:8000`) e o banco é novo: não há conta antiga para religar por engano.
+
+## Plano de implementação
+
+Execução na sessão principal (`superpowers:executing-plans`), com TDD, commits pequenos e revisor no fim.
+
+**Objetivo:** publicar a montagem da 03 na VPS e provar, de fora, que ela está segura.
+
+**Arquitetura:** os itens de conferência que só precisam de https saem para um módulo, usado pelo CI (dentro da rede) e pela linha de comando (contra o domínio real). O deploy é o mesmo compose, com outro `.env`.
+
+**Restrições**
+- Repositório público: nenhum domínio, IP, nome de máquina, usuário ou segredo real no git; a documentação usa `seudominio.example`.
+- Nenhuma mudança em `apps/` nem em `packages/`. Se algo exigir, **parar e perguntar**.
+- O script não tem dependências, roda em Node 22 e não lê nenhum `.env`.
+- O `.env` da VPS não define `CADDY_CERTS` nem `HSTS_SEGUNDOS`.
+- A sessão não acessa a VPS e não vê segredos.
+
+**Foco da revisão**
+1. Computador com o `hosts` ainda apontando o domínio para `127.0.0.1`: o script diz isso, em vez de falhar em cadeia (tarefa 1).
+2. Domínio digitado com `https://` ou barra no fim: aceito; com caminho ou porta: recusado com a forma de uso (tarefa 1).
+3. Servidor fora do ar: cada item diz `FALHOU` com o motivo, sem travar, e o comando sai com código 1 (tarefa 1).
+4. Porta fechada que não responde conta como fechada, igual à que recusa (tarefa 1).
+5. Atualizar a VPS depois de mudar o `Caddyfile` sem recriar o `caddy`: o guia manda recriar (tarefa 3).
+
+### Tarefa 1: conferência de fora
+
+**Arquivos:** criar `infra/producao/conferir-publico.mjs` e `infra/producao/__tests__/conferir-publico.test.mjs`; mudar `infra/producao/conferir.mjs` e `compose.conferir.yml` (montar o módulo novo).
+
+**Produz:**
+- `normalizarDominio(texto) → string` (lança com a forma de uso)
+- `enderecoPublico(ip) → boolean`
+- `portaAberta(host, porta, prazoMs = 5000) → Promise<boolean>`
+- `itensPublicos({ dominio, chaveDeServico? }) → { [nome]: () => Promise<void> }`
+- `rodar(itens, escrever = console.log) → Promise<boolean>`: uma linha `OK` ou `FALHOU` por item
+
+**Itens compartilhados** (saem do `conferir.mjs`, sem mudar o que exigem): front com CSP, cache, HSTS e link direto; http vai para https; API liberada só para o front; login público (ES256 sem a parte privada, só Google, cadastro ligado); administração em 404 em todas as variações (com a chave, quando houver); CORS do login; ida ao Google; devolução só ao front; sem cadastro com senha.
+
+**Itens novos, compartilhados:** `/me` sem token responde 401; o redirecionamento do login também recusa outro subdomínio (`https://outro.seudominio.example/` e `https://api.seudominio.example/`).
+
+**Só na linha de comando:** o domínio, `api.`, `auth.` e `www.` resolvem para endereço público; portas 2375, 3333, 5432, 8000, 8080 e 9999 fechadas.
+
+- [ ] Testes: `normalizarDominio` (os casos do foco 2); `enderecoPublico` recusa `127.0.0.1`, `10.0.0.1`, `172.18.0.1`, `192.168.0.1` e `::1` e aceita `203.0.113.7`; `portaAberta` é `true` num servidor local de teste e `false` depois de fechado; `rodar` devolve `false` quando um item lança e escreve o motivo.
+- [ ] Ver falhar (`node --test "infra/producao/__tests__/*.test.mjs"`), implementar, ver passar.
+- [ ] `pnpm smoke:stack` passa com os itens importados.
+- [ ] Commit: `chore(fase 3): confere o app publicado de fora`.
+
+### Tarefa 2: `www` redireciona
+
+**Arquivos:** `infra/producao/Caddyfile`, `compose.conferir.yml` (apelido `www.`), `conferir-publico.mjs`.
+
+- [ ] Item: `https://www.seudominio.example/projetos/acme` responde 308 para o mesmo caminho sem `www`, com HSTS. Ver falhar no `smoke:stack`.
+- [ ] Bloco `www.{$DOMINIO}` com `redir` permanente para `https://{$DOMINIO}{uri}`; ver passar.
+- [ ] Commit: `chore(fase 3): redireciona o www para o domínio`.
+
+### Tarefa 3: guia da VPS
+
+**Arquivos:** criar `docs/operacao/vps.md`; mudar `docs/operacao/producao-local.md` (apontar para ele).
+
+Cada comando com o que faz e o resultado esperado, nesta ordem:
+1. Endurecimento e como conferir (usuário, SSH, `ufw` com o teste do servidor temporário, atualizações automáticas).
+2. DNS: registros A, sem AAAA; o que são e o que não são os "child nameservers".
+3. Memória e disco (`free -h`, `df -h`); com menos de 4 GB livres para o build, criar 2 GB de swap.
+4. Docker pelo repositório oficial (conferir a documentação da distribuição instalada).
+5. `git clone` por https e conferir que `Caddyfile` e `01-auth.sql` são legíveis por todos (`644`).
+6. `.env` pelo `docker run` do `chaves.mjs`, sem `sudo` no `--user`; o que preencher; cópia fora da VPS; anotar a validade.
+7. Google: publicar o app em Audience e conferir o URI de redirecionamento.
+8. Subir, ler os logs e conferir de fora.
+9. Atualizar (os comandos do guia local, com `git pull` antes e o `caddy` recriado).
+10. Membro que perdeu o acesso depois de ter a conta recriada (ADR 0004): excluir de vez a conta antiga no login, só depois de confirmar quem controla o e-mail. Quem saiu da equipe deve ser removido dela.
+
+- [ ] Escrever o guia e conferir os comandos contra `producao-local.md` e o compose.
+- [ ] Commit: `docs(fase 3): guia da publicação na VPS`.
+- [ ] Revisor; `pnpm gates`; PR `chore(fase 3): prepara a publicação na VPS`, com a linha de acessibilidade em `pendencias.md`; merge.
+
+### Tarefa 4: primeiro deploy (usuário, com o guia)
+
+- [ ] Seguir os passos 3 a 8 do guia, um de cada vez, colando a saída **sem segredos** (nunca o conteúdo do `.env`).
+- [ ] Antes do primeiro `up`, a sessão confere o DNS (inclusive o AAAA já sumido dos resolvedores).
+
+### Tarefa 5: provar no ar
+
+- [ ] `conferir-publico.mjs` contra o domínio real: tudo `OK`.
+- [ ] Roteiro com duas contas (usuário): login, convite, reserva, bloqueio, histórico, troca de conta, uma conta não convidada recusada.
+- [ ] Continua logado depois de: `down` e `up`; `up -d --force-recreate auth` com o app aberto; `sudo reboot` (tudo volta sozinho).
+- [ ] `logs auth` mostra o IP público de quem entrou. Se vier um `172.x`, parar: o limite por IP seria um só para todos.
+- [ ] Contar quantas requisições o board faz por minuto numa aba e dizer quantas abas cabem atrás do mesmo IP nas 300 por minuto; se for pouco para a equipe, ajustar `RATE_LIMIT_PER_MINUTE` no `.env`.
+- [ ] Atualizar a história, os índices e a spec com o resultado. PR `docs(fase 3): registra a publicação`.
