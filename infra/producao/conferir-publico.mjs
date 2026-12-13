@@ -3,7 +3,7 @@
 // Rode de fora da VPS: de dentro dela, a conferência das portas não prova nada.
 // O `conferir.mjs` (CI) usa os mesmos itens de dentro da rede da montagem. Sem dependências.
 import { randomUUID } from 'node:crypto';
-import { lookup } from 'node:dns/promises';
+import { lookup, Resolver } from 'node:dns/promises';
 import { request } from 'node:https';
 import { connect } from 'node:net';
 import { fileURLToPath } from 'node:url';
@@ -26,7 +26,8 @@ export const portador = (token) => ({ Authorization: `Bearer ${token}` });
 
 // O GoTrue manda o código em `error_code` ou em `code`, conforme a versão da API pedida.
 export async function codigoDoErro(resposta) {
-  const corpo = await resposta.json();
+  // Um serviço fora do ar responde 502 sem corpo: quem diz o que houve é o status.
+  const corpo = await resposta.json().catch(() => ({}));
   return corpo.error_code ?? corpo.code;
 }
 
@@ -47,11 +48,38 @@ export const enderecoPublico = (ip) => !REDE_LOCAL.test(ip);
 
 /** Pelo mesmo caminho do navegador: o arquivo `hosts` vale. */
 export async function exigirEnderecoPublico(nome, procurar = lookup) {
-  const enderecos = await procurar(nome, { all: true });
+  const enderecos = await procurar(nome, { all: true }).catch((erro) => {
+    throw new Error(`${nome}: ${erro.code ?? erro.message}`);
+  });
   for (const { address } of enderecos) {
     exigir(
       enderecoPublico(address),
       `${nome} aponta para ${address}; confira o arquivo hosts deste computador`,
+    );
+  }
+}
+
+// Públicos, e não o do roteador: ele pode responder que não há IPv6 enquanto o resto do mundo o recebe.
+const DNS_PUBLICOS = ['1.1.1.1', '8.8.8.8'].map((servidor) => {
+  const resolvedor = new Resolver({ timeout: 5000, tries: 2 });
+  resolvedor.setServers([servidor]);
+  return (nome) => resolvedor.resolve6(nome);
+});
+
+/**
+ * A rede do Docker não usa IPv6: quem chegasse por ele apareceria com o IP do Docker, e todos
+ * dividiriam o mesmo limite de requisições. Pergunta ao DNS, sem passar pelo `hosts`.
+ */
+export async function exigirSemIpv6(nome, servidores = DNS_PUBLICOS) {
+  for (const procurar of servidores) {
+    const enderecos = await procurar(nome).catch((erro) => {
+      // Sem registro. Qualquer outra falha não prova nada.
+      exigir(erro.code === 'ENODATA' || erro.code === 'ENOTFOUND', `${nome}: ${erro.code}`);
+      return [];
+    });
+    exigir(
+      enderecos.length === 0,
+      `${nome} tem IPv6 (${enderecos.join(', ')}): apague o registro AAAA`,
     );
   }
 }
@@ -296,9 +324,10 @@ async function conferirDeFora(texto) {
   const dominio = normalizarDominio(texto);
   console.log(`Conferindo ${dominio}`);
 
+  const nomes = [dominio, `www.${dominio}`, `api.${dominio}`, `auth.${dominio}`];
   const enderecos = await rodar({
     async 'O domínio aponta para o servidor'() {
-      for (const nome of [dominio, `www.${dominio}`, `api.${dominio}`, `auth.${dominio}`]) {
+      for (const nome of nomes) {
         await exigirEnderecoPublico(nome);
       }
     },
@@ -307,6 +336,9 @@ async function conferirDeFora(texto) {
   if (!enderecos) return false;
 
   return rodar({
+    async 'Sem IPv6 (AAAA) no DNS'() {
+      for (const nome of nomes) await exigirSemIpv6(nome);
+    },
     ...itensPublicos({ dominio }),
     async 'Portas internas fechadas'() {
       const abertas = await Promise.all(

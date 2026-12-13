@@ -16,17 +16,39 @@ Pensado para **Ubuntu** (22.04 ou mais novo). Troque nos comandos:
 
 ## 1. Proteger o servidor
 
-### Usuário sem root e SSH só por chave
+### Usuário sem root
 
 Como `root`, no primeiro acesso (pule o que o provedor já tiver feito):
 
 ```sh
 adduser deploy
 usermod -aG sudo deploy
-rsync --archive --chown=deploy:deploy ~/.ssh /home/deploy   # a mesma chave SSH
 ```
 
-**Antes de fechar o `root`, entre como `deploy` em outro terminal** e rode `sudo true`. Depois:
+### Chave SSH
+
+A chave é um par de arquivos: a parte privada fica no seu computador e nunca sai dele; a pública vai para o servidor. No seu computador (PowerShell), crie uma se ainda não tiver:
+
+```powershell
+ssh-keygen -t ed25519    # aceite o caminho sugerido e ponha uma senha na chave
+```
+
+Depois instale a parte pública na conta `deploy` (os dois comandos pedem a senha criada pelo `adduser`):
+
+```powershell
+scp $env:USERPROFILE\.ssh\id_ed25519.pub deploy@203.0.113.10:chave.pub
+ssh deploy@203.0.113.10 "umask 077; mkdir -p .ssh; cat chave.pub >> .ssh/authorized_keys; rm chave.pub"
+```
+
+### SSH só por chave
+
+**Antes de desligar a senha, prove que a chave entra.** Em outro terminal do seu computador, com a senha proibida:
+
+```powershell
+ssh -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no deploy@203.0.113.10
+```
+
+Entrando (a senha que ele pode pedir é a da chave, não a do servidor), rode `sudo true` lá dentro. **Se não entrar, não siga:** depois do próximo comando, só a chave abre o servidor. Deixe a sessão atual aberta e rode:
 
 ```sh
 printf 'PermitRootLogin no\nPasswordAuthentication no\nKbdInteractiveAuthentication no\n' \
@@ -36,6 +58,8 @@ sudo sshd -T | grep -Ei '^(port|permitrootlogin|passwordauthentication|kbdintera
 ```
 
 O último mostra o que está valendo: `port 22` e as outras três com `no`. O prefixo `00-` importa: o SSH usa o primeiro valor que lê.
+
+**Se a porta não for 22**, o firewall abaixo trancaria você para fora: troque `OpenSSH` pela porta mostrada (`sudo ufw allow 2222/tcp`, por exemplo).
 
 ### Firewall
 
@@ -65,6 +89,7 @@ Tem de aparecer "Directory listing for /". Não espere "conexão recusada" numa 
 ### Atualizações de segurança automáticas
 
 ```sh
+sudo apt update
 sudo apt install unattended-upgrades
 sudo dpkg-reconfigure -plow unattended-upgrades    # responda Sim
 apt-config dump APT::Periodic
@@ -86,11 +111,13 @@ No painel do domínio, em **registros DNS**:
 - **Nenhum registro AAAA** (IPv6). A rede do Docker da montagem não usa IPv6, e quem chegasse por ele apareceria com o IP do Docker, dividindo o mesmo limite de requisições.
 - "Child nameservers" é outra coisa (servidor de DNS próprio): não cria endereço nenhum.
 
-Confira antes de seguir, porque o certificado depende disso (pode levar alguns minutos, e até algumas horas para sumir um registro antigo):
+Confira os quatro nomes antes de seguir, porque o certificado depende disso (pode levar alguns minutos, e até algumas horas para sumir um registro antigo). Pergunte a um servidor público: o do seu roteador pode responder de memória.
 
 ```sh
-nslookup api.seudominio.example 1.1.1.1
-nslookup -type=AAAA seudominio.example 1.1.1.1    # não pode trazer endereço
+for nome in seudominio.example www.seudominio.example api.seudominio.example auth.seudominio.example; do
+  nslookup "$nome" 1.1.1.1                 # o IPv4 da VPS
+  nslookup -type=AAAA "$nome" 8.8.8.8      # não pode trazer endereço
+done
 ```
 
 ## 3. Memória e disco
@@ -224,12 +251,18 @@ dc logs auth | grep '"path":"/token"' | tail -3
 
 O `remote_addr` tem de ser o IP público de quem entrou. Se vier `172.x`, o limite por IP é um só para todo mundo: investigue antes de convidar.
 
-Com o app aberto e logado, depois de cada passo abaixo você tem de continuar logado:
+Com o app aberto e logado, faça os três testes abaixo, **um de cada vez**. Depois de cada um, recarregue a página: você tem de continuar logado.
 
 ```sh
 dc down && dc up -d --wait
+```
+
+```sh
 dc up -d --force-recreate auth
-sudo reboot                  # o app volta sozinho em um ou dois minutos
+```
+
+```sh
+sudo reboot    # o app volta sozinho em um ou dois minutos
 ```
 
 **Nunca use `dc down -v`:** apaga o banco e os certificados.
@@ -249,15 +282,19 @@ dc up -d --force-recreate --no-deps caddy    # o compose não percebe mudança n
 
 Nesta ordem, a API antiga continua no ar se a migração falhar; nesse caso, **pare** e siga [Se a migração falhar](producao-local.md#se-a-migração-falhar). Ao terminar, rode de novo a conferência de fora, do seu computador.
 
+Nas seções do [guia local](producao-local.md), na VPS, use `dc` onde houver `docker compose -f infra/producao/compose.yml`, e o `docker run` do passo 6 onde houver `node infra/producao/chaves.mjs` (trocando o `validade` do fim pelo comando pedido). Sem isso, o Docker responde "permission denied".
+
 ## Membro que perdeu o acesso
 
 Se a conta de um membro foi excluída no login e criada de novo, o app religa pelo e-mail verificado ([ADR 0004](../adr/0004-religar-membro-pelo-email.md)). Se ele vê "sem permissão", a conta antiga ainda existe, e a saída é excluí-la de vez. **Antes, confirme quem controla o e-mail:** quem o controlar entra com o papel daquele membro. Quem saiu da equipe deve ser removido dela.
 
+O id da conta antiga está no banco do app. **Não procure pelo e-mail no banco do login:** a conta excluída fica lá com o e-mail embaralhado, e a busca só acha a nova.
+
 ```sh
-dc exec db psql -U postgres -c "select id, email, created_at from auth.users where email = 'pessoa@acme.example';"
+dc exec db psql -U postgres -c "select supabase_id from public.users where email = 'pessoa@acme.example';"
 ```
 
-Com o `id` da conta **antiga** (a mais velha):
+Com esse `supabase_id`:
 
 ```sh
 dc exec api node -e "fetch(process.env.SUPABASE_URL+'/auth/v1/admin/users/'+process.argv[1],{method:'DELETE',headers:{Authorization:'Bearer '+process.env.SUPABASE_SECRET_KEY}}).then(r=>console.log(r.status))" COLE-O-ID

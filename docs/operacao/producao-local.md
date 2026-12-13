@@ -10,7 +10,7 @@ api ─► caddy:8000 ─► auth          (porta interna, para a Admin API do l
 api, auth, migrate ─► db           (rede sem saída para a internet)
 ```
 
-Para publicar num servidor, siga o [guia da VPS](vps.md). Para publicar num servidor, siga o [guia da VPS](vps.md). Os comandos rodam na raiz do repositório. Troque `seudominio.example` pelo seu domínio. **O domínio, os segredos e o `.env` nunca vão para o git.**
+Para publicar num servidor, siga o [guia da VPS](vps.md). Os comandos rodam na raiz do repositório. Troque `seudominio.example` pelo seu domínio. **O domínio, os segredos e o `.env` nunca vão para o git.**
 
 ## Criar o `.env`
 

@@ -5,8 +5,10 @@ import { createServer } from 'node:net';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
+  codigoDoErro,
   enderecoPublico,
   exigirEnderecoPublico,
+  exigirSemIpv6,
   normalizarDominio,
   portaAberta,
   rodar,
@@ -67,6 +69,45 @@ test('domínio com endereço público passa', async () => {
   await exigirEnderecoPublico('seudominio.example', procurar);
 });
 
+test('falha do DNS diz qual nome não respondeu', async () => {
+  const procurar = async () => {
+    throw Object.assign(new Error('getaddrinfo'), { code: 'ENOTFOUND' });
+  };
+  await assert.rejects(
+    exigirEnderecoPublico('www.seudominio.example', procurar),
+    /www\.seudominio\.example: ENOTFOUND/,
+  );
+});
+
+/** Um servidor de DNS que sempre falha com este código. */
+const dnsQueFalha = (codigo) => async () => {
+  throw Object.assign(new Error(codigo), { code: codigo });
+};
+
+test('basta um servidor de DNS ver o IPv6 para o nome ser recusado', async () => {
+  // O roteador (ou um cache) pode dizer que não há, enquanto o resto do mundo ainda recebe.
+  const servidores = [dnsQueFalha('ENODATA'), async () => ['2001:db8::1']];
+  await assert.rejects(
+    exigirSemIpv6('api.seudominio.example', servidores),
+    /api\.seudominio\.example.*2001:db8::1/,
+  );
+});
+
+test('nome sem registro IPv6 em nenhum servidor passa', async () => {
+  await exigirSemIpv6('api.seudominio.example', [dnsQueFalha('ENODATA'), dnsQueFalha('ENOTFOUND')]);
+});
+
+test('DNS que não respondeu não prova que falta o IPv6', async () => {
+  await assert.rejects(
+    exigirSemIpv6('api.seudominio.example', [dnsQueFalha('ESERVFAIL')]),
+    /ESERVFAIL/,
+  );
+});
+
+test('resposta de erro sem JSON não vira erro de leitura', async () => {
+  assert.equal(await codigoDoErro(new Response('Bad Gateway', { status: 502 })), undefined);
+});
+
 test('porta com programa escutando está aberta; fechada, não', async () => {
   const servidor = createServer().listen(0, '127.0.0.1');
   await once(servidor, 'listening');
@@ -80,7 +121,7 @@ test('porta com programa escutando está aberta; fechada, não', async () => {
 
 test('porta que não responde conta como fechada, depois do prazo', async () => {
   // 203.0.113.0/24 é reservado para documentação: ninguém responde.
-  assert.equal(await portaAberta('203.0.113.1', 80, 200), false);
+  assert.equal(await portaAberta('203.0.113.1', 49999, 200), false);
 });
 
 test('um item que falha diz o motivo, e os outros rodam mesmo assim', async () => {
@@ -127,6 +168,9 @@ test('o comando sem domínio mostra a forma de uso e sai com erro', async () => 
 test('o comando com um domínio que não existe para no DNS, com o motivo', async () => {
   const { codigo, saida } = await comando('sem-servidor.invalid');
   assert.equal(codigo, 1);
-  assert.match(saida, /FALHOU {2}O domínio aponta para o servidor: ENOTFOUND/);
+  assert.match(
+    saida,
+    /FALHOU {2}O domínio aponta para o servidor: sem-servidor\.invalid: ENOTFOUND/,
+  );
   assert.equal(saida.match(/FALHOU/g).length, 1, saida);
 });
