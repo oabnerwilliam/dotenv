@@ -35,6 +35,7 @@ Na revisão de 2026-12-01, as anteriores viraram as histórias 18 a 21.
 | História 06 da fase 2, 2026-12-06 | O seletor "Escolher da conexão" lista até 500 repositórios sem busca; o cache da lista é por instância da API (mais de uma instância repete a chamada, no máximo a cada minuto). | Se uma equipe passar de ~100 repositórios, ou ao escalar a API |
 | História 06 da fase 2, 2026-12-06 | Deduplicar chamadas simultâneas à lista de repositórios e guardar a falha por alguns segundos (um token inválido hoje bate na plataforma a cada abertura do painel). | Ao escalar (a leitura de deploys da 07 não usa essa lista) |
 | Fase 3, história 02, 2026-12-12 | O front carrega o `supabase-js` inteiro (227 kB; 60 kB comprimido) e usa só o Auth. Trocar por `@supabase/auth-js` mexe no login e nas contas salvas. | Se o primeiro carregamento incomodar |
+| Antiga 12 da fase 1, adiada no planejamento da fase 3 história 04, 2026-12-13 | **Acessibilidade.** Conferir retorno de foco no Safari, leitor de tela e zoom de 200%; e os casos em que o foco se perde: cai no `body`, `useRescueFocus` leva ao título depois de clique em área vazia, "Tentar de novo" bem-sucedido na falha da conta, falha ao arquivar leva ao diálogo, área rolável sem foco com nomes longos em tela pequena e "Tentar de novo" sem retorno visível sem rede (PRs #3, #5, #9, #10, #11 e história 13). | História própria depois da fase 3, ou se alguém usar o app com teclado ou leitor de tela e reclamar |
 
 ## Precisam de decisão
 

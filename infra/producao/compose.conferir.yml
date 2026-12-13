@@ -3,9 +3,10 @@ services:
   caddy:
     networks:
       borda:
-        # Dentro da rede, os três endereços chegam ao Caddy como chegariam pela internet.
+        # Dentro da rede, os endereços chegam ao Caddy como chegariam pela internet.
         aliases:
           - ${DOMINIO}
+          - www.${DOMINIO}
           - api.${DOMINIO}
           - auth.${DOMINIO}
 
@@ -24,5 +25,6 @@ services:
       NODE_EXTRA_CA_CERTS: /caddy-dados/caddy/pki/authorities/local/root.crt
     volumes:
       - ./conferir.mjs:/conferir.mjs:ro
+      - ./conferir-publico.mjs:/conferir-publico.mjs:ro
       - caddy_dados:/caddy-dados:ro
     command: ['node', '/conferir.mjs']

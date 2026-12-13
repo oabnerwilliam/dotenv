@@ -3,14 +3,14 @@
 Um só [compose](../../infra/producao/compose.yml) sobe o app inteiro. É o mesmo no computador, no CI e na VPS: só o `infra/producao/.env` muda. As decisões estão nos ADRs [0009](../adr/0009-gotrue-isolado.md) e [0010](../adr/0010-imagens-de-producao.md).
 
 ```
-internet ─ 80/443 ─► caddy ─┬─► web:8080     seudominio.example
+internet ─ 80/443 ─► caddy ─┬─► web:8080     seudominio.example (o www redireciona)
                             ├─► api:3333     api.seudominio.example
                             └─► auth:9999    auth.seudominio.example/auth/v1
 api ─► caddy:8000 ─► auth          (porta interna, para a Admin API do login)
 api, auth, migrate ─► db           (rede sem saída para a internet)
 ```
 
-Os comandos rodam na raiz do repositório. Troque `seudominio.example` pelo seu domínio. **O domínio, os segredos e o `.env` nunca vão para o git.**
+Para publicar num servidor, siga o [guia da VPS](vps.md). Os comandos rodam na raiz do repositório. Troque `seudominio.example` pelo seu domínio. **O domínio, os segredos e o `.env` nunca vão para o git.**
 
 ## Criar o `.env`
 
@@ -106,10 +106,10 @@ Sobe tudo do zero com dados fictícios, em outras portas e sem tocar no seu `.en
 É o que prova o login com o Google antes de ter servidor. No PowerShell, **como administrador**:
 
 1. Libere as portas 80 e 443. Com o Apache do XAMPP: `Stop-Service Apache2.4`.
-2. Aponte os três endereços para o seu computador (enquanto isso, o que houver no domínio não abre aqui):
+2. Aponte os endereços para o seu computador (enquanto isso, o que houver no domínio não abre aqui):
 
    ```powershell
-   Add-Content "$env:windir\System32\drivers\etc\hosts" "`r`n127.0.0.1 seudominio.example api.seudominio.example auth.seudominio.example"
+   Add-Content "$env:windir\System32\drivers\etc\hosts" "`r`n127.0.0.1 seudominio.example www.seudominio.example api.seudominio.example auth.seudominio.example"
    ```
 3. No `.env`, além do que já foi preenchido: `CADDY_CERTS=local_certs` e `HSTS_SEGUNDOS=0`.
 4. Suba (comando de [Subir](#subir)).
