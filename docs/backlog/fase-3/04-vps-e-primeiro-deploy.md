@@ -1,6 +1,6 @@
 # 04 — Preparar a VPS e primeiro deploy
 
-**Estado:** a fazer (plano aguardando aprovação) · **Branch:** `chore/f3-04-vps-e-primeiro-deploy` · **Depende de:** 03 · **Spec:** [infra em VPS](../../superpowers/specs/2026-12-01-infra-vps-design.md), "Restrições" e "Desenho" item 8 · **Tela:** nenhuma
+**Estado:** em andamento (plano aprovado em 2026-12-13) · **Branch:** `chore/f3-04-vps-e-primeiro-deploy` · **Depende de:** 03 · **Spec:** [infra em VPS](../../superpowers/specs/2026-12-01-infra-vps-design.md), "Restrições" e "Desenho" item 8 · **Tela:** nenhuma
 
 **É a primeira história que toca a produção real:** vale a regra "parar e perguntar" do `CLAUDE.md` (DNS, firewall, segredos e Google de produção são do usuário).
 
@@ -84,10 +84,10 @@ Execução na sessão principal (`superpowers:executing-plans`), com TDD, commit
 
 **Só na linha de comando:** o domínio, `api.`, `auth.` e `www.` resolvem para endereço público; portas 2375, 3333, 5432, 8000, 8080 e 9999 fechadas.
 
-- [ ] Testes: `normalizarDominio` (os casos do foco 2); `enderecoPublico` recusa `127.0.0.1`, `10.0.0.1`, `172.18.0.1`, `192.168.0.1` e `::1` e aceita `203.0.113.7`; `portaAberta` é `true` num servidor local de teste e `false` depois de fechado; `rodar` devolve `false` quando um item lança e escreve o motivo.
-- [ ] Ver falhar (`node --test "infra/producao/__tests__/*.test.mjs"`), implementar, ver passar.
-- [ ] `pnpm smoke:stack` passa com os itens importados.
-- [ ] Commit: `chore(fase 3): confere o app publicado de fora`.
+- [x] Testes: `normalizarDominio` (os casos do foco 2); `enderecoPublico` recusa `127.0.0.1`, `10.0.0.1`, `172.18.0.1`, `192.168.0.1` e `::1` e aceita `203.0.113.7`; `portaAberta` é `true` num servidor local de teste e `false` depois de fechado; `rodar` devolve `false` quando um item lança e escreve o motivo.
+- [x] Ver falhar (`node --test "infra/producao/__tests__/*.test.mjs"`), implementar, ver passar.
+- [x] `pnpm smoke:stack` passa com os itens importados.
+- [x] Commit: `chore(fase 3): confere o app publicado de fora`.
 
 ### Tarefa 2: `www` redireciona
 
