@@ -41,8 +41,8 @@ Não tem tarefas, testes detalhados nem critérios de aceite fechados: isso entr
 |---|---|---|---|---|
 | Fase 1 | 20 | 0 | 0 | 21 (a 12 foi substituída pela infra em VPS) |
 | Fase 2 | 15 | 2 | 10 | 27 (a 18 não existe) |
-| Fase 3 | 2 | 0 | 4 | 6 |
-| Manutenção | 8 | 3 | 2 | 13 |
+| Fase 3 | 3 | 0 | 3 | 6 |
+| Manutenção | 8 | 3 | 3 | 14 |
 | Navegação | 4 | 0 | 1 | 5 |
 
 Neste momento nada está em desenvolvimento: a `main` está limpa, e o que não está concluído espera a vez.
@@ -51,7 +51,7 @@ Neste momento nada está em desenvolvimento: a `main` está limpa, e o que não 
 
 ## Próximas tarefas
 
-Ordem geral de prioridade entre as trilhas, definida pelo usuário em 2026-12-11. **Pausada em 2026-12-12:** a [fase 3](fase-3/README.md) vem primeiro, e a próxima é a 03. Quando a fila voltar, pega sempre a **primeira linha não concluída**; ao concluir uma, ela sai daqui (e ganha o merge no arquivo da história).
+Ordem geral de prioridade entre as trilhas, definida pelo usuário em 2026-12-11. **Pausada em 2026-12-12:** a [fase 3](fase-3/README.md) vem primeiro, e a próxima é a 04. Quando a fila voltar, pega sempre a **primeira linha não concluída**; ao concluir uma, ela sai daqui (e ganha o merge no arquivo da história).
 
 | # | Trilha e história | Estado | O que tem pela frente |
 |---|---|---|---|
@@ -69,7 +69,7 @@ Ordem geral de prioridade entre as trilhas, definida pelo usuário em 2026-12-11
 Ainda não entraram na ordem de prioridade; entram quando o usuário decidir.
 
 - **Fase 2:** [23](fase-2/23-ligar-observacoes-guardadas.md) (a implementar), [27](fase-2/27-identidade-e-atribuir-a-mim.md) (depois da nav 04), [22](fase-2/22-varias-branches-base.md), [13](fase-2/13-sync-na-interface.md) e os adaptadores [14](fase-2/14-adaptador-gitlab.md) a [17](fase-2/17-adaptador-taiga.md) (quando uma equipe pedir).
-- **Chore:** [06 Ajustes de interface](chore/06-ajustes-de-interface.md) (a planejar; tem mudança visual grande, que volta para o usuário aprovar).
+- **Chore:** [06 Ajustes de interface](chore/06-ajustes-de-interface.md) (a planejar; tem mudança visual grande, que volta para o usuário aprovar) e [14 Limite por token de ingestão](chore/14-limite-por-token-de-ingestao.md) (a planejar).
 - **Fase 3** (em execução, à frente desta fila): a publicação em VPS com Docker, [seis histórias sequenciais](fase-3/README.md) ([spec da infra](../superpowers/specs/2026-12-01-infra-vps-design.md)).
 - **Pendências** sem história: [`pendencias.md`](pendencias.md).
 
@@ -128,7 +128,7 @@ Seis histórias **em sequência** (cada PR depende do anterior), só com esquele
 |---|---|---|---|
 | [01](fase-3/01-teste-do-gotrue.md) | Teste descartável do GoTrue isolado (portão de risco; [ADR 0009](../adr/0009-gotrue-isolado.md)) | concluída | — |
 | [02](fase-3/02-dockerfiles-de-producao.md) | Dockerfiles de produção e `trust proxy` | concluída | — |
-| [03](fase-3/03-compose-de-producao.md) | Compose de produção, Caddy e migração (testado em máquina local) | a planejar | — |
+| [03](fase-3/03-compose-de-producao.md) | Compose de produção, Caddy e migração (testado em máquina local) | concluída | — |
 | [04](fase-3/04-vps-e-primeiro-deploy.md) | Preparar a VPS e primeiro deploy (DNS, endurecimento, segredos, Google de produção) | a planejar | — |
 | [05](fase-3/05-pipeline-de-imagens.md) | Pipeline de imagens (GitHub Actions para GHCR), deploy e rollback | a planejar | — |
 | [06](fase-3/06-backup-e-operacao.md) | Backup, restauração testada e documento de operação | a planejar | — |
@@ -141,7 +141,7 @@ Seis histórias **em sequência** (cada PR depende do anterior), só com esquele
 
 **Concluídas (8):** 01 Portões locais recortados · 02 Limpeza de pendências · 03 Trecho do GitHub Actions usa a action `notify-deploy` · 04 Action v2 (só a base do .env) · 05 `safeFetch` cancelável e reserva pela hora do banco · 12 Deploy na branch base não marca o ambiente "em uso" ([PR #99](https://github.com/oabnerwilliam/dotenv/pull/99)) · 07 Redeploy é deploy novo; "mesmo deploy" só dentro da janela ([PR #101](https://github.com/oabnerwilliam/dotenv/pull/101)) · 13 Leitura de redeploy depois de um aviso do mesmo commit ([PR #103](https://github.com/oabnerwilliam/dotenv/pull/103)).
 
-**Faltam (5):**
+**Faltam (6):**
 
 | # | Item | Tipo | Estado | Fila |
 |---|---|---|---|---|
@@ -150,6 +150,7 @@ Seis histórias **em sequência** (cada PR depende do anterior), só com esquele
 | [11](chore/11-paginacao-dos-deploys-recentes.md) | Paginação dos "Deploys recentes" (5 por página; na subpágina "Aviso do pipeline") | chore | a implementar | 7 |
 | [10](chore/10-sem-resumo-com-um-servico.md) | Sem resumo "1/1 alinhado" quando o ambiente tem um só serviço | chore | a implementar | 8 |
 | [06](chore/06-ajustes-de-interface.md) | Ajustes de interface (tabela de deploys, dicas dos campos, cards compactos do board) | chore | a planejar | — |
+| [14](chore/14-limite-por-token-de-ingestao.md) | Limite por token de ingestão e poda do Histórico | chore | a planejar | — |
 
 ---
 

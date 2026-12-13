@@ -1,0 +1,28 @@
+# Somado ao compose.yml só para conferir a montagem (pnpm smoke:stack). Não é usado no ar.
+services:
+  caddy:
+    networks:
+      borda:
+        # Dentro da rede, os três endereços chegam ao Caddy como chegariam pela internet.
+        aliases:
+          - ${DOMINIO}
+          - api.${DOMINIO}
+          - auth.${DOMINIO}
+
+  conferir:
+    image: node:22.24.0-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498
+    profiles: [conferir]
+    depends_on:
+      caddy:
+        condition: service_healthy
+    networks: [borda]
+    environment:
+      DOMINIO: ${DOMINIO}
+      SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY}
+      GOTRUE_JWT_KEYS: ${GOTRUE_JWT_KEYS}
+      # A autoridade própria do Caddy (CADDY_CERTS=local_certs): o https é conferido de verdade.
+      NODE_EXTRA_CA_CERTS: /caddy-dados/caddy/pki/authorities/local/root.crt
+    volumes:
+      - ./conferir.mjs:/conferir.mjs:ro
+      - caddy_dados:/caddy-dados:ro
+    command: ['node', '/conferir.mjs']

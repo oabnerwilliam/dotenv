@@ -16,9 +16,10 @@
     "gates": "node scripts/gates-changed.mjs",
     "gates:test": "node --test \"scripts/__tests__/*.test.mjs\"",
     "typecheck": "pnpm run codegen && tsc --noEmit -p tsconfig.e2e.json && pnpm -r run typecheck",
-    "test": "pnpm run codegen && pnpm -r run test",
+    "test": "pnpm run codegen && node --test \"infra/**/__tests__/*.test.mjs\" && pnpm -r run test",
     "test:e2e": "pnpm run codegen && playwright test",
     "smoke:images": "node scripts/smoke-images.mjs",
+    "smoke:stack": "node scripts/smoke-stack.mjs",
     "build": "pnpm run codegen && pnpm -r run build"
   },
   "devDependencies": {

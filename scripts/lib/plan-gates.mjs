@@ -31,7 +31,7 @@ const HEALTH = 'e2e/health.spec.ts';
  * @param {{ changedFiles: string[], e2eSpecs: string[], all: boolean }} input
  * @returns {{
  *   lint: true, typecheck: true, build: true,
- *   unit: 'all' | { api: boolean, web: boolean },
+ *   unit: 'all' | { api: boolean, web: boolean, infra: boolean },
  *   e2e: 'all' | string[] | null
  * }}
  */
@@ -42,6 +42,7 @@ export function planGates({ changedFiles, e2eSpecs, all }) {
     : {
         api: changedFiles.some((f) => f.startsWith('apps/api/')),
         web: changedFiles.some((f) => f.startsWith('apps/web/')),
+        infra: changedFiles.some((f) => f.startsWith('infra/')),
       };
 
   // Specs que a própria história mudou entram sozinhos, além dos passados à mão.

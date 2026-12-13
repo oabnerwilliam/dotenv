@@ -1,6 +1,6 @@
 # Imagens de produção
 
-Três imagens, construídas com a raiz do repositório como contexto. A decisão está no [ADR 0010](../adr/0010-imagens-de-producao.md). O compose que junta tudo é a história 03 da fase 3.
+Três imagens, construídas com a raiz do repositório como contexto. A decisão está no [ADR 0010](../adr/0010-imagens-de-producao.md). O compose que junta tudo está no [guia da montagem de produção](producao-local.md).
 
 | Imagem | Construir | O que faz |
 |---|---|---|
