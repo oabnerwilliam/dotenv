@@ -40,6 +40,8 @@ scp $env:USERPROFILE\.ssh\id_ed25519.pub deploy@203.0.113.10:chave.pub
 ssh deploy@203.0.113.10 "umask 077; mkdir -p .ssh; cat chave.pub >> .ssh/authorized_keys; rm chave.pub"
 ```
 
+Se o `scp` responder `Permission denied`, o provedor já instalou a sua chave no `root` e desligou a senha. Copie-a de lá, **como `root`**: `rsync --archive --chown=deploy:deploy ~/.ssh /home/deploy`.
+
 ### SSH só por chave
 
 **Antes de desligar a senha, prove que a chave entra.** Em outro terminal do seu computador, com a senha proibida:
@@ -111,7 +113,7 @@ No painel do domínio, em **registros DNS**:
 - **Nenhum registro AAAA** (IPv6). A rede do Docker da montagem não usa IPv6, e quem chegasse por ele apareceria com o IP do Docker, dividindo o mesmo limite de requisições.
 - "Child nameservers" é outra coisa (servidor de DNS próprio): não cria endereço nenhum.
 
-Confira os quatro nomes antes de seguir, porque o certificado depende disso (pode levar alguns minutos, e até algumas horas para sumir um registro antigo). Pergunte a um servidor público: o do seu roteador pode responder de memória.
+Confira os quatro nomes antes de seguir, porque o certificado depende disso (pode levar alguns minutos, e até algumas horas para sumir um registro antigo). Pergunte a um servidor público: o do seu roteador pode responder de memória. Este bloco roda **na VPS** (não funciona no PowerShell):
 
 ```sh
 for nome in seudominio.example www.seudominio.example api.seudominio.example auth.seudominio.example; do
@@ -294,7 +296,7 @@ O id da conta antiga está no banco do app. **Não procure pelo e-mail no banco 
 dc exec db psql -U postgres -c "select supabase_id from public.users where email = 'pessoa@acme.example';"
 ```
 
-Com esse `supabase_id`:
+O app grava o e-mail em minúsculas: escreva-o assim na busca. Com esse `supabase_id`:
 
 ```sh
 dc exec api node -e "fetch(process.env.SUPABASE_URL+'/auth/v1/admin/users/'+process.argv[1],{method:'DELETE',headers:{Authorization:'Bearer '+process.env.SUPABASE_SECRET_KEY}}).then(r=>console.log(r.status))" COLE-O-ID
