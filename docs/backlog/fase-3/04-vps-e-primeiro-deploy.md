@@ -93,9 +93,9 @@ Execução na sessão principal (`superpowers:executing-plans`), com TDD, commit
 
 **Arquivos:** `infra/producao/Caddyfile`, `compose.conferir.yml` (apelido `www.`), `conferir-publico.mjs`.
 
-- [ ] Item: `https://www.seudominio.example/projetos/acme` responde 308 para o mesmo caminho sem `www`, com HSTS. Ver falhar no `smoke:stack`.
-- [ ] Bloco `www.{$DOMINIO}` com `redir` permanente para `https://{$DOMINIO}{uri}`; ver passar.
-- [ ] Commit: `chore(fase 3): redireciona o www para o domínio`.
+- [x] Item: `https://www.seudominio.example/projetos/acme` responde 308 para o mesmo caminho sem `www`, com HSTS. Ver falhar no `smoke:stack`.
+- [x] Bloco `www.{$DOMINIO}` com `redir` permanente para `https://{$DOMINIO}{uri}`; ver passar.
+- [x] Commit: `chore(fase 3): redireciona o www para o domínio`.
 
 ### Tarefa 3: guia da VPS
 
@@ -113,8 +113,8 @@ Cada comando com o que faz e o resultado esperado, nesta ordem:
 9. Atualizar (os comandos do guia local, com `git pull` antes e o `caddy` recriado).
 10. Membro que perdeu o acesso depois de ter a conta recriada (ADR 0004): excluir de vez a conta antiga no login, só depois de confirmar quem controla o e-mail. Quem saiu da equipe deve ser removido dela.
 
-- [ ] Escrever o guia e conferir os comandos contra `producao-local.md` e o compose.
-- [ ] Commit: `docs(fase 3): guia da publicação na VPS`.
+- [x] Escrever o guia e conferir os comandos contra `producao-local.md` e o compose.
+- [x] Commit: `docs(fase 3): guia da publicação na VPS`.
 - [ ] Revisor; `pnpm gates`; PR `chore(fase 3): prepara a publicação na VPS`, com a linha de acessibilidade em `pendencias.md`; merge.
 
 ### Tarefa 4: primeiro deploy (usuário, com o guia)
