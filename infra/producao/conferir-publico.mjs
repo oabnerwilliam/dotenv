@@ -155,6 +155,16 @@ export function itensPublicos({ dominio, chaveDeServico }) {
       }
     },
 
+    async 'O www vai para o domínio'() {
+      const resposta = await pedir(`https://www.${dominio}/projetos/acme?aba=1`);
+      const destino = resposta.headers.get('location');
+      exigir(
+        resposta.status === 308 && destino === `${FRONT}/projetos/acme?aba=1`,
+        `status ${resposta.status}, ${destino}`,
+      );
+      exigirHsts(resposta);
+    },
+
     async 'API pública, liberada só para o front'() {
       const nossa = await pedir(`${API}/health`, { headers: { Origin: FRONT } });
       exigir(nossa.status === 200, `status ${nossa.status}`);
@@ -288,7 +298,7 @@ async function conferirDeFora(texto) {
 
   const enderecos = await rodar({
     async 'O domínio aponta para o servidor'() {
-      for (const nome of [dominio, `api.${dominio}`, `auth.${dominio}`]) {
+      for (const nome of [dominio, `www.${dominio}`, `api.${dominio}`, `auth.${dominio}`]) {
         await exigirEnderecoPublico(nome);
       }
     },

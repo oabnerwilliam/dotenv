@@ -3,9 +3,10 @@ services:
   caddy:
     networks:
       borda:
-        # Dentro da rede, os três endereços chegam ao Caddy como chegariam pela internet.
+        # Dentro da rede, os endereços chegam ao Caddy como chegariam pela internet.
         aliases:
           - ${DOMINIO}
+          - www.${DOMINIO}
           - api.${DOMINIO}
           - auth.${DOMINIO}
 

@@ -1,4 +1,4 @@
-# O Caddy da borda da montagem de produção: os três endereços públicos, com TLS, e uma porta
+# O Caddy da borda da montagem de produção: os endereços públicos, com TLS, e uma porta
 # interna para a API chegar ao login.
 {
 	# `local_certs` no computador e no CI; vazio na VPS, com certificados do Let's Encrypt.
@@ -9,7 +9,7 @@
 	}
 }
 
-# O HSTS é da borda, nos três endereços: o `>` faz valer por cima do que o serviço mandar.
+# O HSTS é da borda, em todos os endereços: o `>` faz valer por cima do que o serviço mandar.
 (hsts) {
 	header >Strict-Transport-Security "max-age={$HSTS_SEGUNDOS:31536000}"
 }
@@ -18,6 +18,13 @@
 	import hsts
 	# A CSP e o cache são da imagem do front e passam como vêm.
 	reverse_proxy web:8080
+}
+
+# Quem digita `www` vai para o endereço que o login e a API conhecem. Sem o registro de DNS, só este
+# certificado falha; o resto do app segue.
+www.{$DOMINIO} {
+	import hsts
+	redir https://{$DOMINIO}{uri} 308
 }
 
 api.{$DOMINIO} {
