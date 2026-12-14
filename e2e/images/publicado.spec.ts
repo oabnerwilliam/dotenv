@@ -2,6 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { resetDb } from '../support/db';
 import { loginAs } from '../support/login';
+import { openTeamPage } from '../support/teamPages';
 import { openNewProject, projectSelect } from '../support/projectSelect';
 
 const OWNER = { email: 'dono@acme.example', name: 'Dona Acme' };
@@ -12,8 +13,8 @@ test.beforeEach(async () => {
 
 const heading = (page: Page, name: string) => page.getByRole('heading', { level: 1, name });
 const sidebar = (page: Page) => page.getByRole('complementary', { name: 'Menu lateral' });
-const teamMenu = (page: Page) =>
-  page.getByRole('banner').getByRole('button', { name: 'Equipe Acme' });
+const userMenu = (page: Page) =>
+  page.getByRole('banner').getByRole('button', { name: OWNER.name, exact: true });
 
 async function createAcme(page: Page) {
   await loginAs(page, OWNER);
@@ -60,9 +61,11 @@ test('o app publicado funciona sem violar a CSP', async ({ page }) => {
   expect(await stylesWithNonce(page)).toBeGreaterThan(0);
   await page.keyboard.press('Escape');
 
-  // O menu da equipe e uma tela carregada à parte.
-  await teamMenu(page).click();
-  await page.getByRole('menuitem', { name: 'Membros' }).click();
+  // O menu do usuário e uma tela carregada à parte.
+  await userMenu(page).click();
+  await expect(page.getByRole('menuitem', { name: 'Sair' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await openTeamPage(page, 'Membros');
   await expect(heading(page, 'Membros')).toBeVisible();
 
   // Link direto e recarga: quem responde é o Caddy, com o index.html e um nonce novo.

@@ -40,10 +40,10 @@ test('o dono cria a equipe, chega ao projeto e sai pelo menu', async ({ page }) 
   // Recarregar apaga o cache do navegador: a equipe e a sessão precisam vir de novo.
   await page.reload();
   await expect(heading(page, 'Board')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Equipe Acme' })).toBeVisible();
+  await expect(page.getByRole('button', { name: OWNER.name, exact: true })).toBeVisible();
   await expect(page).toHaveURL('/p/atlas');
 
-  await page.getByRole('button', { name: 'Equipe Acme' }).click();
+  await page.getByRole('button', { name: OWNER.name, exact: true }).click();
   await page.getByRole('menuitem', { name: 'Sair' }).click();
   await expect(page).toHaveURL('/login');
 });

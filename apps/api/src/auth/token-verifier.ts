@@ -1,4 +1,4 @@
-import { sanitizeName } from '@env/shared';
+import { NO_NAME, sanitizeName } from '@env/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { errors, jwtVerify, type JWTPayload, type JWTVerifyGetKey } from 'jose';
 import { z } from 'zod';
@@ -57,7 +57,7 @@ export class TokenVerifier {
     const metadata = asRecord(payload.user_metadata);
     return {
       supabaseId: supabaseId.data,
-      name: displayName(metadata.full_name) ?? displayName(metadata.name) ?? 'Sem nome',
+      name: displayName(metadata.full_name) ?? displayName(metadata.name) ?? NO_NAME,
       avatarUrl: httpsUrl(metadata.avatar_url),
       claimedEmail: shortText(payload.email, EMAIL_MAX),
     };

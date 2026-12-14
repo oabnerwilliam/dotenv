@@ -10,7 +10,7 @@ Em desenvolvimento. A fase 1 é o controle manual; as integrações com GitHub e
 
 ## O que já funciona
 
-- **Acesso:** login com Google; só entra quem é membro ou foi convidado. Quem usa mais de uma conta troca entre elas pelo menu da equipe.
+- **Acesso:** login com Google; só entra quem é membro ou foi convidado. Quem usa mais de uma conta troca entre elas pelo menu do avatar.
 - **Equipe:** convidar pessoas, cancelar convites, mudar papéis (admin ou membro) e remover membros.
 - **Projetos:** criar, renomear, arquivar e navegar entre eles.
 - **Configurações do projeto:** serviços, ambientes e regras (padrão do ticket, prazo das reservas e validação de branches).

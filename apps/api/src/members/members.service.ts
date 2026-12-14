@@ -2,6 +2,7 @@ import {
   type InviteInput,
   type Member as MemberResponse,
   type Members,
+  NO_NAME,
   type PendingInvite,
   sanitizeName,
   type UpdateMemberInput,
@@ -212,7 +213,7 @@ async function assertNotLastAdmin(
 }
 
 function toMember({ id, userId, role, user }: MemberRow): MemberResponse {
-  const name = sanitizeName(user.name) || 'Sem nome';
+  const name = sanitizeName(user.name) || NO_NAME;
   return { id, userId, name, email: user.email, role };
 }
 

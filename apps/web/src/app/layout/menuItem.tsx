@@ -1,4 +1,4 @@
-// O que os itens do menu da equipe têm em comum.
+// O que os itens do menu do usuário têm em comum.
 import { DropdownMenu } from 'radix-ui';
 
 /** Cursor, foco e destaque. O contorno de foco entra para dentro, senão o painel o corta. */

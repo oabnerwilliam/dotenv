@@ -1,4 +1,5 @@
 import { act, render, screen } from '@testing-library/react';
+import { createPortal } from 'react-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setReducedMotion } from '../../test/matchMedia';
 import { useShellBar } from '../useShellBar';
@@ -78,6 +79,27 @@ describe('useShellBar', () => {
     expect(hidden()).toBe('true');
 
     act(() => screen.getByRole('button', { name: 'dentro' }).focus());
+
+    expect(hidden()).toBe('false');
+  });
+
+  // Os itens do menu do usuário ficam num portal: para o React continuam filhos da nav.
+  it('não esconde com o foco num portal filho da nav', () => {
+    function BarWithPortal() {
+      const { ref, hidden, focusProps } = useShellBar();
+      return (
+        <header ref={ref} data-hidden={hidden} {...focusProps}>
+          <button type="button">dentro</button>
+          {createPortal(<button type="button">no portal</button>, document.body)}
+        </header>
+      );
+    }
+    render(<BarWithPortal />);
+    act(() => screen.getByRole('button', { name: 'dentro' }).focus());
+    act(() => screen.getByRole('button', { name: 'no portal' }).focus());
+
+    scrollTo(100);
+    scrollTo(200);
 
     expect(hidden()).toBe('false');
   });

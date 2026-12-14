@@ -1,30 +1,34 @@
-import type { Me } from '@env/shared';
-import { Plug, Users } from 'lucide-react';
+import { NO_NAME, type Me } from '@env/shared';
 import { DropdownMenu } from 'radix-ui';
 import { useId, useState } from 'react';
-import { Link } from 'react-router';
 import { Backdrop } from '../../components/ui/Backdrop';
 import { MAX_ACCOUNTS, savedAccounts, type Account } from '../../lib/accounts';
 import { sigla } from '../../lib/sigla';
 import { TERMO_EQUIPE_TITULO } from '../../lib/termos';
 import { useSigningOut } from '../../lib/useSigningOut';
 import { AccountMenuItems } from './AccountMenuItems';
-import { ITEM_CLASS, ITEM_ICON, MenuSeparator } from './menuItem';
+import { MenuSeparator } from './menuItem';
 
-type TeamMenuProps = {
+type UserMenuProps = {
   member: Extract<Me, { state: 'member' }>;
 };
 
-/** O menu do avatar da equipe. O Radix cuida de setas, Esc, clique fora e da volta do foco. */
-export function TeamMenu({ member }: TeamMenuProps) {
+/** O menu do avatar de quem usa o app. O Radix cuida de setas, Esc, clique fora e da volta do foco. */
+export function UserMenu({ member }: UserMenuProps) {
   const { team, user } = member;
   // A lista de contas é lida a cada abertura. Durante uma saída valem as contas de quando ela
   // começou, mesmo que o menu seja fechado e aberto de novo.
   const [saved, setSaved] = useState<Account[]>([]);
   const leaving = useSigningOut((state) => state.leaving);
   const accounts = leaving?.accounts ?? saved;
+  const aboutId = useId();
   const limitHintId = useId();
-  const initials = sigla(team.name);
+  // Conta sem nome: o e-mail faz o papel do nome, como na lista de contas.
+  const name = user.name && user.name !== NO_NAME ? user.name : user.email;
+  const initials = sigla(name);
+  // O que o leitor de tela não alcança pelas setas vira a descrição do menu. No limite de contas,
+  // as setas pulam "Adicionar conta": o motivo entra junto.
+  const description = accounts.length >= MAX_ACCOUNTS ? `${aboutId} ${limitHintId}` : aboutId;
 
   return (
     <div className="ml-auto">
@@ -33,14 +37,13 @@ export function TeamMenu({ member }: TeamMenuProps) {
         {leaving ? 'Saindo…' : null}
       </span>
       <DropdownMenu.Root onOpenChange={(open) => open && setSaved(savedAccounts())}>
-        <DropdownMenu.Trigger className="size-11 cursor-pointer rounded-md bg-accent text-sm font-bold text-bg">
-          {/* A sigla é enfeite; o nome do botão é o nome completo da equipe. */}
+        {/* Redondo: o quadrado é o da equipe, no menu lateral. */}
+        <DropdownMenu.Trigger className="size-11 cursor-pointer rounded-full bg-accent text-sm font-bold text-bg">
+          {/* As iniciais são enfeite; o nome do botão é o nome da pessoa. */}
           <span aria-hidden="true" className="uppercase">
             {initials}
           </span>
-          <span className="sr-only">
-            {TERMO_EQUIPE_TITULO} {team.name}
-          </span>
+          <span className="sr-only">{name}</span>
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
           <Backdrop className="z-30" />
@@ -50,40 +53,28 @@ export function TeamMenu({ member }: TeamMenuProps) {
             align="end"
             sideOffset={8}
             collisionPadding={16}
-            aria-label={TERMO_EQUIPE_TITULO}
-            // Sem isto o Radix usaria o nome do botão como nome do menu.
-            aria-labelledby={undefined}
-            // No limite, as setas pulam "Adicionar conta": o motivo é lido com o menu.
-            aria-describedby={accounts.length >= MAX_ACCOUNTS ? limitHintId : undefined}
+            aria-describedby={description}
             className="z-40 max-h-(--radix-dropdown-menu-content-available-height) w-80 max-w-[calc(100vw-32px)] overflow-y-auto overscroll-contain rounded-md border border-line-strong bg-surface p-1.5 text-fg shadow-[0_16px_40px_rgb(0_0_0/.55)]"
           >
             <div className="flex items-center gap-3 p-2.5">
               <span
                 aria-hidden="true"
-                className="flex size-10 shrink-0 items-center justify-center rounded-md bg-accent text-[15px] font-bold text-bg uppercase"
+                className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-[15px] font-bold text-bg uppercase"
               >
                 {initials}
               </span>
               <div className="flex min-w-0 flex-col leading-snug wrap-anywhere">
-                <span className="text-[15px] font-semibold">{team.name}</span>
-                <span className="font-mono text-[12.5px] text-fg-muted">{team.slug}</span>
+                <span className="text-[15px] font-semibold">{name}</span>
+                <span id={aboutId} className="flex flex-col text-[12.5px] text-fg-muted">
+                  {name !== user.email && <span>{user.email}</span>}
+                  <span>
+                    {TERMO_EQUIPE_TITULO} {team.name}
+                  </span>
+                </span>
               </div>
             </div>
             <MenuSeparator />
-            <DropdownMenu.Item asChild className={ITEM_CLASS}>
-              <Link to="/equipe/membros">
-                <Users {...ITEM_ICON} />
-                Membros
-              </Link>
-            </DropdownMenu.Item>
-            <DropdownMenu.Item asChild className={ITEM_CLASS}>
-              <Link to="/equipe/conexoes">
-                <Plug {...ITEM_ICON} />
-                Conexões
-              </Link>
-            </DropdownMenu.Item>
-            <MenuSeparator />
-            <AccountMenuItems user={user} accounts={accounts} limitHintId={limitHintId} />
+            <AccountMenuItems accounts={accounts} limitHintId={limitHintId} />
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
       </DropdownMenu.Root>

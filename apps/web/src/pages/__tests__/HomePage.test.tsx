@@ -215,6 +215,6 @@ describe('HomePage', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Criar projeto' })).toBeEnabled();
     expect(screen.getByRole('complementary', { name: 'Menu lateral' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Equipe Acme' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Alex Souza' })).toBeInTheDocument();
   });
 });

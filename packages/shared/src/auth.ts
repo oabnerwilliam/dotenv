@@ -9,6 +9,9 @@ export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
+/** O nome que a API usa para quem não tem nome no provedor de login. */
+export const NO_NAME = 'Sem nome';
+
 // Resposta de `GET /me`. O `state` decide quais campos existem e para onde o app leva a pessoa.
 export const meSchema = z.discriminatedUnion('state', [
   z.object({

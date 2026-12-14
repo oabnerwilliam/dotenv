@@ -9,8 +9,6 @@ import { useSigningOut } from '../../lib/useSigningOut';
 import { ASIDE_CLASS, ITEM_CLASS, ITEM_ICON, ITEM_STATE_CLASS, MenuSeparator } from './menuItem';
 
 type AccountMenuItemsProps = {
-  /** Quem está usando o app, segundo a API. Vale quando não há o que escolher. */
-  user: { name: string; email: string };
   accounts: Account[];
   /** Para o painel apontar o motivo do limite como descrição dele. */
   limitHintId: string;
@@ -72,19 +70,22 @@ function AccountItem({ account, disabled }: { account: Account; disabled: boolea
   );
 }
 
-/** A parte das contas no menu da equipe: quem está em uso, as outras, entrar e sair. */
-export function AccountMenuItems({ user, accounts, limitHintId }: AccountMenuItemsProps) {
+/**
+ * A parte das contas no menu do usuário: a escolha entre elas, entrar e sair. Quem é a pessoa
+ * está no cabeçalho do menu.
+ */
+export function AccountMenuItems({ accounts, limitHintId }: AccountMenuItemsProps) {
   const signOut = useSignOut();
   const leaving = useSigningOut((state) => state.leaving?.kind);
   const busy = leaving !== undefined;
-  // Sem a conta da página na lista (armazenamento bloqueado), o menu fica só com quem é e "Sair".
+  // Sem a conta da página na lista (armazenamento bloqueado), o menu fica só com "Sair".
   const listed = accounts.some(({ storageKey }) => storageKey === activeAccount.storageKey);
   const several = listed && accounts.length > 1;
   const full = listed && accounts.length >= MAX_ACCOUNTS;
 
   return (
     <>
-      {several ? (
+      {several && (
         // O Radix avisa também quando a escolhida é a atual: o `switchAccount` ignora.
         <DropdownMenu.RadioGroup
           aria-label="Contas"
@@ -95,11 +96,6 @@ export function AccountMenuItems({ user, accounts, limitHintId }: AccountMenuIte
             <AccountItem key={account.storageKey} account={account} disabled={busy} />
           ))}
         </DropdownMenu.RadioGroup>
-      ) : (
-        <div className="flex flex-col px-2.5 py-1.5 leading-snug wrap-anywhere">
-          <span className="text-sm font-medium">{user.name}</span>
-          <span className="text-[12.5px] text-fg-muted">{user.email}</span>
-        </div>
       )}
       {listed && (
         <DropdownMenu.Item

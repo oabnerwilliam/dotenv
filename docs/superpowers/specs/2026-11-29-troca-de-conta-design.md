@@ -4,7 +4,7 @@ Origem: pendência de 2026-11-28 em `docs/backlog/pendencias.md`.
 
 ## Objetivo
 
-Quem usa mais de uma conta no mesmo navegador troca entre elas pelo menu da equipe, no canto superior direito, com um clique e sem passar pelo Google.
+Quem usa mais de uma conta no mesmo navegador troca entre elas pelo menu do avatar (desde a navegação 04, o menu do usuário), no canto superior direito, com um clique e sem passar pelo Google.
 
 ## Fora do escopo
 
