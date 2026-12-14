@@ -115,6 +115,7 @@ type AccountMenuItemsProps = { accounts: Account[]; limitHintId: string }; // sa
   - nome longo de pessoa sem teste no navegador: corrigido no PR (`e2e/projects.spec.ts`);
   - nada protegia o motivo do descarte da pendência do `useShellBar`: corrigido no PR (teste com foco num portal);
   - iniciais de nomes com sufixo ("Alex Souza (Acme)" vira "A("): registrada em [`pendencias.md`](../pendencias.md).
+- **CI (1ª rodada):** falhou um teste de ponta a ponta por corrida no próprio auxiliar novo (`openTeamPage` lia o botão do menu antes de o React redesenhar depois de mudar a largura). Corrigido no auxiliar; o app não tinha defeito.
 - **Desvio do plano:** nenhum. O log dos portões foi apagado pelo próprio Playwright, que limpa `test-results/` ao começar: guardar logs fora dessa pasta.
 
 ## Fora desta história
