@@ -1,6 +1,6 @@
 # Backlog — visão geral
 
-**Atualizado em:** 2026-12-14 (registro da fase 4) · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
+**Atualizado em:** 2026-12-14 (registro da fase 3 · 07) · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
 
 ## Como as pastas se chamam
 
@@ -41,7 +41,7 @@ Não tem tarefas, testes detalhados nem critérios de aceite fechados: isso entr
 |---|---|---|---|---|
 | Fase 1 | 20 | 0 | 0 | 21 (a 12 foi substituída pela infra em VPS) |
 | Fase 2 | 15 | 2 | 10 | 27 (a 18 não existe) |
-| Fase 3 | 3 | 2 | 1 | 6 |
+| Fase 3 | 3 | 2 | 2 | 7 |
 | Fase 4 | 0 | 0 | 1 | 1 |
 | Manutenção | 8 | 3 | 3 | 14 |
 | Navegação | 4 | 0 | 1 | 5 |
@@ -124,7 +124,7 @@ Ainda não entraram na ordem de prioridade; entram quando o usuário decidir.
 
 [Pasta](fase-3/) · [Índice da fase](fase-3/README.md) · Spec: [infra em VPS](../superpowers/specs/2026-12-01-infra-vps-design.md) (substitui a antiga história 12 da fase 1)
 
-Seis histórias **em sequência** (cada PR depende do anterior); as que faltam planejar têm só o esqueleto. O usuário as puxou em 2026-12-12, à frente da fila de próximas tarefas. Passos dele (domínio e VPS) antes da 04.
+Seis histórias **em sequência** (cada PR depende do anterior) e a 07, registrada depois, sem prazo; as que faltam planejar têm só o esqueleto. O usuário as puxou em 2026-12-12, à frente da fila de próximas tarefas. Passos dele (domínio e VPS) antes da 04.
 
 | # | História | Estado | Fila |
 |---|---|---|---|
@@ -134,6 +134,7 @@ Seis histórias **em sequência** (cada PR depende do anterior); as que faltam p
 | [04](fase-3/04-vps-e-primeiro-deploy.md) | Preparar a VPS e primeiro deploy (DNS, endurecimento, segredos, Google de produção) | em andamento | — |
 | [05](fase-3/05-pipeline-de-imagens.md) | Pipeline de imagens (GitHub Actions para GHCR), deploy e rollback | em andamento | — |
 | [06](fase-3/06-backup-e-operacao.md) | Backup, restauração testada e documento de operação | a planejar | — |
+| [07](fase-3/07-deploy-sem-queda.md) | Deploy sem queda (depende da 05; sem prazo) | a planejar | — |
 
 ---
 
