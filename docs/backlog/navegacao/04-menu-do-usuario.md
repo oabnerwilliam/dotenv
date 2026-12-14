@@ -1,6 +1,6 @@
 # Navegação 04 — Avatar e menu do usuário
 
-**Estado:** a implementar (plano de 2026-12-14, sessão autônoma pedida pelo usuário) · **Branch:** `feat/nav-04-menu-do-usuario` · **Depende de:** nav 02 (Configurações já saiu do dropdown) e nav 03 (Membros e Conexões já têm entrada no rodapé) · **Spec:** [navegação](../../superpowers/specs/2026-12-10-navegacao-configuracoes-design.md), §4 · **Tela:** alterada (nav do topo)
+**Estado:** concluída (2026-12-14, sessão autônoma; [PR #119](https://github.com/oabnerwilliam/dotenv/pull/119)) · **Branch:** `feat/nav-04-menu-do-usuario` · **Depende de:** nav 02 (Configurações já saiu do dropdown) e nav 03 (Membros e Conexões já têm entrada no rodapé) · **Spec:** [navegação](../../superpowers/specs/2026-12-10-navegacao-configuracoes-design.md), §4 · **Tela:** alterada (nav do topo)
 
 Como pessoa usando o app, quero que o avatar da nav seja **meu**, e que o menu dele mostre quem eu sou e de qual equipe, para não confundir usuário com equipe.
 
@@ -60,17 +60,17 @@ Como pessoa usando o app, quero que o avatar da nav seja **meu**, e que o menu d
 
 **Arquivos:** `app/layout/TeamMenu.tsx` → `UserMenu.tsx`; `app/layout/__tests__/TeamMenu.test.tsx` → `UserMenu.test.tsx`; `TopNav.tsx` (import); comentários "menu da equipe" em `AccountMenuItems.tsx` e `menuItem.tsx`.
 
-- [ ] **Passo 1:** `git mv` dos dois arquivos e renomear `TeamMenu`/`TeamMenuProps` e os `describe`.
-- [ ] **Passo 2:** `pnpm --filter @env/web exec vitest run src/app/layout` e `typecheck` verdes.
-- [ ] **Passo 3:** commit `refactor(web): renomeia TeamMenu para UserMenu`.
+- [x] **Passo 1:** `git mv` dos dois arquivos e renomear `TeamMenu`/`TeamMenuProps` e os `describe`.
+- [x] **Passo 2:** `pnpm --filter @env/web exec vitest run src/app/layout` e `typecheck` verdes.
+- [x] **Passo 3:** commit `refactor(web): renomeia TeamMenu para UserMenu`.
 
 ### Tarefa 2: Design
 
 **Arquivos:** as seis telas em `docs/design/screens/` (`App-Menu-Equipe-Fase1` → `App-Menu-Usuario`; `-Sem-Projeto`, `-Contas`, `-Contas-Limite`, `-Contas-Longos`, `-Saindo` → `App-Menu-Usuario-*`) com os links entre elas e o `docs/design/index.html`; o avatar das `App-Casca-*`; `DESIGN.md`, `SCREENS.md`, `COMPONENTS.md`; a spec da fase 1 (linha "Menu da equipe") e a da troca de conta; `README.md`.
 
-- [ ] **Passo 1:** desenhar as telas, só com tokens existentes; atualizar os documentos.
-- [ ] **Passo 2:** abrir as telas no navegador (desktop e 375px); `pnpm lint` sem erro.
-- [ ] **Passo 3:** commit `docs(design): avatar e menu do usuário`.
+- [x] **Passo 1:** desenhar as telas, só com tokens existentes; atualizar os documentos.
+- [x] **Passo 2:** abrir as telas no navegador (desktop e 375px); `pnpm lint` sem erro.
+- [x] **Passo 3:** commit `docs(design): avatar e menu do usuário`.
 
 ### Tarefa 3: Avatar e cabeçalho do usuário
 
@@ -84,29 +84,38 @@ export const NO_NAME = 'Sem nome'; // packages/shared
 type AccountMenuItemsProps = { accounts: Account[]; limitHintId: string }; // sai `user`
 ```
 
-- [ ] **Passo 1: testes que falham** (`UserMenu.test`):
+- [x] **Passo 1: testes que falham** (`UserMenu.test`):
   - o botão se chama "Alex Souza", com "AS" em `aria-hidden` e `rounded-full`; não há botão "Equipe Acme";
   - o menu se chama "Alex Souza" e é descrito por e-mail e "Equipe Acme"; nome e e-mail aparecem uma vez com uma conta; o slug não aparece;
   - itens: uma conta, `['Adicionar conta', 'Sair']`; várias, mais "Sair de todas as contas"; lista indisponível, `['Sair']`; sem Membros, Conexões ou Configurações, sem links;
   - conta sem nome ("Sem nome", vazio ou igual ao e-mail): botão com o e-mail, iniciais dele ("al") e o e-mail uma vez.
   - Os testes de "Membros" e "Conexões" pelo menu saem (cobertos no `SideNav.test`); os de teclado e de saída passam a partir de "Adicionar conta" como primeiro item.
-- [ ] **Passo 2:** ver falhar; **Passo 3:** implementar; **Passo 4:** web inteiro verde e os testes de `token-verifier`.
-- [ ] **Passo 5:** commit `feat(web): o avatar da nav e o menu são da pessoa`.
+- [x] **Passo 2:** ver falhar; **Passo 3:** implementar; **Passo 4:** web inteiro verde e os testes de `token-verifier`.
+- [x] **Passo 5:** commit `feat(web): o avatar da nav e o menu são da pessoa`.
 
 ### Tarefa 4: Ponta a ponta
 
 **Arquivos:** `e2e/{accounts,auth,connections,members,projects}.spec.ts`, `e2e/images/publicado.spec.ts`.
 
-- [ ] **Passo 1:** o avatar passa a ser "Dona Acme" (`exact`); Membros e Conexões passam a ser abertos pelo grupo Equipe do menu lateral; a checagem de acessibilidade passa a ser do "menu do usuário".
-- [ ] **Passo 2:** `pnpm gates e2e/accounts.spec.ts e2e/auth.spec.ts e2e/connections.spec.ts e2e/members.spec.ts e2e/projects.spec.ts e2e/shell.spec.ts` verde.
-- [ ] **Passo 3:** commit `test(e2e): menu do usuário`.
+- [x] **Passo 1:** o avatar passa a ser "Dona Acme" (`exact`); Membros e Conexões passam a ser abertos pelo grupo Equipe do menu lateral; a checagem de acessibilidade passa a ser do "menu do usuário".
+- [x] **Passo 2:** `pnpm gates e2e/accounts.spec.ts e2e/auth.spec.ts e2e/connections.spec.ts e2e/members.spec.ts e2e/projects.spec.ts e2e/shell.spec.ts` verde.
+- [x] **Passo 3:** commit `test(e2e): menu do usuário`.
 
 ### Tarefa 5: Conferência, revisão e entrega
 
-- [ ] **Passo 1:** usar o app no navegador (Playwright), desktop e 375px, só com teclado: uma e várias contas, conta sem nome, nome e e-mail longos, menu aberto com a página rolada, recarregar com o menu aberto, clique duplo no avatar. Screenshots em `test-results/homologacao/`.
-- [ ] **Passo 2:** `pnpm gates --all` (mudou `packages/shared` e a casca).
-- [ ] **Passo 3:** chamar o `revisor` com esta história e o diff; dar destino a cada sugestão.
-- [ ] **Passo 4:** push e PR `feat(nav): o avatar e o menu do topo passam a ser da pessoa`; atualizar os índices do backlog no próprio PR; CI verde e comentário de pareceres.
+- [x] **Passo 1:** usar o app no navegador (Playwright), desktop e 375px, só com teclado: uma e várias contas, conta sem nome, nome e e-mail longos, menu aberto com a página rolada, recarregar com o menu aberto, clique duplo no avatar. Screenshots em `test-results/homologacao/`.
+- [x] **Passo 2:** `pnpm gates --all` (mudou `packages/shared` e a casca).
+- [x] **Passo 3:** chamar o `revisor` com esta história e o diff; dar destino a cada sugestão.
+- [x] **Passo 4:** push e PR `feat(nav): o avatar e o menu do topo passam a ser da pessoa`; atualizar os índices do backlog no próprio PR; CI verde e comentário de pareceres.
+
+## Ao concluir
+
+- **Revisão:** APROVADO, sem bloqueantes nem importantes. Quatro sugestões:
+  - documentos que ainda diziam "menu da equipe": corrigido no PR;
+  - nome longo de pessoa sem teste no navegador: corrigido no PR (`e2e/projects.spec.ts`);
+  - nada protegia o motivo do descarte da pendência do `useShellBar`: corrigido no PR (teste com foco num portal);
+  - iniciais de nomes com sufixo ("Alex Souza (Acme)" vira "A("): registrada em [`pendencias.md`](../pendencias.md).
+- **Desvio do plano:** nenhum. O log dos portões foi apagado pelo próprio Playwright, que limpa `test-results/` ao começar: guardar logs fora dessa pasta.
 
 ## Fora desta história
 

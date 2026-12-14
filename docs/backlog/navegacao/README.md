@@ -14,12 +14,12 @@ Numeração própria (`NN-slug.md`). Branch `feat/nav-NN-slug` e PR `feat(nav): 
 | 2 | [05 Menu lateral como menu do projeto](05-menu-do-projeto.md) | concluída |
 | 3 | [02 Configurações em subpáginas](02-configuracoes-em-subpaginas.md) | concluída |
 | 4 | [03 Grupo Equipe no rodapé do menu](03-grupo-equipe.md) | concluída |
-| 5 | [04 Avatar e menu do usuário](04-menu-do-usuario.md) | a planejar |
+| 5 | [04 Avatar e menu do usuário](04-menu-do-usuario.md) | concluída |
 
 ## Relação com outras histórias
 
 - **Chore 11** (paginação dos deploys): feita **depois** da 02 (decisão do usuário, 2026-12-10; antes era antes), ainda a implementar. O parâmetro `?avisos=` fica na subpágina "Aviso do pipeline" (`/configuracoes/aviso-do-pipeline`).
 - **História 24** (leituras das conexões): feita **depois** da 02, já concluída; o painel está em `/configuracoes/leituras`.
 - **Fase 2, 27** (identidade e "atribuir a mim"): depende da 04 (menu do usuário).
-- **Ordem de execução:** a 04 é a posição 3 da fila de [próximas tarefas](../README.md#próximas-tarefas).
+- **Trilha concluída** com a 04, em 2026-12-14.
 - Pendência registrada em [`../pendencias.md`](../pendencias.md): tela de configurações do usuário.

@@ -1,6 +1,6 @@
 # 27 — Identidade do membro nas plataformas e "atribuir a mim"
 
-**Estado:** a planejar · **Branch:** `feat/f2-27-identidade-e-atribuir-a-mim` · **Depende de:** 06 (GitHub), 08 (Jira), 20 (Dev e QA); nav 04 (menu do usuário) · **Spec:** fase 2, §5.1 (portas), §11 (credenciais) · **Tela:** nova (identidades no perfil do usuário) e alterada (Dev e QA no Editar e no drawer) · **Decidido em 2026-12-11** (era pendência)
+**Estado:** a planejar · **Branch:** `feat/f2-27-identidade-e-atribuir-a-mim` · **Depende de:** 06 (GitHub), 08 (Jira), 20 (Dev e QA); nav 04 (menu do usuário, concluída) · **Spec:** fase 2, §5.1 (portas), §11 (credenciais) · **Tela:** nova (identidades no perfil do usuário) e alterada (Dev e QA no Editar e no drawer) · **Decidido em 2026-12-11** (era pendência)
 
 Esqueleto de planejamento. O plano é escrito quando chegar a vez da história.
 

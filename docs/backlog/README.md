@@ -1,6 +1,6 @@
 # Backlog — visão geral
 
-**Atualizado em:** 2026-12-14 (registro da fase 3 · 07) · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
+**Atualizado em:** 2026-12-14 (entrega da navegação 04) · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
 
 ## Como as pastas se chamam
 
@@ -44,7 +44,7 @@ Não tem tarefas, testes detalhados nem critérios de aceite fechados: isso entr
 | Fase 3 | 3 | 2 | 2 | 7 |
 | Fase 4 | 0 | 0 | 1 | 1 |
 | Manutenção | 8 | 3 | 3 | 14 |
-| Navegação | 4 | 0 | 1 | 5 |
+| Navegação | 5 | 0 | 0 | 5 |
 
 Em desenvolvimento: a [04 da fase 3](fase-3/04-vps-e-primeiro-deploy.md) (publicar na VPS) e a [05](fase-3/05-pipeline-de-imagens.md) (Build e Deploy, falta provar na VPS). O que não está concluído espera a vez.
 
@@ -58,18 +58,17 @@ Ordem geral de prioridade entre as trilhas, definida pelo usuário em 2026-12-11
 |---|---|---|---|
 | 1 | Fase 2 · [21 Botão "Usar" no drawer](fase-2/21-botao-usar.md) | a planejar | Planejar. Abre caminho para a 25. Admin pode usar no reservado? E o Dev e o QA dependem da 27 (identidade): decidir no planejamento. |
 | 2 | Chore · [08 Título e status do ticket junto da chave](chore/08-titulo-do-ticket-junto-da-chave.md) e [09 Consulta de tickets não apaga o pedido de nova leitura](chore/09-ticketsync-reset-no-meio.md) | 08 a planejar (rascunho) · 09 a implementar | Irmãs (o mesmo relato de 2026-12-10): decidir no planejamento se vão num PR só. A 09 tem plano; a 08 ainda é rascunho. |
-| 3 | Navegação · [04 Avatar e menu do usuário](navegacao/04-menu-do-usuario.md) | a planejar (direcionamento) | Planejar. Última da navegação; as dependências (02 e 03) já estão na `main`. Entra junto a pendência do `useShellBar` ([`pendencias.md`](pendencias.md)). Libera a fase 2 · 27. |
-| 4 | Fase 2 · [25 Deploy em ambiente reservado vira aviso](fase-2/25-deploy-em-ambiente-reservado.md) | a planejar | Depois da 21 (usa a ação "Usar" no reservado). |
-| 5 | Fase 2 · [26 Liga/desliga das automações por projeto](fase-2/26-liga-desliga-das-automacoes.md) | a implementar | Plano aprovado em 2026-12-11: pode ir direto para a implementação. |
-| 6 | Fase 2 · [28 "Atualizar o board" roda as leituras](fase-2/28-atualizar-board-roda-leituras.md) | a planejar | Planejar. Dependências (07, 11, 12, 24) todas concluídas. |
-| 7 | Chore · [11 Paginação dos "Deploys recentes"](chore/11-paginacao-dos-deploys-recentes.md) | a implementar | Plano aprovado em 2026-12-10. A nav 02, de que dependia, já foi entregue: a paginação fica na subpágina "Aviso do pipeline". |
-| 8 | Chore · [10 Sem resumo "1/1 alinhado" com um só serviço](chore/10-sem-resumo-com-um-servico.md) | a implementar | Decidido em 2026-12-10 (opção B). |
+| 3 | Fase 2 · [25 Deploy em ambiente reservado vira aviso](fase-2/25-deploy-em-ambiente-reservado.md) | a planejar | Depois da 21 (usa a ação "Usar" no reservado). |
+| 4 | Fase 2 · [26 Liga/desliga das automações por projeto](fase-2/26-liga-desliga-das-automacoes.md) | a implementar | Plano aprovado em 2026-12-11: pode ir direto para a implementação. |
+| 5 | Fase 2 · [28 "Atualizar o board" roda as leituras](fase-2/28-atualizar-board-roda-leituras.md) | a planejar | Planejar. Dependências (07, 11, 12, 24) todas concluídas. |
+| 6 | Chore · [11 Paginação dos "Deploys recentes"](chore/11-paginacao-dos-deploys-recentes.md) | a implementar | Plano aprovado em 2026-12-10. A nav 02, de que dependia, já foi entregue: a paginação fica na subpágina "Aviso do pipeline". |
+| 7 | Chore · [10 Sem resumo "1/1 alinhado" com um só serviço](chore/10-sem-resumo-com-um-servico.md) | a implementar | Decidido em 2026-12-10 (opção B). |
 
 ### Fora da fila (sem ordem definida)
 
 Ainda não entraram na ordem de prioridade; entram quando o usuário decidir.
 
-- **Fase 2:** [23](fase-2/23-ligar-observacoes-guardadas.md) (a implementar), [27](fase-2/27-identidade-e-atribuir-a-mim.md) (depois da nav 04), [22](fase-2/22-varias-branches-base.md), [13](fase-2/13-sync-na-interface.md) e os adaptadores [14](fase-2/14-adaptador-gitlab.md) a [17](fase-2/17-adaptador-taiga.md) (quando uma equipe pedir).
+- **Fase 2:** [23](fase-2/23-ligar-observacoes-guardadas.md) (a implementar), [27](fase-2/27-identidade-e-atribuir-a-mim.md) (a dependência da nav 04 já está cumprida), [22](fase-2/22-varias-branches-base.md), [13](fase-2/13-sync-na-interface.md) e os adaptadores [14](fase-2/14-adaptador-gitlab.md) a [17](fase-2/17-adaptador-taiga.md) (quando uma equipe pedir).
 - **Chore:** [06 Ajustes de interface](chore/06-ajustes-de-interface.md) (a planejar; tem mudança visual grande, que volta para o usuário aprovar) e [14 Limite por token de ingestão](chore/14-limite-por-token-de-ingestao.md) (a planejar).
 - **Fase 3** (em execução, à frente desta fila): a publicação em VPS com Docker, [seis histórias sequenciais](fase-3/README.md) ([spec da infra](../superpowers/specs/2026-12-01-infra-vps-design.md)).
 - **Fase 4:** [01 Entrar em uma equipe ou criar a sua](fase-4/01-entrar-ou-criar-equipe.md) (a planejar; pede spec antes).
@@ -106,11 +105,11 @@ Ainda não entraram na ordem de prioridade; entram quando o usuário decidir.
 | # | História | Estado | Fila |
 |---|---|---|---|
 | [21](fase-2/21-botao-usar.md) | Botão "Usar" no drawer | a planejar | 1 |
-| [25](fase-2/25-deploy-em-ambiente-reservado.md) | Deploy em ambiente reservado vira aviso (depois da 21) | a planejar | 4 |
-| [26](fase-2/26-liga-desliga-das-automacoes.md) | Liga/desliga das automações por projeto | a implementar | 5 |
-| [28](fase-2/28-atualizar-board-roda-leituras.md) | "Atualizar o board" roda as leituras e a regra do merge (admin) | a planejar | 6 |
+| [25](fase-2/25-deploy-em-ambiente-reservado.md) | Deploy em ambiente reservado vira aviso (depois da 21) | a planejar | 3 |
+| [26](fase-2/26-liga-desliga-das-automacoes.md) | Liga/desliga das automações por projeto | a implementar | 4 |
+| [28](fase-2/28-atualizar-board-roda-leituras.md) | "Atualizar o board" roda as leituras e a regra do merge (admin) | a planejar | 5 |
 | [23](fase-2/23-ligar-observacoes-guardadas.md) | Ligar deploys guardados a ambientes e serviços novos | a implementar | — |
-| [27](fase-2/27-identidade-e-atribuir-a-mim.md) | Identidade do membro nas plataformas e "atribuir a mim" (depois da nav 04) | a planejar | — |
+| [27](fase-2/27-identidade-e-atribuir-a-mim.md) | Identidade do membro nas plataformas e "atribuir a mim" (a nav 04 já foi entregue) | a planejar | — |
 | [22](fase-2/22-varias-branches-base.md) | Várias branches base por serviço | a planejar | — |
 | [13](fase-2/13-sync-na-interface.md) | Sync na interface (indicadores no board e no drawer) | a planejar | — |
 | [14](fase-2/14-adaptador-gitlab.md) | Adaptador GitLab | a planejar | — |
@@ -160,8 +159,8 @@ Seis histórias **em sequência** (cada PR depende do anterior) e a 07, registra
 |---|---|---|---|---|
 | [08](chore/08-titulo-do-ticket-junto-da-chave.md) | Título e status do ticket chegam junto da chave (irmã da 09) | chore | a planejar (rascunho) | 2 |
 | [09](chore/09-ticketsync-reset-no-meio.md) | A consulta de tickets não apaga o pedido de nova leitura (irmã da 08) | fix | a implementar | 2 |
-| [11](chore/11-paginacao-dos-deploys-recentes.md) | Paginação dos "Deploys recentes" (5 por página; na subpágina "Aviso do pipeline") | chore | a implementar | 7 |
-| [10](chore/10-sem-resumo-com-um-servico.md) | Sem resumo "1/1 alinhado" quando o ambiente tem um só serviço | chore | a implementar | 8 |
+| [11](chore/11-paginacao-dos-deploys-recentes.md) | Paginação dos "Deploys recentes" (5 por página; na subpágina "Aviso do pipeline") | chore | a implementar | 6 |
+| [10](chore/10-sem-resumo-com-um-servico.md) | Sem resumo "1/1 alinhado" quando o ambiente tem um só serviço | chore | a implementar | 7 |
 | [06](chore/06-ajustes-de-interface.md) | Ajustes de interface (tabela de deploys, dicas dos campos, cards compactos do board) | chore | a planejar | — |
 | [14](chore/14-limite-por-token-de-ingestao.md) | Limite por token de ingestão e poda do Histórico | chore | a planejar | — |
 
@@ -171,7 +170,7 @@ Seis histórias **em sequência** (cada PR depende do anterior) e a 07, registra
 
 [Pasta](navegacao/) · [Índice](navegacao/README.md) · Spec: [navegação](../superpowers/specs/2026-12-10-navegacao-configuracoes-design.md) (aprovada em 2026-12-10)
 
-Cinco histórias **em sequência** (cada PR depende do anterior), na ordem em que foram feitas; a 05 entrou depois e foi feita antes da 02. Só falta a 04:
+Cinco histórias **em sequência** (cada PR depende do anterior), na ordem em que foram feitas; a 05 entrou depois e foi feita antes da 02. Todas concluídas:
 
 | # | História | Estado | Fila |
 |---|---|---|---|
@@ -179,7 +178,7 @@ Cinco histórias **em sequência** (cada PR depende do anterior), na ordem em qu
 | [05](navegacao/05-menu-do-projeto.md) | Menu lateral como menu do projeto (trocar e criar projeto pelo select da nav) | concluída | — |
 | [02](navegacao/02-configuracoes-em-subpaginas.md) | Configurações em subpáginas, com grupo expansível no menu | concluída | — |
 | [03](navegacao/03-grupo-equipe.md) | Grupo Equipe no rodapé do menu e página Visão geral | concluída | — |
-| [04](navegacao/04-menu-do-usuario.md) | Avatar e menu do usuário (sai Membros, Conexões e Configurações do dropdown) | a planejar (direcionamento) | 3 |
+| [04](navegacao/04-menu-do-usuario.md) | Avatar e menu do usuário (sai Membros, Conexões e Configurações do dropdown) | concluída | — |
 
 ---
 
@@ -193,4 +192,4 @@ Cinco histórias **em sequência** (cada PR depende do anterior), na ordem em qu
 
 Ao fechar uma história: trocar a linha `**Estado:**` no arquivo dela, atualizar a tabela da trilha e a linha do **Resumo** aqui, tirar a linha de **Próximas tarefas** (a fila anda; renumerar a coluna **Fila** das tabelas das trilhas) e atualizar o índice da trilha (`fase-2/README.md`, `fase-3/README.md`, `fase-4/README.md`, `chore/README.md` ou `navegacao/README.md`).
 
-A ordem das próximas tarefas é do usuário: mudar só quando ele pedir. A **fase 2, 27** só pode entrar depois da nav 04 (posição 3); as demais dependências da fila já estão cumpridas ou respeitadas pela própria ordem (a 25 vem depois da 21).
+A ordem das próximas tarefas é do usuário: mudar só quando ele pedir. As dependências da fila já estão cumpridas ou respeitadas pela própria ordem (a 25 vem depois da 21).
