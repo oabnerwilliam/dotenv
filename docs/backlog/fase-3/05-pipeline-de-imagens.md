@@ -212,7 +212,7 @@ Os botões só aparecem depois do merge, então esta tarefa vem depois dele.
 - [ ] Clicar em Build com o CI ainda rodando ou em commit sem CI verde, se houver a ocasião: recusa.
 - [ ] Deploy de um commit sem imagens: falha, e o app segue no ar.
 - [ ] Build com a caixa marcada: verde; `dc ps` mostra as imagens do GHCR; login continua; anotar quanto o app ficou fora.
-- [ ] Na VPS, depois desse primeiro deploy: `ls -l infra/producao/Caddyfile` mostra o dono `deploy` e `-rw-r--r--` (prova o caminho como `root`, que não tem teste).
+- [ ] Na VPS, depois desse primeiro deploy: `ls -l .git/HEAD` mostra o dono `deploy` e `-rw-r--r--` (prova o caminho como `root`, que não tem teste: todo checkout reescreve esse arquivo).
 - [ ] Depois do merge do registro (há um commit novo): Build com deploy e, em seguida, Deploy com o commit anterior: volta sem reconstruir.
 - [ ] `sudo reboot`: volta na mesma versão.
 - [ ] Conferir no GitHub que os três pacotes são privados e que os logs não mostram o domínio nem o IP.

@@ -422,7 +422,7 @@ O log do passo "Pedir a publicação à VPS" diz a versão anterior e a nova. De
 - O Build recusa commit sem o CI verde. Merge e PR não enviam nem publicam nada.
 - Os três pacotes têm de continuar **privados**: nunca mude a visibilidade deles.
 
-Se uma versão sobe mas não fica saudável, o Deploy fica vermelho e **não volta sozinho**: publique a anterior. O que o `compose` disse está na VPS, em `sudo cat /var/log/dotenv-deploy.log`.
+Se uma versão sobe mas não fica saudável, o Deploy fica vermelho e **não volta sozinho**: publique a anterior. **Antes, guarde o motivo**, porque o próximo Deploy apaga o arquivo e recria os contêineres: `sudo cat /var/log/dotenv-deploy.log` e `dc logs --tail 50 api`.
 
 Um Deploy cancelado no GitHub pode continuar rodando na VPS. O seguinte responde "há outro deploy em andamento": espere alguns minutos.
 
