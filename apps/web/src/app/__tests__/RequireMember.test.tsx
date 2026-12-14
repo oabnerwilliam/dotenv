@@ -221,7 +221,7 @@ describe('rotas protegidas', () => {
     const app = renderApp('/p/atlas/historico');
     await screen.findByRole('heading', { level: 1, name: 'Histórico' });
 
-    await app.user.click(screen.getByRole('button', { name: 'Equipe Acme' }));
+    await app.user.click(screen.getByRole('button', { name: 'Alex Souza' }));
     await app.user.click(await screen.findByRole('menuitem', { name: 'Sair' }));
     await screen.findByRole('button', LOGIN_BUTTON);
     return app;

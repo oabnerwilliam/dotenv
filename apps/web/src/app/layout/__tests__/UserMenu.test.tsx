@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readAccounts } from '../../../lib/accounts';
 import { restartApp } from '../../../lib/navigation';
 import { supabase } from '../../../lib/supabase';
-import { ATLAS, HYDRA, projectsAnswers } from '../../../test/projects';
 import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
 import {
   ALEX,
@@ -34,11 +33,11 @@ async function openAsMember(path = '/p/atlas', title = 'Board', me: object = MEM
 
 type App = Awaited<ReturnType<typeof openAsMember>>;
 
-const avatar = () => screen.getByRole('button', { name: 'Equipe Acme' });
+const avatar = () => screen.getByRole('button', { name: 'Alex Souza' });
 
 async function openMenu(app: App) {
   await app.user.click(avatar());
-  return screen.findByRole('menu', { name: 'Equipe' });
+  return screen.findByRole('menu', { name: 'Alex Souza' });
 }
 
 const item = (name: string | RegExp) => screen.getByRole('menuitem', { name });
@@ -65,11 +64,18 @@ function watchGoogle() {
 }
 
 describe('UserMenu', () => {
-  it('com uma conta, ganha só Adicionar conta', async () => {
-    const app = await openAsMember();
+  it('o avatar é da pessoa: redondo, com as iniciais dela e o nome dela', async () => {
+    await openAsMember();
+
     expect(avatar()).toHaveAttribute('aria-haspopup', 'menu');
     expect(avatar()).toHaveAttribute('aria-expanded', 'false');
-    expect(within(avatar()).getByText('Ac')).toHaveAttribute('aria-hidden', 'true');
+    expect(avatar()).toHaveClass('rounded-full');
+    expect(within(avatar()).getByText('AS')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.queryByRole('button', { name: 'Equipe Acme' })).not.toBeInTheDocument();
+  });
+
+  it('o menu diz quem é a pessoa e de qual equipe, e tem só as contas', async () => {
+    const app = await openAsMember();
 
     const menu = await openMenu(app);
 
@@ -78,16 +84,39 @@ describe('UserMenu', () => {
       'aria-expanded',
       'true',
     );
-    expect(within(menu).getByText('Acme')).toBeInTheDocument();
-    expect(within(menu).getByText('acme')).toHaveClass('font-mono');
-    expect(within(menu).getByText('Alex Souza')).toBeInTheDocument();
-    expect(within(menu).getByText('alex@acme.example')).toBeInTheDocument();
-    expect(items()).toEqual(['Membros', 'Conexões', 'Adicionar conta', 'Sair']);
+    // Uma vez só: com uma conta não há um segundo bloco com os mesmos dados.
+    expect(within(menu).getAllByText('Alex Souza')).toHaveLength(1);
+    expect(within(menu).getAllByText('alex@acme.example')).toHaveLength(1);
+    expect(within(menu).getByText('Equipe Acme')).toBeInTheDocument();
+    // O endereço da equipe fica na Visão geral.
+    expect(within(menu).queryByText('acme')).not.toBeInTheDocument();
+    // O que é texto estático o leitor de tela lê como descrição do menu.
+    expect(menu).toHaveAccessibleDescription(/alex@acme\.example.*Equipe Acme/);
+    expect(items()).toEqual(['Adicionar conta', 'Sair']);
     expect(within(menu).queryByRole('menuitemradio')).not.toBeInTheDocument();
-    expect(menu).not.toHaveAttribute('aria-describedby');
-    // Fora da fase 1.
-    expect(menu).not.toHaveTextContent(/Trocar|Criar nova|Buscar|todas/);
+    // Nada de Membros, Conexões, Configurações ou troca de equipe.
+    expect(within(menu).queryByRole('link')).not.toBeInTheDocument();
+    expect(menu).not.toHaveTextContent(/Membros|Conexões|Configurações|Trocar|Criar nova|todas/);
     expect(screen.queryByRole('searchbox', { hidden: true })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['o nome de quem não tem nome na API', 'Sem nome'],
+    ['um nome vazio', ''],
+    ['o próprio e-mail como nome', 'alex@acme.example'],
+  ])('conta sem nome (%s) usa o e-mail no lugar', async (_case, name) => {
+    const app = await openAsMember('/p/atlas', 'Board', {
+      ...MEMBER,
+      user: { ...MEMBER.user, name },
+    });
+    const button = screen.getByRole('button', { name: 'alex@acme.example' });
+    expect(within(button).getByText('al')).toHaveAttribute('aria-hidden', 'true');
+
+    await app.user.click(button);
+    const menu = await screen.findByRole('menu', { name: 'alex@acme.example' });
+
+    expect(within(menu).getAllByText('alex@acme.example')).toHaveLength(1);
+    expect(menu).not.toHaveTextContent('Sem nome');
   });
 
   it('Esc fecha, e o foco volta ao avatar', async () => {
@@ -112,63 +141,16 @@ describe('UserMenu', () => {
     await waitFor(() => expect(avatar()).toHaveFocus());
   });
 
-  it('Membros leva a /equipe/membros, que mostra a lista dentro da casca', async () => {
-    const app = await openAsMember();
-    await openMenu(app);
-    expect(item('Membros')).toHaveAttribute('href', '/equipe/membros');
-
-    await app.user.click(item('Membros'));
-
-    expect(await screen.findByRole('heading', { level: 1, name: 'Membros' })).toBeInTheDocument();
-    expect(app.path()).toBe('/equipe/membros');
-    expect(screen.getByText('~/equipe/membros')).toBeInTheDocument();
-    const people = await screen.findByRole('list', { name: 'Pessoas na equipe' });
-    expect(within(people).getByText('alex@acme.example')).toBeInTheDocument();
-    // Dentro da casca, sem projeto atual.
-    const sidebar = screen.getByRole('complementary', { name: 'Menu lateral' });
-    expect(
-      within(sidebar).queryByRole('navigation', { name: 'Seções do projeto' }),
-    ).not.toBeInTheDocument();
-    expect(within(sidebar).queryByRole('link', { name: 'Board' })).not.toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
-    await waitFor(() => expect(avatar()).toHaveFocus());
-  });
-
-  it('pelo teclado, Enter no item escolhe', async () => {
+  it('pelo teclado, Enter abre no primeiro item e Esc volta ao avatar', async () => {
     const app = await openAsMember();
     avatar().focus();
+
     await app.user.keyboard('{Enter}');
+
     await screen.findByRole('menu');
-    await waitFor(() => expect(item('Membros')).toHaveFocus());
-
-    await app.user.keyboard('{Enter}');
-
-    await waitFor(() => expect(app.path()).toBe('/equipe/membros'));
-  });
-
-  it('Conexões leva à página de conexões da equipe', async () => {
-    const app = await openAsMember();
-    await openMenu(app);
-    expect(item('Conexões')).toHaveAttribute('href', '/equipe/conexoes');
-
-    await app.user.click(item('Conexões'));
-
-    expect(await screen.findByRole('heading', { level: 1, name: 'Conexões' })).toBeInTheDocument();
-    expect(app.path()).toBe('/equipe/conexoes');
-  });
-
-  // Desde a navegação 02, as Configurações ficam no grupo do menu lateral.
-  it.each([
-    ['num projeto', '/p/hydra', 'Board', [ATLAS, HYDRA]],
-    ['fora de um projeto', '/equipe/membros', 'Membros', [ATLAS, HYDRA]],
-    ['sem projeto', '/', 'Nenhum projeto ainda', []],
-  ] as const)('%s, o menu não tem Configurações', async (_case, path, title, projects) => {
-    projectsAnswers([...projects]);
-    const app = await openAsMember(path, title);
-    await openMenu(app);
-
-    expect(screen.getByRole('menuitem', { name: 'Membros' })).toBeInTheDocument();
-    expect(screen.queryByRole('menuitem', { name: /Configurações/ })).not.toBeInTheDocument();
+    await waitFor(() => expect(item('Adicionar conta')).toHaveFocus());
+    await app.user.keyboard('{Escape}');
+    await waitFor(() => expect(avatar()).toHaveFocus());
   });
 
   it('Sair encerra a sessão e leva ao login', async () => {
@@ -221,13 +203,7 @@ describe('UserMenu com várias contas', () => {
     const marks = accounts.map((node) => node.querySelector('svg'));
     expect(marks[0]).toBeNull();
     expect(marks[1]).toHaveAttribute('aria-hidden', 'true');
-    expect(items()).toEqual([
-      'Membros',
-      'Conexões',
-      'Adicionar conta',
-      'Sair',
-      'Sair de todas as contas',
-    ]);
+    expect(items()).toEqual(['Adicionar conta', 'Sair', 'Sair de todas as contas']);
   });
 
   it('conta sem nome ocupa uma linha só', async () => {
@@ -263,9 +239,9 @@ describe('UserMenu com várias contas', () => {
     await screen.findByRole('heading', { level: 1, name: 'Board' });
     avatar().focus();
     await app.user.keyboard('{Enter}');
-    await waitFor(() => expect(item('Membros')).toHaveFocus());
+    await waitFor(() => expect(account('Alex Souza')).toHaveFocus());
 
-    await app.user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
+    await app.user.keyboard('{ArrowDown}');
     await waitFor(() => expect(account('Bia Lima')).toHaveFocus());
     await app.user.keyboard('{Enter}');
 
@@ -292,7 +268,7 @@ describe('UserMenu com várias contas', () => {
     expect(add).toHaveAttribute('aria-disabled', 'true');
     expect(add).toHaveTextContent('limite de 5 contas');
     // As setas pulam o item: o menu também conta o motivo.
-    expect(screen.getByRole('menu')).toHaveAccessibleDescription('limite de 5 contas');
+    expect(screen.getByRole('menu')).toHaveAccessibleDescription(/Equipe Acme.*limite de 5 contas/);
     await app.user.click(add);
     expect(google).not.toHaveBeenCalled();
     expect(accountItems()).toHaveLength(5);
@@ -309,7 +285,7 @@ describe('UserMenu com várias contas', () => {
     expect(readAccounts()?.accounts).toEqual([]);
   });
 
-  it('sem armazenamento para a lista, o menu fica como antes', async () => {
+  it('sem armazenamento para a lista, o menu fica só com quem é e Sair', async () => {
     const original = Storage.prototype.setItem;
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
       if (key === 'env.contas') throw new DOMException('bloqueado');
@@ -318,7 +294,7 @@ describe('UserMenu com várias contas', () => {
     const app = await openAsMember();
     const menu = await openMenu(app);
 
-    expect(items()).toEqual(['Membros', 'Conexões', 'Sair']);
+    expect(items()).toEqual(['Sair']);
     expect(within(menu).getByText('alex@acme.example')).toBeInTheDocument();
   });
 });
@@ -354,8 +330,6 @@ describe('UserMenu saindo', () => {
     }
     // As contas continuam as mesmas, mesmo com a lista já mudando.
     expect(accountItems()).toHaveLength(2);
-    expect(item('Membros')).not.toHaveAttribute('aria-disabled');
-    expect(item('Conexões')).not.toHaveAttribute('aria-disabled');
 
     await app.user.keyboard('{Enter}');
     await app.user.click(chosenItem());

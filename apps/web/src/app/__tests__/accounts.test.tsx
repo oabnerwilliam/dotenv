@@ -107,7 +107,7 @@ describe('destino depois de sair', () => {
     seedSession();
     const app = await renderHistory();
     logoutAnswers(204);
-    await app.user.click(screen.getByRole('button', { name: 'Equipe Acme' }));
+    await app.user.click(screen.getByRole('button', { name: 'Alex Souza' }));
     await app.user.click(await screen.findByRole('menuitem', { name: 'Sair' }));
     await waitFor(() => expect(app.path()).toBe('/login'));
     await pause();
@@ -170,7 +170,7 @@ describe('sair', () => {
   type App = ReturnType<typeof renderApp>;
 
   async function signOutFromMenu(app: App) {
-    await app.user.click(screen.getByRole('button', { name: 'Equipe Acme' }));
+    await app.user.click(screen.getByRole('button', { name: 'Alex Souza' }));
     await app.user.click(await screen.findByRole('menuitem', { name: 'Sair' }));
   }
 
@@ -278,12 +278,15 @@ describe('enquanto sai', () => {
         );
       }),
     );
-    await app.user.click(screen.getByRole('button', { name: 'Equipe Acme' }));
+    await app.user.click(screen.getByRole('button', { name: 'Alex Souza' }));
     await app.user.click(await screen.findByRole('menuitem', { name: 'Sair' }));
     // A cópia local já foi apagada; falta o servidor responder.
     await waitFor(() => expect(localStorage.getItem('env.auth')).toBeNull());
 
-    await app.user.click(screen.getByRole('menuitem', { name: 'Membros' }));
+    // O menu fica aberto durante a saída; fechado, a navegação é pelo grupo Equipe.
+    await app.user.keyboard('{Escape}');
+    await app.user.click(screen.getByRole('button', { name: 'Acme' }));
+    await app.user.click(screen.getByRole('link', { name: 'Membros' }));
     await screen.findByRole('heading', { level: 1, name: 'Membros' });
     await pause();
 

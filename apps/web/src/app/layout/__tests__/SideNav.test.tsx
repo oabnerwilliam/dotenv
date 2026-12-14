@@ -271,8 +271,6 @@ describe('grupo Equipe', () => {
     expect(before(teamButton(), collapse)).toBe(true);
     // Fora da região que rola: abrir os grupos nunca tira o botão da tela.
     expect(sectionsNav().closest('[data-scroll-region]')).not.toContainElement(teamButton());
-    // Só o avatar da nav se chama "Equipe Acme".
-    expect(screen.getAllByRole('button', { name: 'Equipe Acme' })).toHaveLength(1);
   });
 
   it('abrir mostra os três itens acima do botão, com o foco no primeiro; Esc fecha e volta ao botão', async () => {
@@ -413,7 +411,6 @@ describe('grupo Equipe', () => {
       expect(before(teamButton(), expand)).toBe(true);
       expect(teamButton()).toHaveAttribute('aria-haspopup', 'menu');
       expect(teamButton().querySelector('[aria-hidden="true"]')).toHaveTextContent(/^Ac$/);
-      expect(screen.getAllByRole('button', { name: 'Equipe Acme' })).toHaveLength(1);
 
       await app.user.click(teamButton());
 

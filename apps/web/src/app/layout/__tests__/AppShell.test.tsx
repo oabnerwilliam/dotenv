@@ -18,7 +18,7 @@ describe('AppShell', () => {
       screen.getByRole('button', { name: 'Alternar menu lateral' }),
       screen.getByRole('link', { name: '.env, início' }),
       screen.getByRole('combobox', { name: 'Projeto' }),
-      screen.getByRole('button', { name: 'Equipe Acme' }),
+      screen.getByRole('button', { name: 'Alex Souza' }),
       // Projeto que não existe: o menu lateral não tem seções; no rodapé, a equipe e o "Recolher".
       screen.getByRole('button', { name: 'Acme' }),
       screen.getByRole('button', { name: 'Recolher menu lateral' }),
