@@ -1,6 +1,6 @@
 # 05 — Pipeline de imagens, deploy e rollback
 
-**Estado:** em andamento (plano aprovado em 2026-12-14; tarefas 1 a 4 feitas, a 5 é do usuário) · **Branch:** `chore/f3-05-pipeline-de-imagens` · **Depende de:** 04 · **Spec:** [infra em VPS](../../superpowers/specs/2026-12-01-infra-vps-design.md), "Desenho" item 7 · **Tela:** nenhuma
+**Estado:** em andamento (plano aprovado em 2026-12-14; tarefas 1 a 4 feitas no [PR #117](https://github.com/oabnerwilliam/dotenv/pull/117), a 5 é do usuário) · **Branch:** `chore/f3-05-pipeline-de-imagens` · **Depende de:** 04 · **Spec:** [infra em VPS](../../superpowers/specs/2026-12-01-infra-vps-design.md), "Desenho" item 7 · **Tela:** nenhuma
 
 Como dono do app, quero gerar as imagens e publicar ou voltar uma versão com um clique, quando eu decidir, para o deploy ser repetível e o rollback não depender da minha memória.
 
