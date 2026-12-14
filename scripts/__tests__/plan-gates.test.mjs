@@ -25,6 +25,11 @@ test('só a montagem de produção', () => {
   assert.deepEqual(plan(['infra/producao/chaves.mjs']).unit, { api: false, web: false, infra: true });
 });
 
+// Os testes dos workflows do Build e do Deploy moram em `infra`.
+test('só os workflows', () => {
+  assert.deepEqual(plan(['.github/workflows/build.yml']).unit, { api: false, web: false, infra: true });
+});
+
 test('mudou o shared: roda tudo', () => {
   assert.equal(plan(['packages/shared/src/x.ts']).unit, 'all');
 });

@@ -1,0 +1,140 @@
+# Envia ao GHCR as imagens do último commit da main e, se pedido, publica na VPS (ADR 0011).
+# Só pelo botão: merge e PR não enviam nada. Guia: docs/operacao/vps.md.
+name: Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Fazer deploy também
+        type: boolean
+        default: false
+
+permissions: {}
+
+env:
+  # O resumo e o registro do build mostrariam os `build-args`, e neles está o domínio.
+  DOCKER_BUILD_SUMMARY: 'false'
+  DOCKER_BUILD_RECORD_UPLOAD: 'false'
+
+jobs:
+  conferir:
+    name: Conferir a versão
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    steps:
+      - name: Só sobre a main
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          [ "$REF" = refs/heads/main ] || { echo '::error::Rode sobre a main.'; exit 1; }
+
+      - name: O CI deste commit passou
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORIO: ${{ github.repository }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          resultado=$(gh run list --repo "$REPOSITORIO" --workflow ci.yml --commit "$COMMIT" \
+            --event push --limit 1 --json conclusion --jq '.[0].conclusion')
+          [ "$resultado" = success ] || {
+            echo "::error::O CI desse commit não está verde (${resultado:-sem execução concluída})."
+            exit 1
+          }
+
+  imagens:
+    name: Construir e enviar as imagens
+    needs: conferir
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Instalar o Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.14.0
+          package-manager-cache: false
+
+      # O front leva o domínio para dentro: errado ou vazio, sairia uma imagem quebrada.
+      - name: Conferir o segredo DOMINIO
+        env:
+          DOMINIO: ${{ secrets.DOMINIO }}
+        run: node infra/producao/conferir-dominio.mjs
+
+      - name: Conferir que os pacotes existem e são privados
+        env:
+          GHCR_USUARIO: ${{ github.actor }}
+          GHCR_TOKEN: ${{ github.token }}
+        run: node infra/producao/conferir-pacotes.mjs
+
+      - name: Preparar o Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Entrar no GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      # Sem `provenance`: os metadados anexados à imagem repetiriam os argumentos do build.
+      - name: API
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          push: true
+          provenance: false
+          tags: ghcr.io/oabnerwilliam/dotenv-api:${{ github.sha }}
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+
+      - name: Migração
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          target: migrate
+          push: true
+          provenance: false
+          tags: ghcr.io/oabnerwilliam/dotenv-migrate:${{ github.sha }}
+          cache-from: |
+            type=gha,scope=api
+            type=gha,scope=migrate
+          cache-to: type=gha,mode=max,scope=migrate
+
+      # Sem cache: o domínio iria junto para o cache do Actions, que PRs de fora conseguem ler.
+      - name: Front
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          push: true
+          provenance: false
+          tags: ghcr.io/oabnerwilliam/dotenv-web:${{ github.sha }}
+          build-args: |
+            VITE_API_URL=https://api.${{ secrets.DOMINIO }}
+            VITE_SUPABASE_URL=https://auth.${{ secrets.DOMINIO }}
+            VITE_SUPABASE_PUBLISHABLE_KEY=sem-uso
+
+  deploy:
+    name: Deploy
+    needs: imagens
+    if: inputs.deploy
+    # O workflow chamado não recebe mais do que o trabalho que chama.
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/deploy.yml
+    with:
+      versao: ${{ github.sha }}
+    secrets: inherit

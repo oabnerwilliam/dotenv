@@ -42,7 +42,8 @@ export function planGates({ changedFiles, e2eSpecs, all }) {
     : {
         api: changedFiles.some((f) => f.startsWith('apps/api/')),
         web: changedFiles.some((f) => f.startsWith('apps/web/')),
-        infra: changedFiles.some((f) => f.startsWith('infra/')),
+        // Os testes dos workflows do Build e do Deploy moram em `infra`.
+        infra: changedFiles.some((f) => /^(infra|\.github\/workflows)\//.test(f)),
       };
 
   // Specs que a própria história mudou entram sozinhos, além dos passados à mão.

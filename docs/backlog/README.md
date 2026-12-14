@@ -41,12 +41,12 @@ Não tem tarefas, testes detalhados nem critérios de aceite fechados: isso entr
 |---|---|---|---|---|
 | Fase 1 | 20 | 0 | 0 | 21 (a 12 foi substituída pela infra em VPS) |
 | Fase 2 | 15 | 2 | 10 | 27 (a 18 não existe) |
-| Fase 3 | 3 | 1 | 2 | 6 |
+| Fase 3 | 3 | 2 | 1 | 6 |
 | Fase 4 | 0 | 0 | 1 | 1 |
 | Manutenção | 8 | 3 | 3 | 14 |
 | Navegação | 4 | 0 | 1 | 5 |
 
-Em desenvolvimento: a [04 da fase 3](fase-3/04-vps-e-primeiro-deploy.md) (publicar na VPS). O que não está concluído espera a vez.
+Em desenvolvimento: a [04 da fase 3](fase-3/04-vps-e-primeiro-deploy.md) (publicar na VPS) e a [05](fase-3/05-pipeline-de-imagens.md) (Build e Deploy, falta provar na VPS). O que não está concluído espera a vez.
 
 ---
 
@@ -132,7 +132,7 @@ Seis histórias **em sequência** (cada PR depende do anterior); as que faltam p
 | [02](fase-3/02-dockerfiles-de-producao.md) | Dockerfiles de produção e `trust proxy` | concluída | — |
 | [03](fase-3/03-compose-de-producao.md) | Compose de produção, Caddy e migração (testado em máquina local) | concluída | — |
 | [04](fase-3/04-vps-e-primeiro-deploy.md) | Preparar a VPS e primeiro deploy (DNS, endurecimento, segredos, Google de produção) | em andamento | — |
-| [05](fase-3/05-pipeline-de-imagens.md) | Pipeline de imagens (GitHub Actions para GHCR), deploy e rollback | a planejar | — |
+| [05](fase-3/05-pipeline-de-imagens.md) | Pipeline de imagens (GitHub Actions para GHCR), deploy e rollback | em andamento | — |
 | [06](fase-3/06-backup-e-operacao.md) | Backup, restauração testada e documento de operação | a planejar | — |
 
 ---

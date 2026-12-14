@@ -1,6 +1,7 @@
 # Montagem de produção: a mesma no computador, no CI e na VPS. Só o `.env` ao lado muda.
 #   node infra/producao/chaves.mjs      uma vez; depois preencha o que falta no `.env`
 #   docker compose -f infra/producao/compose.yml up -d --build --wait
+# Na VPS, `REGISTRO` e `TAG` no `.env` apontam para as imagens do GHCR (ADR 0011): sem eles, construídas aqui.
 # Guia: docs/operacao/producao-local.md
 name: env-producao
 
@@ -37,7 +38,7 @@ services:
   # Aplica as migrações do app e encerra. A API só sobe se ele der certo.
   migrate:
     <<: *servico
-    image: env-producao-migrate:${TAG:-local}
+    image: ${REGISTRO:-env-producao}-migrate:${TAG:-local}
     build:
       context: ../..
       dockerfile: apps/api/Dockerfile
@@ -95,7 +96,7 @@ services:
 
   api:
     <<: *servico
-    image: env-producao-api:${TAG:-local}
+    image: ${REGISTRO:-env-producao}-api:${TAG:-local}
     build:
       context: ../..
       dockerfile: apps/api/Dockerfile
@@ -130,7 +131,7 @@ services:
   # O front: arquivos estáticos e um Caddy pequeno, com a CSP (ADR 0010).
   web:
     <<: *servico
-    image: env-producao-web:${TAG:-local}
+    image: ${REGISTRO:-env-producao}-web:${TAG:-local}
     build:
       context: ../..
       dockerfile: apps/web/Dockerfile

@@ -124,7 +124,7 @@ done
 
 ## 3. Memória e disco
 
-As imagens são construídas na própria VPS, e a do front é a que mais pede memória.
+No primeiro deploy, as imagens são construídas na própria VPS, e a do front é a que mais pede memória. Depois, ela só as baixa ([Deploy pelo GitHub](#deploy-pelo-github)).
 
 ```sh
 free -h     # coluna "available" e a linha "Swap"
@@ -219,14 +219,14 @@ No [Google Auth Platform](https://console.cloud.google.com/auth/overview), no pr
 1. **Clients:** origem `https://seudominio.example` e URI de redirecionamento `https://auth.seudominio.example/auth/v1/callback`.
 2. **Audience:** **Publish app**. Em "Testing", só entram os usuários de teste. Com os escopos básicos (e-mail e perfil), não há verificação do Google para esperar.
 
-## 8. Subir
+## 8. Subir pela primeira vez
 
 Para não repetir o caminho do compose, crie o atalho `dc` (vale para o terminal aberto):
 
 ```sh
 dc() { sudo docker compose -f infra/producao/compose.yml "$@"; }
 
-dc up -d --build --wait     # constrói as imagens, migra o banco e sobe; a primeira vez demora
+dc up -d --build --wait     # só na primeira vez: constrói as imagens, migra o banco e sobe; demora
 dc ps                       # todos "healthy"; o migrate não aparece porque já terminou
 dc logs caddy | grep -i certificate
 ```
@@ -269,22 +269,199 @@ sudo reboot    # o app volta sozinho em um ou dois minutos
 
 **Nunca use `dc down -v`:** apaga o banco e os certificados.
 
-## Atualizar o app
+## Deploy pelo GitHub
 
-```sh
-cd dotenv
-dc() { sudo docker compose -f infra/producao/compose.yml "$@"; }
+Depois do primeiro deploy, o app se atualiza por dois botões em **Actions** ([ADR 0011](../adr/0011-deploy-por-botao.md)):
 
-git pull
-dc build
-dc run --rm migrate
-dc up -d --wait
-dc up -d --force-recreate --no-deps caddy    # o compose não percebe mudança no Caddyfile
+- **Build** → **Run workflow** envia ao GHCR as imagens do último commit da `main`. A caixa **"Fazer deploy também"** publica em seguida.
+- **Deploy** → **Run workflow** publica uma versão que já teve o Build, ou volta para ela. A VPS não constrói nada.
+
+A preparação abaixo é feita **uma vez**, depois de o código do Build e do Deploy estar na `main`. Ela supõe o app já no ar (passos 1 a 8), a VPS com `uname -m` igual a `x86_64` e o SSH na porta 22.
+
+### 1. Criar os pacotes privados (no seu computador)
+
+A imagem do front leva o domínio dentro. Um pacote criado pelo workflow pode nascer público, porque o repositório é público, e **pacote público não volta a ser privado**. Por isso os três são criados antes, à mão, com uma imagem de teste. O Build se recusa a enviar se um deles não existir ou abrir sem login.
+
+Gere um token clássico por [este link](https://github.com/settings/tokens/new?scopes=write:packages), com validade de um dia. Pelo link, só o `write:packages` vem marcado; marcando na tela comum, o GitHub costuma marcar junto o `repo`, que dá acesso a muito mais. Depois, no PowerShell, com o Docker ligado:
+
+```powershell
+docker login ghcr.io -u oabnerwilliam    # a senha pedida é o token
+docker pull hello-world
+foreach ($nome in 'api', 'migrate', 'web') {
+  docker tag hello-world "ghcr.io/oabnerwilliam/dotenv-${nome}:vazio"
+  docker push "ghcr.io/oabnerwilliam/dotenv-${nome}:vazio"
+}
+docker logout ghcr.io
 ```
 
-Nesta ordem, a API antiga continua no ar se a migração falhar; nesse caso, **pare** e siga [Se a migração falhar](producao-local.md#se-a-migração-falhar). Ao terminar, rode de novo a conferência de fora, do seu computador.
+No GitHub, no seu perfil → **Packages**, abra cada um dos três → **Package settings**:
 
-Nas seções do [guia local](producao-local.md), na VPS, use `dc` onde houver `docker compose -f infra/producao/compose.yml`, e o `docker run` do passo 6 onde houver `node infra/producao/chaves.mjs` (trocando o `validade` do fim pelo comando pedido). Sem isso, o Docker responde "permission denied".
+1. Confira que está **Private**.
+2. Em **Manage Actions access** → **Add Repository**, escolha `dotenv` e dê o papel **Write**.
+
+Por fim, apague o token.
+
+### 2. Trazer o script para a VPS
+
+Na VPS, como `deploy`. É a última vez que se baixa o código à mão:
+
+```sh
+cd ~/dotenv && git pull
+```
+
+### 3. Usuário e chave só para o GitHub
+
+Na VPS:
+
+```sh
+sudo adduser --disabled-password --gecos "" publicador
+id publicador    # só o grupo dele: nada de sudo nem docker
+```
+
+No seu computador, gere um par de chaves só para isso. Quando pedir a senha da chave, **só Enter, duas vezes**: o GitHub não tem como digitar senha.
+
+```powershell
+ssh-keygen -t ed25519 -C dotenv-deploy -f $env:USERPROFILE\dotenv-deploy
+Get-Content $env:USERPROFILE\dotenv-deploy.pub    # a parte pública, numa linha
+```
+
+Na VPS, autorize a parte **pública** (troque `COLE-A-CHAVE-PUBLICA` pela linha inteira, mantendo as aspas):
+
+```sh
+sudo install -d -m 700 -o publicador -g publicador /home/publicador/.ssh
+echo 'restrict,command="sudo /usr/local/bin/dotenv-deploy" COLE-A-CHAVE-PUBLICA' \
+  | sudo tee /home/publicador/.ssh/authorized_keys
+sudo chown publicador:publicador /home/publicador/.ssh/authorized_keys
+sudo chmod 600 /home/publicador/.ssh/authorized_keys
+```
+
+`command=` faz a chave rodar sempre o script, o que quer que o cliente peça. `restrict` tira terminal e encaminhamento de portas.
+
+### 4. O script e a permissão dele
+
+Na VPS, em `~/dotenv`:
+
+```sh
+sudo install -o root -g root -m 755 infra/producao/dotenv-deploy.sh /usr/local/bin/dotenv-deploy
+echo "REPO=$PWD" | sudo tee /etc/dotenv-deploy.conf
+
+echo 'publicador ALL=(root) NOPASSWD: /usr/local/bin/dotenv-deploy ""' > /tmp/dotenv-deploy.sudoers
+sudo visudo -cf /tmp/dotenv-deploy.sudoers \
+  && sudo install -o root -g root -m 440 /tmp/dotenv-deploy.sudoers /etc/sudoers.d/dotenv-deploy
+rm /tmp/dotenv-deploy.sudoers
+```
+
+O `visudo -cf` confere antes de instalar, porque um arquivo errado em `sudoers.d` tira o `sudo` de todo mundo. O `""` proíbe argumentos.
+
+O script é do `root` e fica fora do repositório: um merge não o altera. Quando ele mudar, publique a versão nova e repita o primeiro comando.
+
+### 5. Conferir a chave
+
+No seu computador:
+
+```powershell
+ssh -n -i $env:USERPROFILE\dotenv-deploy publicador@203.0.113.10 id
+```
+
+A resposta é `✖ a versão tem de ser o commit inteiro (40 caracteres)`, e **não** pode aparecer `uid=`. Para o encaminhamento de portas, rode num terminal:
+
+```powershell
+ssh -N -i $env:USERPROFILE\dotenv-deploy -L 18022:127.0.0.1:22 publicador@203.0.113.10
+```
+
+e em outro `curl.exe http://127.0.0.1:18022`. O primeiro tem de mostrar `administratively prohibited`. Encerre com Ctrl+C.
+
+### 6. A identidade da VPS
+
+O Deploy só conecta se a VPS apresentar esta impressão digital. No seu computador:
+
+```powershell
+ssh-keyscan -t ed25519 203.0.113.10                  # a linha que vai para o segredo
+ssh-keyscan -t ed25519 203.0.113.10 | ssh-keygen -lf -
+```
+
+Na VPS, `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`. O trecho `SHA256:…` dos dois tem de ser **igual**.
+
+Se o `ssh-keyscan` do Windows falhar com `choose_kex: unsupported KEX method`, rode os dois comandos no Git Bash.
+
+### 7. Environment e segredos
+
+No repositório, **Settings** → **Environments** → **New environment**, com o nome `producao`. Em **Deployment branches and tags**, escolha **Selected branches and tags** e adicione só `main`. Dentro dele, em **Environment secrets**:
+
+| Segredo | Valor |
+|---|---|
+| `VPS_HOST` | o IPv4 da VPS, o mesmo que começa a linha do `ssh-keyscan` |
+| `VPS_SSH_KEY` | o arquivo `dotenv-deploy` inteiro (a chave **privada**), das linhas `BEGIN` à `END` |
+| `VPS_KNOWN_HOSTS` | a linha do `ssh-keyscan` (sem as que começam com `#`) |
+
+Em **Settings** → **Secrets and variables** → **Actions**, um segredo do **repositório**:
+
+| Segredo | Valor |
+|---|---|
+| `DOMINIO` | `seudominio.example`, igual ao do `.env`: sem `https://` e em minúsculas |
+
+Depois, apague a chave do computador. Se precisar de novo, gere outra e repita os passos 3, 5 e 7.
+
+```powershell
+Remove-Item $env:USERPROFILE\dotenv-deploy, $env:USERPROFILE\dotenv-deploy.pub
+```
+
+## Publicar e voltar versão
+
+| Quero | Faço |
+|---|---|
+| Publicar o que está na `main` | **Build** com "Fazer deploy também" |
+| Só gerar as imagens | **Build** sem a caixa |
+| Publicar imagens já geradas | **Deploy** com "versão" vazia |
+| Voltar | **Deploy** com o commit anterior em "versão" (está no log da primeira publicação da versão atual) |
+
+O log do passo "Pedir a publicação à VPS" diz a versão anterior e a nova. Depois vem a conferência de fora, a mesma do passo 8: o Deploy só fica verde com tudo `OK`. A troca derruba o app por alguns segundos.
+
+- **Voltar não desfaz migração.** A versão antiga sobe contra o banco já migrado.
+- Só dá para voltar a versões que tiveram o Build. A que foi construída na VPS não está no GHCR.
+- O Build recusa commit sem o CI verde. Merge e PR não enviam nem publicam nada.
+- Os três pacotes têm de continuar **privados**: nunca mude a visibilidade deles.
+
+Se uma versão sobe mas não fica saudável, o Deploy fica vermelho e **não volta sozinho**: publique a anterior. **Antes, guarde o motivo**, porque o próximo Deploy apaga o arquivo e recria os contêineres: `sudo cat /var/log/dotenv-deploy.log` e `dc logs --tail 50 api`.
+
+Um Deploy cancelado no GitHub pode continuar rodando na VPS. O seguinte responde "há outro deploy em andamento": espere alguns minutos.
+
+Se o **primeiro** Deploy der errado, não há anterior no GHCR. Na VPS, apague as linhas `REGISTRO=` e `TAG=` do `.env`, rode `git checkout main`, `dc up -d --wait` e `dc up -d --force-recreate --no-deps caddy` (o compose não percebe mudança no `Caddyfile`): as imagens construídas lá continuam no disco. Depois de confirmar que o primeiro Deploy deu certo, elas podem ser apagadas: `sudo docker image rm env-producao-api:local env-producao-migrate:local env-producao-web:local`.
+
+### Na VPS, depois do primeiro Deploy
+
+O `.env` passa a ter `REGISTRO` e `TAG`, e o atalho `dc` continua valendo para a versão publicada, inclusive depois de reiniciar o servidor.
+
+- **Não rode `git pull` nem `git checkout`:** quem escolhe o código é o Deploy.
+- **Não rode `dc build` nem `dc up --build`:** trocaria a imagem publicada por uma construída ali.
+- Não edite arquivos do repositório lá: o Deploy para se encontrar um alterado.
+
+```sh
+grep -E '^(REGISTRO|TAG)=' infra/producao/.env    # a versão no ar
+dc ps                                             # as imagens vêm de ghcr.io
+```
+
+### Se a migração falhar no Deploy
+
+A versão anterior continua no ar. O motivo fica só na VPS, porque pode citar dados do banco:
+
+```sh
+sudo cat /var/log/dotenv-deploy.log
+```
+
+**Não rode `dc up`** até resolver. A migração pode ter ficado pela metade, e todo `migrate` para com o erro `P3009`, inclusive o de um Deploy da versão anterior. Desfaça à mão o que ficou (`dc exec db psql -U postgres`) e marque-a como desfeita **com a imagem da versão nova**, que já está baixada:
+
+```sh
+sudo env REGISTRO=ghcr.io/oabnerwilliam/dotenv TAG=COMMIT-DA-VERSAO-NOVA \
+  docker compose -f infra/producao/compose.yml run --rm --no-deps migrate \
+  node_modules/.bin/prisma migrate resolve --rolled-back NOME_DA_MIGRACAO
+```
+
+Depois corrija a migração e publique a versão corrigida, ou volte com o Deploy.
+
+### Comandos do guia local
+
+Nas seções do [guia local](producao-local.md), na VPS, use `dc` onde houver `docker compose -f infra/producao/compose.yml`, e o `docker run` do passo 6 onde houver `node infra/producao/chaves.mjs` (trocando o `validade` do fim pelo comando pedido). Sem isso, o Docker responde "permission denied". A seção "Atualizar" de lá **não** vale na VPS.
 
 ## Membro que perdeu o acesso
 
@@ -313,6 +490,13 @@ A resposta é `200`. No próximo acesso, a pessoa volta como membro.
 | "Acesso bloqueado" no Google para uma conta convidada | O app continua em "Testing" (passo 7). |
 | O build morre sem mensagem ou com `Killed` | Faltou memória: ver o passo 3. |
 | `required variable ... is missing a value` | Falta preencher essa linha do `.env`. |
+| Build: "O CI desse commit não está verde" | Espere o CI da `main` terminar, ou corrija o que falhou. |
+| Build: o pacote "não existe ou o repositório não tem acesso" | Falta o passo 1 do [Deploy pelo GitHub](#deploy-pelo-github). |
+| Build: o pacote "é PÚBLICO" | Apague o pacote no GitHub e refaça o passo 1. O domínio que estava nele já pode ter sido visto. |
+| Deploy: "não achei a imagem" | Essa versão não teve o Build. |
+| Deploy: "há arquivos alterados" | Alguém editou o repositório na VPS: `git status` e `git restore`. |
+| Deploy: `Permission denied (publickey)` | `VPS_SSH_KEY` incompleta, ou a parte pública não está em `authorized_keys`. |
+| Deploy: `Host key verification failed` | `VPS_KNOWN_HOSTS` não começa pelo mesmo endereço de `VPS_HOST`, ou a VPS foi reinstalada. |
 | `permission denied` ao ler o `.env` | Ele ficou do `root`: `sudo chown "$(id -u):$(id -g)" infra/producao/.env`. |
 
 Logs: `dc logs -f api` (ou `auth`, `caddy`, `db`, `web`, `migrate`).

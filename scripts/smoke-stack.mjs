@@ -50,6 +50,32 @@ function ler(...args) {
 const OPCIONAIS_DA_API =
   /^(AUTH_TEST_MODE|CONNECTION_ENCRYPTION_(KEY_VERSION|OLD_KEYS)|RATE_LIMIT_PER_MINUTE|ALLOW_PRIVATE_BASE_URLS|(CODE_SYNC|TRACKER_SYNC|RELEASE_CHECK)_INTERVAL_SECONDS)=/;
 
+/**
+ * A VPS baixa as imagens pelo `REGISTRO`; aqui e no CI, sem ele, são as construídas na hora.
+ * Só lê o compose: falha antes de subir qualquer coisa.
+ */
+function conferirImagens() {
+  const problemas = [];
+  for (const [registro, prefixo] of [
+    ['', 'env-producao'],
+    ['ghcr.io/acme/app', 'ghcr.io/acme/app'],
+  ]) {
+    const resultado = spawnSync('docker', [...COMPOSE, 'config', '--format', 'json'], {
+      encoding: 'utf8',
+      env: { ...process.env, REGISTRO: registro },
+    });
+    if (resultado.status !== 0) throw new Error(`docker compose config: ${resultado.stderr}`);
+    const { services } = JSON.parse(resultado.stdout);
+    for (const servico of ['api', 'migrate', 'web']) {
+      const esperada = `${prefixo}-${servico}:conferencia`;
+      const { image } = services[servico];
+      if (image !== esperada) problemas.push(`${servico}: imagem ${image}, esperada ${esperada}`);
+    }
+  }
+  if (problemas.length > 0) throw new Error(`Imagens:\n  ${problemas.join('\n  ')}`);
+  console.log('OK      Nome das imagens, com e sem REGISTRO');
+}
+
 /** O que só se vê de fora dos contêineres: portas, redes, privilégios e logs. */
 function conferirContainers() {
   const ids = ler(...COMPOSE, 'ps', '-a', '-q').split(/\s+/);
@@ -101,6 +127,7 @@ function conferirContainers() {
 }
 
 try {
+  conferirImagens();
   apagar();
   if (compose('up', '-d', '--build', '--wait') !== 0) throw new Error('A montagem não subiu.');
   // Antes do `conferir`, para a lista ter só os serviços da montagem.

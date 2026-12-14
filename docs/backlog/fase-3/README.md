@@ -6,7 +6,7 @@ Esta fase **substitui a história 12 da fase 1** (Publicação) e leva o app par
 
 A numeração recomeça em 01 nesta pasta. Branch `chore/f3-NN-slug` (ou `feat/f3-NN-slug`, `fix/`, `docs/`) e PR `chore(fase 3): …` (ou `feat(fase 3): …`), como manda o `CLAUDE.md` ("Git e GitHub"): a maioria destas histórias não muda o produto, então o tipo é `chore`. O título do PR vira o assunto do squash.
 
-As histórias até a 04 têm plano; a 05 e a 06 têm só um **esqueleto de planejamento** (ver o [README do backlog](../README.md)); o plano de cada uma é escrito quando chegar a vez dela.
+As histórias até a 05 têm plano; a 06 tem só um **esqueleto de planejamento** (ver o [README do backlog](../README.md)), e o plano dela é escrito quando chegar a vez.
 
 ## Quando executar
 
@@ -22,7 +22,7 @@ Sequenciais: cada PR depende do anterior.
 | 2 | [02 Dockerfiles de produção e `trust proxy`](02-dockerfiles-de-producao.md) | concluída |
 | 3 | [03 Compose de produção, Caddy e migração](03-compose-de-producao.md) | concluída |
 | 4 | [04 Preparar a VPS e primeiro deploy](04-vps-e-primeiro-deploy.md) | em andamento |
-| 5 | [05 Pipeline de imagens, deploy e rollback](05-pipeline-de-imagens.md) | a planejar |
+| 5 | [05 Pipeline de imagens, deploy e rollback](05-pipeline-de-imagens.md) | em andamento |
 | 6 | [06 Backup, restauração testada e operação](06-backup-e-operacao.md) | a planejar |
 
 A 01 era um **portão de risco** e passou: o GoTrue isolado cumpre o que a API exige ([ADR 0009](../../adr/0009-gotrue-isolado.md)).

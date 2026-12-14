@@ -17,6 +17,10 @@ docker build -f apps/web/Dockerfile -t env-web \
 
 Os três `VITE_*` entram no JavaScript e na CSP: **trocar o domínio exige reconstruir**. Nenhum deles é segredo, e segredo nenhum pode ser passado como `--build-arg`, porque fica no histórico da imagem.
 
+## No GHCR
+
+O workflow **Build**, pelo botão, envia as três como `ghcr.io/oabnerwilliam/dotenv-{api,migrate,web}:<commit>`, em pacotes privados ([ADR 0011](../adr/0011-deploy-por-botao.md)). Como publicar e voltar versão está no [guia da VPS](vps.md#deploy-pelo-github).
+
 ## Variáveis da API
 
 As de [`apps/api/.env.example`](../../apps/api/.env.example), passadas na hora de rodar. A imagem já vem com `NODE_ENV=production`, e com ele:
