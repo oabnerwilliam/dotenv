@@ -22,7 +22,7 @@ Sequenciais: cada PR depende do anterior.
 | 2 | [02 Dockerfiles de produção e `trust proxy`](02-dockerfiles-de-producao.md) | concluída |
 | 3 | [03 Compose de produção, Caddy e migração](03-compose-de-producao.md) | concluída |
 | 4 | [04 Preparar a VPS e primeiro deploy](04-vps-e-primeiro-deploy.md) | em andamento |
-| 5 | [05 Pipeline de imagens, deploy e rollback](05-pipeline-de-imagens.md) | planejada |
+| 5 | [05 Pipeline de imagens, deploy e rollback](05-pipeline-de-imagens.md) | em andamento |
 | 6 | [06 Backup, restauração testada e operação](06-backup-e-operacao.md) | a planejar |
 
 A 01 era um **portão de risco** e passou: o GoTrue isolado cumpre o que a API exige ([ADR 0009](../../adr/0009-gotrue-isolado.md)).

@@ -1,6 +1,6 @@
 # 05 — Pipeline de imagens, deploy e rollback
 
-**Estado:** planejada (desenho aprovado em 2026-12-14; plano aguardando aprovação) · **Branch:** `chore/f3-05-pipeline-de-imagens` · **Depende de:** 04 · **Spec:** [infra em VPS](../../superpowers/specs/2026-12-01-infra-vps-design.md), "Desenho" item 7 · **Tela:** nenhuma
+**Estado:** em andamento (plano aprovado em 2026-12-14; tarefas 1 a 4 feitas, a 5 é do usuário) · **Branch:** `chore/f3-05-pipeline-de-imagens` · **Depende de:** 04 · **Spec:** [infra em VPS](../../superpowers/specs/2026-12-01-infra-vps-design.md), "Desenho" item 7 · **Tela:** nenhuma
 
 Como dono do app, quero gerar as imagens e publicar ou voltar uma versão com um clique, quando eu decidir, para o deploy ser repetível e o rollback não depender da minha memória.
 
@@ -72,11 +72,21 @@ Os mesmos serviços, com o nome das imagens configurável. No computador e no CI
 
 Build ou deploy automático no merge. Zero indisponibilidade. Action `notify-deploy` avisando o app em produção (registrar em `pendencias.md`). Cache nos outros trabalhos do CI. Backup (06).
 
+## Ajustes na execução (2026-12-14)
+
+- **Os três pacotes do GHCR são criados à mão, privados, antes do primeiro Build**, e o Build se recusa a enviar se um não existir ou abrir sem login (`conferir-pacotes.mjs`). A documentação do GitHub se contradiz sobre a visibilidade de pacote criado por workflow em repositório público, e pacote público não volta a ser privado.
+- **Resumo e registro do build desligados:** mostrariam os argumentos do build, com o domínio.
+- **A saída da migração fica na VPS** (`/var/log/dotenv-deploy-migracao.log`), e não no log do Actions: pode citar dados do banco.
+- Publicar de novo a mesma versão não apaga imagens, para não perder a anterior.
+- O Deploy confere os quatro segredos antes de começar e esconde do log os endereços do domínio.
+- **Sem teste:** o caminho do script como `root` (que troca de usuário pelo `runuser`). A conferência em contêiner foi barrada pelo git-guard; a tarefa 5 o exercita na VPS. Uma falha ali para antes de mudar qualquer coisa.
+
 ## Passos do usuário
 
+- Criar os três pacotes privados no GHCR (passo 1 do guia).
 - Criar os segredos no GitHub (`DOMINIO` e os do environment `producao`).
 - Criar na VPS o usuário, a chave e o script, seguindo o guia.
-- Conferir que os três pacotes do GHCR nasceram privados.
+- Conferir que os três pacotes do GHCR continuam privados.
 
 ## Plano de implementação
 
@@ -118,9 +128,9 @@ Execução na sessão principal (`superpowers:executing-plans`), com TDD, commit
 
 **Produz:** `image: ${REGISTRO:-env-producao}-{api,migrate,web}:${TAG:-local}`; `.env.example` com `REGISTRO` e `TAG` comentados e a nota de que o Deploy os escreve.
 
-- [ ] No `smoke-stack`, conferir por `compose config --format json` que, sem `REGISTRO`, as imagens são `env-producao-*:conferencia`, e que com `REGISTRO=ghcr.io/acme/app` viram `ghcr.io/acme/app-*`. Ver falhar (`pnpm smoke:stack`).
-- [ ] Mudar o compose; ver passar.
-- [ ] Commit: `chore(fase 3): deixa o nome das imagens de produção configurável`.
+- [x] No `smoke-stack`, conferir por `compose config --format json` que, sem `REGISTRO`, as imagens são `env-producao-*:conferencia`, e que com `REGISTRO=ghcr.io/acme/app` viram `ghcr.io/acme/app-*`. Ver falhar (`pnpm smoke:stack`).
+- [x] Mudar o compose; ver passar.
+- [x] Commit: `chore(fase 3): deixa o nome das imagens de produção configurável`.
 
 ### Tarefa 2: script de deploy
 
@@ -141,7 +151,7 @@ Regras:
 
 O teste usa um repositório git temporário (origem e clone) e um `docker` falso no `PATH`, que anota as chamadas e falha quando mandado. No Windows, usar o bash do Git (achado por `git --exec-path`), nunca o do WSL.
 
-- [ ] Testes:
+- [x] Testes:
   - `recusa o que não é um commit inteiro`: vazio, `main`, `abc1234`, 40 letras `g`, `<sha>; id` → sai ≠ 0 e o `docker` não é chamado.
   - `recusa sem token` e `recusa commit fora da main` (o checkout não muda).
   - `sem imagem, não muda nada`: o pull falha → `HEAD` e `.env` iguais, sem `run` nem `up`.
@@ -152,8 +162,8 @@ O teste usa um repositório git temporário (origem e clone) e um `docker` falso
   - `arquivo baixado continua legível com umask 077` (pular no Windows).
   - `não imprime o token nem o .env` e `não deixa a credencial no disco`.
   - `guarda só a imagem atual e a anterior`.
-- [ ] Ver falhar (`node --test "infra/producao/__tests__/*.test.mjs"`), implementar, ver passar; `shellcheck infra/producao/dotenv-deploy.sh` sem avisos.
-- [ ] Commit: `chore(fase 3): cria o script de deploy da VPS`.
+- [x] Ver falhar (`node --test "infra/producao/__tests__/*.test.mjs"`), implementar, ver passar; `shellcheck infra/producao/dotenv-deploy.sh` sem avisos.
+- [x] Commit: `chore(fase 3): cria o script de deploy da VPS`.
 
 ### Tarefa 3: workflows Build e Deploy
 
@@ -174,22 +184,22 @@ O teste usa um repositório git temporário (origem e clone) e um `docker` falso
 
 Segredos: `DOMINIO` no repositório; `VPS_HOST`, `VPS_SSH_KEY` e `VPS_KNOWN_HOSTS` no environment `producao`.
 
-- [ ] Teste `workflows.test.mjs` (lê os arquivos como texto): os `args` `VITE_*` do `build.yml` têm os mesmos nomes e valores do compose; os três nomes de imagem batem com os do script; há `provenance: false`; o `build.yml` chama `normalizarDominio`; no `deploy.yml`, o `checkout` do commit vem antes do `conferir-publico.mjs`; toda `uses:` externa tem SHA de 40 caracteres.
-- [ ] Teste do `planGates`: mudou `.github/workflows/`, roda os testes de `infra`.
-- [ ] Ver falhar, escrever, ver passar.
-- [ ] `docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:latest` sem erros.
-- [ ] Commit: `chore(fase 3): cria os workflows de Build e Deploy`.
+- [x] Teste `workflows.test.mjs` (lê os arquivos como texto): os `args` `VITE_*` do `build.yml` têm os mesmos nomes e valores do compose; os três nomes de imagem batem com os do script; há `provenance: false`; o `build.yml` chama `normalizarDominio`; no `deploy.yml`, o `checkout` do commit vem antes do `conferir-publico.mjs`; toda `uses:` externa tem SHA de 40 caracteres.
+- [x] Teste do `planGates`: mudou `.github/workflows/`, roda os testes de `infra`.
+- [x] Ver falhar, escrever, ver passar.
+- [x] `docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:latest` sem erros.
+- [x] Commit: `chore(fase 3): cria os workflows de Build e Deploy`.
 
 ### Tarefa 4: guia, decisão e entrega
 
 **Arquivos:** `docs/operacao/vps.md`, `docs/operacao/producao-local.md`, `docs/operacao/imagens.md`, `docs/adr/0011-deploy-por-botao.md`, `docs/backlog/pendencias.md`, `README.md` da fase 3.
 
-- [ ] Guia, seção "Deploy pelo GitHub", nesta ordem: criar o usuário `publicador` sem senha e sem grupo; gerar um par de chaves só para isso; `authorized_keys` com `restrict,command="sudo /usr/local/bin/dotenv-deploy"`; `sudoers` `publicador ALL=(root) NOPASSWD: /usr/local/bin/dotenv-deploy ""` (conferido com `visudo -c`); instalar o script (`install -o root -m 755`) e o `.conf`; obter a linha do `known_hosts` e comparar a impressão digital na VPS; criar o environment `producao` restrito à `main` e os quatro segredos; apagar a chave privada local.
-- [ ] No mesmo guia: publicar, voltar versão e o que o log diz; **não rodar `git pull` nem `dc build` na VPS**; reinstalar o script quando ele mudar; migração falhada com a imagem da versão nova (`sudo TAG=<commit> docker compose …`); os pacotes têm de estar privados; "Atualizar o app" antigo sai.
-- [ ] Conferir o foco 4 no banco de testes: inserir em `_prisma_migrations` uma migração concluída que não existe na pasta e rodar `prisma migrate deploy`; tem de sair 0 sem aplicar nada. Desfazer a linha.
-- [ ] ADR 0011: deploy por botão, chave restrita e script do `root`; alternativas descartadas.
-- [ ] `pendencias.md`: avisar o próprio .env a cada deploy (`notify-deploy`).
-- [ ] Commit: `docs(fase 3): documenta o Build e o Deploy`.
+- [x] Guia, seção "Deploy pelo GitHub", nesta ordem: criar o usuário `publicador` sem senha e sem grupo; gerar um par de chaves só para isso; `authorized_keys` com `restrict,command="sudo /usr/local/bin/dotenv-deploy"`; `sudoers` `publicador ALL=(root) NOPASSWD: /usr/local/bin/dotenv-deploy ""` (conferido com `visudo -c`); instalar o script (`install -o root -m 755`) e o `.conf`; obter a linha do `known_hosts` e comparar a impressão digital na VPS; criar o environment `producao` restrito à `main` e os quatro segredos; apagar a chave privada local.
+- [x] No mesmo guia: publicar, voltar versão e o que o log diz; **não rodar `git pull` nem `dc build` na VPS**; reinstalar o script quando ele mudar; migração falhada com a imagem da versão nova (`sudo TAG=<commit> docker compose …`); os pacotes têm de estar privados; "Atualizar o app" antigo sai.
+- [x] Conferir o foco 4 no banco de testes: inserir em `_prisma_migrations` uma migração concluída que não existe na pasta e rodar `prisma migrate deploy`; tem de sair 0 sem aplicar nada. Desfazer a linha.
+- [x] ADR 0011: deploy por botão, chave restrita e script do `root`; alternativas descartadas.
+- [x] `pendencias.md`: avisar o próprio .env a cada deploy (`notify-deploy`).
+- [x] Commit: `docs(fase 3): documenta o Build e o Deploy`.
 - [ ] `pnpm gates --all`; revisor; PR `chore(fase 3): cria o Build e o Deploy pelo GitHub`; merge.
 
 ### Tarefa 5: provar na VPS (usuário, com o guia)

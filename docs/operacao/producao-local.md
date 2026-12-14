@@ -43,6 +43,8 @@ O `--build` é necessário porque o domínio entra no JavaScript e na CSP do fro
 
 ## Atualizar
 
+No computador. **Na VPS, a atualização é pelo [Deploy](vps.md#deploy-pelo-github)**, e não por estes comandos.
+
 Com o código novo já baixado, nesta ordem, para a API antiga continuar no ar se a migração falhar:
 
 ```sh
