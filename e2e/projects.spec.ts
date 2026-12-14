@@ -24,8 +24,8 @@ const sectionsNav = (page: Page) => page.getByRole('navigation', { name: 'Seçõ
 const toggle = (page: Page) => button(page, 'Alternar menu lateral');
 
 /** Entra como dona e cria a equipe pela tela, chegando ao primeiro projeto. */
-async function createTeam(page: Page, team: string, project: string) {
-  await loginAs(page, OWNER);
+async function createTeam(page: Page, team: string, project: string, owner = OWNER) {
+  await loginAs(page, owner);
   await page.goto('/onboarding/equipe');
   await textbox(page, 'Nome da equipe').fill(team);
   await textbox(page, 'Primeiro projeto').fill(project);
@@ -231,7 +231,8 @@ test('casca, menu do usuário e modais são acessíveis', async ({ page }) => {
   const team = 'Acme Laboratório de Homologação Integrada';
   const first = 'Atlas Plataforma de Homologação Integrada Multisserviço';
   const unbroken = `Vega${'x'.repeat(56)}`;
-  await createTeam(page, team, first);
+  const owner = { ...OWNER, name: `Dona${'x'.repeat(60)} Acme` };
+  await createTeam(page, team, first, owner);
   await createProject(page, unbroken, 'v'.repeat(40));
   await expect(page).toHaveURL(`/p/${'v'.repeat(40)}`);
   await expect(heading(page, 'Board')).toBeVisible();
@@ -253,11 +254,14 @@ test('casca, menu do usuário e modais são acessíveis', async ({ page }) => {
   await expectAccessibleScreen(page, 'seletor de projeto aberto');
   await page.keyboard.press('Escape');
 
-  const avatar = page.getByRole('button', { name: OWNER.name, exact: true });
+  const avatar = page.getByRole('button', { name: owner.name, exact: true });
   await avatar.click();
-  const menu = page.getByRole('menu', { name: OWNER.name });
+  const menu = page.getByRole('menu', { name: owner.name });
   await expect(menu).toContainText(`Equipe ${team}`);
   await expectAccessibleScreen(page, 'menu do usuário');
+  // O painel rola por dentro: sobra horizontal nele não aparece na checagem da página. A
+  // conferência termina em 375px, a largura em que o nome sem espaços precisa quebrar.
+  expect(await menu.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
   await page.keyboard.press('Escape');
   await expect(avatar).toBeFocused();
 
