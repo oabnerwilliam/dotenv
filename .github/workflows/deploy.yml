@@ -1,0 +1,122 @@
+# Publica na VPS uma versão que já teve o Build, ou volta para ela (ADR 0011).
+# Só pelo botão, ou chamado pelo Build. Guia: docs/operacao/vps.md. O log é público.
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: Commit a publicar (vazio, o último da main)
+        type: string
+        required: false
+  workflow_call:
+    inputs:
+      versao:
+        type: string
+        required: false
+
+permissions: {}
+
+jobs:
+  publicar:
+    name: Publicar na VPS
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # Os segredos da VPS só existem aqui, e o environment só aceita a main.
+    environment: producao
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Só sobre a main
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          [ "$REF" = refs/heads/main ] || { echo '::error::Rode sobre a main.'; exit 1; }
+
+      - name: Conferir os segredos
+        env:
+          DOMINIO: ${{ secrets.DOMINIO }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          for nome in DOMINIO VPS_HOST VPS_SSH_KEY VPS_KNOWN_HOSTS; do
+            [ -n "${!nome}" ] || { echo "::error::Falta o segredo $nome."; exit 1; }
+          done
+
+      - name: Baixar o código com o histórico completo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Instalar o Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.14.0
+          package-manager-cache: false
+
+      - name: Escolher a versão
+        id: versao
+        env:
+          VERSAO: ${{ inputs.versao }}
+        run: |
+          commit=$(git rev-parse --verify --quiet --end-of-options "${VERSAO:-origin/main}^{commit}") ||
+            { echo '::error::Não achei essa versão.'; exit 1; }
+          git merge-base --is-ancestor "$commit" origin/main ||
+            { echo '::error::Esse commit não está na main.'; exit 1; }
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+      # A conferência de fora pode citar endereços numa falha, e o log é público.
+      - name: Esconder os endereços do log
+        env:
+          DOMINIO: ${{ secrets.DOMINIO }}
+        run: |
+          # O ${} e as crases são do JavaScript, não do shell.
+          # shellcheck disable=SC2016
+          node --input-type=module --eval '
+          import { resolve4, resolve6 } from "node:dns/promises";
+          const dominio = process.env.DOMINIO;
+          for (const nome of [dominio, `www.${dominio}`, `api.${dominio}`, `auth.${dominio}`]) {
+            for (const resolver of [resolve4, resolve6]) {
+              for (const endereco of await resolver(nome).catch(() => [])) {
+                console.log(`::add-mask::${endereco}`);
+              }
+            }
+          }
+          '
+
+      # A VPS só aceita este pedido da chave: o commit e o token, pela entrada padrão. O token é o
+      # desta execução e expira com ela.
+      - name: Pedir a publicação à VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          COMMIT: ${{ steps.versao.outputs.commit }}
+          TOKEN: ${{ github.token }}
+        run: |
+          pasta=$(mktemp -d "$RUNNER_TEMP/ssh.XXXXXX")
+          trap 'rm -rf "$pasta"' EXIT
+          (
+            umask 077
+            printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > "$pasta/chave"
+            printf '%s\n' "$VPS_KNOWN_HOSTS" | tr -d '\r' > "$pasta/known_hosts"
+          )
+          printf '%s\n%s\n' "$COMMIT" "$TOKEN" |
+            ssh -T -i "$pasta/chave" -o IdentitiesOnly=yes -o BatchMode=yes \
+              -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$pasta/known_hosts" \
+              -o ServerAliveInterval=30 "publicador@$VPS_HOST"
+
+      - name: Conferir de fora
+        env:
+          DOMINIO: ${{ secrets.DOMINIO }}
+          COMMIT: ${{ steps.versao.outputs.commit }}
+        run: |
+          # Os itens daquela versão, e não os da main.
+          git checkout --quiet --detach "$COMMIT"
+          node infra/producao/conferir-publico.mjs "$DOMINIO"
