@@ -207,7 +207,7 @@ Referência visual: `docs/design/screens/*.html`. Comportamento: `docs/design/do
 | Configurações | Ambientes, Serviços e Regras (sem regras do Jira e liberação automática) |
 | Estados | Vazio sem "Importar do GitHub"; erro genérico de carregamento no lugar do erro de sync |
 | Sem permissão | Sem "Pedir acesso" e sem listar administradores |
-| Menu da equipe | Membros, Configurações, contas (trocar e adicionar), Sair e Sair de todas ([troca de conta](2026-11-29-troca-de-conta-design.md)); sem Conexões e troca de equipe |
+| Menu do usuário | Nome, e-mail e equipe da pessoa; contas (trocar e adicionar), Sair e Sair de todas ([troca de conta](2026-11-29-troca-de-conta-design.md)). Membros e Conexões ficam no menu lateral ([navegação](2026-12-10-navegacao-configuracoes-design.md)); sem troca de equipe |
 | **Novas (a desenhar)** | Membros e convites; criar, renomear e arquivar projeto |
 
 Valem as regras de acessibilidade do design (alvos ≥ 44px, contraste ≥ 4.5:1, foco visível, teclado) e as rotas sugeridas, mais `/equipe/membros`. A palavra "equipe" fica numa constante única.

@@ -58,7 +58,7 @@ Na fase 1, os estados do board são os de "Board e drawer (fase 1)": os três pr
 - **Erro de sincronização** (`App-Board-Erro`): faixa `role="alert"` laranja acima do board: título, detalhe com código do erro e idade dos dados mostrados, botões "Tentar de novo" (laranja, com ícone) e "Ver conexões". O indicador de sync vira laranja ("Código · falhou · Tarefas · sincronizado há 12 min"). O board continua visível com os últimos dados.
 - **Sem permissão** (`App-Sem-Permissao`): ver "Acesso (fase 1)".
 - **Busca ⌘K** (`App-Busca`): diálogo de 640px a 96px do topo; campo de 56px; grupos Ambientes, Tickets, Branches, Pessoas; item selecionado em `accent/10` com texto `accent`; rodapé com atalhos (↑↓ navegar, Enter abrir, Esc fechar). **Sem resultado** (`App-Busca-Vazia`): "Nada encontrado para “zzz”" e dica de como buscar.
-- **Menu da equipe** (`App-Menu-Equipe`): ao clicar no avatar `AC` da nav abre um menu de 320px alinhado à direita (`role="menu"`, `aria-haspopup`, `aria-expanded`): cabeçalho com avatar, nome e `env.app/slug`; Membros (nº de pessoas), Conexões (status do código e das tarefas com ponto verde), Configurações da equipe; "Trocar de equipe" (lista com check na atual) e "Criar nova equipe"; dados do usuário (nome, e-mail) e Sair. Fecha com Esc, clique fora ou ao escolher um item; foco volta ao avatar.
+- **Menu da equipe** (`App-Menu-Equipe`; artboard da fase de integrações, anterior à navegação 04, que passou o avatar e o menu do topo à pessoa: ver "Menu do usuário"): ao clicar no avatar `AC` da nav abre um menu de 320px alinhado à direita (`role="menu"`, `aria-haspopup`, `aria-expanded`): cabeçalho com avatar, nome e `env.app/slug`; Membros (nº de pessoas), Conexões (status do código e das tarefas com ponto verde), Configurações da equipe; "Trocar de equipe" (lista com check na atual) e "Criar nova equipe"; dados do usuário (nome, e-mail) e Sair. Fecha com Esc, clique fora ou ao escolher um item; foco volta ao avatar.
 
 ## Acesso (fase 1)
 Todas as telas desta seção usam `AuthLayout` (logo no topo, sem nav, menu lateral ou seletor de projeto). As rotas de projeto e de membros usam a casca: ver "Casca e projetos (fase 1)".
@@ -107,7 +107,7 @@ Remove só a conta atual, neste navegador, e limpa os dados em cache, mesmo se o
 
 ## Casca e projetos (fase 1)
 
-Vale sobre o que as seções acima descrevem para busca, menu da equipe e menu lateral. Cada artboard é responsivo: abra em 375px para ver a tela estreita.
+Vale sobre o que as seções acima descrevem para busca, menu do avatar e menu lateral. Cada artboard é responsivo: abra em 375px para ver a tela estreita.
 
 ### Rotas e artboards
 | Rota | Situação | Tela |
@@ -125,9 +125,9 @@ Vale sobre o que as seções acima descrevem para busca, menu da equipe e menu l
 | (casca) | menu lateral recolhido; aberto em tela estreita; nomes longos | `App-Casca-Recolhida`, `App-Casca-Menu-Aberto`, `App-Casca-Nomes-Longos` |
 | (casca) | menu recolhido com o painel da equipe aberto | `App-Casca-Equipe-Recolhida` |
 | (casca) | seletor de projeto aberto | `App-Casca-Seletor-Aberto`, `App-Casca-Seletor-Longo` |
-| (casca) | menu da equipe, uma conta | `App-Menu-Equipe-Fase1`, `App-Menu-Equipe-Sem-Projeto` |
-| (casca) | menu da equipe, várias contas | `App-Menu-Equipe-Contas`, `-Limite`, `-Longos` |
-| (casca) | saindo | `App-Menu-Equipe-Saindo` |
+| (casca) | menu do usuário, uma conta | `App-Menu-Usuario`, `App-Menu-Usuario-Sem-Projeto` |
+| (casca) | menu do usuário, várias contas | `App-Menu-Usuario-Contas`, `-Limite`, `-Longos` |
+| (casca) | saindo | `App-Menu-Usuario-Saindo` |
 | (casca) | falha ao adicionar uma conta | `App-Conta-Falha` |
 | (modal) | novo projeto | `App-Projeto-Novo`, `-Erro`, `-Conflito`, `-Enviando`, `-Falha` |
 | (modal) | renomear | `App-Projeto-Renomear`, `-Erro`, `-Enviando`, `-Falha` |
@@ -162,18 +162,25 @@ Vale sobre o que as seções acima descrevem para busca, menu da equipe e menu l
 - Carregando a lista: no lugar do título e das seções, uma barra e três linhas (texto "Carregando projeto" só para leitor de tela, `aria-busy` na `nav`). Falha: o menu não mostra seções (a página explica a falha).
 - Seletor: prefixo `~/projetos/` e slug; escolher leva ao board. A última linha da lista, depois de um separador, é **"Novo projeto"** (ícone `Plus`, Inter em `fg-muted`), que abre o modal sem trocar o projeto; Esc ou Cancelar devolvem o foco ao seletor. Sem projeto atual, "escolher"; desativado com "carregando…" ou "indisponível"; equipe sem projeto, "nenhum", ativo só para "Novo projeto".
 
-### Menu da equipe
-Cabeçalho (sigla, nome da equipe, slug em mono), "Membros" (`/equipe/membros`, sem contagem), "Conexões", separador e as contas (ver "Troca de conta"). "Configurações" saiu do menu na navegação 02 (fica no grupo do menu lateral). Sem Conexões, troca ou criação de equipe. Esc, clique fora e escolher um item fecham; o foco volta ao avatar (exceção: "Troca de conta" > Andamento).
+### Menu do usuário
+O avatar da nav é da **pessoa** (navegação 04; telas `App-Menu-Usuario*`): 44px, redondo, iniciais dela sobre `accent`; o nome acessível é o nome dela. Ele não se confunde com o quadrado da equipe no menu lateral.
+
+O menu, de cima para baixo: cabeçalho (avatar de 40px, nome, e-mail e a linha "Equipe <nome>", que é informação, não link), separador e as contas (ver "Troca de conta"). Sem Membros, Conexões (grupo Equipe do menu lateral), Configurações (grupo do menu lateral) e sem troca ou criação de equipe.
+
+- **Nome do menu:** o nome da pessoa; o e-mail e a linha da equipe são a descrição dele, para o leitor de tela.
+- **Conta sem nome** (nome vazio, igual ao e-mail ou "Sem nome"): o e-mail faz o papel do nome (iniciais, nome do botão) e o cabeçalho o mostra uma vez só.
+- **Fechar:** Esc, clique fora e escolher um item fecham; o foco volta ao avatar (exceção: "Troca de conta" > Andamento).
+- As telas fora de `App-Menu-Usuario*` e `App-Casca-*` ainda mostram o avatar quadrado da equipe (antes da navegação 04) e não foram redesenhadas só por isso.
 
 ### Troca de conta
 Comportamento na [spec da troca de conta](../../superpowers/specs/2026-11-29-troca-de-conta-design.md). Componentes: COMPONENTS.md > "Itens de conta".
 
-| Situação | Depois do segundo separador, nesta ordem |
+| Situação | Depois do cabeçalho e do separador, nesta ordem |
 |---|---|
-| 1 conta | nome e e-mail (estático), "Adicionar conta", "Sair" |
+| 1 conta | "Adicionar conta", "Sair" |
 | 2 a 4 contas | contas, "Adicionar conta", "Sair", separador, "Sair de todas as contas" |
 | 5 contas | igual, com "Adicionar conta" desativado e a dica "limite de 5 contas" |
-| lista indisponível (armazenamento bloqueado) | nome e e-mail, "Sair" |
+| lista indisponível (armazenamento bloqueado) | "Sair" |
 
 - **Ordem das contas:** a de entrada. A atual é marcada no lugar onde está; trocar não reordena.
 - **Escolher:** outra conta recarrega a página em `/` (sem indicação de andamento); a atual só fecha o menu, sem recarregar.
@@ -707,7 +714,7 @@ O foco nunca termina no `body`.
 
 ## Conexões da equipe (fase 2, história 02)
 
-Rota `/equipe/conexoes`, dentro da casca, sem projeto atual, aberta pelo menu da equipe (item "Conexões", logo abaixo de "Membros"). `PageHeader` com `~/equipe/conexoes` e `h1` "Conexões". Tela de equipe: admin cria, edita e remove; membro vê a lista e o estado, sem ações.
+Rota `/equipe/conexoes`, dentro da casca, sem projeto atual, aberta pelo grupo Equipe do menu lateral (item "Conexões", logo abaixo de "Membros"). `PageHeader` com `~/equipe/conexoes` e `h1` "Conexões". Tela de equipe: admin cria, edita e remove; membro vê a lista e o estado, sem ações.
 
 A tela **não cita marca**: o tipo aparece como "Código" ou "Tarefas" e a plataforma pelo nome de exibição que a API devolve do registro de provedores (nos artboards, texto genérico). O token nunca aparece: depois de salvo, a linha mostra só "Token salvo".
 
