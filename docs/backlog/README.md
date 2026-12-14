@@ -1,6 +1,6 @@
 # Backlog — visão geral
 
-**Atualizado em:** 2026-12-13 (fase 3, história 04) · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
+**Atualizado em:** 2026-12-14 (registro da fase 4) · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
 
 ## Como as pastas se chamam
 
@@ -8,7 +8,7 @@ Aqui as pastas são chamadas de **trilhas**. Cada trilha reúne histórias de um
 
 | Trilha | Pasta | O que é | Numeração e branch |
 |---|---|---|---|
-| **Fase** | `fase-1/`, `fase-2/`, `fase-3/` | Um marco do produto, com spec própria. As histórias entregam funcionalidade nova (a fase 3 entrega infraestrutura, sem mudar o produto). | `NN` (recomeça a cada fase); `feat/f2-NN-slug`, `chore/f3-NN-slug` |
+| **Fase** | `fase-1/`, `fase-2/`, `fase-3/`, `fase-4/` | Um marco do produto, com spec própria. As histórias entregam funcionalidade nova (a fase 3 entrega infraestrutura, sem mudar o produto). | `NN` (recomeça a cada fase); `feat/f2-NN-slug`, `chore/f3-NN-slug`, `feat/f4-NN-slug` |
 | **Manutenção** (chore) | `chore/` | Ajustes, correções e processo, sem spec própria. Cada item é pequeno e de ordem livre. | `NN`; `chore/…` ou `fix/…` |
 | **Iniciativa** | `navegacao/` | Um tema que atravessa várias telas, dividido em histórias **sequenciais**, com spec própria. | `NN`; `feat/nav-NN-slug` |
 
@@ -42,6 +42,7 @@ Não tem tarefas, testes detalhados nem critérios de aceite fechados: isso entr
 | Fase 1 | 20 | 0 | 0 | 21 (a 12 foi substituída pela infra em VPS) |
 | Fase 2 | 15 | 2 | 10 | 27 (a 18 não existe) |
 | Fase 3 | 3 | 1 | 2 | 6 |
+| Fase 4 | 0 | 0 | 1 | 1 |
 | Manutenção | 8 | 3 | 3 | 14 |
 | Navegação | 4 | 0 | 1 | 5 |
 
@@ -71,6 +72,7 @@ Ainda não entraram na ordem de prioridade; entram quando o usuário decidir.
 - **Fase 2:** [23](fase-2/23-ligar-observacoes-guardadas.md) (a implementar), [27](fase-2/27-identidade-e-atribuir-a-mim.md) (depois da nav 04), [22](fase-2/22-varias-branches-base.md), [13](fase-2/13-sync-na-interface.md) e os adaptadores [14](fase-2/14-adaptador-gitlab.md) a [17](fase-2/17-adaptador-taiga.md) (quando uma equipe pedir).
 - **Chore:** [06 Ajustes de interface](chore/06-ajustes-de-interface.md) (a planejar; tem mudança visual grande, que volta para o usuário aprovar) e [14 Limite por token de ingestão](chore/14-limite-por-token-de-ingestao.md) (a planejar).
 - **Fase 3** (em execução, à frente desta fila): a publicação em VPS com Docker, [seis histórias sequenciais](fase-3/README.md) ([spec da infra](../superpowers/specs/2026-12-01-infra-vps-design.md)).
+- **Fase 4:** [01 Entrar em uma equipe ou criar a sua](fase-4/01-entrar-ou-criar-equipe.md) (a planejar; pede spec antes).
 - **Pendências** sem história: [`pendencias.md`](pendencias.md).
 
 ---
@@ -135,6 +137,16 @@ Seis histórias **em sequência** (cada PR depende do anterior); as que faltam p
 
 ---
 
+## Fase 4 — equipes abertas
+
+[Pasta](fase-4/) · [Índice da fase](fase-4/README.md) · Spec: ainda não escrita
+
+| # | História | Estado | Fila |
+|---|---|---|---|
+| [01](fase-4/01-entrar-ou-criar-equipe.md) | Entrar em uma equipe ou criar a sua | a planejar | — |
+
+---
+
 ## Manutenção (chore)
 
 [Pasta](chore/)
@@ -178,6 +190,6 @@ Cinco histórias **em sequência** (cada PR depende do anterior), na ordem em qu
 
 ## Como manter esta página
 
-Ao fechar uma história: trocar a linha `**Estado:**` no arquivo dela, atualizar a tabela da trilha e a linha do **Resumo** aqui, tirar a linha de **Próximas tarefas** (a fila anda; renumerar a coluna **Fila** das tabelas das trilhas) e atualizar o índice da trilha (`fase-2/README.md`, `fase-3/README.md`, `chore/README.md` ou `navegacao/README.md`).
+Ao fechar uma história: trocar a linha `**Estado:**` no arquivo dela, atualizar a tabela da trilha e a linha do **Resumo** aqui, tirar a linha de **Próximas tarefas** (a fila anda; renumerar a coluna **Fila** das tabelas das trilhas) e atualizar o índice da trilha (`fase-2/README.md`, `fase-3/README.md`, `fase-4/README.md`, `chore/README.md` ou `navegacao/README.md`).
 
 A ordem das próximas tarefas é do usuário: mudar só quando ele pedir. A **fase 2, 27** só pode entrar depois da nav 04 (posição 3); as demais dependências da fila já estão cumpridas ou respeitadas pela própria ordem (a 25 vem depois da 21).
