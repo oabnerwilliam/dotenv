@@ -1,0 +1,297 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { delimiter, join, resolve } from 'node:path';
+import { after, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const noWindows = process.platform === 'win32';
+const barras = (caminho) => caminho.replaceAll('\\', '/');
+const SCRIPT = barras(fileURLToPath(new URL('../dotenv-deploy.sh', import.meta.url)));
+const REGISTRO = 'ghcr.io/oabnerwilliam/dotenv';
+const TOKEN = 'ghs_token-ficticio';
+
+// No Windows, o bash do Git: o `bash` do PATH pode ser o do WSL.
+const BASH = noWindows
+  ? resolve(execFileSync('git', ['--exec-path'], { encoding: 'utf8' }).trim(), '../../../bin/bash.exe')
+  : 'bash';
+
+const DOCKER_FALSO = `#!/usr/bin/env bash
+pasta=''
+if [ "$1" = --config ]; then pasta=$2; shift 2; fi
+echo "$*" >> "$FAKE_DIR/chamadas"
+case $1 in
+  login)
+    cat > "$pasta/config.json"
+    echo "$pasta" > "$FAKE_DIR/pasta-login"
+    echo 'WARNING! Your password will be stored unencrypted' >&2
+    ;;
+  compose)
+    echo "REGISTRO=\${REGISTRO:-} TAG=\${TAG:-}" >> "$FAKE_DIR/ambiente"
+    case $* in *' run '*) echo 'SAIDA-DA-MIGRACAO pessoa@acme.example' ;; esac
+    ;;
+  image)
+    if [ "$2" = ls ]; then for tag in \${FAKE_TAGS:-}; do echo "$tag"; done; fi
+    ;;
+esac
+if [ -n "\${FAKE_FALHA:-}" ] && [[ "$*" == *"$FAKE_FALHA"* ]]; then
+  echo 'erro do docker falso' >&2
+  exit 1
+fi
+exit 0
+`;
+
+const ENV_ANTES = "DOMINIO=env.test\nPOSTGRES_PASSWORD='segredo$ficticio'\n# TAG=comentada\n";
+
+const temporarias = [];
+after(() => {
+  for (const pasta of temporarias) rmSync(pasta, { recursive: true, force: true });
+});
+
+const escrever = (arquivo, texto) => writeFileSync(arquivo, texto);
+
+/** Uma origem com duas versões na main (e um commit fora dela), o clone da VPS e o docker falso. */
+function montar({ env = ENV_ANTES } = {}) {
+  const raiz = mkdtempSync(join(tmpdir(), 'dotenv-deploy-'));
+  temporarias.push(raiz);
+  const origem = join(raiz, 'origem');
+  const repo = join(raiz, 'vps');
+  const fake = join(raiz, 'fake');
+  const gitconfig = join(raiz, 'gitconfig');
+  escrever(gitconfig, '[user]\n\tname = Teste\n\temail = teste@acme.example\n');
+
+  const ambiente = { ...process.env, GIT_CONFIG_GLOBAL: gitconfig, GIT_CONFIG_NOSYSTEM: '1' };
+  const git = (pasta, ...args) =>
+    execFileSync('git', ['-C', pasta, ...args], { encoding: 'utf8', env: ambiente }).trim();
+
+  const versao = (nome) => {
+    escrever(join(origem, 'infra/producao/Caddyfile'), `# ${nome}\n`);
+    git(origem, 'add', '.');
+    git(origem, 'commit', '-q', '-m', nome);
+    return git(origem, 'rev-parse', 'HEAD');
+  };
+
+  mkdirSync(join(origem, 'infra/producao'), { recursive: true });
+  git(origem, 'init', '-q', '-b', 'main');
+  escrever(join(origem, '.gitignore'), '.env\n.env.*\n');
+  escrever(join(origem, 'infra/producao/compose.yml'), 'name: env-producao\n');
+  const v1 = versao('v1');
+  git(origem, 'switch', '-q', '-c', 'outra');
+  const foraDaMain = versao('fora');
+  git(origem, 'switch', '-q', 'main');
+  execFileSync('git', ['clone', '-q', origem, repo], { env: ambiente });
+  const v2 = versao('v2');
+
+  const arquivoEnv = join(repo, 'infra/producao/.env');
+  escrever(arquivoEnv, env);
+
+  mkdirSync(fake);
+  escrever(join(fake, 'docker'), DOCKER_FALSO);
+  chmodSync(join(fake, 'docker'), 0o755);
+  const conf = join(raiz, 'dotenv-deploy.conf');
+  const log = join(raiz, 'migracao.log');
+  escrever(conf, `REPO=${barras(repo)}\nLOG_MIGRACAO=${barras(log)}\n`);
+
+  const ler = (arquivo) => (existsSync(arquivo) ? readFileSync(arquivo, 'utf8') : '');
+
+  function rodar(entrada, { variaveis = {}, comando = ['"$0"'] } = {}) {
+    const resultado = spawnSync(BASH, ['-c', `${comando.join(' ')}`, SCRIPT], {
+      input: entrada,
+      encoding: 'utf8',
+      env: {
+        ...ambiente,
+        PATH: `${fake}${delimiter}${process.env.PATH}`,
+        FAKE_DIR: barras(fake),
+        DOTENV_DEPLOY_CONF: barras(conf),
+        ...variaveis,
+      },
+    });
+    return { ...resultado, saida: resultado.stdout + resultado.stderr };
+  }
+
+  return {
+    v1,
+    v2,
+    foraDaMain,
+    repo,
+    log,
+    rodar,
+    publicar: (commit, opcoes) => rodar(`${commit}\n${TOKEN}\n`, opcoes),
+    head: () => git(repo, 'rev-parse', 'HEAD'),
+    env: () => ler(arquivoEnv),
+    ambienteDoCompose: () => ler(join(fake, 'ambiente')).trim().split('\n').filter(Boolean),
+    pastaDoLogin: () => ler(join(fake, 'pasta-login')).trim(),
+    /** As chamadas ao docker, encurtadas. */
+    chamadas: () =>
+      ler(join(fake, 'chamadas'))
+        .split('\n')
+        .filter(Boolean)
+        .map((linha) => {
+          if (linha.startsWith('login ')) return 'login';
+          if (linha.startsWith('pull ')) return `pull ${/dotenv-(\w+):/.exec(linha)[1]}`;
+          if (linha.startsWith('compose ')) {
+            if (linha.includes(' run ')) return 'run migrate';
+            return linha.endsWith(' caddy') ? 'up caddy' : 'up';
+          }
+          return linha;
+        }),
+  };
+}
+
+test('o docker dos testes é o falso', () => {
+  const vps = montar();
+  const { stdout } = vps.rodar('', { comando: ['command -v docker'] });
+  assert.match(stdout.trim(), /fake\/docker$/);
+});
+
+test('recusa o que não é um commit inteiro', () => {
+  const vps = montar();
+  for (const commit of ['', 'main', 'abc1234', 'g'.repeat(40), `${vps.v2}; id`, `${vps.v2} x`]) {
+    const { status, saida } = vps.publicar(commit);
+    assert.notEqual(status, 0, commit);
+    assert.match(saida, /commit inteiro/, commit);
+  }
+  assert.deepEqual(vps.chamadas(), []);
+});
+
+test('recusa sem token', () => {
+  const vps = montar();
+  const { status, saida } = vps.rodar(`${vps.v2}\n`);
+  assert.notEqual(status, 0);
+  assert.match(saida, /token/);
+  assert.deepEqual(vps.chamadas(), []);
+});
+
+test('recusa commit fora da main', () => {
+  const vps = montar();
+  const { status, saida } = vps.publicar(vps.foraDaMain);
+  assert.notEqual(status, 0);
+  assert.match(saida, /não está na main/);
+  assert.equal(vps.head(), vps.v1);
+  assert.deepEqual(vps.chamadas(), []);
+});
+
+test('sem imagem, não muda nada', () => {
+  const vps = montar();
+  const { status, saida } = vps.publicar(vps.v2, { variaveis: { FAKE_FALHA: 'dotenv-web:' } });
+  assert.notEqual(status, 0);
+  assert.match(saida, /imagem web/);
+  assert.equal(vps.head(), vps.v1);
+  assert.equal(vps.env(), ENV_ANTES);
+  assert.deepEqual(vps.chamadas(), ['login', 'pull api', 'pull migrate', 'pull web']);
+});
+
+test('publica na ordem', () => {
+  const vps = montar();
+  const { status, saida } = vps.publicar(vps.v2);
+  assert.equal(status, 0, saida);
+  assert.deepEqual(
+    vps.chamadas().filter((chamada) => !chamada.startsWith('image ')),
+    ['login', 'pull api', 'pull migrate', 'pull web', 'run migrate', 'up', 'up caddy'],
+  );
+  assert.equal(vps.head(), vps.v2);
+  assert.equal(vps.env(), `${ENV_ANTES}REGISTRO=${REGISTRO}\nTAG=${vps.v2}\n`);
+  const esperado = `REGISTRO=${REGISTRO} TAG=${vps.v2}`;
+  assert.deepEqual(vps.ambienteDoCompose(), [esperado, esperado, esperado]);
+  assert.match(saida, /Versão anterior: local/);
+  assert.match(saida, new RegExp(`Versão nova: ${vps.v2}`));
+});
+
+test('voltar troca a versão sem repetir as linhas do .env', () => {
+  const vps = montar();
+  assert.equal(vps.publicar(vps.v2).status, 0);
+  const { status, saida } = vps.publicar(vps.v1);
+  assert.equal(status, 0, saida);
+  assert.equal(vps.head(), vps.v1);
+  assert.equal(vps.env(), `${ENV_ANTES}REGISTRO=${REGISTRO}\nTAG=${vps.v1}\n`);
+  assert.match(saida, new RegExp(`Versão anterior: ${vps.v2}`));
+});
+
+test('migração que falha deixa a versão anterior', () => {
+  const vps = montar();
+  const { status, saida } = vps.publicar(vps.v2, { variaveis: { FAKE_FALHA: 'run --rm' } });
+  assert.notEqual(status, 0);
+  assert.match(saida, /migração falhou/);
+  assert.equal(vps.head(), vps.v1);
+  assert.equal(vps.env(), ENV_ANTES);
+  assert.ok(!vps.chamadas().includes('up'));
+  // A saída da migração fica na VPS: pode ter dado do banco, e o log do GitHub é público.
+  assert.doesNotMatch(saida, /SAIDA-DA-MIGRACAO/);
+  assert.match(readFileSync(vps.log, 'utf8'), /SAIDA-DA-MIGRACAO/);
+});
+
+test('app que não fica saudável sai com erro', () => {
+  const vps = montar();
+  const { status, saida } = vps.publicar(vps.v2, {
+    variaveis: { FAKE_FALHA: 'up -d --wait' },
+  });
+  assert.notEqual(status, 0);
+  assert.match(saida, /não ficou saudável/);
+  assert.match(vps.env(), new RegExp(`^TAG=${vps.v2}$`, 'm'));
+  assert.equal(vps.head(), vps.v2);
+});
+
+test('alteração local no repositório para antes de migrar', () => {
+  const vps = montar();
+  escrever(join(vps.repo, 'infra/producao/compose.yml'), 'name: mexido\n');
+  const { status, saida } = vps.publicar(vps.v2);
+  assert.notEqual(status, 0);
+  assert.match(saida, /alterados/);
+  assert.equal(vps.head(), vps.v1);
+  assert.deepEqual(vps.chamadas(), []);
+});
+
+test('arquivo baixado continua legível com umask 077', { skip: noWindows }, () => {
+  const vps = montar();
+  const { status, saida } = vps.publicar(vps.v2, { comando: ['umask 077;', 'bash "$0"'] });
+  assert.equal(status, 0, saida);
+  assert.equal(statSync(join(vps.repo, 'infra/producao/Caddyfile')).mode & 0o777, 0o644);
+});
+
+test('não imprime o token nem o .env', () => {
+  const vps = montar();
+  for (const falha of ['', 'login', 'dotenv-api:', 'run --rm', 'up -d']) {
+    const { saida } = vps.publicar(vps.v2, { variaveis: { FAKE_FALHA: falha } });
+    assert.doesNotMatch(saida, /ghs_token|segredo|env\.test|pessoa@/, falha);
+  }
+});
+
+test('não deixa a credencial no disco', () => {
+  const vps = montar();
+  for (const falha of ['', 'dotenv-api:']) {
+    vps.publicar(vps.v2, { variaveis: { FAKE_FALHA: falha } });
+    assert.ok(vps.pastaDoLogin(), falha);
+    const { status } = vps.rodar('', { comando: [`test -e '${vps.pastaDoLogin()}'`] });
+    assert.notEqual(status, 0, `a pasta do login ficou (${falha || 'deu certo'})`);
+  }
+});
+
+test('guarda só a imagem atual e a anterior', () => {
+  const velha = 'a'.repeat(40);
+  const vps = montar({ env: `${ENV_ANTES}TAG=${'b'.repeat(40)}\n` });
+  const tags = `${vps.v2} ${'b'.repeat(40)} ${velha}`;
+  const { status, saida } = vps.publicar(vps.v2, { variaveis: { FAKE_TAGS: tags } });
+  assert.equal(status, 0, saida);
+  assert.deepEqual(
+    vps.chamadas().filter((chamada) => chamada.startsWith('image rm')),
+    ['api', 'migrate', 'web'].map((servico) => `image rm ${REGISTRO}-${servico}:${velha}`),
+  );
+});
+
+test('publicar de novo a mesma versão não apaga a anterior', () => {
+  const vps = montar({ env: `${ENV_ANTES}TAG=${'c'.repeat(40)}\n` });
+  assert.equal(vps.publicar(vps.v2).status, 0);
+  const { status } = vps.publicar(vps.v2, { variaveis: { FAKE_TAGS: 'd'.repeat(40) } });
+  assert.equal(status, 0);
+  assert.ok(!vps.chamadas().some((chamada) => chamada.startsWith('image rm')));
+});
