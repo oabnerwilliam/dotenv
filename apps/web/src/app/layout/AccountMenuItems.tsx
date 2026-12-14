@@ -72,7 +72,7 @@ function AccountItem({ account, disabled }: { account: Account; disabled: boolea
   );
 }
 
-/** A parte das contas no menu da equipe: quem está em uso, as outras, entrar e sair. */
+/** A parte das contas no menu do usuário: quem está em uso, as outras, entrar e sair. */
 export function AccountMenuItems({ user, accounts, limitHintId }: AccountMenuItemsProps) {
   const signOut = useSignOut();
   const leaving = useSigningOut((state) => state.leaving?.kind);

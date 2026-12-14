@@ -11,12 +11,12 @@ import { useSigningOut } from '../../lib/useSigningOut';
 import { AccountMenuItems } from './AccountMenuItems';
 import { ITEM_CLASS, ITEM_ICON, MenuSeparator } from './menuItem';
 
-type TeamMenuProps = {
+type UserMenuProps = {
   member: Extract<Me, { state: 'member' }>;
 };
 
 /** O menu do avatar da equipe. O Radix cuida de setas, Esc, clique fora e da volta do foco. */
-export function TeamMenu({ member }: TeamMenuProps) {
+export function UserMenu({ member }: UserMenuProps) {
   const { team, user } = member;
   // A lista de contas é lida a cada abertura. Durante uma saída valem as contas de quando ela
   // começou, mesmo que o menu seja fechado e aberto de novo.

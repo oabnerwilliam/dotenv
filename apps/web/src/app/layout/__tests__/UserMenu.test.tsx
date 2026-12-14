@@ -64,7 +64,7 @@ function watchGoogle() {
     .mockResolvedValue({ data: { provider: 'google', url: 'x' }, error: null } as never);
 }
 
-describe('TeamMenu', () => {
+describe('UserMenu', () => {
   it('com uma conta, ganha só Adicionar conta', async () => {
     const app = await openAsMember();
     expect(avatar()).toHaveAttribute('aria-haspopup', 'menu');
@@ -195,7 +195,7 @@ describe('TeamMenu', () => {
   });
 });
 
-describe('TeamMenu com várias contas', () => {
+describe('UserMenu com várias contas', () => {
   it('marca a atual e oferece as outras, na ordem de entrada', async () => {
     seedAccounts(ALEX, BIA);
     // A atual é a segunda da lista: marcar não reordena.
@@ -323,7 +323,7 @@ describe('TeamMenu com várias contas', () => {
   });
 });
 
-describe('TeamMenu saindo', () => {
+describe('UserMenu saindo', () => {
   const announcement = () =>
     screen.getAllByRole('status', { hidden: true }).find((node) => node.matches('[aria-live]'));
 

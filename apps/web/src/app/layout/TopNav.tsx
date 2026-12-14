@@ -7,7 +7,7 @@ import { useShellBar } from '../../lib/useShellBar';
 import { useSidebar } from '../../lib/useSidebar';
 import { Logo } from './Logo';
 import { ProjectSelect } from './ProjectSelect';
-import { TeamMenu } from './TeamMenu';
+import { UserMenu } from './UserMenu';
 
 type TopNavProps = {
   member: Extract<Me, { state: 'member' }>;
@@ -53,7 +53,7 @@ export function TopNav({ member, projects, failed, current, menuButtonRef }: Top
         </Link>
       </div>
       <ProjectSelect projects={projects} failed={failed} current={current} />
-      <TeamMenu member={member} />
+      <UserMenu member={member} />
     </header>
   );
 }
