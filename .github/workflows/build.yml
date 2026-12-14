@@ -68,19 +68,7 @@ jobs:
       - name: Conferir o segredo DOMINIO
         env:
           DOMINIO: ${{ secrets.DOMINIO }}
-        run: |
-          node --input-type=module --eval '
-          import { normalizarDominio } from "./infra/producao/conferir-publico.mjs";
-          const dominio = process.env.DOMINIO ?? "";
-          let certo = false;
-          try {
-            certo = normalizarDominio(dominio) === dominio;
-          } catch {}
-          if (!certo) {
-            console.log("::error::O segredo DOMINIO tem de ser só o domínio, em minúsculas, sem https://, barra, porta ou espaço.");
-            process.exit(1);
-          }
-          '
+        run: node infra/producao/conferir-dominio.mjs
 
       - name: Conferir que os pacotes existem e são privados
         env:

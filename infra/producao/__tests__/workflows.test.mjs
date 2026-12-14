@@ -71,26 +71,46 @@ for (const [segredo, aceito] of [
   ['env.test\n', false],
   ['env.test:443', false],
 ]) {
-  test(`o Build ${aceito ? 'aceita' : 'recusa'} DOMINIO = ${JSON.stringify(segredo)}`, () => {
-    const passo = comandos(BUILD, 'Conferir o segredo DOMINIO');
-    const [, js] = /--eval '\n([\s\S]+)\n'/.exec(passo);
+  test(`os workflows ${aceito ? 'aceitam' : 'recusam'} DOMINIO = ${JSON.stringify(segredo)}`, () => {
     const { status, stdout } = spawnSync(
       process.execPath,
-      ['--input-type=module', '--eval', js],
+      ['infra/producao/conferir-dominio.mjs'],
       { cwd: RAIZ, encoding: 'utf8', env: { ...process.env, DOMINIO: segredo } },
     );
     assert.equal(status, aceito ? 0 : 1, stdout);
     if (!aceito) assert.match(stdout, /^::error::O segredo DOMINIO/);
+    // O log é público: a recusa não repete o valor.
+    if (segredo.trim()) assert.doesNotMatch(stdout, /env\.test/i);
   });
 }
 
-test('o Build recusa commit sem CI verde', () => {
-  const bash =
-    process.platform === 'win32'
-      ? resolve(execFileSync('git', ['--exec-path'], { encoding: 'utf8' }).trim(), '../../../bin/bash.exe')
-      : 'bash';
+test('o domínio é conferido antes de construir e antes de citar no log', () => {
+  const comando = 'node infra/producao/conferir-dominio.mjs';
+  const noBuild = BUILD.indexOf(comando);
+  assert.ok(noBuild > 0 && noBuild < BUILD.indexOf('docker/build-push-action'));
+  const noDeploy = DEPLOY.indexOf(comando);
+  assert.ok(noDeploy > 0 && noDeploy < DEPLOY.indexOf('- name: Esconder os endereços do log'));
+});
+
+const BASH =
+  process.platform === 'win32'
+    ? resolve(execFileSync('git', ['--exec-path'], { encoding: 'utf8' }).trim(), '../../../bin/bash.exe')
+    : 'bash';
+
+/** Roda o `run:` de um passo como o Actions roda, numa pasta temporária. */
+function comPasta(usar) {
   const pasta = mkdtempSync(join(tmpdir(), 'workflows-'));
+  const rodar = (passo, env, cwd = pasta) =>
+    spawnSync(BASH, ['-e', '-c', passo], { cwd, encoding: 'utf8', env: { ...process.env, ...env } });
   try {
+    usar(pasta, rodar);
+  } finally {
+    rmSync(pasta, { recursive: true, force: true });
+  }
+}
+
+test('o Build recusa commit sem CI verde', () => {
+  comPasta((pasta, rodar) => {
     writeFileSync(join(pasta, 'gh'), '#!/usr/bin/env bash\necho "$RESULTADO"\n');
     chmodSync(join(pasta, 'gh'), 0o755);
     const passo = comandos(BUILD, 'O CI deste commit passou');
@@ -100,21 +120,60 @@ test('o Build recusa commit sem CI verde', () => {
       ['cancelled', 1],
       ['', 1],
     ]) {
-      const { status } = spawnSync(bash, ['-e', '-c', passo], {
-        encoding: 'utf8',
-        env: {
-          ...process.env,
-          PATH: `${pasta}${delimiter}${process.env.PATH}`,
-          RESULTADO: resultado,
-          REPOSITORIO: 'acme/app',
-          COMMIT: 'a'.repeat(40),
-        },
+      const { status } = rodar(passo, {
+        PATH: `${pasta}${delimiter}${process.env.PATH}`,
+        RESULTADO: resultado,
+        REPOSITORIO: 'acme/app',
+        COMMIT: 'a'.repeat(40),
       });
       assert.equal(status, esperado, `resultado "${resultado}"`);
     }
-  } finally {
-    rmSync(pasta, { recursive: true, force: true });
-  }
+  });
+});
+
+test('o Deploy para se faltar um segredo, dizendo qual', () => {
+  const passo = comandos(DEPLOY, 'Conferir os segredos');
+  const todos = { DOMINIO: 'a', VPS_HOST: 'b', VPS_SSH_KEY: 'c', VPS_KNOWN_HOSTS: 'd' };
+  comPasta((_, rodar) => {
+    assert.equal(rodar(passo, todos).status, 0);
+    for (const nome of Object.keys(todos)) {
+      const { status, stdout } = rodar(passo, { ...todos, [nome]: '' });
+      assert.equal(status, 1, nome);
+      assert.match(stdout, new RegExp(`Falta o segredo ${nome}`));
+    }
+  });
+});
+
+test('o Deploy só escolhe commit da main; vazio, o último dela', () => {
+  const passo = comandos(DEPLOY, 'Escolher a versão');
+  comPasta((pasta, rodar) => {
+    const git = (...args) =>
+      execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@acme.example', ...args], {
+        cwd: pasta,
+        encoding: 'utf8',
+      }).trim();
+    git('init', '-q', '-b', 'main');
+    const commit = (nome) => {
+      git('commit', '-q', '--allow-empty', '-m', nome);
+      return git('rev-parse', 'HEAD');
+    };
+    const primeiro = commit('v1');
+    const ultimo = commit('v2');
+    git('update-ref', 'refs/remotes/origin/main', ultimo);
+    const fora = commit('fora');
+
+    const escolher = (versao) => {
+      const saida = join(pasta, 'saida');
+      writeFileSync(saida, '');
+      const { status } = rodar(passo, { VERSAO: versao, GITHUB_OUTPUT: saida.replaceAll('\\', '/') });
+      return { status, saida: readFileSync(saida, 'utf8').trim() };
+    };
+    assert.deepEqual(escolher(''), { status: 0, saida: `commit=${ultimo}` });
+    assert.deepEqual(escolher(primeiro.slice(0, 12)), { status: 0, saida: `commit=${primeiro}` });
+    for (const versao of [fora, 'nao-existe', '--all']) {
+      assert.deepEqual(escolher(versao), { status: 1, saida: '' }, versao);
+    }
+  });
 });
 
 test('o Deploy confere de fora com os itens da versão publicada', () => {

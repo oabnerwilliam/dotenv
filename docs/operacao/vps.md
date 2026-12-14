@@ -282,7 +282,7 @@ A preparação abaixo é feita **uma vez**, depois de o código do Build e do De
 
 A imagem do front leva o domínio dentro. Um pacote criado pelo workflow pode nascer público, porque o repositório é público, e **pacote público não volta a ser privado**. Por isso os três são criados antes, à mão, com uma imagem de teste. O Build se recusa a enviar se um deles não existir ou abrir sem login.
 
-No GitHub, **Settings** → **Developer settings** → **Personal access tokens** → **Tokens (classic)**: gere um com o escopo `write:packages` e validade de um dia. Depois, no PowerShell, com o Docker ligado:
+Gere um token clássico por [este link](https://github.com/settings/tokens/new?scopes=write:packages), com validade de um dia. Pelo link, só o `write:packages` vem marcado; marcando na tela comum, o GitHub costuma marcar junto o `repo`, que dá acesso a muito mais. Depois, no PowerShell, com o Docker ligado:
 
 ```powershell
 docker login ghcr.io -u oabnerwilliam    # a senha pedida é o token
@@ -382,6 +382,8 @@ ssh-keyscan -t ed25519 203.0.113.10 | ssh-keygen -lf -
 
 Na VPS, `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`. O trecho `SHA256:…` dos dois tem de ser **igual**.
 
+Se o `ssh-keyscan` do Windows falhar com `choose_kex: unsupported KEX method`, rode os dois comandos no Git Bash.
+
 ### 7. Environment e segredos
 
 No repositório, **Settings** → **Environments** → **New environment**, com o nome `producao`. Em **Deployment branches and tags**, escolha **Selected branches and tags** e adicione só `main`. Dentro dele, em **Environment secrets**:
@@ -411,7 +413,7 @@ Remove-Item $env:USERPROFILE\dotenv-deploy, $env:USERPROFILE\dotenv-deploy.pub
 | Publicar o que está na `main` | **Build** com "Fazer deploy também" |
 | Só gerar as imagens | **Build** sem a caixa |
 | Publicar imagens já geradas | **Deploy** com "versão" vazia |
-| Voltar | **Deploy** com o commit anterior em "versão" (está no log do último Deploy) |
+| Voltar | **Deploy** com o commit anterior em "versão" (está no log da primeira publicação da versão atual) |
 
 O log do passo "Pedir a publicação à VPS" diz a versão anterior e a nova. Depois vem a conferência de fora, a mesma do passo 8: o Deploy só fica verde com tudo `OK`. A troca derruba o app por alguns segundos.
 
@@ -420,9 +422,11 @@ O log do passo "Pedir a publicação à VPS" diz a versão anterior e a nova. De
 - O Build recusa commit sem o CI verde. Merge e PR não enviam nem publicam nada.
 - Os três pacotes têm de continuar **privados**: nunca mude a visibilidade deles.
 
-Se uma versão sobe mas não fica saudável, o Deploy fica vermelho e **não volta sozinho**: publique a anterior.
+Se uma versão sobe mas não fica saudável, o Deploy fica vermelho e **não volta sozinho**: publique a anterior. O que o `compose` disse está na VPS, em `sudo cat /var/log/dotenv-deploy.log`.
 
-Se o **primeiro** Deploy der errado, não há anterior no GHCR. Na VPS, apague as linhas `REGISTRO=` e `TAG=` do `.env`, rode `git checkout main` e `dc up -d --wait`: as imagens construídas lá continuam no disco. Depois de confirmar que o primeiro Deploy deu certo, elas podem ser apagadas: `sudo docker image rm env-producao-api:local env-producao-migrate:local env-producao-web:local`.
+Um Deploy cancelado no GitHub pode continuar rodando na VPS. O seguinte responde "há outro deploy em andamento": espere alguns minutos.
+
+Se o **primeiro** Deploy der errado, não há anterior no GHCR. Na VPS, apague as linhas `REGISTRO=` e `TAG=` do `.env`, rode `git checkout main`, `dc up -d --wait` e `dc up -d --force-recreate --no-deps caddy` (o compose não percebe mudança no `Caddyfile`): as imagens construídas lá continuam no disco. Depois de confirmar que o primeiro Deploy deu certo, elas podem ser apagadas: `sudo docker image rm env-producao-api:local env-producao-migrate:local env-producao-web:local`.
 
 ### Na VPS, depois do primeiro Deploy
 
@@ -442,7 +446,7 @@ dc ps                                             # as imagens vêm de ghcr.io
 A versão anterior continua no ar. O motivo fica só na VPS, porque pode citar dados do banco:
 
 ```sh
-sudo cat /var/log/dotenv-deploy-migracao.log
+sudo cat /var/log/dotenv-deploy.log
 ```
 
 **Não rode `dc up`** até resolver. A migração pode ter ficado pela metade, e todo `migrate` para com o erro `P3009`, inclusive o de um Deploy da versão anterior. Desfaça à mão o que ficou (`dc exec db psql -U postgres`) e marque-a como desfeita **com a imagem da versão nova**, que já está baixada:

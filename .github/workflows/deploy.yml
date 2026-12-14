@@ -60,6 +60,12 @@ jobs:
           node-version: 22.14.0
           package-manager-cache: false
 
+      # O segredo pode ter sido regravado depois do Build, e daqui em diante o domínio vai ao log.
+      - name: Conferir o segredo DOMINIO
+        env:
+          DOMINIO: ${{ secrets.DOMINIO }}
+        run: node infra/producao/conferir-dominio.mjs
+
       - name: Escolher a versão
         id: versao
         env:

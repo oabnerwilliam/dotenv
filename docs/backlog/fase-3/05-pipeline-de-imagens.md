@@ -76,9 +76,10 @@ Build ou deploy automático no merge. Zero indisponibilidade. Action `notify-dep
 
 - **Os três pacotes do GHCR são criados à mão, privados, antes do primeiro Build**, e o Build se recusa a enviar se um não existir ou abrir sem login (`conferir-pacotes.mjs`). A documentação do GitHub se contradiz sobre a visibilidade de pacote criado por workflow em repositório público, e pacote público não volta a ser privado.
 - **Resumo e registro do build desligados:** mostrariam os argumentos do build, com o domínio.
-- **A saída da migração fica na VPS** (`/var/log/dotenv-deploy-migracao.log`), e não no log do Actions: pode citar dados do banco.
+- **A saída do `compose` fica na VPS** (`/var/log/dotenv-deploy.log`), e não no log do Actions: a da migração pode citar dados do banco, e uma conexão cortada no meio não derruba a troca.
 - Publicar de novo a mesma versão não apaga imagens, para não perder a anterior.
-- O Deploy confere os quatro segredos antes de começar e esconde do log os endereços do domínio.
+- O Deploy confere os quatro segredos e o formato do `DOMINIO` antes de começar, e esconde do log os endereços do domínio.
+- Da revisão: trava na VPS (`flock`, um deploy de cada vez), o código volta em qualquer falha anterior à troca do `.env`, e as imagens do Docker Hub são baixadas antes de migrar.
 - **Sem teste:** o caminho do script como `root` (que troca de usuário pelo `runuser`). A conferência em contêiner foi barrada pelo git-guard; a tarefa 5 o exercita na VPS. Uma falha ali para antes de mudar qualquer coisa.
 
 ## Passos do usuário
@@ -211,6 +212,7 @@ Os botões só aparecem depois do merge, então esta tarefa vem depois dele.
 - [ ] Clicar em Build com o CI ainda rodando ou em commit sem CI verde, se houver a ocasião: recusa.
 - [ ] Deploy de um commit sem imagens: falha, e o app segue no ar.
 - [ ] Build com a caixa marcada: verde; `dc ps` mostra as imagens do GHCR; login continua; anotar quanto o app ficou fora.
+- [ ] Na VPS, depois desse primeiro deploy: `ls -l infra/producao/Caddyfile` mostra o dono `deploy` e `-rw-r--r--` (prova o caminho como `root`, que não tem teste).
 - [ ] Depois do merge do registro (há um commit novo): Build com deploy e, em seguida, Deploy com o commit anterior: volta sem reconstruir.
 - [ ] `sudo reboot`: volta na mesma versão.
 - [ ] Conferir no GitHub que os três pacotes são privados e que os logs não mostram o domínio nem o IP.

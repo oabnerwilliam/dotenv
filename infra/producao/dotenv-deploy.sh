@@ -24,7 +24,7 @@ ler_conf() {
 }
 
 repo=$(ler_conf REPO /home/deploy/dotenv)
-log_migracao=$(ler_conf LOG_MIGRACAO /var/log/dotenv-deploy-migracao.log)
+log=$(ler_conf LOG /var/log/dotenv-deploy.log)
 registro=ghcr.io/oabnerwilliam/dotenv
 env_arquivo=$repo/infra/producao/.env
 
@@ -36,6 +36,12 @@ IFS= read -r token || true
 [ -n "$token" ] || falhar 'faltou o token do GHCR'
 [ -d "$repo/.git" ] || falhar "não achei o repositório em $repo"
 [ -f "$env_arquivo" ] || falhar 'não achei o infra/producao/.env'
+
+# Um de cada vez: um Deploy cancelado no GitHub pode continuar rodando aqui.
+if command -v flock >/dev/null; then
+  exec 9>"$repo/.git/dotenv-deploy.lock"
+  flock -n 9 || falhar 'há outro deploy em andamento na VPS: espere ele terminar'
+fi
 
 # O git roda como o dono da pasta: como root ele recusaria o repositório, ou deixaria arquivos do root.
 dono=$(stat -c %U "$repo")
@@ -59,10 +65,19 @@ anterior=$(sed -n 's/^TAG=//p' "$env_arquivo" | tail -n 1)
 echo "Versão anterior: ${anterior:-local}"
 echo "Versão nova: $commit"
 
-# A credencial vive numa pasta temporária, apagada na saída, dê certo ou não.
-credencial=$(mktemp -d)
+credencial=''
 env_novo=''
-trap 'rm -rf "$credencial"; [ -z "$env_novo" ] || rm -f "$env_novo"' EXIT
+voltar_para=''
+# Saindo antes de trocar o .env, o código volta ao que era. A credencial some, dê certo ou não.
+limpar() {
+  if [ -n "$voltar_para" ]; then
+    no_repo checkout --quiet "$voltar_para" || echo '✖ o código ficou na versão nova' >&2
+  fi
+  [ -z "$credencial" ] || rm -rf "$credencial"
+  [ -z "$env_novo" ] || rm -f "$env_novo"
+}
+trap limpar EXIT
+credencial=$(mktemp -d)
 
 printf '%s' "$token" |
   docker --config "$credencial" login ghcr.io -u oabnerwilliam --password-stdin >/dev/null 2>&1 ||
@@ -76,34 +91,50 @@ done
 # O nome da branch, se houver uma, para voltar para ela.
 ponto=$(no_repo symbolic-ref --quiet --short HEAD || no_repo rev-parse HEAD)
 no_repo checkout --quiet --detach "$commit" || falhar 'não consegui trocar o código'
+voltar_para=$ponto
 
 compose() {
   REGISTRO=$registro TAG=$commit docker compose -f "$repo/infra/producao/compose.yml" "$@"
 }
 
-# A saída da migração pode ter dado do banco: fica num arquivo do root, na VPS.
-(umask 077 && : >"$log_migracao")
-if ! compose run --rm -T migrate >"$log_migracao" 2>&1 </dev/null; then
-  no_repo checkout --quiet "$ponto"
-  falhar "a migração falhou e a versão anterior continua no ar. Detalhes na VPS: $log_migracao"
-fi
+# O que o compose escreve fica num arquivo do root, na VPS: a saída da migração pode ter dado do
+# banco, e uma conexão cortada no meio não derruba o compose na hora de escrever.
+(umask 077 && : >"$log")
+no_log() {
+  compose "$@" >>"$log" 2>&1 </dev/null
+}
+
+# As imagens do Docker Hub também antes de migrar: uma queda lá não deixa a troca pela metade.
+no_log pull --policy missing db auth caddy ||
+  falhar "não consegui baixar as imagens do banco, do login ou do proxy. Detalhes na VPS: $log"
+no_log run --rm -T migrate ||
+  falhar "a migração falhou e a versão anterior continua no ar. Detalhes na VPS: $log"
 
 # Troca atômica, com o mesmo dono, modo e todas as outras linhas.
 env_novo=$(mktemp "$env_arquivo.XXXXXX")
 cp -p "$env_arquivo" "$env_novo"
 {
-  grep -Ev '^(REGISTRO|TAG)=' "$env_arquivo" || true
+  # O `grep` sai com 1 quando não sobra linha nenhuma; 2 é erro de leitura.
+  grep -Ev '^(REGISTRO|TAG)=' "$env_arquivo" || [ $? -eq 1 ]
   printf 'REGISTRO=%s\nTAG=%s\n' "$registro" "$commit"
 } >"$env_novo"
 mv -f "$env_novo" "$env_arquivo"
 env_novo=''
+voltar_para=''
 
 subir() {
-  compose up -d --wait --wait-timeout 300 --no-build "$@" </dev/null
+  no_log up -d --wait --wait-timeout 300 --no-build "$@"
 }
-subir || falhar "o app não ficou saudável com a versão nova. Publique a anterior (${anterior:-ver o guia})."
+# Repetindo uma versão que não subiu, o `.env` já a tinha: a boa está no log da primeira vez.
+if [ "$anterior" = "$commit" ]; then
+  volta='publique a anterior (está no log da primeira publicação desta versão)'
+else
+  volta="publique a anterior (${anterior:-ver o guia})"
+fi
+subir || falhar "o app não ficou saudável com a versão nova: $volta. Detalhes na VPS: $log"
 # O compose não percebe mudança no Caddyfile.
-subir --force-recreate --no-deps caddy || falhar 'o proxy não voltou'
+subir --force-recreate --no-deps caddy ||
+  falhar "o proxy não voltou: $volta. Detalhes na VPS: $log"
 
 # Ficam a imagem atual e a anterior. Republicar a mesma versão não apaga nada.
 if [ "$anterior" != "$commit" ]; then
