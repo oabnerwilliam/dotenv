@@ -14,7 +14,7 @@ test.beforeEach(async () => {
 });
 
 const heading = (page: Page, name: string) => page.getByRole('heading', { level: 1, name });
-const avatar = (page: Page) => page.getByRole('button', { name: 'Equipe Acme' });
+const avatar = (page: Page) => page.getByRole('button', { name: OWNER.name, exact: true });
 const menuItem = (page: Page, name: string) => page.getByRole('menuitem', { name, exact: true });
 const account = (page: Page, name: string) =>
   page.getByRole('menuitemradio', { name: new RegExp(name) });

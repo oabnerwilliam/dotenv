@@ -4,6 +4,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import { expectAccessibleScreen, expectNoHorizontalScroll } from './support/a11y';
 import { resetDb } from './support/db';
 import { loginAs } from './support/login';
+import { openTeamPage } from './support/teamPages';
 import { controlReads, retryTwice } from './support/retry';
 import type { TestUser } from './support/supabase';
 
@@ -43,11 +44,8 @@ async function createTeam(page: Page) {
   await expect(heading(page, 'Board')).toBeVisible();
 }
 
-/** Vai a "Membros" pelo menu da equipe, sem recarregar a página. */
-async function openMembers(page: Page) {
-  await button(page, 'Equipe Acme').click();
-  await page.getByRole('menuitem', { name: 'Membros' }).click();
-}
+/** Vai a "Membros" pelo grupo Equipe do menu lateral, sem recarregar a página. */
+const openMembers = (page: Page) => openTeamPage(page, 'Membros');
 
 async function invite(page: Page, email: string, role: 'Membro' | 'Admin' = 'Membro') {
   await textbox(page, 'E-mail').fill(email);

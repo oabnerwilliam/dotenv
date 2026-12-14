@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { expectAccessibleScreen, expectNoHorizontalScroll } from './support/a11y';
 import { resetDb, withTestDb } from './support/db';
 import { loginAs } from './support/login';
+import { openTeamPage } from './support/teamPages';
 
 const OWNER = { email: 'dono@acme.example', name: 'Dona Acme' };
 // Valor fictício e curto, só para provar que o token não volta para a tela.
@@ -28,8 +29,7 @@ async function createTeam(page: Page) {
 }
 
 async function openConnections(page: Page) {
-  await button(page, 'Equipe Acme').click();
-  await page.getByRole('menuitem', { name: 'Conexões' }).click();
+  await openTeamPage(page, 'Conexões');
   await expect(heading(page, 'Conexões')).toBeVisible();
 }
 

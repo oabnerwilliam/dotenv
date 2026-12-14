@@ -225,7 +225,7 @@ test('sem escolha salva, o menu começa fechado na tela estreita', async ({ page
 });
 
 // O jsdom não mede layout nem cor: contraste, tamanho e quebra de linha só no navegador.
-test('casca, menu da equipe e modais são acessíveis', async ({ page }) => {
+test('casca, menu do usuário e modais são acessíveis', async ({ page }) => {
   test.slow();
   // Nomes no limite, com e sem espaços, e endereços de 40 letras.
   const team = 'Acme Laboratório de Homologação Integrada';
@@ -253,10 +253,11 @@ test('casca, menu da equipe e modais são acessíveis', async ({ page }) => {
   await expectAccessibleScreen(page, 'seletor de projeto aberto');
   await page.keyboard.press('Escape');
 
-  const avatar = button(page, `Equipe ${team}`);
+  const avatar = page.getByRole('button', { name: OWNER.name, exact: true });
   await avatar.click();
-  await expect(page.getByRole('menu', { name: 'Equipe' })).toBeVisible();
-  await expectAccessibleScreen(page, 'menu da equipe');
+  const menu = page.getByRole('menu', { name: OWNER.name });
+  await expect(menu).toContainText(`Equipe ${team}`);
+  await expectAccessibleScreen(page, 'menu do usuário');
   await page.keyboard.press('Escape');
   await expect(avatar).toBeFocused();
 
@@ -319,9 +320,7 @@ test('casca, menu da equipe e modais são acessíveis', async ({ page }) => {
   }
 });
 
-test('equipe sem projeto é acessível, e o menu da equipe não tem Configurações', async ({
-  page,
-}) => {
+test('equipe sem projeto é acessível, e o menu do usuário só tem as contas', async ({ page }) => {
   await createTeam(page, 'Acme', 'Atlas');
   await page.goto('/p/atlas/configuracoes/projeto');
   await button(page, 'Arquivar').click();
@@ -330,8 +329,10 @@ test('equipe sem projeto é acessível, e o menu da equipe não tem Configuraç�
   await expect(heading(page, 'Nenhum projeto ainda')).toBeVisible();
   await expectAccessibleScreen(page, 'nenhum projeto');
 
-  await button(page, 'Equipe Acme').click();
-  await expect(page.getByRole('menuitem', { name: 'Membros' })).toBeVisible();
-  await expect(page.getByRole('menuitem', { name: /Configurações/ })).toHaveCount(0);
-  await expectAccessibleScreen(page, 'menu da equipe sem projeto');
+  await page.getByRole('button', { name: OWNER.name, exact: true }).click();
+  await expect(page.getByRole('menuitem', { name: 'Sair' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: /Membros|Conexões|Configurações/ })).toHaveCount(
+    0,
+  );
+  await expectAccessibleScreen(page, 'menu do usuário sem projeto');
 });
