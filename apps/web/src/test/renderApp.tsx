@@ -13,6 +13,7 @@ import '../features/settings/EnvironmentsPanel';
 import '../features/settings/RulesPanel';
 import '../features/settings/ServicesPanel';
 import '../features/team/TeamOverviewPage';
+import '../pages/ChooseTeamPage';
 import '../pages/CreateTeamPage';
 import '../pages/NoAccessPage';
 import '../pages/StatusPage';
@@ -38,8 +39,18 @@ export const MEMBER = {
   defaultProjectSlug: 'atlas',
 } as const;
 
-export const NEEDS_TEAM = { state: 'needs_team', email: 'alex@acme.example' } as const;
-export const NOT_INVITED = { state: 'not_invited', email: 'alex@acme.example' } as const;
+// Sem equipe, com e-mail verificado: com a criação liberada, ou fechada (chave desligada ou limite).
+export const NO_TEAM = {
+  state: 'no_team',
+  email: 'alex@acme.example',
+  canCreateTeam: true,
+} as const;
+export const NO_TEAM_CLOSED = {
+  state: 'no_team',
+  email: 'alex@acme.example',
+  canCreateTeam: false,
+} as const;
+export const EMAIL_UNVERIFIED = { state: 'email_unverified', email: 'alex@acme.example' } as const;
 
 /** Faz o `/me` responder e devolve quantas vezes foi consultado. */
 export function meAnswers(body: object, status = 200) {

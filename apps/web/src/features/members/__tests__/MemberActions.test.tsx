@@ -11,7 +11,7 @@ import {
   MEMBERS_URL,
   membersBackend,
 } from '../../../test/members';
-import { ME_URL, MEMBER, meAnswers, NOT_INVITED, renderApp } from '../../../test/renderApp';
+import { ME_URL, MEMBER, meAnswers, NO_TEAM_CLOSED, renderApp } from '../../../test/renderApp';
 import { server } from '../../../test/server';
 import { seedSession } from '../../../test/session';
 
@@ -367,10 +367,10 @@ describe('remover membro', () => {
     expect(invites()).toHaveFocus();
   });
 
-  it('quem perdeu o acesso vai a "sem permissão"', async () => {
+  it('quem perdeu o acesso vai à escolha de equipe', async () => {
     const app = await openPage();
     refuse('delete', '/members/m2', 403, 'NOT_INVITED', 'Você não faz parte da equipe.', () =>
-      meAnswers(NOT_INVITED),
+      meAnswers(NO_TEAM_CLOSED),
     );
     const { confirm } = await removeModal(app);
 
@@ -378,14 +378,14 @@ describe('remover membro', () => {
 
     const title = await screen.findByRole('heading', {
       level: 1,
-      name: 'Você não tem acesso a esta equipe',
+      name: 'Você ainda não faz parte de uma equipe',
     });
     await settle();
     expect(title).toHaveFocus();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('quem perdeu o acesso vai a "sem permissão" mesmo se o /me falhar', async () => {
+  it('quem perdeu o acesso vai à escolha de equipe mesmo se o /me falhar', async () => {
     const app = await openPage();
     refuse('delete', '/members/m2', 403, 'NOT_INVITED', 'Você não faz parte da equipe.', () =>
       meAnswers({ code: 'INTERNAL', message: 'Erro interno.' }, 500),
@@ -396,14 +396,18 @@ describe('remover membro', () => {
 
     const title = await screen.findByRole('heading', {
       level: 1,
-      name: 'Você não tem acesso a esta equipe',
+      name: 'Você ainda não faz parte de uma equipe',
     });
     await settle();
-    expect(app.path()).toBe('/sem-permissao');
+    expect(app.path()).toBe('/onboarding');
     expect(title).toHaveFocus();
     expect(screen.getByText(ALEX.email)).toBeInTheDocument();
-    // Sem a casca: resta só o botão da tela.
-    expect(screen.getAllByRole('button').map((item) => item.textContent)).toEqual(['Sair']);
+    // Sem a casca: restam só os botões da tela.
+    expect(screen.getAllByRole('button').map((item) => item.textContent)).toEqual([
+      '>Criar equipe',
+      'Entrar em equipe',
+      'Sair',
+    ]);
   });
 });
 
@@ -425,11 +429,11 @@ describe('remover a si mesmo', () => {
     expect(modal.getByRole('button', { name: 'Cancelar' })).toBeInTheDocument();
   });
 
-  it('confirmar leva a "sem permissão", com o foco no título', async () => {
+  it('confirmar leva à escolha de equipe, com o foco no título', async () => {
     const app = await openPage();
     server.use(
       http.delete(`${MEMBERS_URL}/m1`, () => {
-        meAnswers(NOT_INVITED);
+        meAnswers(NO_TEAM_CLOSED);
         return HttpResponse.json(ALEX);
       }),
     );
@@ -439,15 +443,15 @@ describe('remover a si mesmo', () => {
 
     const title = await screen.findByRole('heading', {
       level: 1,
-      name: 'Você não tem acesso a esta equipe',
+      name: 'Você ainda não faz parte de uma equipe',
     });
-    expect(app.path()).toBe('/sem-permissao');
+    expect(app.path()).toBe('/onboarding');
     await settle();
     expect(title).toHaveFocus();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('remover a si mesmo leva a "sem permissão" mesmo se o /me falhar', async () => {
+  it('remover a si mesmo leva à escolha de equipe mesmo se o /me falhar', async () => {
     const app = await openPage();
     server.use(
       http.delete(`${MEMBERS_URL}/m1`, () => {
@@ -461,14 +465,18 @@ describe('remover a si mesmo', () => {
 
     const title = await screen.findByRole('heading', {
       level: 1,
-      name: 'Você não tem acesso a esta equipe',
+      name: 'Você ainda não faz parte de uma equipe',
     });
-    expect(app.path()).toBe('/sem-permissao');
+    expect(app.path()).toBe('/onboarding');
     await settle();
     expect(title).toHaveFocus();
     expect(screen.getByText(ALEX.email)).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getAllByRole('button').map((item) => item.textContent)).toEqual(['Sair']);
+    expect(screen.getAllByRole('button').map((item) => item.textContent)).toEqual([
+      '>Criar equipe',
+      'Entrar em equipe',
+      'Sair',
+    ]);
   });
 
   it('um /me em andamento na hora da saída não devolve a casca', async () => {
@@ -493,11 +501,11 @@ describe('remover a si mesmo', () => {
     const { confirm } = await selfModal(app);
 
     await app.user.click(confirm);
-    await waitFor(() => expect(app.path()).toBe('/sem-permissao'));
+    await waitFor(() => expect(app.path()).toBe('/onboarding'));
     release();
     await settle();
 
-    expect(app.path()).toBe('/sem-permissao');
+    expect(app.path()).toBe('/onboarding');
   });
 
   it('enviando, anuncia a situação', async () => {

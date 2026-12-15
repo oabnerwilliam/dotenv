@@ -6,12 +6,12 @@ import { useMe } from '../lib/auth';
 import { TERMO_EQUIPE } from '../lib/termos';
 import { useTitleFocus } from '../lib/titleFocus';
 
-/** Quem não é membro nem convidado. Nada daqui revela dados de quem está dentro. */
+/** Quem entrou com um e-mail que o Google não confirmou. Nada daqui revela dados de quem está dentro. */
 export function NoAccessPage() {
   const { data: me } = useMe();
   // Quem perde o acesso com o app aberto chega aqui com o foco no título.
   const heading = useTitleFocus();
-  if (me?.state !== 'not_invited') return null;
+  if (me?.state !== 'email_unverified') return null;
 
   return (
     <AuthLayout>
@@ -19,7 +19,7 @@ export function NoAccessPage() {
         headingLevel="h1"
         headingRef={heading}
         icon={Lock}
-        title={`Você não tem acesso a esta ${TERMO_EQUIPE}`}
+        title="O Google não confirmou este e-mail"
         actions={
           <>
             <SignOutButton />
@@ -29,8 +29,8 @@ export function NoAccessPage() {
       >
         <div className="flex flex-col gap-4">
           <p>
-            Só entra quem faz parte da {TERMO_EQUIPE} ou recebeu um convite. Se esperava ter acesso,
-            peça um convite para o e-mail abaixo ou saia para usar outra conta.
+            Sem o e-mail confirmado, não dá para criar nem entrar em uma {TERMO_EQUIPE}. Confirme o
+            e-mail na sua conta do Google ou saia para usar outra conta.
           </p>
           <dl className="flex max-w-full flex-col gap-1">
             <dt className="text-[13px] font-semibold text-fg-muted">E-mail em uso</dt>

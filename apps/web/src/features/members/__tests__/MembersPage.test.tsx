@@ -11,7 +11,7 @@ import {
   MEMBERS_URL,
   membersBackend,
 } from '../../../test/members';
-import { MEMBER, meAnswers, NOT_INVITED, renderApp } from '../../../test/renderApp';
+import { MEMBER, meAnswers, NO_TEAM_CLOSED, renderApp } from '../../../test/renderApp';
 import { server } from '../../../test/server';
 import { seedSession } from '../../../test/session';
 
@@ -197,13 +197,13 @@ describe('MembersPage', () => {
     await waitFor(() => expect(peopleTitle()).toHaveFocus());
   });
 
-  it('403 NOT_INVITED na lista leva a "sem permissão", com o foco no título', async () => {
+  it('403 NOT_INVITED na lista leva à escolha de equipe, com o foco no título', async () => {
     seedSession();
     meAnswers(MEMBER);
     server.use(
       http.get(MEMBERS_URL, () => {
         // A pessoa foi removida: daqui em diante o `/me` também muda de resposta.
-        meAnswers(NOT_INVITED);
+        meAnswers(NO_TEAM_CLOSED);
         return HttpResponse.json(
           { code: 'NOT_INVITED', message: 'Você não faz parte da equipe.' },
           { status: 403 },
@@ -215,13 +215,13 @@ describe('MembersPage', () => {
 
     const title = await screen.findByRole('heading', {
       level: 1,
-      name: 'Você não tem acesso a esta equipe',
+      name: 'Você ainda não faz parte de uma equipe',
     });
-    expect(app.path()).toBe('/sem-permissao');
+    expect(app.path()).toBe('/onboarding');
     await waitFor(() => expect(title).toHaveFocus());
   });
 
-  it('403 NOT_INVITED na lista leva a "sem permissão" mesmo se o /me falhar', async () => {
+  it('403 NOT_INVITED na lista leva à escolha de equipe mesmo se o /me falhar', async () => {
     seedSession();
     meAnswers(MEMBER);
     let asked = 0;
@@ -240,13 +240,17 @@ describe('MembersPage', () => {
 
     const title = await screen.findByRole('heading', {
       level: 1,
-      name: 'Você não tem acesso a esta equipe',
+      name: 'Você ainda não faz parte de uma equipe',
     });
-    expect(app.path()).toBe('/sem-permissao');
+    expect(app.path()).toBe('/onboarding');
     await waitFor(() => expect(title).toHaveFocus());
     // Sem laço: a lista recusada não é pedida de novo.
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(asked).toBe(1);
-    expect(screen.getAllByRole('button').map((item) => item.textContent)).toEqual(['Sair']);
+    expect(screen.getAllByRole('button').map((item) => item.textContent)).toEqual([
+      '>Criar equipe',
+      'Entrar em equipe',
+      'Sair',
+    ]);
   });
 });

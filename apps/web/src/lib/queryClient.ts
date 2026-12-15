@@ -48,13 +48,16 @@ export function createQueryClient(): QueryClient {
   });
 
   // O servidor disse que a pessoa não faz mais parte da equipe: isso vale na hora, mesmo que a
-  // próxima consulta do `/me` falhe. Ela continua sendo a palavra final, quando responder.
+  // próxima consulta do `/me` falhe. Ela continua sendo a palavra final, quando responder: o
+  // `canCreateTeam` falso daqui só fecha a opção de criar até lá.
   async function dropMembership() {
     const queryKey = [ME];
     // Uma consulta em andamento traria o estado antigo e apagaria o que vamos gravar.
     await client.cancelQueries({ queryKey });
     client.setQueriesData<Me>({ queryKey }, (me) =>
-      me?.state === 'member' ? { state: 'not_invited', email: me.user.email } : me,
+      me?.state === 'member'
+        ? { state: 'no_team', email: me.user.email, canCreateTeam: false }
+        : me,
     );
     void client.invalidateQueries({ queryKey });
   }
@@ -68,7 +71,7 @@ export function createQueryClient(): QueryClient {
     if (error.code !== 'NOT_INVITED' && error.code !== 'FORBIDDEN') return;
     if (error.code === 'NOT_INVITED') {
       // A tela atual vai sumir: a próxima começa no título, para o foco não se perder.
-      focusTitleOn('/sem-permissao');
+      focusTitleOn('/onboarding');
       void dropMembership();
       return;
     }

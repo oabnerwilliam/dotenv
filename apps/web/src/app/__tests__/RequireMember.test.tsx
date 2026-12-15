@@ -8,8 +8,8 @@ import {
   ME_URL,
   MEMBER,
   meAnswers,
-  NEEDS_TEAM,
-  NOT_INVITED,
+  EMAIL_UNVERIFIED,
+  NO_TEAM,
   renderApp,
 } from '../../test/renderApp';
 import { server } from '../../test/server';
@@ -18,7 +18,7 @@ import { fakeSession, logoutAnswers, seedSession, storedSession } from '../../te
 const LOGIN_BUTTON = { name: 'Continuar com Google' };
 
 describe('rotas protegidas', () => {
-  it.each(['/', '/p/atlas?x=1', '/onboarding/equipe', '/sem-permissao'])(
+  it.each(['/', '/p/atlas?x=1', '/onboarding', '/onboarding/equipe', '/sem-permissao'])(
     'sem sessão, %s leva ao login e guarda o destino',
     async (destination) => {
       const app = renderApp(destination);
@@ -75,12 +75,14 @@ describe('rotas protegidas', () => {
   });
 
   it.each([
-    [NEEDS_TEAM, '/', '/onboarding/equipe'],
-    [NEEDS_TEAM, '/p/atlas', '/onboarding/equipe'],
-    [NEEDS_TEAM, '/sem-permissao', '/onboarding/equipe'],
-    [NOT_INVITED, '/', '/sem-permissao'],
-    [NOT_INVITED, '/p/atlas', '/sem-permissao'],
-    [NOT_INVITED, '/onboarding/equipe', '/sem-permissao'],
+    [NO_TEAM, '/', '/onboarding'],
+    [NO_TEAM, '/p/atlas', '/onboarding'],
+    [NO_TEAM, '/sem-permissao', '/onboarding'],
+    [EMAIL_UNVERIFIED, '/', '/sem-permissao'],
+    [EMAIL_UNVERIFIED, '/p/atlas', '/sem-permissao'],
+    [EMAIL_UNVERIFIED, '/onboarding', '/sem-permissao'],
+    [EMAIL_UNVERIFIED, '/onboarding/equipe', '/sem-permissao'],
+    [MEMBER, '/onboarding', '/p/atlas'],
     [MEMBER, '/onboarding/equipe', '/p/atlas'],
     [MEMBER, '/sem-permissao', '/p/atlas'],
   ])('quem está em $state e abre %2$s é levado ao lugar certo', async (me, from, to) => {

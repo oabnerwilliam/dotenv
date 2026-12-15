@@ -8,7 +8,14 @@ import { restartApp } from '../../lib/navigation';
 import { forgetReturnPath, readReturnPath, saveReturnPath } from '../../lib/returnPath';
 import { supabase } from '../../lib/supabase';
 import { MEMBERS_URL } from '../../test/members';
-import { MEMBER, meAnswers, NEEDS_TEAM, NOT_INVITED, renderApp } from '../../test/renderApp';
+import {
+  EMAIL_UNVERIFIED,
+  MEMBER,
+  meAnswers,
+  NO_TEAM,
+  NO_TEAM_CLOSED,
+  renderApp,
+} from '../../test/renderApp';
 import { server } from '../../test/server';
 import {
   ALEX,
@@ -209,8 +216,9 @@ describe('sair', () => {
   const UNAVAILABLE = { code: 'INTERNAL', message: 'Erro interno.' };
 
   it.each([
-    ['sem permissão', NOT_INVITED, 200, 'Você não tem acesso a esta equipe'],
-    ['criar equipe', NEEDS_TEAM, 200, 'Crie a equipe'],
+    ['sem permissão', EMAIL_UNVERIFIED, 200, 'O Google não confirmou este e-mail'],
+    ['escolha', NO_TEAM, 200, 'Você ainda não faz parte de uma equipe'],
+    ['escolha sem criar', NO_TEAM_CLOSED, 200, 'Você ainda não faz parte de uma equipe'],
     ['erro de sessão', UNAVAILABLE, 500, undefined],
   ])('Sair em %s volta à conta anterior', async (_, me, status, title) => {
     seedAccounts(ALEX, BIA);
@@ -233,8 +241,9 @@ describe('enquanto sai', () => {
   const UNAVAILABLE = { code: 'INTERNAL', message: 'Erro interno.' };
 
   it.each([
-    ['sem permissão', NOT_INVITED, 200, 'Você não tem acesso a esta equipe'],
-    ['criar equipe', NEEDS_TEAM, 200, 'Crie a equipe'],
+    ['sem permissão', EMAIL_UNVERIFIED, 200, 'O Google não confirmou este e-mail'],
+    ['escolha', NO_TEAM, 200, 'Você ainda não faz parte de uma equipe'],
+    ['escolha sem criar', NO_TEAM_CLOSED, 200, 'Você ainda não faz parte de uma equipe'],
     ['erro de sessão', UNAVAILABLE, 500, undefined],
   ])('em %s, mostra o andamento e ignora o clique repetido', async (_, me, status, title) => {
     seedAccounts(ALEX, BIA);

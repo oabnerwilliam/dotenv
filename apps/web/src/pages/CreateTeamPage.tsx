@@ -3,10 +3,12 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState, type FormEvent } from 'react';
 import { useForm, type FieldErrors } from 'react-hook-form';
+import { Link } from 'react-router';
 import { AuthLayout } from '../app/layout/AuthLayout';
 import { SignOutButton } from '../app/layout/SignOutButton';
 import { Banner } from '../components/ui/Banner';
 import { Button } from '../components/ui/Button';
+import { buttonClass } from '../components/ui/buttonClass';
 import { Field } from '../components/ui/Field';
 import { ApiError, apiFetch } from '../lib/api';
 import { useSession } from '../lib/auth';
@@ -16,7 +18,6 @@ import { queryKeys } from '../lib/queryKeys';
 import { TERMO_EQUIPE } from '../lib/termos';
 import { focusTitleOn } from '../lib/titleFocus';
 import { isSigningOut, useSigningOut } from '../lib/useSigningOut';
-
 
 /** O primeiro campo da tela com erro. O endereço do projeto não aparece: conta o nome dele. */
 function firstInvalidField(hasError: (key: string) => boolean) {
@@ -181,6 +182,16 @@ export function CreateTeamPage() {
             >
               Criar {TERMO_EQUIPE}
             </Button>
+            {/* Parado durante o envio ou a saída: sair da tela no meio perderia a resposta. */}
+            {sending || leaving ? (
+              <Button variant="ghost" aria-disabled="true">
+                Voltar
+              </Button>
+            ) : (
+              <Link to="/onboarding" className={buttonClass({ variant: 'ghost' })}>
+                Voltar
+              </Link>
+            )}
             <SignOutButton />
           </div>
           {/* Existe antes de ter texto, para o leitor de tela anunciar; vazia, não ocupa espaço. */}

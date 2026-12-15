@@ -57,7 +57,7 @@ describe('createQueryClient', () => {
 
 const ME_KEY = ['me', 'u1'];
 const MEMBER_ME = { state: 'member', user: { email: 'alex@acme.example' } };
-const LEFT_ME = { state: 'not_invited', email: 'alex@acme.example' };
+const LEFT_ME = { state: 'no_team', email: 'alex@acme.example', canCreateTeam: false };
 
 function clientWithMe() {
   const client = createQueryClient();
@@ -113,7 +113,7 @@ describe.each([
   ['consulta', failQuery],
   ['mutação', failMutation],
 ])('o que o /me diz depois de uma recusa numa %s', (_kind, fail) => {
-  it('NOT_INVITED grava "sem convite" no /me, sem esperar a nova consulta', async () => {
+  it('NOT_INVITED grava "sem equipe" no /me, sem esperar a nova consulta', async () => {
     const client = clientWithMe();
 
     await fail(client, new ApiError(403, 'NOT_INVITED', 'x'));
@@ -121,7 +121,7 @@ describe.each([
     await vi.waitFor(() => expect(client.getQueryData(ME_KEY)).toEqual(LEFT_ME));
   });
 
-  it('um /me em andamento com a resposta antiga não sobrescreve o "sem convite"', async () => {
+  it('um /me em andamento com a resposta antiga não sobrescreve o "sem equipe"', async () => {
     const client = clientWithMe();
     let release = () => {};
     const gate = new Promise<void>((resolve) => (release = resolve));
