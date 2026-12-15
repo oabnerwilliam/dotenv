@@ -73,6 +73,8 @@ A migração que falhou **pode ter ficado pela metade** (o banco não a desfaz s
 
 ## Operar
 
+Na VPS, o dia a dia (logs, certificados, segredos, rotina) está em [operacao.md](operacao.md), e o backup em [backup.md](backup.md).
+
 | Para | Comando (acrescente `-f infra/producao/compose.yml` depois de `docker compose`) |
 |---|---|
 | Ver o que está de pé | `docker compose ps` |

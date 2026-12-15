@@ -6,7 +6,7 @@ Esta fase **substitui a história 12 da fase 1** (Publicação) e leva o app par
 
 A numeração recomeça em 01 nesta pasta. Branch `chore/f3-NN-slug` (ou `feat/f3-NN-slug`, `fix/`, `docs/`) e PR `chore(fase 3): …` (ou `feat(fase 3): …`), como manda o `CLAUDE.md` ("Git e GitHub"): a maioria destas histórias não muda o produto, então o tipo é `chore`. O título do PR vira o assunto do squash.
 
-As histórias até a 05 têm plano; a 06 e a 07 têm só um **esqueleto de planejamento** (ver o [README do backlog](../README.md)), e o plano de cada uma é escrito quando chegar a vez.
+As histórias até a 06 têm plano; a 07 tem só um **esqueleto de planejamento** (ver o [README do backlog](../README.md)), e o plano é escrito quando chegar a vez.
 
 ## Quando executar
 
@@ -23,7 +23,7 @@ Sequenciais: cada PR depende do anterior. A 07 é a exceção: depende só da 05
 | 3 | [03 Compose de produção, Caddy e migração](03-compose-de-producao.md) | concluída |
 | 4 | [04 Preparar a VPS e primeiro deploy](04-vps-e-primeiro-deploy.md) | em andamento |
 | 5 | [05 Pipeline de imagens, deploy e rollback](05-pipeline-de-imagens.md) | em andamento |
-| 6 | [06 Backup, restauração testada e operação](06-backup-e-operacao.md) | a planejar |
+| 6 | [06 Backup, restauração testada e operação](06-backup-e-operacao.md) | em andamento |
 | — | [07 Deploy sem queda](07-deploy-sem-queda.md) | a planejar |
 
 A 01 era um **portão de risco** e passou: o GoTrue isolado cumpre o que a API exige ([ADR 0009](../../adr/0009-gotrue-isolado.md)).
@@ -39,7 +39,7 @@ A 01 era um **portão de risco** e passou: o GoTrue isolado cumpre o que a API e
 
 - Contratar a VPS (4 GB ou mais), antes da história 04. O domínio o usuário já tem (2026-12-12).
 - Criar as credenciais do Google de produção e cadastrar os segredos na VPS.
-- Escolher onde guardar os dumps do banco (história 06).
+- Criar o balde (Backblaze B2 ou Cloudflare R2) e a chave de acesso, e gerar o par de chaves do backup (história 06; decidido em 2026-12-15).
 
 A regra "parar e perguntar" do `CLAUDE.md` vale para as histórias 04 a 06: falta conta, segredo ou domínio que só o usuário providencia, e há ação irreversível (DNS, firewall, dados de produção).
 
@@ -49,6 +49,6 @@ Estão em [`../pendencias.md`](../pendencias.md), com destino "histórias da inf
 
 - `PUBLIC_API_URL` obrigatória em produção, com `https`, e `trust proxy` (história 05 da fase 2) → feito na [02](02-dockerfiles-de-producao.md); a [04](04-vps-e-primeiro-deploy.md) confere na VPS.
 - Limite de requisições por token de ingestão e na borda (história 05 da fase 2) → [chore 14](../chore/14-limite-por-token-de-ingestao.md), fora desta fase (2026-12-12).
-- 409 `CONFLICT` do aviso do pipeline: dizer no trecho e no guia que pede nova tentativa (história 10 da fase 2) → [06](06-backup-e-operacao.md) (guia em `docs/operacao/`).
+- 409 `CONFLICT` do aviso do pipeline (história 10 da fase 2) → o guia [operacao.md](../../operacao/operacao.md) diz que pede nova tentativa; a action não repete o 409, e isso ficou em `pendencias.md` (06, 2026-12-15).
 - Webhooks do GitHub e do gerenciador de tarefas (história 07 da fase 2): exigem endereço público; entram **depois** destas seis, com a infra pronta.
 - Riscos e pendências herdados da antiga [12 da fase 1](../fase-1/12-publicacao.md) (URLs de retorno, login por e-mail e senha desligado, conferência do projeto certo): consultar essa lista no planejamento da 04. A CSP, a divisão do pacote por rota e o prazo nas requisições do front entraram na [02](02-dockerfiles-de-producao.md).

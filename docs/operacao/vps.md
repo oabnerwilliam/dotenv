@@ -12,7 +12,7 @@ Pensado para **Ubuntu** (22.04 ou mais novo). Troque nos comandos:
 
 **O domínio, o IP, os segredos e o `.env` nunca vão para o git** (o repositório é público). Ao pedir ajuda, cole saídas de comandos, nunca o conteúdo do `.env`.
 
-> **Ainda não há backup** (é a história 06). Até lá, não guarde no app nada que você não possa perder.
+> **O backup é preparado à parte, depois que o app está no ar** ([backup.md](backup.md)). **Até o primeiro ensaio de restauração der certo, trate a produção como sem backup:** não guarde no app nada que você não possa perder. Depois de no ar, o dia a dia está em [operacao.md](operacao.md).
 
 ## 1. Proteger o servidor
 

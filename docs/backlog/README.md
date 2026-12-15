@@ -1,6 +1,6 @@
 # Backlog — visão geral
 
-**Atualizado em:** 2026-12-14 (entrega da navegação 04) · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
+**Atualizado em:** 2026-12-15 (backup da fase 3, história 06) · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
 
 ## Como as pastas se chamam
 
@@ -41,12 +41,12 @@ Não tem tarefas, testes detalhados nem critérios de aceite fechados: isso entr
 |---|---|---|---|---|
 | Fase 1 | 20 | 0 | 0 | 21 (a 12 foi substituída pela infra em VPS) |
 | Fase 2 | 15 | 2 | 10 | 27 (a 18 não existe) |
-| Fase 3 | 3 | 2 | 2 | 7 |
+| Fase 3 | 3 | 3 | 1 | 7 |
 | Fase 4 | 0 | 0 | 1 | 1 |
 | Manutenção | 8 | 3 | 3 | 14 |
 | Navegação | 5 | 0 | 0 | 5 |
 
-Em desenvolvimento: a [04 da fase 3](fase-3/04-vps-e-primeiro-deploy.md) (publicar na VPS) e a [05](fase-3/05-pipeline-de-imagens.md) (Build e Deploy, falta provar na VPS). O que não está concluído espera a vez.
+Em desenvolvimento: a [04 da fase 3](fase-3/04-vps-e-primeiro-deploy.md) (publicar na VPS) a [05](fase-3/05-pipeline-de-imagens.md) (Build e Deploy, falta provar na VPS) e a [06](fase-3/06-backup-e-operacao.md) (backup e guia de operação, falta pôr no ar e ensaiar). O que não está concluído espera a vez.
 
 ---
 
@@ -132,7 +132,7 @@ Seis histórias **em sequência** (cada PR depende do anterior) e a 07, registra
 | [03](fase-3/03-compose-de-producao.md) | Compose de produção, Caddy e migração (testado em máquina local) | concluída | — |
 | [04](fase-3/04-vps-e-primeiro-deploy.md) | Preparar a VPS e primeiro deploy (DNS, endurecimento, segredos, Google de produção) | em andamento | — |
 | [05](fase-3/05-pipeline-de-imagens.md) | Pipeline de imagens (GitHub Actions para GHCR), deploy e rollback | em andamento | — |
-| [06](fase-3/06-backup-e-operacao.md) | Backup, restauração testada e documento de operação | a planejar | — |
+| [06](fase-3/06-backup-e-operacao.md) | Backup, restauração testada e documento de operação | em andamento | — |
 | [07](fase-3/07-deploy-sem-queda.md) | Deploy sem queda (depende da 05; sem prazo) | a planejar | — |
 
 ---

@@ -1,0 +1,210 @@
+# Backup e restauração do banco
+
+O banco da VPS é um volume do Docker: se o disco morrer ou um `down -v` escapar, o app perde tudo. Este guia prepara um backup **diário, cifrado e enviado para fora da VPS**, e ensina a restaurá-lo. O desenho e as alternativas estão no [ADR 0012](../adr/0012-backup-cifrado-para-fora-da-vps.md).
+
+```text
+VPS:  pg_dump ──► age (chave PÚBLICA) ──► rclone ──► balde (B2 ou R2)
+                                                      ├─ diario/   14 dias
+                                                      └─ semanal/  8 semanas (os de domingo)
+Você: chave PRIVADA do age + cópia do .env, no gerenciador de senhas
+```
+
+> **Backup que ninguém restaurou não conta.** Faça o [ensaio](#ensaiar-a-restauração) antes de dar a produção como pronta e repita a cada trimestre.
+
+## O que há no backup, e o que não há
+
+| Está no dump | Fica de fora (guarde à parte) |
+|---|---|
+| O schema `public`: equipes, projetos, ambientes, reservas, histórico, conexões (os tokens **já cifrados**) | O `.env` inteiro (senhas do banco, `CONNECTION_ENCRYPTION_KEY`, `GOTRUE_JWT_KEYS`, chave de serviço) |
+| O schema `auth`: as contas do login (sem elas, ninguém entra) | A **chave privada** do `age`, que abre os dumps |
+| | Os papéis do Postgres (`supabase_auth_admin`): nascem no `01-auth.sql`, na criação do banco vazio |
+| | Os certificados do Caddy: o Let's Encrypt emite de novo |
+
+**Sem a `CONNECTION_ENCRYPTION_KEY` do `.env`, a restauração devolve as conexões inutilizadas** (os tokens estão no dump, mas ninguém os abre). Guarde o `.env` e a chave do `age` **no mesmo lugar seguro**, e atualize a cópia sempre que trocar um segredo. Quem perder a chave privada perde todos os backups.
+
+## Preparar (uma vez)
+
+Depende de o app já estar no ar ([vps.md](vps.md)). Os passos 1 e 2 são no seu computador; o resto, na VPS.
+
+### 1. A chave do backup (no seu computador)
+
+Instale o [age](https://github.com/FiloSottile/age) (`winget install FiloSottile.age` no Windows, `brew install age` no Mac) e gere o par:
+
+```powershell
+age-keygen -o chave-backup.txt
+```
+
+O comando mostra `Public key: age1…`: **é a chave pública**, que vai para a VPS. O arquivo `chave-backup.txt` tem a **privada** (`AGE-SECRET-KEY-…`): guarde o conteúdo no gerenciador de senhas, junto da cópia do `.env`, e **não a copie para a VPS nem para o git**. Apague o arquivo solto depois de guardar.
+
+### 2. O balde (no site do provedor)
+
+Crie, no **Backblaze B2** ou no **Cloudflare R2**:
+
+1. Um balde **privado** (nome qualquer, por exemplo `dotenv-backups`).
+2. Uma chave de acesso **só desse balde**, com leitura, escrita e permissão de listar e apagar (a limpeza da retenção apaga). Anote o ID e o segredo da chave, que o provedor mostra uma vez.
+3. **B2:** o B2 guarda versões antigas dos arquivos apagados; em *Lifecycle Settings*, escolha "Keep only the last version of the file", senão a retenção não libera espaço. **R2:** nada a ajustar.
+
+### 3. Programas e acesso ao balde (na VPS)
+
+```sh
+sudo apt update && sudo apt install age rclone
+rclone version        # 1.55 ou mais novo; se vier mais velho, ver https://rclone.org/install/
+sudo rclone config    # n (novo remoto) → nome: dotenv → tipo: b2, ou s3 com o provedor Cloudflare → cole o ID e o segredo
+```
+
+O `rclone config` guarda a chave em `/root/.config/rclone/rclone.conf`, que só o `root` lê. Teste (troque `dotenv-backups` pelo nome do balde):
+
+```sh
+sudo rclone mkdir dotenv:dotenv-backups/copias
+sudo rclone lsd dotenv:        # o balde aparece na lista
+```
+
+### 4. A configuração do backup (na VPS)
+
+```sh
+sudo install -m 600 -o root -g root /dev/null /etc/dotenv-backup.conf
+sudoedit /etc/dotenv-backup.conf
+```
+
+Com este conteúdo (troque a chave pública pela do passo 1 e o caminho, se o repositório não estiver em `/home/deploy/dotenv`):
+
+```ini
+REPO=/home/deploy/dotenv
+AGE_RECIPIENTE=age1…a-chave-pública-do-passo-1
+DESTINO=dotenv:dotenv-backups/copias
+# Opcional: um verificador externo que avisa quando o aviso NÃO chega (ver "Saber se está rodando").
+# BACKUP_PING_URL=
+```
+
+O script recusa tudo o que não for uma chave pública (`age1…`): uma chave privada colada aqui seria um erro, e ele nem a repete na tela.
+
+### 5. Instalar o script e o timer (na VPS)
+
+Em `~/dotenv`, com o código na `main`:
+
+```sh
+sudo install -o root -g root -m 755 infra/producao/dotenv-backup.sh /usr/local/bin/dotenv-backup
+sudo install -o root -g root -m 644 infra/producao/dotenv-backup.service infra/producao/dotenv-backup.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now dotenv-backup.timer
+systemctl list-timers dotenv-backup.timer       # a próxima execução (03:30, com uns minutos de folga)
+```
+
+O script é do `root` e fica fora do repositório: um merge não o altera. **Quando ele mudar, reinstale** (o primeiro e o segundo `install`, e `daemon-reload`).
+
+### 6. O primeiro backup (na VPS)
+
+```sh
+sudo systemctl start dotenv-backup.service      # espera terminar
+sudo journalctl -u dotenv-backup --no-pager -n 20
+sudo cat /var/lib/dotenv-backup/ultimo-sucesso
+sudo rclone ls dotenv:dotenv-backups/copias
+```
+
+O log termina com `✔ Backup dotenv-…dump.age (… bytes) enviado`, e o arquivo aparece em `diario/`. Se falhar, a mensagem diz a etapa (dump, cifra ou envio); nada é apagado do balde numa falha.
+
+Agora faça o [ensaio da restauração](#ensaiar-a-restauração).
+
+## Saber se está rodando
+
+```sh
+sudo cat /var/lib/dotenv-backup/ultimo-sucesso    # a data de hoje ou de ontem, e o nome do arquivo
+systemctl list-timers dotenv-backup.timer
+sudo journalctl -u dotenv-backup --no-pager -n 30
+```
+
+**Uma falha do timer não avisa ninguém.** Por isso a conferência semanal ([operacao.md](operacao.md#rotina)) e, se quiser, um aviso externo: crie num serviço de verificação de rotinas (o plano gratuito do healthchecks.io serve) um check com período de **1 dia** e tolerância de algumas horas, e ponha o endereço em `BACKUP_PING_URL`. O script o chama ao terminar com sucesso (e `/fail` no fim do endereço, ao falhar); se o aviso não chegar no dia, o serviço escreve para você. O endereço é um segredo (quem o tem pode fingir sucesso): fica só no `/etc/dotenv-backup.conf`.
+
+## Restaurar
+
+A restauração **sempre começa num banco recém-criado pelo compose**, porque é o `01-auth.sql` que cria o papel `supabase_auth_admin` e o schema do login, e o `pg_dump` não os leva. Com o `.env` certo (as mesmas senhas, chaves e `CONNECTION_ENCRYPTION_KEY`), os passos são os mesmos no ensaio, numa VPS nova ou no mesmo servidor.
+
+### Baixar e abrir o dump (no computador que tem a chave)
+
+Pelo painel do provedor, ou pelo `rclone` (com o mesmo remoto configurado):
+
+```powershell
+rclone ls dotenv:dotenv-backups/copias/diario
+rclone copyto dotenv:dotenv-backups/copias/diario/dotenv-AAAAMMDDTHHMMSSZ.dump.age backup.dump.age
+age -d -i chave-backup.txt -o backup.dump backup.dump.age     # a chave privada do gerenciador de senhas
+```
+
+`backup.dump` está **sem cifra**: apague-o, e o `.age`, quando acabar.
+
+### Ensaiar a restauração
+
+No seu computador, com o Docker, **sem tocar na produção**. Em outra pasta:
+
+```powershell
+git clone https://github.com/oabnerwilliam/dotenv.git ensaio
+cd ensaio
+function ensaio { docker compose -p ensaio -f infra/producao/compose.yml @args }
+```
+
+O `-p ensaio` dá ao ensaio volumes próprios: nada do que está abaixo alcança a produção.
+
+1. Ponha em `infra/producao/.env` a **cópia do `.env` de produção** (do gerenciador de senhas), sem rodar o `chaves.mjs`: o ensaio tem de usar os segredos de verdade. Ajuste-o para o computador: apague as linhas `REGISTRO=` e `TAG=` (as imagens privadas do GHCR não baixam aqui; serão construídas), troque `CADDY_CERTS=` por `CADDY_CERTS=local_certs` e acrescente no fim `PORTA_HTTP=127.0.0.1:18080` e `PORTA_HTTPS=127.0.0.1:18443` (para não disputar as portas 80 e 443).
+2. Suba só o banco, vazio (cria o papel e o schema do login):
+
+   ```powershell
+   ensaio up -d --wait db
+   ```
+3. Restaure (o arquivo entra no contêiner por `cp`, que funciona igual no Windows):
+
+   ```powershell
+   ensaio cp backup.dump db:/tmp/backup.dump
+   ensaio exec -T db pg_restore -U postgres -d postgres --clean --if-exists --exit-on-error /tmp/backup.dump
+   ensaio exec -T db rm /tmp/backup.dump
+   ```
+
+   Sem nenhuma saída e sem erro, a restauração terminou. Qualquer erro para tudo: **não siga com um banco pela metade**. Recomece do passo 2 (`ensaio down -v` zera o ensaio).
+4. Suba o resto, **a API contra o banco restaurado** (a primeira vez constrói as imagens, e demora):
+
+   ```powershell
+   ensaio up -d --build --wait
+   ensaio ps
+   ensaio exec -T api node -e "fetch('http://127.0.0.1:3333/health').then(async (r) => console.log(r.status, await r.text()))"
+   ```
+
+   Todos `healthy`, e a API responde `200` com `"database":"up"`. O `migrate` roda de novo e não aplica nada.
+5. Compare com a produção. Rode o mesmo comando aqui e na VPS (`dc exec -T db psql …`): os números têm de bater, a menos das mudanças do dia:
+
+   ```powershell
+   ensaio exec -T db psql -U postgres -c "select (select count(*) from auth.users) contas, (select count(*) from public.users) pessoas, (select count(*) from public.teams) equipes, (select count(*) from public.connections) conexoes"
+   ```
+6. Limpe tudo, **inclusive a cópia do `.env` e o dump sem cifra**:
+
+   ```powershell
+   ensaio down -v
+   cd ..
+   Remove-Item -Recurse -Force ensaio, backup.dump, backup.dump.age
+   ```
+
+Anote a data do ensaio no seu lembrete. O `pnpm smoke:stack` repete o mesmo ciclo a cada CI, com dados fictícios, para garantir que o procedimento deste guia continua valendo.
+
+### Restaurar de verdade
+
+**Banco perdido ou corrompido, na mesma VPS.** É destrutivo: confira o dump no [ensaio](#ensaiar-a-restauração) antes, e **guarde uma cópia do banco atual**, se ele ainda abrir (`dc exec -T db pg_dump -U postgres -Fc postgres > /tmp/antes.dump`, que **não está cifrado**: apague-o depois).
+
+```sh
+dc down                                  # sem -v
+sudo docker volume rm env-producao_banco # apaga o banco atual
+dc up -d --wait db                       # banco novo e vazio, com o papel do login
+```
+
+Passe o dump aberto para a VPS (`scp`), copie-o para dentro do contêiner e restaure, **os mesmos três comandos do ensaio, com `dc` no lugar de `ensaio`**, e suba tudo com `dc up -d --wait`. Confira com o roteiro do [passo 8 da VPS](vps.md#8-subir-pela-primeira-vez) e entre no app. Depois apague o dump da VPS.
+
+**VPS nova.** Siga o [guia da VPS](vps.md) do passo 1 ao 5, **ponha o `.env` guardado no lugar** (em vez de gerar um) e, no lugar do passo 8, restaure como acima: `dc up -d --wait db`, os três comandos do ensaio e `dc up -d --build --wait`. Se o `.env` tiver `REGISTRO` e `TAG`, apague-as até refazer o [preparo do Deploy](vps.md#deploy-pelo-github). Aponte o DNS para o IP novo.
+
+**Código e dump de versões diferentes.** O `migrate` aplica o que faltar ao subir. Um dump **mais novo** que o código (voltou-se de versão) segue o mesmo limite do Deploy: a versão antiga sobe contra o banco já migrado.
+
+## Trocar a chave do backup
+
+Gere outro par (passo 1), troque `AGE_RECIPIENTE` em `/etc/dotenv-backup.conf` e rode `sudo systemctl start dotenv-backup.service` para confirmar. **Guarde a chave privada antiga** até saírem da retenção (8 semanas) os dumps que ela abre.
+
+## Limites
+
+- **Um dia de perda, no pior caso.** O dump é diário; o que foi gravado depois dele se perde.
+- **A chave do balde na VPS também apaga backups.** Quem invadir a VPS pode apagá-los. Por isso o B2 deve guardar versões antigas por alguns dias, e o passo mais seguro, se o app crescer, é uma chave sem permissão de apagar e a limpeza do balde feita por fora.
+- O backup lê o banco enquanto o app roda (um `pg_dump` consistente, sem parar nada). Em dias muito movimentados ele pode demorar um pouco mais; o timer espera até 2 horas.
+- O dump tem e-mails. **Nunca o cole** em chat, issue ou PR, e apague as cópias abertas quando acabar.
