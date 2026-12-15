@@ -28,6 +28,21 @@ export const inviteSchema = z.object({ email: inviteEmailSchema, role: chosenRol
 // Corpo de `PATCH /members/:id`.
 export const updateMemberSchema = z.object({ role: chosenRoleSchema });
 
+// Corpo de `POST /join-requests/:id/approve`: o admin escolhe o papel de quem entra.
+export const approveJoinRequestSchema = z.object({ role: chosenRoleSchema });
+
+// Um convite como a pessoa convidada o vê (`GET /me/invites`). Os nomes de equipe não são únicos
+// e qualquer admin convida qualquer e-mail: por isso o convite mostra o endereço e quem convidou.
+export const receivedInviteSchema = z.object({
+  id: z.string(),
+  team: z.object({ name: z.string(), slug: z.string() }),
+  invitedBy: z.object({ name: z.string(), email: z.string() }),
+  role: roleSchema,
+  createdAt: z.iso.datetime(),
+});
+
+export const receivedInvitesSchema = z.array(receivedInviteSchema);
+
 // Um membro como a API o devolve. O `id` é o do vínculo com a equipe, não o da pessoa.
 // Campos que não estão aqui são descartados.
 export const memberSchema = z.object({
@@ -53,6 +68,8 @@ export const membersSchema = z.object({
 
 export type InviteInput = z.infer<typeof inviteSchema>;
 export type UpdateMemberInput = z.infer<typeof updateMemberSchema>;
+export type ApproveJoinRequestInput = z.infer<typeof approveJoinRequestSchema>;
+export type ReceivedInvite = z.infer<typeof receivedInviteSchema>;
 export type Member = z.infer<typeof memberSchema>;
 export type PendingInvite = z.infer<typeof pendingInviteSchema>;
 export type Members = z.infer<typeof membersSchema>;

@@ -20,9 +20,9 @@ export class MeService {
     private readonly identity: IdentityVerifier,
   ) {}
 
-  // Quem é a pessoa para o app. No primeiro acesso de quem foi convidado, o convite vira vínculo
-  // (até a 01c da fase 4, que passa o aceite para a própria pessoa); quem é membro e teve a conta
-  // recriada no Supabase é religado. Quem fica sem equipe escolhe entre entrar em uma e criar a sua.
+  // Quem é a pessoa para o app. Quem é membro e teve a conta recriada no Supabase é religado. Quem
+  // está sem equipe escolhe entre entrar em uma e criar a sua; o convite recebido não vira vínculo
+  // sozinho: a pessoa o aceita em `POST /me/invites/:id/accept` (ADR 0013).
   async getMe(auth: VerifiedToken): Promise<Me> {
     const member = await this.findMember(auth.supabaseId);
     if (member) return member;
@@ -32,23 +32,45 @@ export class MeService {
     const email = await this.identity.verifiedEmail(auth.supabaseId);
     if (!email) return { state: 'email_unverified', email: auth.claimedEmail ?? '' };
 
-    // E-mail de um membro: o único caminho é religar. Nos demais casos, vale o convite.
-    // Sem filtro por equipe de propósito, como no convite: é o vínculo que diz qual é a equipe.
+    // E-mail de um membro: o único caminho é religar.
+    // Sem filtro por equipe de propósito: é o vínculo que diz qual é a equipe.
     const linked = await this.prisma.membership.findFirst({
       where: { user: { email } },
       select: { teamId: true, user: { select: { supabaseId: true } } },
     });
-    if (linked) await this.relink(auth, email, linked.teamId, linked.user.supabaseId);
-    else await this.acceptInvite(auth, email);
-    // Consulta de novo mesmo sem ter gravado nada: outra requisição simultânea pode ter gravado.
-    const joined = await this.findMember(auth.supabaseId);
-    if (joined) return joined;
+    if (linked) {
+      await this.relink(auth, email, linked.teamId, linked.user.supabaseId);
+      // Consulta de novo: a religação pode ter dado à conta o vínculo do e-mail.
+      const relinked = await this.findMember(auth.supabaseId);
+      if (relinked) return relinked;
+    }
 
+    const [inviteCount, joinRequest] = await Promise.all([
+      this.prisma.invite.count({ where: { email, status: 'pending' } }),
+      this.pendingRequest(email, auth.supabaseId),
+    ]);
     return {
       state: 'no_team',
       email,
       // O e-mail já é de um membro, de outra conta que ainda existe: o `POST /team` recusaria.
       canCreateTeam: !linked && (await this.canCreateTeam(email, auth)),
+      inviteCount,
+      joinRequest,
+    };
+  }
+
+  // O pedido de entrada pendente da pessoa (só pode haver um), ou `null`. E-mail e conta valem os
+  // dois (ADR 0003).
+  private async pendingRequest(email: string, supabaseId: string) {
+    const request = await this.prisma.joinRequest.findFirst({
+      where: { status: 'pending', user: { OR: [{ email }, { supabaseId }] } },
+      select: { id: true, createdAt: true, team: { select: { name: true, slug: true } } },
+    });
+    if (!request) return null;
+    return {
+      id: request.id,
+      team: { name: request.team.name, slug: request.team.slug },
+      createdAt: request.createdAt.toISOString(),
     };
   }
 
@@ -78,7 +100,7 @@ export class MeService {
     return {
       state: 'member',
       user: { id: user.id, name: user.name, email: user.email, avatarUrl: user.avatarUrl },
-      team: { id: team.id, name: team.name, slug: team.slug },
+      team: { id: team.id, name: team.name, slug: team.slug, discoverable: team.discoverable },
       role,
       defaultProjectSlug: project?.slug ?? null,
     };
@@ -117,42 +139,5 @@ export class MeService {
     });
     // Rastro da troca de conta, só depois de confirmada. Texto fixo: sem e-mail nem id.
     if (relinked) logger.warn('Conta de um membro religada pelo e-mail verificado.');
-  }
-
-  // Transforma o convite pendente mais antigo em vínculo. Não faz nada se não houver convite.
-  private async acceptInvite(auth: VerifiedToken, email: string): Promise<void> {
-    // Sem filtro por equipe de propósito: é o convite que diz a qual equipe a pessoa pertence.
-    const invite = await this.prisma.invite.findFirst({
-      where: { email, status: 'pending' },
-      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-    });
-    if (!invite) return;
-
-    await this.prisma.$transaction(async (tx) => {
-      // Primeira instrução: o aceite entra na mesma fila de quem convida, cancela e remove.
-      await lockTeam(tx, invite.teamId);
-
-      // Quem já tem vínculo não ganha outro nem é alterado aqui: a conta de um membro só é trocada
-      // por `relink`. Vale para o vínculo criado enquanto esta requisição esperava e para o convite
-      // de outra equipe, que continua pendente.
-      const existing = await tx.membership.findFirst({
-        where: { user: { OR: [{ email }, { supabaseId: auth.supabaseId }] } },
-        select: { id: true },
-      });
-      if (existing) return;
-
-      // A mudança de estado vem antes de qualquer gravação e só acontece se o convite ainda
-      // estiver pendente: um convite recém-cancelado para aqui.
-      const claimed = await tx.invite.updateMany({
-        where: { id: invite.id, teamId: invite.teamId, status: 'pending' },
-        data: { status: 'accepted' },
-      });
-      if (claimed.count === 0) return;
-
-      const user = await saveUser(tx, auth, email);
-      await tx.membership.create({
-        data: { teamId: invite.teamId, userId: user.id, role: invite.role },
-      });
-    });
   }
 }

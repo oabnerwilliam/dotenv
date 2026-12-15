@@ -13,6 +13,7 @@ export * from './events';
 export * from './health';
 export * from './history';
 export * from './import';
+export * from './join-request';
 export * from './members';
 export * from './pipeline-notice';
 export * from './projects';

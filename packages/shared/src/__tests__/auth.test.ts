@@ -4,7 +4,7 @@ import { meSchema, normalizeEmail, roleSchema } from '../index';
 const member = {
   state: 'member',
   user: { id: 'u1', name: 'Pessoa Acme', email: 'dono@acme.example', avatarUrl: null },
-  team: { id: 't1', name: 'Acme', slug: 'acme' },
+  team: { id: 't1', name: 'Acme', slug: 'acme', discoverable: false },
   role: 'admin',
   defaultProjectSlug: 'atlas',
 };
@@ -24,7 +24,13 @@ describe('roleSchema', () => {
 
 describe('meSchema', () => {
   it('meSchema aceita os três estados e recusa estado desconhecido', () => {
-    const noTeam = { state: 'no_team', email: 'dono@acme.example', canCreateTeam: true };
+    const noTeam = {
+      state: 'no_team',
+      email: 'dono@acme.example',
+      canCreateTeam: true,
+      inviteCount: 0,
+      joinRequest: null,
+    };
     const unverified = { state: 'email_unverified', email: 'visita@acme.example' };
 
     expect(meSchema.parse(member)).toEqual(member);
@@ -59,6 +65,24 @@ describe('meSchema', () => {
     });
 
     expect(parsed).toEqual({ state: 'email_unverified', email: 'visita@acme.example' });
+  });
+
+  it('o "sem equipe" traz o pedido pendente da pessoa e quantos convites ela tem', () => {
+    const requested = {
+      state: 'no_team',
+      email: 'visita@acme.example',
+      canCreateTeam: false,
+      inviteCount: 2,
+      joinRequest: {
+        id: 'r1',
+        team: { name: 'Vega', slug: 'vega' },
+        createdAt: '2026-12-15T12:00:00.000Z',
+      },
+    };
+
+    expect(meSchema.parse(requested)).toEqual(requested);
+    expect(meSchema.safeParse({ ...requested, inviteCount: -1 }).success).toBe(false);
+    expect(meSchema.safeParse({ ...requested, joinRequest: undefined }).success).toBe(false);
   });
 
   it('aceita membro com avatar e sem projeto ativo', () => {

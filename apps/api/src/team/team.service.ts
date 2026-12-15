@@ -1,5 +1,6 @@
 import type { CreateTeamInput, Me } from '@env/shared';
 import { Inject, Injectable } from '@nestjs/common';
+import { alreadyInTeam } from '../auth/access-errors';
 import { IdentityVerifier } from '../auth/identity-verifier';
 import type { VerifiedToken } from '../auth/token-verifier';
 import { AppError } from '../common/app-error';
@@ -91,10 +92,6 @@ export class TeamService {
     });
     return linked !== null;
   }
-}
-
-function alreadyInTeam(): AppError {
-  return new AppError('CONFLICT', 'Esta conta já faz parte de uma equipe.');
 }
 
 function addressTaken(): AppError {

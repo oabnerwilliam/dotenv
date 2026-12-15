@@ -115,7 +115,7 @@ describe('GET /me', () => {
       expect(me).toEqual({
         state: 'member',
         user: { id: b.member.id, name: b.member.name, email: b.member.email, avatarUrl: null },
-        team: { id: b.team.id, name: b.team.name, slug: b.team.slug },
+        team: { id: b.team.id, name: b.team.name, slug: b.team.slug, discoverable: false },
         role: 'member',
         defaultProjectSlug: b.project.slug,
       });
@@ -136,103 +136,66 @@ describe('GET /me', () => {
     });
   });
 
-  describe('aceite de convite', () => {
-    it.each(['admin', 'member'] as const)(
-      'quem tem convite pendente de %s vira membro da equipe que convidou',
-      async (role) => {
-        const { b } = await createTwoTeams(prisma);
-        const pending = await invite(b, role);
-        const { supabaseId, token } = person(GUEST, {
-          user_metadata: { full_name: 'Convidada', avatar_url: 'https://img.acme.example/c.png' },
-        });
-
-        const me = await getMe(token);
-
-        expect(me).toMatchObject({
-          state: 'member',
-          role,
-          team: { id: b.team.id },
-          user: {
-            name: 'Convidada',
-            email: GUEST,
-            avatarUrl: 'https://img.acme.example/c.png',
-          },
-        });
-        await expect(
-          prisma.invite.findUniqueOrThrow({ where: { id: pending.id } }),
-        ).resolves.toMatchObject({ status: 'accepted' });
-        await expect(prisma.membership.count({ where: { user: { supabaseId } } })).resolves.toBe(1);
-      },
-    );
-
-    it('convite cancelado ou já aceito não vale', async () => {
+  // O convite não vira vínculo sozinho: a pessoa o aceita em `POST /me/invites/:id/accept`
+  // (`received-invites.int-spec.ts`).
+  describe('convite pendente', () => {
+    it('não vira vínculo no primeiro acesso: a pessoa só vê quantos convites tem', async () => {
       const { a } = await createTwoTeams(prisma);
-      for (const status of ['canceled', 'accepted'] as const) {
+      const pending = await invite(a, 'admin');
+
+      const me = await getMe(person(GUEST).token);
+
+      expect(me).toEqual({
+        state: 'no_team',
+        email: GUEST,
+        canCreateTeam: false,
+        inviteCount: 1,
+        joinRequest: null,
+      });
+      await expect(prisma.membership.count({ where: { user: { email: GUEST } } })).resolves.toBe(0);
+      await expect(prisma.user.count({ where: { email: GUEST } })).resolves.toBe(0);
+      await expect(
+        prisma.invite.findUniqueOrThrow({ where: { id: pending.id } }),
+      ).resolves.toMatchObject({ status: 'pending' });
+    });
+
+    it('convite cancelado, aceito ou recusado não conta', async () => {
+      const { a } = await createTwoTeams(prisma);
+      for (const status of ['canceled', 'accepted', 'declined'] as const) {
         const created = await invite(a, 'member');
         await prisma.invite.update({ where: { id: created.id }, data: { status } });
       }
 
-      const me = await getMe(person(GUEST).token);
-
-      expect(me).toEqual({ state: 'no_team', email: GUEST, canCreateTeam: false });
-      await expect(prisma.user.count({ where: { email: GUEST } })).resolves.toBe(0);
-    });
-
-    it('com User já existente, liga o vínculo a ele e atualiza o supabaseId', async () => {
-      const { a } = await createTwoTeams(prisma);
-      const old = await prisma.user.create({
-        data: { supabaseId: randomUUID(), email: GUEST, name: 'Nome antigo' },
+      await expect(getMe(person(GUEST).token)).resolves.toMatchObject({
+        state: 'no_team',
+        inviteCount: 0,
       });
-      await invite(a, 'member');
-      const { supabaseId, token } = person(GUEST);
-
-      const me = await getMe(token);
-
-      expect(me).toMatchObject({ state: 'member', user: { id: old.id } });
-      await expect(prisma.user.findUniqueOrThrow({ where: { id: old.id } })).resolves.toMatchObject(
-        { supabaseId, name: 'Pessoa de Teste' },
-      );
     });
 
-    it('com a mesma conta e outro e-mail, reaproveita o User', async () => {
+    it('o pedido de entrada pendente aparece no /me, com a equipe e a data', async () => {
       const { a } = await createTwoTeams(prisma);
-      const { supabaseId, token } = person(GUEST);
-      const old = await prisma.user.create({
-        data: { supabaseId, email: 'antigo@acme.example', name: 'Pessoa' },
+      const guest = person(GUEST);
+      const user = await prisma.user.create({
+        data: { supabaseId: guest.supabaseId, email: GUEST, name: 'Convidada' },
       });
-      await invite(a, 'member');
-
-      const me = await getMe(token);
-
-      expect(me).toMatchObject({ state: 'member', user: { id: old.id, email: GUEST } });
-    });
-
-    // O vínculo é único por pessoa: um convite de outra equipe não a move.
-    it('convite de outra equipe para quem já tem vínculo não troca a equipe', async () => {
-      const { a, b } = await createTwoTeams(prisma);
-      const other = await prisma.invite.create({
-        data: { teamId: b.team.id, email: a.member.email, role: 'admin', invitedById: b.admin.id },
+      const request = await prisma.joinRequest.create({
+        data: { teamId: a.team.id, userId: user.id },
       });
-      identity.deleted.add(a.member.supabaseId);
+      // Pedidos que já não valem não aparecem.
+      await prisma.joinRequest.create({
+        data: { teamId: a.team.id, userId: user.id, status: 'canceled' },
+      });
 
-      const me = await getMe(person(a.member.email).token);
+      const me = await getMe(guest.token);
 
-      expect(me).toMatchObject({ state: 'member', role: 'member', team: { id: a.team.id } });
-      await expect(
-        prisma.invite.findUniqueOrThrow({ where: { id: other.id } }),
-      ).resolves.toMatchObject({ status: 'pending' });
-    });
-
-    it('duas chamadas simultâneas respondem member e criam um só vínculo', async () => {
-      const { a } = await createTwoTeams(prisma);
-      await invite(a, 'member');
-      const { supabaseId, token } = person(GUEST);
-      identity.holdUntil(2);
-
-      const answers = await Promise.all([getMe(token), getMe(token)]);
-
-      expect(answers.map((me) => me.state)).toEqual(['member', 'member']);
-      await expect(prisma.membership.count({ where: { user: { supabaseId } } })).resolves.toBe(1);
+      expect(me).toMatchObject({
+        state: 'no_team',
+        joinRequest: {
+          id: request.id,
+          team: { name: a.team.name, slug: a.team.slug },
+          createdAt: request.createdAt.toISOString(),
+        },
+      });
     });
   });
 
@@ -346,6 +309,8 @@ describe('GET /me', () => {
         state: 'no_team',
         email: a.member.email,
         canCreateTeam: false,
+        inviteCount: 0,
+        joinRequest: null,
       });
 
       await expect(rows()).resolves.toEqual(before);
@@ -576,12 +541,20 @@ describe('GET /me', () => {
     });
   });
 
-  // O e-mail verificado está num `User` e a conta do token em outro (ADR 0003).
+  // O e-mail verificado está num `User` e a conta do token em outro (ADR 0003). Quem entra pelo
+  // convite é a pessoa do e-mail (`received-invites.int-spec.ts` cobre o aceite); aqui, o que
+  // acontece com a outra depois.
   describe('e-mail e conta em pessoas diferentes', () => {
     const OLD = 'antigo@acme.example';
 
-    /** Uma pessoa tem a conta de quem entra (e outro e-mail); a outra, o e-mail convidado. */
-    async function collide() {
+    async function acceptInvite(token: Promise<string>, id: string) {
+      await request(app.getHttpServer())
+        .post(`/me/invites/${id}/accept`)
+        .set('Authorization', `Bearer ${await token}`)
+        .expect(201);
+    }
+
+    it('a pessoa desligada da conta fica sem equipe, com o convite do e-mail antigo à espera', async () => {
       const { a } = await createTwoTeams(prisma);
       const { supabaseId, token } = person(GUEST);
       const account = await prisma.user.create({
@@ -590,43 +563,25 @@ describe('GET /me', () => {
       const invited = await prisma.user.create({
         data: { supabaseId: randomUUID(), email: GUEST, name: 'Convidada' },
       });
-      await invite(a, 'member');
-      return { a, supabaseId, token, account, invited };
-    }
-
-    it('entra com a pessoa do e-mail', async () => {
-      const { supabaseId, token, account, invited } = await collide();
-
-      const me = await getMe(token);
-
-      expect(me).toMatchObject({ state: 'member', user: { id: invited.id, email: GUEST } });
-      await expect(
-        prisma.user.findUniqueOrThrow({ where: { id: invited.id } }),
-      ).resolves.toMatchObject({ supabaseId });
-      // A outra continua existindo, com o mesmo e-mail, mas desligada da conta.
-      const detached = await prisma.user.findUniqueOrThrow({ where: { id: account.id } });
-      expect(detached.email).toBe(OLD);
-      expect(detached.supabaseId).not.toBe(supabaseId);
+      const pending = await invite(a, 'member');
+      await acceptInvite(token, pending.id);
       await expect(
         prisma.membership.count({ where: { userId: { in: [account.id, invited.id] } } }),
       ).resolves.toBe(1);
-      await expect(getMe(token)).resolves.toEqual(me);
-    });
-
-    it('a pessoa desligada da conta volta a usar o e-mail antigo', async () => {
-      const { a, token, account } = await collide();
-      await getMe(token);
       await prisma.invite.create({
         data: { teamId: a.team.id, email: OLD, role: 'member', invitedById: a.admin.id },
       });
       const other = person(OLD);
 
+      // A pessoa antiga ficou sem vínculo e sem conta ligada: o /me dela é o de quem não tem equipe
+      // e o convite do e-mail antigo continua à espera da escolha dela.
       const me = await getMe(other.token);
 
-      expect(me).toMatchObject({ state: 'member', user: { id: account.id, email: OLD } });
-      await expect(
-        prisma.user.findUniqueOrThrow({ where: { id: account.id } }),
-      ).resolves.toMatchObject({ supabaseId: other.supabaseId });
+      expect(me).toMatchObject({ state: 'no_team', email: OLD, inviteCount: 1 });
+      await expect(getMe(token)).resolves.toMatchObject({
+        state: 'member',
+        user: { id: invited.id, email: GUEST },
+      });
     });
   });
 
@@ -638,6 +593,8 @@ describe('GET /me', () => {
         state: 'no_team',
         email: OWNER,
         canCreateTeam: true,
+        inviteCount: 0,
+        joinRequest: null,
       });
     });
 
@@ -649,6 +606,8 @@ describe('GET /me', () => {
         state: 'no_team',
         email: OWNER,
         canCreateTeam: true,
+        inviteCount: 0,
+        joinRequest: null,
       });
     });
 
@@ -657,6 +616,8 @@ describe('GET /me', () => {
         state: 'no_team',
         email: GUEST,
         canCreateTeam: false,
+        inviteCount: 0,
+        joinRequest: null,
       });
     });
 
@@ -667,6 +628,8 @@ describe('GET /me', () => {
         state: 'no_team',
         email: GUEST,
         canCreateTeam: true,
+        inviteCount: 0,
+        joinRequest: null,
       });
     });
 
@@ -714,6 +677,8 @@ describe('GET /me', () => {
         state: 'no_team',
         email: a.member.email,
         canCreateTeam: false,
+        inviteCount: 0,
+        joinRequest: null,
       });
     });
 
