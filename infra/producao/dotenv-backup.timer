@@ -1,0 +1,12 @@
+# Todo dia, de madrugada (horário do servidor). Instalado à mão em /etc/systemd/system/.
+[Unit]
+Description=Backup diário do banco do dotenv
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+# A VPS estava desligada na hora: roda assim que ligar, em vez de pular o dia.
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

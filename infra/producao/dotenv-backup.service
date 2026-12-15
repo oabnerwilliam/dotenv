@@ -1,0 +1,16 @@
+# Roda o backup uma vez (o timer o chama). Instalado à mão em /etc/systemd/system/ (docs/operacao/backup.md).
+[Unit]
+Description=Backup do banco do dotenv (cifrado, enviado para fora da VPS)
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/dotenv-backup
+# Um backup preso não pode acumular com o do dia seguinte.
+TimeoutStartSec=2h
+# Só o que o script precisa: lê o repositório e a conf, escreve no estado e no tmp.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=read-only
+ProtectSystem=full
