@@ -4,6 +4,7 @@ import { type INestApplication, Logger } from '@nestjs/common';
 import request from 'supertest';
 import { IdentityVerifier } from '../src/auth/identity-verifier';
 import { JWKS } from '../src/auth/token-verifier';
+import { ENV, type Env } from '../src/config/env';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { createApp } from './create-app';
 import { createIdentityStub, createTestAuth } from './support/auth';
@@ -19,6 +20,7 @@ describe('GET /me', () => {
   let auth: Awaited<ReturnType<typeof createTestAuth>>;
   let app: INestApplication;
   let prisma: PrismaService;
+  let env: Env;
 
   beforeAll(async () => {
     auth = await createTestAuth(process.env.SUPABASE_URL as string);
@@ -30,10 +32,14 @@ describe('GET /me', () => {
         .useValue(identity),
     );
     prisma = app.get(PrismaService);
+    env = app.get<Env>(ENV);
   });
 
   beforeEach(async () => {
     await resetDb(prisma);
+    // As chaves são lidas a cada requisição: cada teste liga a que precisa.
+    env.OPEN_TEAMS = false;
+    env.TEAM_CREATION_LIMIT = 3;
     identity.reset();
     identity.verifiedEmail.mockClear();
     identity.accountExists.mockClear();
@@ -168,7 +174,7 @@ describe('GET /me', () => {
 
       const me = await getMe(person(GUEST).token);
 
-      expect(me).toEqual({ state: 'not_invited', email: GUEST });
+      expect(me).toEqual({ state: 'no_team', email: GUEST, canCreateTeam: false });
       await expect(prisma.user.count({ where: { email: GUEST } })).resolves.toBe(0);
     });
 
@@ -322,7 +328,7 @@ describe('GET /me', () => {
       const before = await rows();
 
       await expect(getMe(token)).resolves.toEqual({
-        state: 'not_invited',
+        state: 'email_unverified',
         email: a.member.email,
       });
 
@@ -335,9 +341,11 @@ describe('GET /me', () => {
       const { token } = person(a.member.email);
       const before = await rows();
 
+      // O e-mail já é de um membro: criar equipe daria 409, então a tela não a oferece.
       await expect(getMe(token)).resolves.toEqual({
-        state: 'not_invited',
+        state: 'no_team',
         email: a.member.email,
+        canCreateTeam: false,
       });
 
       await expect(rows()).resolves.toEqual(before);
@@ -349,7 +357,7 @@ describe('GET /me', () => {
       const { token } = person(a.member.email);
       const before = await rows();
 
-      await expect(getMe(token)).resolves.toMatchObject({ state: 'not_invited' });
+      await expect(getMe(token)).resolves.toMatchObject({ state: 'no_team' });
 
       // Conta, nome e convite continuam como estavam.
       await expect(rows()).resolves.toEqual(before);
@@ -383,7 +391,7 @@ describe('GET /me', () => {
       identity.deleted.add(a.member.supabaseId);
 
       await expect(getMe(person(a.member.email).token)).resolves.toMatchObject({
-        state: 'not_invited',
+        state: 'no_team',
       });
 
       await expect(userRow(a.member.id)).resolves.toMatchObject({
@@ -401,7 +409,7 @@ describe('GET /me', () => {
       });
 
       await expect(getMe(person(a.member.email).token)).resolves.toMatchObject({
-        state: 'not_invited',
+        state: 'no_team',
       });
 
       await expect(userRow(a.member.id)).resolves.toMatchObject({
@@ -454,7 +462,7 @@ describe('GET /me', () => {
       // Conta excluída: o Supabase não devolve e-mail verificado para ela.
       const oldToken = auth.signToken({ claims: { sub: a.admin.supabaseId } });
 
-      await expect(getMe(oldToken)).resolves.toMatchObject({ state: 'not_invited' });
+      await expect(getMe(oldToken)).resolves.toMatchObject({ state: 'email_unverified' });
       await request(app.getHttpServer())
         .get('/members')
         .set('Authorization', `Bearer ${await oldToken}`)
@@ -559,7 +567,7 @@ describe('GET /me', () => {
         () => getMe(contenders[1].token),
       ]);
 
-      expect(answers.map((me) => me.state).sort()).toEqual(['member', 'not_invited']);
+      expect(answers.map((me) => me.state).sort()).toEqual(['member', 'no_team']);
       const winner = contenders[answers[0].state === 'member' ? 0 : 1];
       await expect(userRow(a.member.id)).resolves.toMatchObject({
         supabaseId: winner.supabaseId,
@@ -622,37 +630,105 @@ describe('GET /me', () => {
     });
   });
 
-  describe('sem equipe e sem convite', () => {
-    it('o dono, sem equipe criada, recebe needs_team', async () => {
+  // Quem fica sem equipe escolhe entre entrar em uma e criar a sua. `canCreateTeam` diz se a
+  // segunda opção está liberada: é a mesma conta que o `POST /team` aceitaria agora.
+  describe('sem equipe', () => {
+    it('o dono, sem equipe, pode criar mesmo com a chave desligada', async () => {
       await expect(getMe(person(OWNER).token)).resolves.toEqual({
-        state: 'needs_team',
+        state: 'no_team',
         email: OWNER,
+        canCreateTeam: true,
       });
     });
 
-    it('uma equipe que não é a principal não conta como equipe criada', async () => {
-      await prisma.team.create({ data: { name: 'Vega', slug: 'vega', singleton: false } });
-
-      await expect(getMe(person(OWNER).token)).resolves.toMatchObject({ state: 'needs_team' });
-    });
-
-    it('o dono, com a equipe já criada e sem vínculo, recebe not_invited', async () => {
+    // Antes da fase 4, a primeira equipe tirava a opção do dono.
+    it('o dono pode criar mesmo que já existam outras equipes', async () => {
       await createTwoTeams(prisma);
 
       await expect(getMe(person(OWNER).token)).resolves.toEqual({
-        state: 'not_invited',
+        state: 'no_team',
         email: OWNER,
+        canCreateTeam: true,
       });
     });
 
-    it('outra pessoa, sem equipe criada, recebe not_invited', async () => {
+    it('outra pessoa, com a chave desligada, não pode criar', async () => {
       await expect(getMe(person(GUEST).token)).resolves.toEqual({
-        state: 'not_invited',
+        state: 'no_team',
         email: GUEST,
+        canCreateTeam: false,
       });
+    });
+
+    it('outra pessoa, com a chave ligada, pode criar', async () => {
+      env.OPEN_TEAMS = true;
+
+      await expect(getMe(person(GUEST).token)).resolves.toEqual({
+        state: 'no_team',
+        email: GUEST,
+        canCreateTeam: true,
+      });
+    });
+
+    it('com o limite de equipes criadas alcançado, não pode criar, nem o dono', async () => {
+      env.OPEN_TEAMS = true;
+      env.TEAM_CREATION_LIMIT = 2;
+      const guest = person(GUEST);
+      const owner = person(OWNER);
+      for (const [who, email] of [
+        [guest, GUEST],
+        [owner, OWNER],
+      ] as const) {
+        const user = await prisma.user.create({
+          data: { supabaseId: who.supabaseId, email, name: 'Pessoa' },
+        });
+        for (const index of [0, 1]) {
+          await prisma.team.create({
+            data: { name: `Antiga ${index}`, slug: `${email}-${index}`, createdById: user.id },
+          });
+        }
+      }
+
+      await expect(getMe(guest.token)).resolves.toMatchObject({ canCreateTeam: false });
+      await expect(getMe(owner.token)).resolves.toMatchObject({ canCreateTeam: false });
+    });
+
+    it('com uma equipe a menos que o limite, ainda pode criar', async () => {
+      env.OPEN_TEAMS = true;
+      env.TEAM_CREATION_LIMIT = 2;
+      const { supabaseId, token } = person(GUEST);
+      const user = await prisma.user.create({
+        data: { supabaseId, email: GUEST, name: 'Visita' },
+      });
+      await prisma.team.create({ data: { name: 'Antiga', slug: 'antiga', createdById: user.id } });
+
+      await expect(getMe(token)).resolves.toMatchObject({ canCreateTeam: true });
+    });
+
+    // Outra conta (ainda de pé) já é membro com este e-mail: o `POST /team` recusaria com 409.
+    it('com a chave ligada, o e-mail de um membro não pode criar equipe por outra conta', async () => {
+      env.OPEN_TEAMS = true;
+      const { a } = await createTwoTeams(prisma);
+
+      await expect(getMe(person(a.member.email).token)).resolves.toEqual({
+        state: 'no_team',
+        email: a.member.email,
+        canCreateTeam: false,
+      });
+    });
+
+    // Não vira uma pergunta que a tela não saiba responder: a conta só diz o que o servidor faria.
+    it('a equipe de outra pessoa não gasta o limite de quem pergunta', async () => {
+      env.OPEN_TEAMS = true;
+      env.TEAM_CREATION_LIMIT = 1;
+      const { a } = await createTwoTeams(prisma);
+      await prisma.team.update({ where: { id: a.team.id }, data: { createdById: a.admin.id } });
+
+      await expect(getMe(person(GUEST).token)).resolves.toMatchObject({ canCreateTeam: true });
     });
   });
 
+  // Quem não tem e-mail verificado não recebe nenhuma opção, nem criar equipe.
   describe('e-mail não verificado', () => {
     // O e-mail do token aparece na tela, mas não decide nada.
     it('não aceita o convite feito para o e-mail do token', async () => {
@@ -660,21 +736,26 @@ describe('GET /me', () => {
       await invite(a, 'admin');
       const { supabaseId, token } = person(undefined, { email: GUEST });
 
-      await expect(getMe(token)).resolves.toEqual({ state: 'not_invited', email: GUEST });
+      await expect(getMe(token)).resolves.toEqual({ state: 'email_unverified', email: GUEST });
       await expect(prisma.membership.count({ where: { user: { supabaseId } } })).resolves.toBe(0);
       await expect(prisma.user.count({ where: { email: GUEST } })).resolves.toBe(0);
     });
 
-    it('não dá needs_team a quem só tem o e-mail do dono no token', async () => {
-      await expect(getMe(person(undefined, { email: OWNER }).token)).resolves.toEqual({
-        state: 'not_invited',
-        email: OWNER,
-      });
-    });
+    it.each([false, true])(
+      'não oferece criar equipe a quem só tem o e-mail do dono no token (chave %s)',
+      async (open) => {
+        env.OPEN_TEAMS = open;
+
+        await expect(getMe(person(undefined, { email: OWNER }).token)).resolves.toEqual({
+          state: 'email_unverified',
+          email: OWNER,
+        });
+      },
+    );
 
     it('sem e-mail no token, devolve email vazio', async () => {
       await expect(getMe(person(undefined, { email: undefined }).token)).resolves.toEqual({
-        state: 'not_invited',
+        state: 'email_unverified',
         email: '',
       });
     });

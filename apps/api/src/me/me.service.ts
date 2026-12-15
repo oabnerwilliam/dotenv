@@ -5,6 +5,7 @@ import type { VerifiedToken } from '../auth/token-verifier';
 import { lockTeam } from '../common/lock-team';
 import { ENV, type Env } from '../config/env';
 import { PrismaService } from '../prisma/prisma.service';
+import { creationLimitReached, mayCreateTeams } from '../team/team-creation';
 import { saveUser } from './save-user';
 
 type MemberMe = Extract<Me, { state: 'member' }>;
@@ -19,15 +20,17 @@ export class MeService {
     private readonly identity: IdentityVerifier,
   ) {}
 
-  // Quem é a pessoa para o app. No primeiro acesso de quem foi convidado, o convite vira vínculo;
-  // quem é membro e teve a conta recriada no Supabase é religado.
+  // Quem é a pessoa para o app. No primeiro acesso de quem foi convidado, o convite vira vínculo
+  // (até a 01c da fase 4, que passa o aceite para a própria pessoa); quem é membro e teve a conta
+  // recriada no Supabase é religado. Quem fica sem equipe escolhe entre entrar em uma e criar a sua.
   async getMe(auth: VerifiedToken): Promise<Me> {
     const member = await this.findMember(auth.supabaseId);
     if (member) return member;
 
-    // Só para quem ainda não é membro: consulta o Supabase (ADR 0002).
+    // Só para quem ainda não é membro: consulta o Supabase (ADR 0002). Sem e-mail verificado, a
+    // pessoa não recebe nenhuma opção (nem criar equipe, nem entrar em uma).
     const email = await this.identity.verifiedEmail(auth.supabaseId);
-    if (!email) return { state: 'not_invited', email: auth.claimedEmail ?? '' };
+    if (!email) return { state: 'email_unverified', email: auth.claimedEmail ?? '' };
 
     // E-mail de um membro: o único caminho é religar. Nos demais casos, vale o convite.
     // Sem filtro por equipe de propósito, como no convite: é o vínculo que diz qual é a equipe.
@@ -41,14 +44,19 @@ export class MeService {
     const joined = await this.findMember(auth.supabaseId);
     if (joined) return joined;
 
-    if (email === this.env.OWNER_EMAIL) {
-      const team = await this.prisma.team.findFirst({
-        where: { singleton: true },
-        select: { id: true },
-      });
-      if (!team) return { state: 'needs_team', email };
-    }
-    return { state: 'not_invited', email };
+    return {
+      state: 'no_team',
+      email,
+      // O e-mail já é de um membro, de outra conta que ainda existe: o `POST /team` recusaria.
+      canCreateTeam: !linked && (await this.canCreateTeam(email, auth)),
+    };
+  }
+
+  // Se a tela pode oferecer "Criar equipe": é a mesma conta que o `POST /team` aceitaria agora.
+  // Quem manda de verdade é o `POST /team`; isto só evita abrir um formulário que daria erro.
+  private async canCreateTeam(email: string, auth: VerifiedToken): Promise<boolean> {
+    if (!mayCreateTeams(this.env, email)) return false;
+    return !(await creationLimitReached(this.prisma, this.env, email, auth.supabaseId));
   }
 
   /** A resposta de quem é membro; `null` para os demais. */

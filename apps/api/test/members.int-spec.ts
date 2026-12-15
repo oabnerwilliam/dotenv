@@ -304,7 +304,11 @@ describe('membros e convites', () => {
         createdAt: pending.createdAt.toISOString(),
       });
       expect((await list(a.admin)).body.invites).toEqual([]);
-      expect((await getMe(newcomer(GUEST))).body).toEqual({ state: 'not_invited', email: GUEST });
+      expect((await getMe(newcomer(GUEST))).body).toEqual({
+        state: 'no_team',
+        email: GUEST,
+        canCreateTeam: false,
+      });
     });
 
     it('cancelar convite aceito responde 409 STATE_CHANGED', async () => {
@@ -387,8 +391,9 @@ describe('membros e convites', () => {
       expect(refused.status).toBe(403);
       expect(apiErrorSchema.parse(refused.body).code).toBe('NOT_INVITED');
       expect((await getMe(a.member)).body).toEqual({
-        state: 'not_invited',
+        state: 'no_team',
         email: a.member.email,
+        canCreateTeam: false,
       });
       // A pessoa continua registrada: só o vínculo com a equipe acaba.
       await expect(prisma.user.count({ where: { id: a.member.id } })).resolves.toBe(1);
@@ -425,7 +430,11 @@ describe('membros e convites', () => {
       await expect(status(renamed.id)).resolves.toBe('canceled');
       await expect(status(unrelated.id)).resolves.toBe('pending');
       // Sem convite para voltar: no próximo acesso a pessoa continua fora.
-      expect((await getMe(a.member)).body).toEqual({ state: 'not_invited', email: NEW_EMAIL });
+      expect((await getMe(a.member)).body).toEqual({
+        state: 'no_team',
+        email: NEW_EMAIL,
+        canCreateTeam: false,
+      });
     });
 
     it('o convite do e-mail novo em outra equipe continua pendente', async () => {
@@ -618,7 +627,7 @@ describe('membros e convites', () => {
       const { status } = await prisma.invite.findUniqueOrThrow({ where: { id: pending.id } });
       if (canceled.status === 200) {
         // O cancelamento chegou primeiro: ninguém entrou.
-        expect(me.body.state).toBe('not_invited');
+        expect(me.body.state).toBe('no_team');
         expect(joined).toBe(0);
         expect(status).toBe('canceled');
       } else {
