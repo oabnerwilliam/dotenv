@@ -12,7 +12,8 @@ O app foi desenhado para uma equipe só, fechada por convite (índice `teams_sin
 2. **Ninguém entra numa equipe sem consentir e sem ser aceito.** O convite deixa de virar vínculo sozinho: a pessoa aceita ou recusa. O pedido de entrada só vira vínculo quando um admin aprova (e escolhe o papel). Isso fecha o risco de um desconhecido puxar alguém para a equipe dele.
 3. **A equipe nasce oculta da busca.** `discoverable` é falso por padrão; um admin libera. A busca devolve só nome e endereço, com mínimo de letras e limite.
 4. **A abertura tem chave e limite.** `OPEN_TEAMS` (desligada por padrão) e `TEAM_CREATION_LIMIT` por conta (3). Com a chave desligada o comportamento de hoje se mantém.
-5. **A separação continua no código, agora com testes que a provam** (duas equipes em cada rota de negócio, em cada sincronizador e na ingestão). Chaves estrangeiras compostas e RLS com política ficam como evolução, não como pré-requisito.
+5. **O `GET /me` separa quem pode escolher de quem não pode nada.** `no_team` (e-mail verificado, sem equipe, com `canCreateTeam` calculado no servidor) leva à tela de escolha; `email_unverified` (o Google não confirmou o e-mail) leva à tela de sem acesso, sem opção nenhuma. Um estado só para os dois obrigaria o front a adivinhar o que oferecer.
+6. **A separação continua no código, agora com testes que a provam** (duas equipes em cada rota de negócio, em cada sincronizador e na ingestão). Chaves estrangeiras compostas e RLS com política ficam como evolução, não como pré-requisito.
 
 ## Alternativas descartadas
 
