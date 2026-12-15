@@ -26,5 +26,6 @@ O app foi desenhado para uma equipe só, fechada por convite (índice `teams_sin
 
 - O banco continua sem barreira própria: uma consulta nova que esqueça o filtro vaza entre equipes. A regra "toda consulta filtrada pela equipe, com teste de isolamento" passa a valer com mais peso, e cada história da fase 4 a cumpre.
 - Os sincronizadores varrem todas as equipes em fila única; com muitas equipes, uma plataforma lenta atrasa as outras (em `pendencias.md`).
+- O endereço (slug) é único no mundo: o 409 "Este endereço já está em uso." do `POST /team` revela a qualquer conta com e-mail verificado que o endereço existe, mesmo o de equipe oculta da busca. Aceito (spec da fase 4): a alternativa seria gerar o endereço sozinho; a sondagem só é possível a quem pode criar equipe (chave ligada ou conta do dono) e conta no limite de requisições.
 - A busca por nome permite descobrir equipes liberadas; o limite de requisições reduz a varredura, mas não a impede.
 - Mudar de equipe exige sair da atual. "Sair da equipe" entra na 01c (decidido em 2026-12-15); até lá, só um admin remove a pessoa.

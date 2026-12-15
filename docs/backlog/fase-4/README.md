@@ -9,7 +9,7 @@ A [01](01-entrar-ou-criar-equipe.md) foi dividida em três histórias **em sequ�
 | # | História | Estado |
 |---|---|---|
 | [01a](01a-isolamento-e-spec.md) | Isolamento entre equipes e spec da fase 4 | concluída |
-| [01b](01b-criar-equipe-aberta.md) | Tela de escolha e criar equipe aberta | a planejar |
+| [01b](01b-criar-equipe-aberta.md) | Tela de escolha e criar equipe aberta | concluída |
 | [01c](01c-entrar-em-equipe.md) | Entrar em uma equipe: convites, busca e pedido | a planejar |
 
 Ordem em relação às outras trilhas: ainda não definida (fora da fila de [próximas tarefas](../README.md#próximas-tarefas)).

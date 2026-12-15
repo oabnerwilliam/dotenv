@@ -327,6 +327,22 @@ describe('POST /team', () => {
       await expect(counts()).resolves.toEqual({ ...NOTHING, teams: 1 });
     });
 
+    // Duas pessoas diferentes disputando o mesmo endereço ao mesmo tempo: o índice único do banco
+    // deixa passar uma só, e a outra recebe o 409 no campo (e não um erro interno).
+    it('duas pessoas criando o mesmo endereço ao mesmo tempo: um 201 e um 409 no campo', async () => {
+      env.OPEN_TEAMS = true;
+      const first = person(GUEST);
+      const second = person('outra@acme.example');
+      identity.holdUntil(2);
+
+      const responses = await Promise.all([postTeam(first.token), postTeam(second.token)]);
+
+      expect(responses.map((response) => response.status).sort()).toEqual([201, 409]);
+      const refused = responses.find(({ status }) => status === 409);
+      expect(apiErrorSchema.parse(refused?.body)).toEqual(ADDRESS_TAKEN);
+      await expect(prisma.team.count()).resolves.toBe(1);
+    });
+
     // O que a recusa não pode fazer: contar como equipe criada (gastar o limite).
     it('a recusa por endereço repetido não gasta o limite', async () => {
       env.OPEN_TEAMS = true;

@@ -200,7 +200,7 @@ export function useSession(): Session {
   return session;
 }
 
-/** Quem é a pessoa para o app: membro, dona sem equipe ou sem convite. */
+/** Quem é a pessoa para o app: membro, sem equipe (com e-mail verificado) ou com e-mail não verificado. */
 export function useMe() {
   const { userId } = useSession();
   return useQuery({
