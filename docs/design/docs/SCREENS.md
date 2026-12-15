@@ -74,6 +74,11 @@ Todas as telas desta seção usam `AuthLayout` (logo no topo, sem nav, menu late
 | `/onboarding` | sem equipe, com a criação liberada | `App-Onb-Escolha` |
 | `/onboarding` | sem equipe, sem permissão para criar | `App-Onb-Escolha-Sem-Criar` |
 | `/onboarding` | saindo | `App-Onb-Escolha-Saindo` |
+| `/onboarding/entrar` | convites e busca com resultado | `App-Onb-Entrar` |
+| `/onboarding/entrar` | sem convites, busca ainda vazia | `App-Onb-Entrar-Vazio` |
+| `/onboarding/entrar` | busca sem resultado | `App-Onb-Entrar-Busca-Vazia` |
+| `/onboarding/entrar` | pedido pendente | `App-Onb-Entrar-Pedido` |
+| `/onboarding/entrar` | carregando, falha, limite de buscas | `App-Onb-Entrar-Carregando`, `-Erro`, `-Limite` |
 | `/onboarding/equipe` | formulário vazio | `App-Onb-Empresa` |
 | `/onboarding/equipe` | erro nos campos | `App-Onb-Empresa-Erro` |
 | `/onboarding/equipe` | enviando | `App-Onb-Empresa-Enviando` |
@@ -82,6 +87,15 @@ Todas as telas desta seção usam `AuthLayout` (logo no topo, sem nav, menu late
 
 `/` exige login e leva o membro ao projeto padrão (se não estiver na lista, ao primeiro; sem projeto, mostra "Nenhum projeto ainda") (no futuro pode virar uma página pública de apresentação). A tela de status da API fica em `/status`, pública. Sessão ausente ou expirada leva a `/login`.
 
+### Entrar em uma equipe (fase 4, história 01c)
+Rota `/onboarding/entrar`, só para `no_team`. Cartão de 640px no `AuthLayout` com `h1` "Entrar em uma equipe", duas seções e o botão "Voltar" (leva a `/onboarding`). Telas `App-Onb-Entrar` e variações.
+- **Convites recebidos** (`h2`): "Convites para <e-mail>. Você só entra se aceitar." Uma linha por convite (do mais antigo ao mais novo): nome da equipe (600), endereço em mono e "como Membro/Admin", e "Convidado por <nome> (<e-mail>)", para reconhecer o remetente, já que os nomes de equipe não são únicos. Ações: `Aceitar` (acento) e `Recusar` (secundário), 44px. Aceitar leva ao board da equipe; recusar tira o convite da lista. Sem convites: "Nenhum convite para este e-mail. Peça a um admin para convidá-lo ou procure a equipe abaixo."
+- **Procurar uma equipe** (`h2`): campo "Nome da equipe" (`type="search"`), com a dica "Digite pelo menos 3 letras. Só aparecem equipes que escolheram ser encontradas." A busca roda sozinha depois de uma pausa na digitação, só com 3 letras ou mais. Cada resultado (no máximo 10) mostra o nome e o endereço em mono, com `Pedir para entrar`. Sem resultado: "Nenhuma equipe encontrada para “…”. A equipe pode não ter liberado a busca: peça um convite a um admin." (`role="status"`). Limite de buscas (429): faixa laranja "Muitas buscas seguidas".
+- **Pedido pendente** (`App-Onb-Entrar-Pedido`): no alto, "Pedido enviado" com o nome e o endereço da equipe, a data e "Um admin precisa aprovar; você não recebe e-mail, então volte aqui depois", e o botão `Cancelar pedido` (laranja). A busca fica escondida até cancelar. Aceitar um convite também cancela o pedido. Quando um admin aprova, a próxima consulta de `/me` leva a pessoa ao board; se recusa, o pedido some e a busca volta.
+- **Carregando:** barras de esqueleto com `role="status"` e "Carregando convites". **Falha** ao carregar os convites: faixa laranja com "Tentar de novo"; a busca continua disponível.
+- Pedido para equipe que deixou de aparecer na busca, ou pessoa que já entrou em outra: a faixa de erro da ação mostra a mensagem da API ("Equipe não encontrada.", "Esta conta já faz parte de uma equipe.").
+- Foco inicial no `h1`. Depois de aceitar, recusar ou cancelar, o foco vai ao título da seção.
+
 ### Login
 - Um único botão. Ao clicar, fica desativado (só por `aria-disabled="true"`, sem perder o foco; novas ativações são ignoradas), mantém o rótulo e a linha de situação abaixo mostra "Abrindo o Google…". Se a página voltar do cache do navegador (botão Voltar), o botão volta a ficar ativo.
 - Falha: `Banner` laranja acima do botão, "Não foi possível entrar" / "O login com o Google não foi concluído. Tente de novo." Texto fixo: nunca repetir o parâmetro `error` da URL.
@@ -89,7 +103,7 @@ Todas as telas desta seção usam `AuthLayout` (logo no topo, sem nav, menu late
 ### Escolha: criar ou entrar em uma equipe (fase 4)
 Para quem entrou com o e-mail verificado e ainda não tem equipe (estado `no_team`). Cartão de 560px (`AuthLayout`) com `h1` "Você ainda não faz parte de uma equipe", a frase "Crie a sua para começar ou entre em uma que já existe.", uma lista de duas opções, "E-mail em uso" e "Sair".
 - **Criar uma equipe** (`h2`): "Você vira admin, cria o primeiro projeto e convida quem trabalha com você." e o botão `> Criar equipe` (acento), que leva a `/onboarding/equipe`. Com `canCreateTeam` falso (chave de abertura desligada ou limite de equipes criadas alcançado; a tela não distingue), a opção continua à vista com `Tag` "Indisponível", o texto "A criação de equipes não está liberada para esta conta." e o botão desativado (`App-Onb-Escolha-Sem-Criar`).
-- **Entrar em uma equipe** (`h2`, com `Tag` "Em breve"): "Ainda não está disponível. Peça a um admin da equipe para convidar o e-mail abaixo." e o botão "Entrar em equipe" desativado. Sem destino até a história 01c da fase 4, que o troca por convites, busca e pedido.
+- **Entrar em uma equipe** (`h2`): "Aceite um convite que você recebeu ou ache uma equipe pelo nome e peça para entrar." e o botão "Entrar em equipe" (secundário), que leva a `/onboarding/entrar`. Com convites pendentes, o texto da opção diz quantos ("Você tem 2 convites esperando."); com um pedido pendente, diz para qual equipe ("Seu pedido para Acme espera um admin.").
 - Botão desativado: só por `aria-disabled="true"`, sem perder o foco, com `aria-describedby` apontando o texto da opção. Em 375px os botões das opções ocupam a largura toda.
 - Saindo: só "Sair" fica desativado, a linha "Saindo…" aparece embaixo e "Criar equipe" também deixa de navegar (`App-Onb-Escolha-Saindo`). O foco inicial é o `h1`.
 - Quem tem e-mail não verificado nunca vê esta tela: vai a "Sem permissão" (abaixo).
@@ -163,6 +177,7 @@ Vale sobre o que as seções acima descrevem para busca, menu do avatar e menu l
 - **Alça de largura:** área de ~12px na borda direita do menu (exceção à regra de 44px, com equivalente completo por teclado), linha de 1px em `line-strong`, `accent` em hover e arraste; no foco de teclado, sem o anel global, a linha vira 3px em `accent`; cursor `col-resize`. `role="separator"`, vertical, nome "Largura do menu lateral", com valor atual, mínimo e máximo. Setas ±16px (com Shift ±64px), `Home` = mínimo, `End` = máximo; duplo clique volta a 244px.
 - Logo é link para `/`, nome acessível ".env, início", altura 44.
 - Foco: anel de acento (`:focus-visible`) em todos os controles.
+- **Contador de pedidos** (fase 4, 01c): para o admin, um selo com o número de pedidos de entrada pendentes aparece no botão da equipe, no quadrado recolhido e no item "Membros" (`aria-label` "N pedidos esperando"); some em zero. Atualiza a cada 60 s e ao voltar o foco para a aba. Membro comum não vê.
 - **Grupo Equipe** (navegação 03; telas `App-Equipe-Visao-Geral`, `App-Casca-Equipe-Recolhida`; as `App-Casca-*` mostram o botão fechado): substitui o bloco estático que ficava no alto. Fica no rodapé, antes de "Recolher", dentro de uma `nav "Equipe"`. O botão tem largura total, 44px, fundo `surface` sem borda, o nome inteiro da equipe (14/600 `fg`, reticências e `title`; é o nome acessível) e um chevron para cima à direita que gira aberto; `aria-expanded` e `aria-controls`. Os itens, Visão geral (`/equipe`), Membros (`/equipe/membros`) e Conexões (`/equipe/conexoes`), ficam **acima** do botão (antes dele no Tab) e o miolo rola por dentro, então abrir nunca tira o botão nem "Recolher" da tela. Abrir pelo botão leva o foco ao primeiro item; Esc na lista fecha e devolve o foco ao botão. O grupo abre sozinho ao entrar numa página da equipe (não fecha o que a pessoa abriu) e não guarda estado; nelas o botão fica em `accent`, mesmo fechado, e o item atual tem `aria-current="page"`. Escolher um item deixa o foco nele. Aparece sempre, com ou sem projeto.
 - **Menu lateral é o menu do projeto aberto** (navegação 05, [spec](../../superpowers/specs/2026-12-10-menu-do-projeto-design.md)): não lista projetos. Trocar e criar projeto só pelo seletor da nav. As telas `App-Casca-*` são a referência do menu; as demais telas ainda mostram a lista antiga de projetos e o bloco estático da equipe no alto do menu (antes da navegação 03) e não foram redesenhadas só por isso.
 - Aberto: `nav "Seções do projeto"` com o nome do projeto como título (texto 14/600 `fg`, sem link, reticências e `title`) e, abaixo, Board, Histórico e Configurações como itens principais, sem recuo (`aria-current="page"` na seção).
@@ -265,7 +280,10 @@ Sem artboard: só componentes que já existem.
 
 ## Visão geral da equipe (navegação 03)
 
-Rota `/equipe`, dentro da casca, sem projeto atual, aberta pelo grupo Equipe do menu lateral. Só leitura, igual para admin e membro; usa só o que a API já devolve (`/me`, `/members`, `/connections`). Não depende da lista de projetos. Telas `App-Equipe-Visao-Geral` e `App-Equipe-Visao-Geral-Estados`.
+Rota `/equipe`, dentro da casca, sem projeto atual, aberta pelo grupo Equipe do menu lateral. Os resumos são só leitura, iguais para admin e membro; usam o que a API já devolve (`/me`, `/members`, `/connections`). Não depende da lista de projetos. Telas `App-Equipe-Visao-Geral` e `App-Equipe-Visao-Geral-Estados`. Desde a fase 4 (01c) a página também tem **Aparecer na busca** e **Sair da equipe** (abaixo).
+
+- **Aparecer na busca** (`App-Equipe-Visao-Geral-Visibilidade`, `-Visibilidade-Membro`): painel com um `Switch` ("Aparece na busca" / "Oculta da busca"), a frase "Com a opção ligada, quem não tem equipe acha a equipe pelo nome e pode pedir para entrar. A busca mostra só o nome e o endereço." e a dica "Pedidos que já esperam continuam valendo se você ocultar a equipe." Só o admin altera; o membro vê o estado com `aria-disabled` e "Só admins mudam esta opção." A equipe nasce oculta.
+- **Sair da equipe** (`App-Equipe-Visao-Geral-Sair`, `-Sair-Ultimo-Admin`, `-Sair-Unico`): painel com o botão `Sair da equipe` (laranja), para qualquer membro, que abre uma confirmação: "Você perde o acesso a esta equipe, aos projetos e aos ambientes dela." Quem é o único admin e há outros membros vê o aviso "Você é o único admin da equipe. Torne outra pessoa admin em Membros antes de sair." e o botão leva a Membros; quem é a única pessoa vê que a equipe fica vazia e oculta. Depois de sair, a pessoa vai à tela de escolha (`/onboarding`) com o foco no título.
 
 - **Cabeçalho:** `PageHeader` com `~/equipe` e `h1` = o nome da equipe ("Acme", quebra onde precisar). Abaixo, "Endereço" (`fg-muted`) e o slug em mono (`acme`), sem domínio.
 - **Painéis** (lado a lado na larga, empilhados na estreita), cada um com `h2` e um link no fim, que funciona em qualquer estado:
@@ -282,6 +300,8 @@ Rota `/equipe/membros`, dentro da casca, sem projeto atual. `PageHeader` com `~/
 ### Artboards
 | Situação | Tela |
 |---|---|
+| pedidos de entrada (admin), com pedidos e sem pedidos | `App-Equipe-Membros-Pedidos`, `-Pedidos-Vazio` |
+| pedido: aprovar (com o papel), recusar, falha (pessoa já entrou em outra equipe) | `App-Equipe-Membros-Pedido-Aprovar`, `-Pedido-Recusar`, `-Pedido-Falha` |
 | admin | `App-Equipe-Membros` |
 | membro comum | `App-Equipe-Membros-Membro` |
 | sem convites pendentes | `App-Equipe-Membros-Sem-Convites` |
@@ -297,6 +317,7 @@ Rota `/equipe/membros`, dentro da casca, sem projeto atual. `PageHeader` com `~/
 | papel: tornar admin, tornar membro, o próprio, último admin | `App-Equipe-Membros-Papel`, `-Papel-Membro`, `-Papel-Si`, `-Papel-Falha` |
 
 ### Estrutura
+- **Pedidos de entrada** (fase 4, 01c; só o admin vê): painel `h2` "Pedidos de entrada" com o número de pedidos num selo (`aria-label` "N pedidos esperando"), **antes** de "Convidar pessoa". Uma linha por pedido pendente (do mais antigo ao mais novo): iniciais (ou a foto da conta), nome (600), e-mail, "Pediu em <data>", e as ações `Recusar` (secundário) e `Aprovar` (acento), com `aria-label` que traz nome e e-mail. `Aprovar` abre um modal com a escolha do papel (Membro por padrão, ou Admin) e a explicação dos papéis; `Recusar` abre uma confirmação ("Nenhum aviso é enviado."). Se o pedido já foi decidido por outro admin ou cancelado pela pessoa, o modal mostra a mensagem da API e a lista se atualiza; se a pessoa já entrou em outra equipe, "Esta conta já faz parte de uma equipe." e o pedido some. Sem pedidos: "Nenhum pedido esperando. A equipe só recebe pedidos se estiver liberada na busca (Visão geral)." O texto de "Convidar pessoa" passa a "A pessoa vê o convite ao entrar com o Google e escolhe se aceita." O contador também aparece no menu (abaixo).
 - **Admin**, nesta ordem: painel "Convidar pessoa", painel "Pessoas na equipe", painel "Convites pendentes".
 - **Membro comum:** a nota "Só admins convidam pessoas, removem membros e mudam papéis." e as duas listas, sem formulário nem ações.
 - Membros e convites na ordem da API. A própria linha leva "(você)". A admin as ações aparecem em todas as linhas, inclusive a própria e a do último admin (quem recusa é a API, e a explicação aparece no modal).
