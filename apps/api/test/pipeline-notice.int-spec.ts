@@ -11,7 +11,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { IdentityVerifier } from '../src/auth/identity-verifier';
 import { JWKS } from '../src/auth/token-verifier';
-import { hashIngestToken } from '../src/pipeline-notice/ingest-token';
+import { generateIngestToken, hashIngestToken } from '../src/pipeline-notice/ingest-token';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { createApp } from './create-app';
 import { createIdentityStub, createTestAuth } from './support/auth';
@@ -507,6 +507,65 @@ describe('aviso do pipeline', () => {
       await notify(token);
       expect(await observations(teams.b.project.id)).toHaveLength(0);
       expect(await prisma.deployObservation.count({ where: { teamId: teams.b.team.id } })).toBe(0);
+    });
+
+    it('duas equipes com o mesmo ambiente e serviço: cada token avisa só o seu projeto', async () => {
+      const tokenA = await tokenOfA();
+      const resB = await generate(teams.b.admin, teams.b.project.slug);
+      expect(resB.status).toBe(200);
+      const tokenB = ingestTokenCreatedSchema.parse(resB.body).token;
+      secrets.push(tokenB);
+
+      // Os mesmos nomes nas duas equipes: se a busca do ambiente ou do serviço escapasse do
+      // projeto do token, o aviso casaria com o cadastro da outra.
+      const envA = await seedEnvironment();
+      await seedService('api', 1);
+      const envB = await prisma.environment.create({
+        data: { projectId: teams.b.project.id, name: 'lyra', slug: 'lyra', type: 'internal' },
+      });
+      const serviceB = await prisma.service.create({
+        data: { projectId: teams.b.project.id, name: 'api', baseBranch: 'main', order: 1 },
+      });
+
+      const res = await notify(tokenB, { ...NOTICE, commit: 'b2b2b2b2' });
+      expect(res.status).toBe(202);
+      expect(deployNoticeResultSchema.parse(res.body)).toMatchObject({
+        environmentMatched: true,
+        serviceMatched: true,
+      });
+
+      const [row] = await observations(teams.b.project.id);
+      expect(row).toMatchObject({
+        teamId: teams.b.team.id,
+        environmentId: envB.id,
+        serviceId: serviceB.id,
+      });
+      // Nada do projeto A: nem observação, nem evento, nem ligação, nem versão nova.
+      expect(await observations(teams.a.project.id)).toHaveLength(0);
+      expect(await prisma.environmentService.count({ where: { environmentId: envA.id } })).toBe(0);
+      expect(await prisma.event.count({ where: { projectId: teams.a.project.id } })).toBe(0);
+
+      // E o contrário: o token de A só mexe em A, mesmo com B já preenchida.
+      const resA = await notify(tokenA, { ...NOTICE, commit: 'a1a1a1a1' });
+      expect(resA.status).toBe(202);
+      expect(await observations(teams.a.project.id)).toHaveLength(1);
+      expect(await observations(teams.b.project.id)).toHaveLength(1);
+    });
+
+    it('token cuja equipe não é a dona do projeto: 401 e nada gravado', async () => {
+      // Um dado inconsistente que o banco aceita (sem chave estrangeira composta): a equipe B
+      // aponta para o projeto da equipe A. A API trata como token inválido.
+      const { token, hash, prefix } = generateIngestToken();
+      await prisma.ingestToken.create({
+        data: { teamId: teams.b.team.id, projectId: teams.a.project.id, tokenHash: hash, prefix },
+      });
+      await seedEnvironment();
+      await seedService('api', 1);
+
+      const res = await notify(token);
+      expect(res.status).toBe(401);
+      expect(res.body).toMatchObject(UNAUTHORIZED);
+      expect(await prisma.deployObservation.count()).toBe(0);
     });
 
     it('registra o último uso do token', async () => {

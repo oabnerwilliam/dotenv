@@ -1,6 +1,6 @@
 # Backlog — visão geral
 
-**Atualizado em:** 2026-12-15 (backup da fase 3, história 06) · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
+**Atualizado em:** 2026-12-15 (fase 4, história 01a) · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
 
 ## Como as pastas se chamam
 
@@ -42,7 +42,7 @@ Não tem tarefas, testes detalhados nem critérios de aceite fechados: isso entr
 | Fase 1 | 20 | 0 | 0 | 21 (a 12 foi substituída pela infra em VPS) |
 | Fase 2 | 15 | 2 | 10 | 27 (a 18 não existe) |
 | Fase 3 | 3 | 3 | 1 | 7 |
-| Fase 4 | 0 | 0 | 1 | 1 |
+| Fase 4 | 1 | 0 | 2 | 3 (a 01 foi dividida em 01a, 01b e 01c) |
 | Manutenção | 8 | 3 | 3 | 14 |
 | Navegação | 5 | 0 | 0 | 5 |
 
@@ -71,7 +71,7 @@ Ainda não entraram na ordem de prioridade; entram quando o usuário decidir.
 - **Fase 2:** [23](fase-2/23-ligar-observacoes-guardadas.md) (a implementar), [27](fase-2/27-identidade-e-atribuir-a-mim.md) (a dependência da nav 04 já está cumprida), [22](fase-2/22-varias-branches-base.md), [13](fase-2/13-sync-na-interface.md) e os adaptadores [14](fase-2/14-adaptador-gitlab.md) a [17](fase-2/17-adaptador-taiga.md) (quando uma equipe pedir).
 - **Chore:** [06 Ajustes de interface](chore/06-ajustes-de-interface.md) (a planejar; tem mudança visual grande, que volta para o usuário aprovar) e [14 Limite por token de ingestão](chore/14-limite-por-token-de-ingestao.md) (a planejar).
 - **Fase 3** (em execução, à frente desta fila): a publicação em VPS com Docker, [seis histórias sequenciais](fase-3/README.md) ([spec da infra](../superpowers/specs/2026-12-01-infra-vps-design.md)).
-- **Fase 4:** [01 Entrar em uma equipe ou criar a sua](fase-4/01-entrar-ou-criar-equipe.md) (a planejar; pede spec antes).
+- **Fase 4:** [01 Entrar em uma equipe ou criar a sua](fase-4/01-entrar-ou-criar-equipe.md), dividida em [01a](fase-4/01a-isolamento-e-spec.md) (concluída), [01b](fase-4/01b-criar-equipe-aberta.md) e [01c](fase-4/01c-entrar-em-equipe.md) (a planejar).
 - **Pendências** sem história: [`pendencias.md`](pendencias.md).
 
 ---
@@ -139,11 +139,13 @@ Seis histórias **em sequência** (cada PR depende do anterior) e a 07, registra
 
 ## Fase 4 — equipes abertas
 
-[Pasta](fase-4/) · [Índice da fase](fase-4/README.md) · Spec: ainda não escrita
+[Pasta](fase-4/) · [Índice da fase](fase-4/README.md) · Spec: [fase 4](../superpowers/specs/2026-12-15-env-fase4-design.md) (rascunho)
 
 | # | História | Estado | Fila |
 |---|---|---|---|
-| [01](fase-4/01-entrar-ou-criar-equipe.md) | Entrar em uma equipe ou criar a sua | a planejar | — |
+| [01a](fase-4/01a-isolamento-e-spec.md) | Isolamento entre equipes e spec da fase 4 | concluída | — |
+| [01b](fase-4/01b-criar-equipe-aberta.md) | Tela de escolha e criar equipe aberta | a planejar | — |
+| [01c](fase-4/01c-entrar-em-equipe.md) | Entrar em uma equipe: convites, busca e pedido | a planejar | — |
 
 ---
 
