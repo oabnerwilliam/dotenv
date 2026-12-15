@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { comoTexto, PG_DUMP } from '../backup-comandos.mjs';
 
 const ler = (nome) => readFileSync(new URL(`../${nome}`, import.meta.url), 'utf8');
 
@@ -18,6 +19,10 @@ test('o serviço roda o script instalado, uma vez, sem privilégio novo', () => 
   assert.match(servico, /^NoNewPrivileges=true$/m);
   // O docker precisa do soquete e do repositório: nada que o isole disso.
   assert.doesNotMatch(servico, /^(PrivateDevices|ProtectKernel\w+|InaccessiblePaths)=/m);
+});
+
+test('o script faz o mesmo dump que o smoke:stack restaura', () => {
+  assert.ok(ler('dotenv-backup.sh').includes(`exec -T db ${comoTexto(PG_DUMP)} `));
 });
 
 test('as unidades e o script não têm chave privada, domínio nem endereço', () => {

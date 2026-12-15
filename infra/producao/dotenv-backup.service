@@ -9,8 +9,7 @@ Type=oneshot
 ExecStart=/usr/local/bin/dotenv-backup
 # Um backup preso não pode acumular com o do dia seguinte.
 TimeoutStartSec=2h
-# Só o que o script precisa: lê o repositório e a conf, escreve no estado e no tmp.
+# Só o que não atrapalha o docker nem o rclone (o script é do root e já fala com o Docker):
+# nada de ProtectHome ou ProtectSystem, que fariam o rclone e o docker falharem ao escrever o que usam.
 NoNewPrivileges=true
 PrivateTmp=true
-ProtectHome=read-only
-ProtectSystem=full
