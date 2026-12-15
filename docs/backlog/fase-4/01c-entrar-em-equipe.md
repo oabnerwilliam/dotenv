@@ -13,6 +13,7 @@ Como pessoa sem equipe, quero aceitar um convite ou achar uma equipe pelo nome e
 - Pedido de entrada (`JoinRequest`): um pendente por pessoa, cancelável, sem espera para pedir de novo.
 - Admin: lista de pedidos na tela de Membros, contador no menu, aprova escolhendo o papel ou recusa.
 - Admin libera ou oculta a equipe na busca (Visão geral).
+- Sair da equipe (`POST /team/leave`, botão na Visão geral, com confirmação): o último admin com outros membros não sai sem promover outro.
 - Remover alguém cancela também os pedidos pendentes dele naquela equipe.
 - Testes de isolamento: convite e pedido de uma equipe nunca alcançam outra; dois convites pendentes de equipes diferentes não entram sozinhos.
 - Regras do fluxo da spec ("API"): `User` criado no primeiro passo, aceitar convite ou criar equipe cancela os pedidos pendentes, aprovação de quem já tem vínculo vira 409, convite mostra quem convidou, poda e teto de pedidos. Testes de corrida, como os dos convites.
@@ -21,6 +22,6 @@ Como pessoa sem equipe, quero aceitar um convite ou achar uma equipe pelo nome e
 
 ## A ver no planejamento
 
-- "Sair da equipe" entra aqui? (spec, ponto 1)
+- **Sair da equipe** (decidido: entra aqui), com `POST /team/leave` e as regras propostas na spec. Confirmar o desenho, em especial o que acontece com a equipe que fica sem membros.
 - Quantos convites pendentes uma equipe pode ter por vez.
 - Equipe liberada e depois oculta: o que acontece com pedidos pendentes (proposta: continuam valendo).

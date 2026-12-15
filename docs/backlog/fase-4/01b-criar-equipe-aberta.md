@@ -19,6 +19,6 @@ Como pessoa que entrou com o Google e não tem equipe, quero escolher entre entr
 
 ## A ver no planejamento
 
-- Pontos 1 a 3 de "Pontos para o usuário decidir" na spec.
+- Tudo o que a spec lista em "Para planejar a 01b" (decidido e a decidir). Limite padrão: 3, decidido. O Google em produção é pendência do usuário e não bloqueia esta história.
 - Tela de escolha: ler `docs/design/` e criar o HTML em `docs/design/screens/`.
 - Onde mora a verificação do limite (consulta por `createdById`, dentro da transação travada).
