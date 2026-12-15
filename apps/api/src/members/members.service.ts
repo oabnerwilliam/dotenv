@@ -3,19 +3,22 @@ import {
   type Member as MemberResponse,
   type Members,
   NO_NAME,
+  PENDING_LIMIT,
   type PendingInvite,
   sanitizeName,
   type UpdateMemberInput,
 } from '@env/shared';
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { assertStillAdmin } from '../auth/assert-still-admin';
 import { IdentityVerifier } from '../auth/identity-verifier';
 import type { Member as Actor } from '../auth/request';
 import { AppError } from '../common/app-error';
+import { CLOCK, type Clock } from '../common/clock';
 import { lockTeam } from '../common/lock-team';
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { endMembership } from './end-membership';
 
 // Campo a campo: o que as tabelas guardarem a mais (`supabaseId`, foto) não vai na resposta.
 const MEMBER_FIELDS = {
@@ -46,6 +49,7 @@ export class MembersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly identity: IdentityVerifier,
+    @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
   /** Os membros por nome e os convites pendentes do mais antigo para o mais novo. */
@@ -85,6 +89,15 @@ export class MembersService {
         select: { id: true },
       });
       if (pending) throw emailConflict(ALREADY_INVITED);
+
+      // Um teto para a lista de convites não crescer sem fim.
+      const waiting = await tx.invite.count({ where: { teamId, status: 'pending' } });
+      if (waiting >= PENDING_LIMIT) {
+        throw new AppError(
+          'CONFLICT',
+          `A equipe já tem ${PENDING_LIMIT} convites pendentes. Cancele algum antes de convidar mais.`,
+        );
+      }
 
       const created = await tx.invite.create({
         data: { teamId, email, role, invitedById: actor.userId },
@@ -148,13 +161,14 @@ export class MembersService {
       const target = await findMember(tx, teamId, id);
       await assertNotLastAdmin(tx, teamId, target);
 
-      await tx.membership.deleteMany({ where: { id, teamId } });
-      // Um convite pendente para o e-mail da pessoa traria ela de volta no próximo `/me`. São dois
-      // e-mails: o guardado aqui e o que ela tem hoje no Google, se trocou.
+      // Os convites pendentes para a pessoa deixam de valer (são dois e-mails: o guardado aqui e
+      // o que ela tem hoje no Google, se trocou), e os pedidos pendentes dela também.
       const emails = new Set([target.user.email, ...(currentEmail ? [currentEmail] : [])]);
-      await tx.invite.updateMany({
-        where: { teamId, email: { in: [...emails] }, status: 'pending' },
-        data: { status: 'canceled' },
+      await endMembership(tx, {
+        teamId,
+        userId: target.userId,
+        emails: [...emails],
+        now: this.clock.now(),
       });
       return toMember(target);
     });

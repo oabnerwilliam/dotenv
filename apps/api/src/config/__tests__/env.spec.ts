@@ -273,14 +273,13 @@ describe('loadEnv em produção', () => {
     },
   );
 
-  // Trava da fase 4 (01b): até a 01c trocar o aceite de convite por consentimento, qualquer
-  // admin puxaria qualquer e-mail para a equipe dele, e abrir a criação de equipes em produção
-  // tornaria isso possível com desconhecidos. A API recusa subir assim.
-  it('recusa OPEN_TEAMS=true', () => {
-    expect(messageOf({ ...PRODUCTION, OPEN_TEAMS: 'true' })).toContain('OPEN_TEAMS');
+  // A trava da 01b saiu com a 01c: o convite agora é aceito pela própria pessoa, então abrir a
+  // criação de equipes em produção não deixa mais um desconhecido puxar alguém para a equipe dele.
+  it('aceita OPEN_TEAMS=true', () => {
+    expect(loadEnv({ ...PRODUCTION, OPEN_TEAMS: 'true' }).OPEN_TEAMS).toBe(true);
   });
 
-  it('aceita OPEN_TEAMS=false, a criação continua só para o dono', () => {
+  it('com OPEN_TEAMS desligada, a criação continua só para o dono', () => {
     expect(loadEnv({ ...PRODUCTION, OPEN_TEAMS: 'false' }).OPEN_TEAMS).toBe(false);
     expect(loadEnv(PRODUCTION).OPEN_TEAMS).toBe(false);
   });

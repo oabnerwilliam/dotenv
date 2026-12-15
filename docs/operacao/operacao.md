@@ -71,6 +71,14 @@ O `notify-deploy` (a action que o CI dos projetos chama) responde **409 `CONFLIC
 
 A action usa `curl --retry 3`, que repete timeouts, 429 e 5xx, **mas não o 409**: por enquanto, quem a usa refaz o job à mão ([pendência registrada](../backlog/pendencias.md)).
 
+## Abrir a criação de equipes
+
+Por padrão só o `OWNER_EMAIL` cria equipe. Com `OPEN_TEAMS=true` no `.env` da VPS (e `dc up -d`), qualquer pessoa com e-mail verificado e sem equipe cria a sua, até `TEAM_CREATION_LIMIT` (3) por conta.
+
+**Antes de ligar:** a tela de consentimento do Google precisa aceitar qualquer conta, e não só os usuários de teste ([google-oauth.md](google-oauth.md)).
+
+**Limites por conta (busca por nome e pedidos de entrada)** ficam na memória da API, e valem **por instância**: com uma API só (o caso do compose de produção), o limite é o configurado; com mais de uma, cada uma conta a sua e o limite real fica multiplicado. Antes de subir uma segunda instância, a contagem precisa passar para o banco. O limite por IP (`RATE_LIMIT_PER_MINUTE`) tem a mesma característica.
+
 ## Rotina
 
 | Quando | O quê |
