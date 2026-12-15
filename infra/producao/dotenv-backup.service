@@ -1,0 +1,19 @@
+# Roda o backup uma vez (o timer o chama). Instalado à mão em /etc/systemd/system/ (docs/operacao/backup.md).
+[Unit]
+Description=Backup do banco do dotenv (cifrado, enviado para fora da VPS)
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/dotenv-backup
+# Um backup preso não pode acumular com o do dia seguinte.
+TimeoutStartSec=2h
+# O systemd só define o HOME de uma unidade que tem `User=`. Sem ele, o rclone e o docker não achariam
+# a configuração do root (é onde `sudo rclone config` a grava; o guia manda conferir).
+Environment=HOME=/root
+Environment=RCLONE_CONFIG=/root/.config/rclone/rclone.conf
+# Só o que não atrapalha o docker nem o rclone (o script é do root e já fala com o Docker):
+# nada de ProtectHome ou ProtectSystem, que fariam o rclone e o docker falharem ao escrever o que usam.
+NoNewPrivileges=true
+PrivateTmp=true

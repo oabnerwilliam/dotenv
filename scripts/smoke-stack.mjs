@@ -5,6 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { PG_DUMP, PG_RESTORE } from '../infra/producao/backup-comandos.mjs';
 import { gerarSegredos, preencherEnv } from '../infra/producao/chaves.mjs';
 
 const PASTA = new URL('../infra/producao/', import.meta.url);
@@ -126,6 +127,84 @@ function conferirContainers() {
   console.log(`OK      Portas, redes, privilégios e logs de ${servicos.length} contêineres`);
 }
 
+const EMAIL_DA_CONTA = 'restauracao@acme.example';
+const DUMP_NO_CONTEINER = '/tmp/backup.dump';
+const sql = (consulta) =>
+  ler(...COMPOSE, 'exec', '-T', 'db', 'psql', '-U', 'postgres', '-At', '-c', consulta);
+
+/**
+ * Backup e restauração de verdade (ADR 0012): faz o dump do banco que está no ar, apaga tudo, sobe o
+ * banco vazio de novo, restaura e sobe o resto. O que foi gravado antes (uma conta no login e uma
+ * tabela marcada) tem de estar lá, e a conferência inteira tem de passar contra o banco restaurado.
+ * É o mesmo procedimento do guia (docs/operacao/backup.md).
+ */
+function conferirRestauracao() {
+  // Dados que só existem se o dump os levar: no schema do login e no do app.
+  const criar = `fetch(process.env.SUPABASE_URL + '/auth/v1/admin/users', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + process.env.SUPABASE_SECRET_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: '${EMAIL_DA_CONTA}', email_confirm: true }),
+  }).then((r) => process.exit(r.status === 200 ? 0 : 1))`;
+  if (compose('exec', '-T', 'api', 'node', '-e', criar) !== 0) {
+    throw new Error('Restauração: não criei a conta de teste no login.');
+  }
+  sql(
+    'create table public.marcador_restauracao (valor text); ' +
+      'alter table public.marcador_restauracao enable row level security; ' +
+      "insert into public.marcador_restauracao values ('antes do backup')",
+  );
+  const migracoes = sql('select count(*) from public._prisma_migrations');
+
+  const dump = spawnSync('docker', [...COMPOSE, 'exec', '-T', 'db', ...PG_DUMP], {
+    maxBuffer: 512 * 1024 * 1024,
+  });
+  if (dump.status !== 0 || dump.stdout.length < 4096) {
+    throw new Error(`Restauração: o dump falhou ou saiu pequeno (${dump.stdout.length} bytes).`);
+  }
+
+  // Tudo some, inclusive os volumes: só o dump sobra.
+  apagar();
+  if (compose('up', '-d', '--wait', 'db') !== 0) throw new Error('Restauração: o banco novo não subiu.');
+  const vazio = sql("select count(*) from information_schema.tables where table_schema = 'public'");
+  if (vazio !== '0') throw new Error(`Restauração: o banco novo não veio vazio (${vazio} tabelas).`);
+
+  // Como no guia: o arquivo entra no contêiner por `cp` (funciona igual no Windows, onde `<` não
+  // passa dado binário) e o `pg_restore` o lê de lá.
+  const arquivoDoDump = join(pasta, 'backup.dump');
+  writeFileSync(arquivoDoDump, dump.stdout);
+  if (compose('cp', arquivoDoDump, `db:${DUMP_NO_CONTEINER}`) !== 0) {
+    throw new Error('Restauração: não consegui copiar o dump para o contêiner.');
+  }
+  if (compose('exec', '-T', 'db', ...PG_RESTORE, DUMP_NO_CONTEINER) !== 0) {
+    throw new Error('Restauração: o pg_restore falhou.');
+  }
+  compose('exec', '-T', 'db', 'rm', '-f', DUMP_NO_CONTEINER);
+
+  if (compose('up', '-d', '--wait') !== 0) throw new Error('Restauração: a montagem não subiu com o banco restaurado.');
+  const achado = (consulta) => sql(consulta);
+  const problemas = [];
+  const exigir = (condicao, motivo) => condicao || problemas.push(motivo);
+  exigir(achado('select valor from public.marcador_restauracao') === 'antes do backup', 'a tabela marcada não voltou');
+  exigir(
+    achado(`select count(*) from auth.users where email = '${EMAIL_DA_CONTA}'`) === '1',
+    'a conta do login não voltou',
+  );
+  exigir(achado('select count(*) from public._prisma_migrations') === migracoes, 'as migrações não voltaram iguais');
+  exigir(
+    achado("select tableowner from pg_tables where schemaname = 'auth' and tablename = 'users'") ===
+      'supabase_auth_admin',
+    'o schema do login perdeu o dono',
+  );
+  exigir(
+    achado("select count(*) from pg_tables where schemaname = 'public' and not rowsecurity") === '0',
+    'tabela sem RLS depois de restaurar',
+  );
+  if (problemas.length > 0) throw new Error(`Restauração:\n  ${problemas.join('\n  ')}`);
+  console.log('OK      Backup restaurado: dados do app e do login, dono do schema e RLS');
+  // O app inteiro, contra o banco restaurado.
+  if (compose('run', '--rm', 'conferir') !== 0) throw new Error('Restauração: a conferência falhou no banco restaurado.');
+}
+
 try {
   conferirImagens();
   apagar();
@@ -133,6 +212,7 @@ try {
   // Antes do `conferir`, para a lista ter só os serviços da montagem.
   conferirContainers();
   if (compose('run', '--rm', 'conferir') !== 0) throw new Error('A conferência falhou.');
+  conferirRestauracao();
   console.log('\n✔ A montagem de produção passou.');
 } catch (erro) {
   compose('logs', '--tail', '40');

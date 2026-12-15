@@ -112,7 +112,7 @@ Os PRs #24 (`SUPABASE_JWT_ISSUER`) e #25 (Docker) **já foram mergeados na `main
 ## Decisões em aberto
 
 - ~~Se o GoTrue isolado cumpre o que a API exige~~: **cumpre**, provado na história 1 ([ADR 0009](../../adr/0009-gotrue-isolado.md)).
-- Registro e backup externo: onde guardar os dumps (outra máquina do usuário, armazenamento de objetos barato). Decide o usuário na história 6.
+- ~~Registro e backup externo: onde guardar os dumps~~: **armazenamento de objetos** (B2 ou R2), cifrados com chave pública antes de sair, um por dia, 14 dias + 8 semanas (decidido pelo usuário em 2026-12-15; [ADR 0012](../../adr/0012-backup-cifrado-para-fora-da-vps.md)).
 - Construir imagens no CI ou na VPS (item 7): decide o construtor, com a recomendação acima.
 
 ## Fica para quem constrói
