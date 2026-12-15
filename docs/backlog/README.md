@@ -46,7 +46,7 @@ Não tem tarefas, testes detalhados nem critérios de aceite fechados: isso entr
 | Manutenção | 8 | 3 | 3 | 14 |
 | Navegação | 5 | 0 | 0 | 5 |
 
-Em desenvolvimento: a [04 da fase 3](fase-3/04-vps-e-primeiro-deploy.md) (publicar na VPS) a [05](fase-3/05-pipeline-de-imagens.md) (Build e Deploy, falta provar na VPS) e a [06](fase-3/06-backup-e-operacao.md) (backup e guia de operação, falta pôr no ar e ensaiar). O que não está concluído espera a vez.
+Em desenvolvimento: a [04 da fase 3](fase-3/04-vps-e-primeiro-deploy.md) (publicar na VPS), a [05](fase-3/05-pipeline-de-imagens.md) (Build e Deploy, falta provar na VPS) e a [06](fase-3/06-backup-e-operacao.md) (backup e guia de operação, falta pôr no ar e ensaiar). O que não está concluído espera a vez.
 
 ---
 

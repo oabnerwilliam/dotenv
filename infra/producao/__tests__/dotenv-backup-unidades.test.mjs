@@ -17,6 +17,9 @@ test('o serviço roda o script instalado, uma vez, sem privilégio novo', () => 
   assert.match(servico, /^Type=oneshot$/m);
   assert.match(servico, /^ExecStart=\/usr\/local\/bin\/dotenv-backup$/m);
   assert.match(servico, /^NoNewPrivileges=true$/m);
+  // Sem `User=`, o systemd não define o HOME: o rclone não acharia a configuração do root.
+  assert.match(servico, /^Environment=HOME=\/root$/m);
+  assert.match(servico, /^Environment=RCLONE_CONFIG=\/root\/\.config\/rclone\/rclone\.conf$/m);
   // O docker precisa do soquete e do repositório: nada que o isole disso.
   assert.doesNotMatch(servico, /^(PrivateDevices|ProtectKernel\w+|InaccessiblePaths)=/m);
 });

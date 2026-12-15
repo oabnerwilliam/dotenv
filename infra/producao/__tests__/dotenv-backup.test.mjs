@@ -62,6 +62,7 @@ const RCLONE_FALSO = `#!/usr/bin/env bash
 echo "$*" >> "$FAKE_DIR/chamadas-rclone"
 caminho() { echo "$FAKE_DIR/balde/\${1#*:}"; }
 if [[ "\${FAKE_FALHA:-}" == *"$1"* ]]; then echo 'erro do rclone falso' >&2; exit 1; fi
+if [ -n "\${FAKE_FALHA_ARGS:-}" ] && [[ "$*" == *"$FAKE_FALHA_ARGS"* ]]; then echo 'erro do rclone falso' >&2; exit 1; fi
 case $1 in
   copyto)
     if [[ $2 == *:* ]]; then origem=$(caminho "$2"); else origem=$2; fi
@@ -69,6 +70,7 @@ case $1 in
     cp "$origem" "$(caminho "$3")"
     ;;
   lsf)
+    if [ -n "\${FAKE_LSF_VAZIO:-}" ]; then exit 0; fi
     [ -e "$(caminho "$2")" ] || exit 3
     for item in "$(caminho "$2")"/* "$(caminho "$2")"; do
       if [ -f "$item" ]; then basename "$item"; fi
@@ -94,6 +96,9 @@ function executavel(arquivo, texto) {
 }
 
 /** A VPS de mentira: repositório, estado, conf e os quatro programas falsos no PATH. */
+// Os testes rodam como uma pessoa comum, que pode apontar a conf e o dia por variável. Como `root` (na
+// VPS) o script ignora as duas: o ambiente de quem chamou não escolhe a configuração. Isso não tem
+// teste, porque exigiria `id -u` igual a 0; o `if` fica no começo do script, à vista.
 function montar({ conf = {}, ocupado = false } = {}) {
   const raiz = mkdtempSync(join(tmpdir(), 'dotenv-backup-'));
   temporarias.push(raiz);
@@ -187,13 +192,20 @@ test('faz o dump, cifra com a chave pública e envia para diario/', () => {
   assert.match(chamada, /^compose -f .*infra\/producao\/compose\.yml exec -T db pg_dump -U postgres -Fc postgres$/);
 });
 
-test('nunca deixa o dump sem cifra no disco nem sobra nada no tmp', () => {
+// O que se prova aqui é o estado final (o tmp é apagado ao sair); que o dump não passa pelo disco
+// é estrutural, e o teste seguinte confere o pipe no próprio script.
+test('só texto cifrado chega ao balde e ao estado, e não sobra nada no tmp', () => {
   const vps = montar();
   const resultado = vps.rodar();
   assert.equal(resultado.status, 0, resultado.saida);
   assert.doesNotMatch(vps.textoNoDisco(), /pessoa@acme\.example/);
   assert.match(vps.textoNoDisco(), /AGE:/);
   assert.deepEqual(vps.sobrasNoTmp(), []);
+});
+
+test('o pg_dump segue direto para o age, sem arquivo no meio', () => {
+  const script = readFileSync(SCRIPT, 'utf8');
+  assert.match(script, /pg_dump [^\n]*<\/dev\/null \|\n\s+age -r /);
 });
 
 test('registra o último sucesso só depois de enviar', () => {
@@ -236,6 +248,34 @@ test('envio que falha não apaga nada, não registra sucesso e avisa o ping', ()
   assert.equal(vps.ultimoSucesso(), '');
   assert.deepEqual(vps.sobrasNoTmp(), []);
   assert.deepEqual(vps.curl().map((chamada) => chamada.split(' ').at(-1)), [`${PING}/fail`]);
+});
+
+test('o envio que não aparece no balde não apaga nada e não conta como sucesso', () => {
+  for (const variaveis of [{ FAKE_FALHA: 'lsf' }, { FAKE_LSF_VAZIO: '1' }]) {
+    const vps = montar({ conf: { BACKUP_PING_URL: PING } });
+    const resultado = vps.rodar({ variaveis });
+    assert.notEqual(resultado.status, 0, JSON.stringify(variaveis));
+    assert.ok(vps.rclone().every((chamada) => !chamada.startsWith('delete')), JSON.stringify(variaveis));
+    assert.equal(vps.ultimoSucesso(), '');
+    assert.deepEqual(vps.curl().map((chamada) => chamada.split(' ').at(-1)), [`${PING}/fail`]);
+  }
+});
+
+test('a cópia semanal que falha no domingo não apaga nada e não conta como sucesso', () => {
+  const vps = montar();
+  const resultado = vps.rodar({ variaveis: { DOTENV_BACKUP_DIA: '7', FAKE_FALHA_ARGS: '/semanal/' } });
+  assert.notEqual(resultado.status, 0);
+  assert.ok(vps.rclone().every((chamada) => !chamada.startsWith('delete')));
+  assert.equal(vps.ultimoSucesso(), '');
+});
+
+test('uma limpeza que falha (chave sem permissão de apagar) só avisa: o backup foi feito', () => {
+  const vps = montar({ conf: { BACKUP_PING_URL: PING } });
+  const resultado = vps.rodar({ variaveis: { FAKE_FALHA: 'delete' } });
+  assert.equal(resultado.status, 0, resultado.saida);
+  assert.match(resultado.stderr, /não consegui limpar diario\//);
+  assert.match(vps.ultimoSucesso(), /dotenv-/);
+  assert.deepEqual(vps.curl().map((chamada) => chamada.split(' ').at(-1)), [PING]);
 });
 
 test('pg_dump que falha no meio não envia nada', () => {

@@ -1,6 +1,6 @@
 # 06 — Backup, restauração testada e operação
 
-**Estado:** em andamento (plano aprovado em 2026-12-15; tarefas 1 a 5 feitas na branch, a 6 é do usuário) · **Branch:** `chore/f3-06-backup-e-operacao` · **Depende de:** 04 (pode andar junto da 05) · **Spec:** [infra em VPS](../../superpowers/specs/2026-12-01-infra-vps-design.md), "Desenho" item 9 e "Anti-objetivos" · **Tela:** nenhuma
+**Estado:** em andamento (plano aprovado em 2026-12-15; tarefas 1 a 4 feitas na branch, a 5 (revisão e PR) em andamento e a 6 é do usuário) · **Branch:** `chore/f3-06-backup-e-operacao` · **Depende de:** 04 (pode andar junto da 05) · **Spec:** [infra em VPS](../../superpowers/specs/2026-12-01-infra-vps-design.md), "Desenho" item 9 e "Anti-objetivos" · **Tela:** nenhuma
 
 Como dono do app, quero um backup do banco agendado e copiado para fora da VPS, com a restauração **testada**, para não perder dados e poder dar a produção como pronta.
 
@@ -8,7 +8,7 @@ Como dono do app, quero um backup do banco agendado e copiado para fora da VPS, 
 
 - [ ] Um dump diário do banco (`public` do app e `auth` do login) sai da VPS **cifrado** e chega ao balde, com 14 dias de diários e 8 semanas de dumps de domingo.
 - [ ] A VPS só tem a chave **pública**; nenhuma chave privada, senha do balde ou `.env` no git nem nos logs.
-- [ ] Um backup que falha (dump vazio, cifra, envio) não apaga nada do balde, não registra sucesso e sai com erro.
+- [ ] Um backup que falha (dump vazio, cifra, envio, o dump que não aparece no balde) não apaga nada do balde, não registra sucesso e sai com erro; uma limpeza negada só avisa.
 - [ ] A restauração num banco novo devolve os dados do app e do login, o dono do schema `auth` e o RLS, e a API sobe contra ele. **Testada no CI** (`pnpm smoke:stack`) e **ensaiada na produção** com um dump real.
 - [ ] `docs/operacao/backup.md` e `operacao.md` cobrem: subir, atualizar, voltar versão, logs (e a rotação), certificados, segredos, restauração e o lembrete trimestral do ensaio.
 - [ ] A chave privada do `age` e a `CONNECTION_ENCRYPTION_KEY` estão documentadas como guardadas no mesmo lugar seguro.

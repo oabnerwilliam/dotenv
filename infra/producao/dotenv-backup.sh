@@ -13,7 +13,8 @@ falhar() {
 }
 
 conf=/etc/dotenv-backup.conf
-dia=$(date -u +%u)
+# O domingo é o do servidor, o mesmo fuso do timer.
+dia=$(date +%u)
 # Como root, o ambiente de quem chamou não escolhe a configuração nem o dia.
 if [ "$(id -u)" -ne 0 ]; then
   conf=${DOTENV_BACKUP_CONF:-$conf}
@@ -87,8 +88,10 @@ fi
 # Só apaga o antigo depois de ver o novo lá.
 grep -Fxq "$nome" < <(rclone lsf "$destino/diario/$nome") ||
   falhar 'o backup não apareceu no balde depois do envio: nada foi apagado'
-rclone delete "$destino/diario" --min-age 14d || falhar 'não consegui limpar diario/'
-rclone delete "$destino/semanal" --min-age 56d || falhar 'não consegui limpar semanal/'
+# O backup já está no balde: uma limpeza que falha (por exemplo, uma chave sem permissão de apagar)
+# avisa no journal, mas não faz o dia valer como perdido.
+rclone delete "$destino/diario" --min-age 14d || echo '! não consegui limpar diario/ (o backup foi feito)' >&2
+rclone delete "$destino/semanal" --min-age 56d || echo '! não consegui limpar semanal/ (o backup foi feito)' >&2
 
 registro=$(mktemp "$estado/ultimo-sucesso.XXXXXX")
 printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$nome" >"$registro"

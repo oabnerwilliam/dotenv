@@ -9,9 +9,9 @@ O banco da VPS (um volume do Docker) guarda tudo: o schema `public` do app e o `
 ## Decisões
 
 1. **Um dump lógico por dia** (`pg_dump -Fc`, do banco `postgres` inteiro), feito dentro do contêiner `db`. Dura pouco, restaura com `pg_restore` e não depende da versão do sistema da VPS. Perde-se, no pior caso, até um dia de dados.
-2. **Cifrado antes de sair, com a chave pública do `age`.** A VPS só guarda a chave **pública**: quem invadir o servidor ou o balde consegue cifrar, não ler. A chave privada fica com o dono, no mesmo lugar seguro do `.env`. O dump passa direto do `pg_dump` para o `age`: sem cifra, ele nunca toca o disco.
+2. **Cifrado antes de sair, com a chave pública do `age`.** A VPS só guarda a chave **pública**: quem invadir o servidor ou o balde consegue cifrar, não ler. A chave privada fica com o dono, no mesmo lugar seguro do `.env`. O dump passa direto do `pg_dump` para o `age` por um pipe: sem cifra, ele nunca toca o disco. O domingo da cópia semanal é o do fuso do servidor, o mesmo do timer.
 3. **Armazenamento de objetos** (Backblaze B2 ou Cloudflare R2, a escolha do usuário em 2026-12-15), enviado com o `rclone`. Não depende de nenhum computador do dono estar ligado.
-4. **Retenção por idade, feita pelo próprio script:** 14 dias de dumps diários e 8 semanas de dumps de domingo (copiados dentro do balde). A limpeza só roda depois de conferir que o dump novo apareceu lá.
+4. **Retenção por idade, feita pelo próprio script:** 14 dias de dumps diários e 8 semanas de dumps de domingo (copiados dentro do balde). A limpeza só roda depois de conferir que o dump novo apareceu lá, e uma limpeza que falha só avisa no journal: o backup já está no balde.
 5. **Um script no `root`, fora do repositório, agendado por um timer do systemd.** É o mesmo modelo do `dotenv-deploy` ([ADR 0011](0011-deploy-por-botao.md)): instalado à mão, um merge não o altera. O timer tem `Persistent=true`: uma VPS desligada na hora do backup roda-o ao voltar. Um aviso externo opcional (`BACKUP_PING_URL`) denuncia o dia em que o backup não rodou.
 6. **A restauração é parte da entrega.** O `pnpm smoke:stack` faz o ciclo inteiro (dump, apagar tudo, banco novo, restaurar, subir, conferir) e o guia traz o mesmo passo a passo, para ensaiar a cada trimestre.
 
@@ -31,7 +31,7 @@ O banco da VPS (um volume do Docker) guarda tudo: o schema `public` do app e o `
 
 ## Consequências
 
-- **Quem tem a chave de acesso ao balde, guardada na VPS, também consegue apagar os backups.** Mitigar no provedor: manter versões antigas por alguns dias (B2) ou uma chave sem permissão de apagar, com a limpeza feita à mão.
+- **Quem tem a chave de acesso ao balde, guardada na VPS, também consegue apagar os backups.** Mitigar no provedor: no B2, manter as versões escondidas por 7 dias; ou uma chave sem permissão de apagar, com a retenção feita por uma regra de ciclo de vida do próprio balde (o script tolera a limpeza negada).
 - Perder a chave privada do `age` torna **todos** os backups ilegíveis. Trocá-la é gerar outro par e mudar `AGE_RECIPIENTE`; os dumps já feitos continuam pedindo a chave antiga até saírem da retenção.
 - Mudar o script ou as unidades exige reinstalá-los na VPS.
 - O backup só prova que existe um arquivo; **quem prova que serve é o ensaio de restauração**, que o guia manda repetir.
