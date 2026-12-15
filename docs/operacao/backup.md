@@ -115,7 +115,7 @@ sudo cat /var/lib/dotenv-backup/ultimo-sucesso
 sudo rclone ls dotenv:dotenv-backups/copias
 ```
 
-O log termina com `✔ Backup dotenv-…dump.age (… bytes) enviado`, e o arquivo aparece em `diario/`. Se falhar, a mensagem diz a etapa (dump, cifra ou envio); nada é apagado do balde numa falha.
+O log termina com `✔ Backup dotenv-…dump.age (… bytes) enviado`, e o arquivo aparece em `diario/`. Se aparecer `! não consegui limpar semanal/` (a pasta só existe depois do primeiro domingo, e alguns provedores reclamam de limpar pasta inexistente), é só ruído até lá. Qualquer outro `!` merece atenção: a limpeza não está funcionando e o balde vai crescer. Se falhar, a mensagem diz a etapa (dump, cifra ou envio); nada é apagado do balde numa falha.
 
 Agora faça o [ensaio da restauração](#ensaiar-a-restauração).
 
@@ -207,20 +207,31 @@ Anote a data do ensaio no seu lembrete. O `pnpm smoke:stack` repete o mesmo cicl
 
 **Banco perdido ou corrompido, na mesma VPS.** É destrutivo: confira o dump no [ensaio](#ensaiar-a-restauração) antes. **Leve o dump para a VPS e confira-o antes de apagar qualquer coisa**: se a cópia falhar, a produção ainda tem banco.
 
-Do computador, com o `backup.dump` aberto (passo 1 do ensaio): `scp backup.dump deploy@203.0.113.10:dotenv/`. Na VPS, em `~/dotenv`:
+Do computador, com o `backup.dump` aberto (o download e o `age -d` do passo 1 do ensaio valem em qualquer pasta, não só dentro do clone): `scp backup.dump deploy@203.0.113.10:dotenv/`. Na VPS, em `~/dotenv`, **um bloco de cada vez**:
 
 ```sh
-ls -l backup.dump          # o tamanho tem de ser o mesmo do computador
+chmod 600 backup.dump      # o scp do Windows costuma deixá-lo legível por todos
+sha256sum backup.dump      # compare com Get-FileHash backup.dump, no computador
 # Se o banco atual ainda abrir, guarde uma cópia (sem cifra: só para você, e apague depois):
 (umask 077; dc exec -T db pg_dump -U postgres -Fc postgres > ../antes.dump)
 
 dc down                                  # sem -v
 sudo docker volume rm env-producao_banco # apaga o banco atual
 dc up -d --wait db                       # banco novo e vazio, com o papel do login
+```
 
+Só então, restaure e, **se o `pg_restore` não terminar sem erro, pare aqui**: não suba o app com um banco pela metade. Recomece do `dc down` e do `volume rm`.
+
+```sh
 dc cp backup.dump db:/tmp/backup.dump
+dc exec -T db pg_restore --list /tmp/backup.dump > /dev/null    # o arquivo abre? Se der erro, o dump está estragado: pare
 dc exec -T db pg_restore -U postgres -d postgres --clean --if-exists --exit-on-error /tmp/backup.dump
 dc exec -T db rm /tmp/backup.dump
+```
+
+Sem erro, suba tudo:
+
+```sh
 dc up -d --wait
 ```
 
@@ -237,6 +248,8 @@ Gere outro par (passo 1), troque `AGE_RECIPIENTE` em `/etc/dotenv-backup.conf` e
 ## Limites
 
 - **Um dia de perda, no pior caso.** O dump é diário; o que foi gravado depois dele se perde.
+- **A cópia semanal é a do dia em que o script roda num domingo.** Com a VPS desligada num domingo, essa semana fica sem ela (os diários seguem).
+- **Reinstalar o script depois de voltar versão** só funciona se o commit voltado ainda tiver os arquivos do backup; se não tiver, o `install` falha e o script instalado continua valendo.
 - **A chave do balde na VPS também apaga backups.** Quem invadir a VPS pode apagá-los. No B2, a regra de 7 dias do passo 2 é a rede de segurança. O passo mais seguro é uma chave **sem** permissão de apagar, com a retenção feita por uma regra do próprio balde (apagar `diario/` depois de ~15 dias e `semanal/` depois de ~60). O backup continua valendo com essa chave: a limpeza do script só avisa no journal (`! não consegui limpar`).
 - O backup lê o banco enquanto o app roda (um `pg_dump` consistente, sem parar nada). Em dias muito movimentados ele pode demorar um pouco mais; o timer espera até 2 horas.
 - O dump tem e-mails. **Nunca o cole** em chat, issue ou PR, e apague as cópias abertas quando acabar.

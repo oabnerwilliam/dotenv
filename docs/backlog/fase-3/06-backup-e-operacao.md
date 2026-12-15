@@ -96,7 +96,7 @@ Execução na sessão principal, com TDD, commits pequenos e revisor no fim.
 Só faz sentido com o app já no ar (04) e com dados. Seguir [backup.md](../../operacao/backup.md), um passo de cada vez, sem colar chave, `.env` nem dump no chat:
 
 - [ ] Gerar o par do `age` e guardar a chave privada junto da cópia do `.env`.
-- [ ] Criar o balde e a chave de acesso (e, no B2, o ciclo de vida que mantém só a última versão).
+- [ ] Criar o balde e a chave de acesso (e, no B2, a regra de ciclo de vida que apaga as versões escondidas depois de 7 dias).
 - [ ] Instalar `age` e `rclone` na VPS, a configuração, o script e o timer; rodar o primeiro backup e ver o arquivo no balde.
 - [ ] **Ensaiar a restauração** no computador, com o dump real, e comparar as contagens com a produção.
 - [ ] Anotar o lembrete trimestral do ensaio; ligar o aviso externo, se quiser.

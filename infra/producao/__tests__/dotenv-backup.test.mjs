@@ -255,6 +255,7 @@ test('o envio que não aparece no balde não apaga nada e não conta como sucess
     const vps = montar({ conf: { BACKUP_PING_URL: PING } });
     const resultado = vps.rodar({ variaveis });
     assert.notEqual(resultado.status, 0, JSON.stringify(variaveis));
+    assert.match(resultado.stderr, /não apareceu no balde/, JSON.stringify(variaveis));
     assert.ok(vps.rclone().every((chamada) => !chamada.startsWith('delete')), JSON.stringify(variaveis));
     assert.equal(vps.ultimoSucesso(), '');
     assert.deepEqual(vps.curl().map((chamada) => chamada.split(' ').at(-1)), [`${PING}/fail`]);
@@ -265,6 +266,7 @@ test('a cópia semanal que falha no domingo não apaga nada e não conta como su
   const vps = montar();
   const resultado = vps.rodar({ variaveis: { DOTENV_BACKUP_DIA: '7', FAKE_FALHA_ARGS: '/semanal/' } });
   assert.notEqual(resultado.status, 0);
+  assert.match(resultado.stderr, /para semanal\//);
   assert.ok(vps.rclone().every((chamada) => !chamada.startsWith('delete')));
   assert.equal(vps.ultimoSucesso(), '');
 });

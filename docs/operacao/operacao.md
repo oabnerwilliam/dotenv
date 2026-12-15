@@ -75,7 +75,7 @@ A action usa `curl --retry 3`, que repete timeouts, 429 e 5xx, **mas não o 409*
 
 | Quando | O quê |
 |---|---|
-| Toda semana | `sudo cat /var/lib/dotenv-backup/ultimo-sucesso`: a data tem de ser de hoje ou de ontem. Com o aviso externo ligado, ele avisa por você |
+| Toda semana | `sudo cat /var/lib/dotenv-backup/ultimo-sucesso`: a data tem de ser de hoje ou de ontem; e `sudo journalctl -u dotenv-backup --since "7 days ago" | grep -F "! "` não pode mostrar avisos de limpeza (o balde estaria crescendo). Com o aviso externo ligado, ele avisa por você o dia que falhar |
 | Todo mês | `df -h /` (Docker e imagens velhas ocupam disco) e `dc ps`; se existir `/var/run/reboot-required`, reinicie numa hora calma |
 | **A cada 3 meses** | **Ensaiar a restauração** do backup mais recente ([backup.md](backup.md#ensaiar-a-restauração)) e anotar a data aqui, no seu lembrete. Backup que ninguém restaurou não conta |
 | Todo ano | Chave de serviço (acima) e o certificado do Google, se o painel avisar |
