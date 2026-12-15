@@ -74,6 +74,7 @@ describe('leitura de deploys da plataforma de código', () => {
     teams = await createTwoTeams(prisma);
     now = START;
     fakeDeployments.byRepository = {};
+    fakeDeployments.byToken = {};
     fakeDeployments.calls = [];
     fakeDeployments.duringRead = null;
   });
@@ -88,16 +89,16 @@ describe('leitura de deploys da plataforma de código', () => {
   const slug = () => teams.a.project.slug;
 
   // A conexão nasce pela API, como na vida real: o token fica cifrado e só o servidor o abre.
-  async function connect(token = 'valido') {
-    const created = await send(teams.a.admin, 'post', '/connections', {
+  async function connect(token = 'valido', team: Teams['a'] = teams.a) {
+    const created = await send(team.admin, 'post', '/connections', {
       kind: 'code',
       provider: 'falsa_codigo',
-      name: 'Código da Acme',
+      name: 'Código da equipe',
       baseUrl: null,
       token,
     });
     expect(created.status).toBe(201);
-    const chosen = await send(teams.a.admin, 'put', `/projects/${slug()}/connections`, {
+    const chosen = await send(team.admin, 'put', `/projects/${team.project.slug}/connections`, {
       codeConnectionId: created.body.id,
       trackerConnectionId: null,
     });
@@ -573,9 +574,9 @@ describe('leitura de deploys da plataforma de código', () => {
       await reader.readDue();
 
       expect(await prisma.event.count()).toBe(2);
-      expect(
-        (await prisma.environment.findUniqueOrThrow({ where: { id: lyra.id } })).version,
-      ).toBe(version + 1);
+      expect((await prisma.environment.findUniqueOrThrow({ where: { id: lyra.id } })).version).toBe(
+        version + 1,
+      );
       expect(
         await prisma.environmentService.findUniqueOrThrow({
           where: { environmentId_serviceId: { environmentId: lyra.id, serviceId: api.id } },
@@ -604,9 +605,9 @@ describe('leitura de deploys da plataforma de código', () => {
 
       expect((await observations()).map((row) => row.source)).toEqual(['pipeline', 'code']);
       expect(await prisma.event.count()).toBe(2);
-      expect(
-        (await prisma.environment.findUniqueOrThrow({ where: { id: lyra.id } })).version,
-      ).toBe(version + 1);
+      expect((await prisma.environment.findUniqueOrThrow({ where: { id: lyra.id } })).version).toBe(
+        version + 1,
+      );
       expect(
         await prisma.environmentService.findUniqueOrThrow({
           where: { environmentId_serviceId: { environmentId: lyra.id, serviceId: api.id } },
@@ -710,7 +711,11 @@ describe('leitura de deploys da plataforma de código', () => {
       const lyra = await addEnvironment('lyra');
       const api = await addService('api', 'acme/atlas-server');
       fakeDeployments.byRepository['acme/atlas-server'] = [
-        deploy(2, { branch: 'feat/ACME-13', deployedAt: '2026-12-06T11:40:00.000Z', commit: 'b'.repeat(40) }),
+        deploy(2, {
+          branch: 'feat/ACME-13',
+          deployedAt: '2026-12-06T11:40:00.000Z',
+          commit: 'b'.repeat(40),
+        }),
         deploy(1),
       ];
 
@@ -734,7 +739,9 @@ describe('leitura de deploys da plataforma de código', () => {
           select: { ticketKey: true, ticketOrigin: true },
         }),
       ).toEqual({ ticketKey: 'ACME-13', ticketOrigin: 'code' });
-      const newest = events.find((event) => JSON.stringify(event.data).includes('"to":"feat/ACME-13"'));
+      const newest = events.find((event) =>
+        JSON.stringify(event.data).includes('"to":"feat/ACME-13"'),
+      );
       const oldest = events.find((event) => event !== newest);
       expect(JSON.stringify(newest!.data)).toContain('"field":"ticketKey"');
       expect(JSON.stringify(oldest!.data)).not.toContain('ticketKey');
@@ -890,5 +897,115 @@ describe('leitura de deploys da plataforma de código', () => {
       repositoryUrl: null,
     });
     expect((await stateOf(api.id)).deploysSyncedAt).toEqual(kept);
+  });
+
+  // As duas equipes configuradas igual: mesmo repositório, mesmo ambiente e serviço, mesmo id de
+  // deploy e mesmo commit. A plataforma responde por token, então só quem abre a conexão certa
+  // recebe a resposta certa; e nada, nem a chave de deduplicação, pode juntar as duas.
+  describe('duas equipes configuradas iguais', () => {
+    async function configure(team: Teams['a'], token: string) {
+      await connect(token, team);
+      const environment = await prisma.environment.create({
+        data: { projectId: team.project.id, name: 'lyra', slug: 'lyra', type: 'internal' },
+      });
+      const service = await prisma.service.create({
+        data: {
+          projectId: team.project.id,
+          name: 'api',
+          repositoryExternalId: 'acme/atlas-server',
+          baseBranch: 'main',
+          order: 0,
+        },
+      });
+      return { environment, service };
+    }
+
+    it('uma rodada lê as duas: cada observação fica na própria equipe, ligada ao próprio ambiente', async () => {
+      const acme = await configure(teams.a, 'valido-acme');
+      const vega = await configure(teams.b, 'valido-vega');
+      fakeDeployments.byToken = {
+        'valido-acme': { 'acme/atlas-server': [deploy(1, { branch: 'feat/ACME-12-login' })] },
+        'valido-vega': { 'acme/atlas-server': [deploy(1, { branch: 'feat/VEGA-7-busca' })] },
+      };
+
+      expect(await reader.readDue()).toBe(2);
+
+      const rows = await prisma.deployObservation.findMany({ orderBy: { branch: 'asc' } });
+      expect(rows).toHaveLength(2);
+      expect(rows[0]).toMatchObject({
+        teamId: teams.a.team.id,
+        projectId: teams.a.project.id,
+        environmentId: acme.environment.id,
+        serviceId: acme.service.id,
+        branch: 'feat/ACME-12-login',
+        commit: SHA,
+      });
+      expect(rows[1]).toMatchObject({
+        teamId: teams.b.team.id,
+        projectId: teams.b.project.id,
+        environmentId: vega.environment.id,
+        serviceId: vega.service.id,
+        branch: 'feat/VEGA-7-busca',
+        commit: SHA,
+      });
+      // A branch de cada deploy foi aplicada só ao ambiente da própria equipe.
+      const branchOf = async (environmentId: string) =>
+        (await prisma.environmentService.findMany({ where: { environmentId } })).map(
+          (row) => row.branch,
+        );
+      await expect(branchOf(acme.environment.id)).resolves.toEqual(['feat/ACME-12-login']);
+      await expect(branchOf(vega.environment.id)).resolves.toEqual(['feat/VEGA-7-busca']);
+      // Uma consulta de cada equipe, cada uma com o seu token.
+      expect(fakeDeployments.calls.map((call) => call.token).sort()).toEqual([
+        'valido-acme',
+        'valido-vega',
+      ]);
+    });
+
+    it('ler de novo não repete nem mistura: cada equipe continua com a sua observação', async () => {
+      await configure(teams.a, 'valido-acme');
+      await configure(teams.b, 'valido-vega');
+      fakeDeployments.byToken = {
+        'valido-acme': { 'acme/atlas-server': [deploy(1)] },
+        'valido-vega': { 'acme/atlas-server': [deploy(1)] },
+      };
+
+      await reader.readDue();
+      advance(6 * MINUTE);
+      expect(await reader.readDue()).toBe(2);
+
+      const counts = await prisma.deployObservation.groupBy({ by: ['teamId'], _count: true });
+      expect(counts.map((row) => [row.teamId, row._count]).sort()).toEqual(
+        [
+          [teams.a.team.id, 1],
+          [teams.b.team.id, 1],
+        ].sort(),
+      );
+    });
+  });
+
+  // O banco aceita ligar ao projeto a conexão de outra equipe (a chave estrangeira só olha o id):
+  // a defesa é abrir a conexão com a equipe do projeto.
+  it('conexão de código de outra equipe ligada ao projeto por engano: a plataforma nem é chamada', async () => {
+    await addService('api', 'acme/atlas-server');
+    await addEnvironment('lyra');
+    const theirs = await send(teams.b.admin, 'post', '/connections', {
+      kind: 'code',
+      provider: 'falsa_codigo',
+      name: 'Código da Vega',
+      baseUrl: null,
+      token: 'valido-vega',
+    });
+    expect(theirs.status).toBe(201);
+    await prisma.project.update({
+      where: { id: teams.a.project.id },
+      data: { codeConnectionId: theirs.body.id },
+    });
+    fakeDeployments.byToken = { 'valido-vega': { 'acme/atlas-server': [deploy(1)] } };
+
+    await reader.readDue();
+
+    expect(fakeDeployments.calls).toEqual([]);
+    expect(await observations()).toHaveLength(0);
   });
 });

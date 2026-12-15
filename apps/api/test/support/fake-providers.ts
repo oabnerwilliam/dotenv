@@ -19,6 +19,10 @@ export const FAKE_CHECKS: Record<string, CredentialCheck> = {
   limite: 'rate_limited',
 };
 
+// `valido` e os tokens `valido-<nome>` são credenciais boas. Os com nome servem aos testes de duas
+// equipes: cada uma tem o seu token, e as respostas por token provam qual conexão foi aberta.
+const isValidToken = (token: string): boolean => token === 'valido' || token.startsWith('valido-');
+
 // Quantas vezes a plataforma falsa foi chamada para listar: prova o cache.
 export const fakeCalls = { listRepositories: 0 };
 
@@ -34,7 +38,7 @@ export function fakeRepositories(token: string): RepositoryList {
   });
   if (token === 'vazio') return { repositories: [], complete: true };
   if (token === 'incompleto') return { repositories: [repo('atlas-ui')], complete: false };
-  if (token === 'valido') {
+  if (isValidToken(token)) {
     return { repositories: [repo('atlas-ui'), repo('atlas-server')], complete: true };
   }
   const reason = {
@@ -50,7 +54,9 @@ export function fakeRepositories(token: string): RepositoryList {
 // lança, como uma plataforma fora do ar.
 export const fakeDeployments = {
   byRepository: {} as Record<string, DeploymentInfo[]>,
-  calls: [] as { repository: string; since: Date }[],
+  // Se o token da conexão tem entrada aqui, ela vale no lugar de `byRepository`.
+  byToken: {} as Record<string, Record<string, DeploymentInfo[]>>,
+  calls: [] as { repository: string; since: Date; token: string }[],
   // Roda no meio da consulta: simula algo que acontece enquanto a leitura está em andamento.
   duringRead: null as (() => Promise<void>) | null,
 };
@@ -75,6 +81,8 @@ export const fakeEnvironments = {
 // fora do ar.
 export const fakeTickets = {
   byKey: {} as Record<string, TicketInfo>,
+  // Se o token da conexão tem entrada aqui, ela vale no lugar de `byKey`.
+  byToken: {} as Record<string, Record<string, TicketInfo>>,
   down: false,
   searches: [] as string[],
   reads: [] as string[],
@@ -82,6 +90,7 @@ export const fakeTickets = {
   duringRead: null as (() => Promise<void>) | null,
   reset() {
     this.byKey = {};
+    this.byToken = {};
     this.down = false;
     this.searches = [];
     this.reads = [];
@@ -106,14 +115,20 @@ export const fakeStatuses = {
 // faz a consulta lançar, como uma plataforma fora do ar.
 export const fakePullRequests = {
   byBranch: {} as Record<string, PullRequestInfo>,
+  // Se o token da conexão tem entrada aqui, ela vale no lugar de `byBranch`.
+  byToken: {} as Record<string, Record<string, PullRequestInfo>>,
   down: false,
   calls: [] as string[],
+  // O token de cada consulta, na mesma ordem de `calls`: prova qual conexão foi aberta.
+  tokens: [] as string[],
   // Roda no meio da consulta: simula algo que acontece enquanto ela anda.
   beforeAnswer: null as (() => Promise<void>) | null,
   reset() {
     this.byBranch = {};
+    this.byToken = {};
     this.down = false;
     this.calls = [];
+    this.tokens = [];
     this.beforeAnswer = null;
   },
 };
@@ -128,7 +143,7 @@ export const fakeTicket = (key: string, title: string, status = 'Em teste'): Tic
 
 function trackerAnswers(token: string): void {
   if (fakeTickets.down) throw new Error('plataforma fora do ar');
-  if (token !== 'valido') fakeRepositories(token);
+  if (!isValidToken(token)) fakeRepositories(token);
 }
 
 export const fakeProviders: ProviderEntry[] = [
@@ -144,7 +159,7 @@ export const fakeProviders: ProviderEntry[] = [
     },
     adapter: {
       validateCredential: async ({ token }) => {
-        const result = FAKE_CHECKS[token];
+        const result = isValidToken(token) ? 'ok' : FAKE_CHECKS[token];
         if (!result) throw new Error('plataforma fora do ar');
         return result;
       },
@@ -161,7 +176,7 @@ export const fakeProviders: ProviderEntry[] = [
           if (fakeEnvironments.delayMs) {
             await new Promise((resolve) => setTimeout(resolve, fakeEnvironments.delayMs));
           }
-          if (token !== 'valido') fakeRepositories(token);
+          if (!isValidToken(token)) fakeRepositories(token);
           if (fakeEnvironments.failing.has(repository)) throw new Error('plataforma fora do ar');
           return fakeEnvironments.byRepository[repository] ?? [];
         } finally {
@@ -169,17 +184,21 @@ export const fakeProviders: ProviderEntry[] = [
         }
       },
       listDeployments: async ({ token }, repository, since) => {
-        fakeDeployments.calls.push({ repository, since });
+        fakeDeployments.calls.push({ repository, since, token });
         await fakeDeployments.duringRead?.();
-        if (token !== 'valido') fakeRepositories(token);
-        return fakeDeployments.byRepository[repository] ?? [];
+        if (!isValidToken(token)) fakeRepositories(token);
+        const own = fakeDeployments.byToken[token] ?? fakeDeployments.byRepository;
+        return own[repository] ?? [];
       },
       getPullRequest: async ({ token }, repository, branch) => {
-        fakePullRequests.calls.push(`${repository}#${branch}`);
+        const key = `${repository}#${branch}`;
+        fakePullRequests.calls.push(key);
+        fakePullRequests.tokens.push(token);
         await fakePullRequests.beforeAnswer?.();
         if (fakePullRequests.down) throw new Error('plataforma fora do ar');
-        if (token !== 'valido') fakeRepositories(token);
-        return fakePullRequests.byBranch[`${repository}#${branch}`] ?? null;
+        if (!isValidToken(token)) fakeRepositories(token);
+        const own = fakePullRequests.byToken[token] ?? fakePullRequests.byBranch;
+        return own[key] ?? null;
       },
     },
   },
@@ -194,7 +213,8 @@ export const fakeProviders: ProviderEntry[] = [
       tokenHint: 'Formato: usuario:token.',
     },
     adapter: {
-      validateCredential: async ({ token }) => FAKE_CHECKS[token] ?? 'invalid_credential',
+      validateCredential: async ({ token }) =>
+        isValidToken(token) ? 'ok' : (FAKE_CHECKS[token] ?? 'invalid_credential'),
       searchTickets: async ({ token }, query) => {
         fakeTickets.searches.push(query);
         trackerAnswers(token);
@@ -208,7 +228,8 @@ export const fakeProviders: ProviderEntry[] = [
         fakeTickets.reads.push(key);
         await fakeTickets.duringRead?.();
         trackerAnswers(token);
-        return fakeTickets.byKey[key.toUpperCase()] ?? null;
+        const own = fakeTickets.byToken[token] ?? fakeTickets.byKey;
+        return own[key.toUpperCase()] ?? null;
       },
       listStatuses: async (_connection, projectKey) => {
         fakeStatuses.calls.push(projectKey);

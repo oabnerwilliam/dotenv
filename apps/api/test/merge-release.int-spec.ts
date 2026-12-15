@@ -85,24 +85,19 @@ describe('liberação pelo PR mesclado', () => {
   const send = apiClient(() => ({ app, auth }));
 
   // A conexão de código nasce pela API (o token fica cifrado) e é escolhida pelo projeto.
-  async function connect(token = 'valido') {
-    const created = await send(teams.a.admin, 'post', '/connections', {
+  async function connect(token = 'valido', team: Teams['a'] = teams.a) {
+    const created = await send(team.admin, 'post', '/connections', {
       kind: 'code',
       provider: 'falsa_codigo',
-      name: 'Código da Acme',
+      name: 'Código da equipe',
       baseUrl: null,
       token,
     });
     expect(created.status).toBe(201);
-    const chosen = await send(
-      teams.a.admin,
-      'put',
-      `/projects/${teams.a.project.slug}/connections`,
-      {
-        codeConnectionId: created.body.id,
-        trackerConnectionId: null,
-      },
-    );
+    const chosen = await send(team.admin, 'put', `/projects/${team.project.slug}/connections`, {
+      codeConnectionId: created.body.id,
+      trackerConnectionId: null,
+    });
     expect(chosen.status).toBe(200);
   }
 
@@ -355,5 +350,95 @@ describe('liberação pelo PR mesclado', () => {
     await release.readDue();
 
     expect(await reload(theirs.id)).toMatchObject({ usage: 'in_use' });
+  });
+
+  // As duas equipes configuradas igual: mesmo repositório, mesma branch, mesmo nome de ambiente. A
+  // plataforma responde por token, então só quem abre a conexão certa recebe o PR certo. Antes, o
+  // projeto da Vega nem era escolhido pela rodada.
+  describe('duas equipes configuradas iguais', () => {
+    // Um projeto com a regra ligada e um ambiente "em uso" na branch `feat/ACME-1`.
+    async function configure(team: Teams['a'], token: string) {
+      await connect(token, team);
+      await prisma.project.update({
+        where: { id: team.project.id },
+        data: { releaseOnMerge: true },
+      });
+      const api = await prisma.service.create({
+        data: {
+          projectId: team.project.id,
+          name: 'api',
+          repositoryExternalId: 'acme/atlas-api',
+          baseBranch: 'main',
+          order: 1,
+        },
+      });
+      const env = await prisma.environment.create({
+        data: {
+          projectId: team.project.id,
+          name: 'lyra',
+          slug: 'lyra',
+          type: 'internal',
+          usage: 'in_use',
+          usageSince: IN_USE_SINCE,
+          ticketKey: 'ACME-1',
+          ticketOrigin: 'tracker',
+        },
+      });
+      await prisma.environmentService.create({
+        data: { environmentId: env.id, serviceId: api.id, branch: 'feat/ACME-1' },
+      });
+      return env;
+    }
+
+    it.each([
+      ['a Acme mescla e a Vega não', 'valido-acme', 'valido-vega'],
+      ['a Vega mescla e a Acme não', 'valido-vega', 'valido-acme'],
+    ])('%s: só o ambiente de quem mesclou é liberado', async (_name, mergedBy, openBy) => {
+      const acme = await configure(teams.a, 'valido-acme');
+      const vega = await configure(teams.b, 'valido-vega');
+      const key = 'acme/atlas-api#feat/ACME-1';
+      fakePullRequests.byToken = { [mergedBy]: { [key]: merged() }, [openBy]: { [key]: open() } };
+
+      expect(await release.readDue()).toBe(2);
+
+      const [freed, kept] = mergedBy === 'valido-acme' ? [acme, vega] : [vega, acme];
+      expect(await reload(freed.id)).toMatchObject({ usage: 'free', ticketKey: null });
+      expect(await reload(kept.id)).toMatchObject({ usage: 'in_use', ticketKey: 'ACME-1' });
+      const events = await released();
+      expect(events.map((event) => event.environmentId)).toEqual([freed.id]);
+      // Uma consulta de cada equipe, cada uma com o seu token.
+      expect([...fakePullRequests.tokens].sort()).toEqual(['valido-acme', 'valido-vega']);
+    });
+  });
+
+  // O banco aceita ligar ao projeto a conexão de outra equipe (a chave estrangeira só olha o id):
+  // a defesa é abrir a conexão com a equipe do projeto. A conexão da Vega é válida e o PR dela
+  // estaria mesclado: se a rodada a abrisse, o ambiente da Acme seria liberado.
+  it('conexão de código de outra equipe ligada ao projeto por engano: nada é consultado nem liberado', async () => {
+    const { env } = await setup();
+    const theirs = await send(teams.b.admin, 'post', '/connections', {
+      kind: 'code',
+      provider: 'falsa_codigo',
+      name: 'Código da Vega',
+      baseUrl: null,
+      token: 'valido-vega',
+    });
+    expect(theirs.status).toBe(201);
+    await prisma.project.update({
+      where: { id: teams.a.project.id },
+      data: { codeConnectionId: theirs.body.id },
+    });
+    fakePullRequests.byToken = {
+      'valido-vega': {
+        'acme/atlas-api#feat/ACME-1': merged(),
+        'acme/atlas-web#feat/ACME-1': merged(),
+      },
+    };
+
+    await release.readDue();
+
+    expect(fakePullRequests.calls).toEqual([]);
+    expect(await reload(env.id)).toMatchObject({ usage: 'in_use', ticketKey: 'ACME-1' });
+    expect(await released()).toHaveLength(0);
   });
 });

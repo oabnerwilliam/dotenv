@@ -15,7 +15,7 @@ import { PrismaService } from '../src/prisma/prisma.service';
 import { createApp } from './create-app';
 import { apiClient } from './support/api-client';
 import { createIdentityStub, createTestAuth } from './support/auth';
-import { fakeEnvironments, fakeProviders } from './support/fake-providers';
+import { fakeCalls, fakeEnvironments, fakeProviders } from './support/fake-providers';
 import { resetDb } from './support/reset-db';
 import { createTwoTeams } from './support/two-teams';
 
@@ -53,6 +53,7 @@ describe('importação de serviços e ambientes', () => {
     fakeEnvironments.running = 0;
     fakeEnvironments.peak = 0;
     fakeEnvironments.delayMs = 0;
+    fakeCalls.listRepositories = 0;
   });
 
   afterAll(async () => {
@@ -380,6 +381,37 @@ describe('importação de serviços e ambientes', () => {
         repositories: ['acme/atlas-ui'],
       });
       expect(res.status).toBe(201);
+    });
+
+    // O banco aceita ligar ao projeto a conexão de outra equipe (a chave estrangeira só olha o
+    // id): a defesa é abrir a conexão com a equipe do projeto. A da Vega é válida, então, se a
+    // importação a abrisse, a plataforma responderia.
+    it('conexão de código de outra equipe ligada ao projeto por engano: 404 e a plataforma nem é chamada', async () => {
+      const theirs = await send(teams.b.admin, 'post', '/connections', {
+        kind: 'code',
+        provider: 'falsa_codigo',
+        name: 'Código da Vega',
+        baseUrl: null,
+        token: 'valido',
+      });
+      expect(theirs.status).toBe(201);
+      await prisma.project.update({
+        where: { id: teams.a.project.id },
+        data: { codeConnectionId: theirs.body.id },
+      });
+      await addService('api', 'acme/atlas-server');
+      fakeEnvironments.byRepository['acme/atlas-server'] = ['lyra'];
+
+      const services = await send(teams.a.admin, 'post', `${base()}/services`, {
+        repositories: ['acme/atlas-ui'],
+      });
+      const environments = await send(teams.a.admin, 'get', `${base()}/environments`);
+
+      expect(services.status).toBe(404);
+      expect(environments.status).toBe(404);
+      expect(fakeCalls.listRepositories).toBe(0);
+      expect(fakeEnvironments.calls).toEqual([]);
+      await expect(prisma.service.count()).resolves.toBe(1);
     });
   });
 });
