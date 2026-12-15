@@ -1,6 +1,6 @@
 # Fase 4 — equipes abertas: design
 
-**Estado:** rascunho, aguardando revisão do usuário · **Data:** 2026-12-15 · **Origem:** pedido do usuário em 2026-12-14; decisões de 2026-12-15 · **Spec afetada:** fase 1, "Autenticação e acesso" (itens 3 a 5) e o fora de escopo "cadastro aberto de empresas" · **Histórias:** [01a](../../backlog/fase-4/01a-isolamento-e-spec.md), [01b](../../backlog/fase-4/01b-criar-equipe-aberta.md), [01c](../../backlog/fase-4/01c-entrar-em-equipe.md) · **ADR:** [0013](../../adr/0013-equipes-abertas.md)
+**Estado:** aprovada em 2026-12-15, com um passo do usuário pendente (Google em produção, só para ligar a abertura) · **Data:** 2026-12-15 · **Origem:** pedido do usuário em 2026-12-14; decisões de 2026-12-15 · **Spec afetada:** fase 1, "Autenticação e acesso" (itens 3 a 5) e o fora de escopo "cadastro aberto de empresas" · **Histórias:** [01a](../../backlog/fase-4/01a-isolamento-e-spec.md), [01b](../../backlog/fase-4/01b-criar-equipe-aberta.md), [01c](../../backlog/fase-4/01c-entrar-em-equipe.md) · **ADR:** [0013](../../adr/0013-equipes-abertas.md)
 
 ## Intenção
 
@@ -12,13 +12,14 @@ Hoje o app serve **uma equipe só, fechada por convite**: quem não foi convidad
 2. Qualquer pessoa pode criar uma equipe (e vira admin), protegida por uma chave liga/desliga e um limite por conta.
 3. Quem quer entrar numa equipe tem três caminhos: aceitar ou recusar um **convite** recebido, **buscar** equipes pelo nome e **pedir para entrar**.
 4. Um admin aprova ou recusa pedidos e escolhe o papel de quem entra.
-5. Uma equipe nunca enxerga outra, nem dados, nem nomes, a menos que ela escolha aparecer na busca.
+5. A pessoa pode **sair da equipe** e, sem equipe, entrar em outra ou criar a sua.
+6. Uma equipe nunca enxerga outra, nem dados, nem nomes, a menos que ela escolha aparecer na busca.
 
 ## Não objetivos
 
 - Várias equipes por pessoa (uma só, como hoje) e troca de equipe no app.
 - E-mail e notificações (o admin vê os pedidos numa lista no app).
-- Sair da equipe pela própria pessoa e transferir a administração (ver "Pontos para o usuário decidir").
+- Transferir a administração com um fluxo próprio (quem quer sair sendo o último admin promove outro membro antes, com a tela de Membros que já existe).
 - Cobrança, planos e domínio próprio por equipe.
 
 ## Anti-objetivos (seria falha mesmo funcionando)
@@ -39,7 +40,8 @@ Hoje o app serve **uma equipe só, fechada por convite**: quem não foi convidad
 | Visibilidade | A equipe vem **oculta** da busca por padrão; um admin libera |
 | Aviso ao admin | Lista na tela de membros, com contador no menu; sem e-mail |
 | Pedido | Dá para cancelar e pedir de novo na hora; um só pedido pendente por pessoa |
-| Abuso | Chave liga/desliga (desligada por padrão) e limite de equipes criadas por conta |
+| Abuso | Chave liga/desliga (desligada por padrão) e limite de equipes criadas por conta: **3** |
+| Sair da equipe | Entra na 01c: qualquer membro sai; o último admin não sai sem antes promover outro |
 | Divisão | Três histórias, cada uma com PR próprio |
 
 ## Auditoria de isolamento (história 01a)
@@ -97,6 +99,7 @@ Riscos menores, sem vazamento hoje:
 | `POST /join-requests`, `DELETE /join-requests/:id` | pessoa sem equipe | Pede para entrar e cancela o pedido. |
 | `GET /join-requests`, `POST /join-requests/:id/approve` (com o papel), `.../reject` | admin | Lista e decide os pedidos da própria equipe. |
 | `PATCH /team` (`discoverable`) | admin | Libera ou oculta a equipe na busca. |
+| `POST /team/leave` | membro | Sai da equipe (a pessoa volta ao estado "sem equipe"). Recusa se for o último admin e houver outros membros. Reaproveita o que a remoção por admin já faz com as reservas e bloqueios da pessoa. |
 
 Toda gravação que muda o vínculo trava a equipe (`lockTeam`), como já fazem convites e remoções, e o banco garante a unicidade: um vínculo por pessoa e um pedido pendente por pessoa.
 
@@ -110,23 +113,38 @@ Regras do fluxo (a 01c as cumpre e testa, inclusive com requisições simultâne
 ## Abuso
 
 - Variável `OPEN_TEAMS` (booleana, desligada por padrão). Com ela desligada, nada muda em relação a hoje: só o `OWNER_EMAIL` cria a primeira equipe.
-- Variável `TEAM_CREATION_LIMIT` (padrão 3): quantas equipes uma conta pode ter criado ao todo, contadas por `createdById`, mesmo que depois saia delas.
+- Variável `TEAM_CREATION_LIMIT` (padrão **3**, decidido em 2026-12-15): quantas equipes uma conta pode ter criado ao todo, contadas por `createdById`, mesmo que depois saia delas. Com "Sair da equipe" (01c), o limite passa a valer de fato: sem ele, criar, sair e criar de novo seria um laço sem fim.
 - A busca e os pedidos têm limite de requisições **por conta**. É um mecanismo novo: o `rate-limit.guard.ts` de hoje conta por IP, em memória, para a API toda. A 01c cria um limite por conta (e por equipe, para os pedidos) e diz o que acontece com mais de uma instância da API: contagem em memória não se soma, então o limite vale por instância, ou passa a ser guardado no banco. Sem ele, a busca por nome permite varrer os nomes das equipes liberadas.
-- **Ordem de ligar em produção:** 01b e 01c entregues e conferidas, auditoria acima fechada, Google fora do modo de teste (ver abaixo).
+- **Ordem de ligar em produção:** 01b e 01c entregues e conferidas, auditoria acima fechada, Google fora do modo de teste (pendência do usuário, abaixo).
 - **Trava no código, não só no texto:** enquanto o aceite de convite por consentimento não existe (até a 01c), a API **recusa iniciar** com `OPEN_TEAMS` ligada e `NODE_ENV=production` (validação em `config/env.ts`). A 01c retira a trava no mesmo PR que troca o aceite.
 
 ## Telas
 
 - Substitui "Crie a equipe" e "Você não tem acesso a esta equipe" por uma tela de escolha. Convites, busca e pedido ficam num fluxo "Entrar em equipe"; a criação, num formulário "Criar equipe" (nome, endereço, primeiro projeto).
 - O admin vê os pedidos pendentes na tela de Membros, e o item "Equipe" do menu mostra um contador.
-- A opção de aparecer na busca fica na página "Visão geral" da equipe.
+- A opção de aparecer na busca e o botão "Sair da equipe" ficam na página "Visão geral" da equipe (o botão com confirmação).
 - Só componentes e tokens existentes; as telas entram em `docs/design/screens/` antes do código.
 
-## Pontos para o usuário decidir
+## Decisões da segunda rodada e pendências do usuário
 
-1. **Sair da equipe.** Com uma equipe por pessoa, quem quer mudar de equipe precisa ser removido por um admin. Incluir "Sair da equipe" na 01c? O último admin não poderia sair sem passar a função.
-2. **Limite padrão** de equipes criadas por conta (proposta: 3). Atenção: com uma equipe por pessoa e sem "Sair da equipe", ninguém chega a criar três; o limite só passa a valer de fato se o ponto 1 incluir "Sair". A equipe que já existe fica com `createdById` nulo e não conta. Se a conta for apagada, `createdById` fica nulo e a equipe continua.
-3. **Google em produção.** Conferir se a tela de consentimento aceita qualquer conta e não só os usuários de teste ([Google OAuth](../../operacao/google-oauth.md)). É passo do usuário.
+Decididas em 2026-12-15:
+
+1. **Sair da equipe: incluir.** Entra na 01c (`POST /team/leave`). Regras propostas: qualquer membro sai; o último admin com outros membros na equipe precisa promover outro antes; quem é o único membro pode sair e a equipe fica sem ninguém (oculta da busca, convites e pedidos pendentes cancelados). A 01c confirma o desenho.
+2. **Limite de equipes criadas por conta: 3.** A equipe que já existe fica com `createdById` nulo e não conta. Se a conta for apagada, `createdById` fica nulo e a equipe continua.
+
+**Pendente do usuário (indeciso por enquanto):**
+
+3. **Google em produção.** Conferir se a tela de consentimento aceita qualquer conta e não só os usuários de teste ([Google OAuth](../../operacao/google-oauth.md)). É passo do usuário. **Não bloqueia a 01b nem a 01c** (os dois se desenvolvem e testam com o Supabase local); só impede ligar `OPEN_TEAMS` em produção.
+
+## Para planejar a 01b
+
+A 01b se planeja em outra sessão. O que já está decidido e o que sobra:
+
+- **Decidido:** tela de escolha (criar equipe funciona; "Entrar em equipe" mostra um aviso até a 01c), `GET /me` com um só estado `no_team`, migração (sai `singleton`, entram `discoverable` e `createdById`), `POST /team` aberto com `OPEN_TEAMS` (trava em produção até a 01c) e `TEAM_CREATION_LIMIT` = 3, conflito de slug vira 409, e-mail verificado em toda rota nova.
+- **Antes de entregar:** fechar as cinco lacunas de teste de isolamento ("Lacunas de teste que a 01b fecha").
+- **A decidir no planejamento (técnico):** onde mora a contagem do limite (consulta por `createdById` dentro da transação travada); como o front trata o estado `no_team` no lugar de `needs_team` e `not_invited` (`RequireMember.tsx`, `NoAccessPage.tsx`, `CreateTeamPage`); nome e texto das telas.
+- **Ler antes:** esta spec, o [ADR 0013](../../adr/0013-equipes-abertas.md), `docs/backlog/pendencias.md`, `docs/design/` e as telas atuais em `docs/design/screens/` (a nova tela de escolha nasce lá antes do código). Código: `apps/api/src/me/me.service.ts`, `apps/api/src/team/team.service.ts`, `apps/api/prisma/schema.prisma`, `packages/shared/src/auth.ts`, `apps/web/src/app/RequireMember.tsx`.
+- **Branch e PR:** `feat/f4-01b-criar-equipe-aberta` e `feat(fase 4): …`.
 
 ## Fora do escopo desta spec
 

@@ -139,7 +139,7 @@ Seis histórias **em sequência** (cada PR depende do anterior) e a 07, registra
 
 ## Fase 4 — equipes abertas
 
-[Pasta](fase-4/) · [Índice da fase](fase-4/README.md) · Spec: [fase 4](../superpowers/specs/2026-12-15-env-fase4-design.md) (rascunho)
+[Pasta](fase-4/) · [Índice da fase](fase-4/README.md) · Spec: [fase 4](../superpowers/specs/2026-12-15-env-fase4-design.md) (aprovada em 2026-12-15)
 
 | # | História | Estado | Fila |
 |---|---|---|---|
