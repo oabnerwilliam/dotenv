@@ -47,24 +47,26 @@ Nas próximas vezes bastam `pnpm db:start` e `pnpm dev`. Depois de baixar mudan�
 
 Os arquivos `.env` ficam só na sua máquina (o Git os ignora). Os valores dos exemplos servem apenas para o ambiente local. As chaves do Supabase local aparecem em `pnpm exec supabase status -o env`.
 
-| Arquivo         | Variável                                      | Valor                                                                   |
-| --------------- | --------------------------------------------- | ----------------------------------------------------------------------- |
-| `apps/api/.env` | `DATABASE_URL`                                | banco de desenvolvimento (o do exemplo serve)                           |
-| `apps/api/.env` | `WEB_ORIGIN`                                  | endereço do front, única origem aceita no CORS                          |
-| `apps/api/.env` | `SUPABASE_URL`                                | `http://127.0.0.1:54321` (com `localhost` o login é recusado)           |
-| `apps/api/.env` | `SUPABASE_SECRET_KEY`                         | `SECRET_KEY` do Supabase local; nunca vai para o front                  |
-| `apps/api/.env` | `OWNER_EMAIL`                                 | e-mail do Google da única conta que pode criar a primeira equipe        |
-| `apps/api/.env` | `CONNECTION_ENCRYPTION_KEY`                   | 32 bytes em base64 que cifram os tokens das conexões (comando no `.env.example`); sem ela a API não sobe; perdê-la inutiliza as conexões |
-| `apps/api/.env` | `CONNECTION_ENCRYPTION_KEY_VERSION`, `CONNECTION_ENCRYPTION_OLD_KEYS` (opcionais) | rotação da chave: versão atual (padrão 1) e chaves anteriores `versão:chave,...` |
-| `apps/api/.env` | `ALLOW_PRIVATE_BASE_URLS` (opcional)          | `true` aceita plataformas em redes privadas; loopback e metadados seguem proibidos |
-| `apps/api/.env` | `PORT` (opcional)                             | porta da API, padrão 3333                                               |
-| `apps/api/.env` | `RATE_LIMIT_PER_MINUTE` (opcional)            | requisições por minuto de um mesmo IP, padrão 300                       |
-| `apps/api/.env` | `AUTH_TEST_MODE` (opcional)                   | deixe `false`; só os testes usam, e a API exige `NODE_ENV=test` com ele |
-| `apps/web/.env` | `VITE_API_URL`                                | endereço da API                                                         |
-| `apps/web/.env` | `VITE_SUPABASE_URL`                           | `http://127.0.0.1:54321`                                                |
-| `apps/web/.env` | `VITE_SUPABASE_PUBLISHABLE_KEY`               | `PUBLISHABLE_KEY` do Supabase local (vai para o navegador)              |
-| `.env` (raiz)   | `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID`     | credencial do Google, lida pelo Supabase ao iniciar                     |
-| `.env` (raiz)   | `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_SECRET` | idem                                                                    |
+| Arquivo         | Variável                                                                          | Valor                                                                                                                                                                         |
+| --------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/api/.env` | `DATABASE_URL`                                                                    | banco de desenvolvimento (o do exemplo serve)                                                                                                                                 |
+| `apps/api/.env` | `WEB_ORIGIN`                                                                      | endereço do front, única origem aceita no CORS                                                                                                                                |
+| `apps/api/.env` | `SUPABASE_URL`                                                                    | `http://127.0.0.1:54321` (com `localhost` o login é recusado)                                                                                                                 |
+| `apps/api/.env` | `SUPABASE_SECRET_KEY`                                                             | `SECRET_KEY` do Supabase local; nunca vai para o front                                                                                                                        |
+| `apps/api/.env` | `OWNER_EMAIL`                                                                     | e-mail do Google da conta que sempre pode criar equipe, mesmo com `OPEN_TEAMS` desligada                                                                                      |
+| `apps/api/.env` | `OPEN_TEAMS` (opcional)                                                           | `true` deixa qualquer pessoa com e-mail verificado e sem equipe criar a sua; padrão `false`. Em produção a API se recusa a subir com ela ligada, até a história 01c da fase 4 |
+| `apps/api/.env` | `TEAM_CREATION_LIMIT` (opcional)                                                  | quantas equipes uma conta pode ter criado ao todo, mesmo que saia delas; padrão 3                                                                                             |
+| `apps/api/.env` | `CONNECTION_ENCRYPTION_KEY`                                                       | 32 bytes em base64 que cifram os tokens das conexões (comando no `.env.example`); sem ela a API não sobe; perdê-la inutiliza as conexões                                      |
+| `apps/api/.env` | `CONNECTION_ENCRYPTION_KEY_VERSION`, `CONNECTION_ENCRYPTION_OLD_KEYS` (opcionais) | rotação da chave: versão atual (padrão 1) e chaves anteriores `versão:chave,...`                                                                                              |
+| `apps/api/.env` | `ALLOW_PRIVATE_BASE_URLS` (opcional)                                              | `true` aceita plataformas em redes privadas; loopback e metadados seguem proibidos                                                                                            |
+| `apps/api/.env` | `PORT` (opcional)                                                                 | porta da API, padrão 3333                                                                                                                                                     |
+| `apps/api/.env` | `RATE_LIMIT_PER_MINUTE` (opcional)                                                | requisições por minuto de um mesmo IP, padrão 300                                                                                                                             |
+| `apps/api/.env` | `AUTH_TEST_MODE` (opcional)                                                       | deixe `false`; só os testes usam, e a API exige `NODE_ENV=test` com ele                                                                                                       |
+| `apps/web/.env` | `VITE_API_URL`                                                                    | endereço da API                                                                                                                                                               |
+| `apps/web/.env` | `VITE_SUPABASE_URL`                                                               | `http://127.0.0.1:54321`                                                                                                                                                      |
+| `apps/web/.env` | `VITE_SUPABASE_PUBLISHABLE_KEY`                                                   | `PUBLISHABLE_KEY` do Supabase local (vai para o navegador)                                                                                                                    |
+| `.env` (raiz)   | `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID`                                         | credencial do Google, lida pelo Supabase ao iniciar                                                                                                                           |
+| `.env` (raiz)   | `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_SECRET`                                     | idem                                                                                                                                                                          |
 
 Para o login funcionar, siga o guia [Login com Google](google-oauth.md). Os testes não precisam das credenciais do Google.
 
