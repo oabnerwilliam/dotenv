@@ -1,8 +1,8 @@
 # 01 — Entrar em uma equipe ou criar a sua
 
-**Estado:** a planejar · **Branch:** `feat/f4-01-entrar-ou-criar-equipe` · **Depende de:** spec da fase 4, ainda não escrita · **Spec:** muda a fase 1, "Autenticação e acesso" (itens 3 a 5), e o fora de escopo "cadastro aberto de empresas" (fases 1 e 2) · **Tela:** nova · **Decidida em:** 2026-12-14, pedido do usuário
+**Estado:** dividida em três (em 2026-12-15): [01a](01a-isolamento-e-spec.md) concluída; [01b](01b-criar-equipe-aberta.md) e [01c](01c-entrar-em-equipe.md) a planejar · **Spec:** [fase 4](../../superpowers/specs/2026-12-15-env-fase4-design.md) (rascunho; muda a fase 1, "Autenticação e acesso" itens 3 a 5, e o fora de escopo "cadastro aberto de empresas") · **ADR:** [0013](../../adr/0013-equipes-abertas.md) · **Tela:** nova · **Decidida em:** 2026-12-14, pedido do usuário
 
-Esqueleto de planejamento. O plano é escrito quando chegar a vez da história.
+Esta página guarda a história original e as perguntas que ela levantou; as decisões de 2026-12-15 e o trabalho de cada parte estão na spec e nas três histórias.
 
 Como pessoa que acabou de entrar com o Google e não tem equipe, quero escolher entre entrar em uma equipe e criar a minha, para usar o app sem depender de ser o dono dele ou de já ter sido convidada.
 

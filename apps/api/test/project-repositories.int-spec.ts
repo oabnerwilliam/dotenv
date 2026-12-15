@@ -159,6 +159,29 @@ describe('repositórios da conexão de código do projeto', () => {
     expect(fakeCalls.listRepositories).toBe(0);
   });
 
+  it('conexão de código de outra equipe ligada ao projeto por engano: 404 e a plataforma nem é chamada', async () => {
+    // A conexão da Vega é válida (token real, cifrado pela API): se a busca esquecesse a equipe,
+    // a plataforma seria chamada e os repositórios voltariam. O banco aceita o vínculo (a chave
+    // estrangeira só olha o id da conexão); a defesa é abrir a conexão com a equipe do projeto.
+    const created = await send(teams.b.admin, 'post', '/connections', {
+      kind: 'code',
+      provider: 'falsa_codigo',
+      name: 'Código da Vega',
+      baseUrl: null,
+      token: 'valido',
+    });
+    expect(created.status).toBe(201);
+    await prisma.project.update({
+      where: { id: teams.a.project.id },
+      data: { codeConnectionId: created.body.id },
+    });
+
+    const res = await send(teams.a.member, 'get', path());
+    expect(res.status).toBe(404);
+    expect(JSON.stringify(res.body)).not.toMatch(/acme\/atlas/i);
+    expect(fakeCalls.listRepositories).toBe(0);
+  });
+
   it('sem login: recusado', async () => {
     const res = await request(app.getHttpServer()).get(path());
     expect(res.status).toBe(401);
