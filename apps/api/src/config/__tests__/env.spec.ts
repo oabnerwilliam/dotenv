@@ -193,6 +193,30 @@ describe('loadEnv', () => {
   ])('recusa PUBLIC_API_URL com "?" ou "#" (%s)', (value) => {
     expect(() => loadEnv({ ...VALID, PUBLIC_API_URL: value })).toThrow('PUBLIC_API_URL');
   });
+
+  // Fase 4: a criação de equipes por qualquer pessoa vem desligada e com limite de 3 por conta.
+  it('a criação aberta de equipes vem desligada, com limite de 3 equipes por conta', () => {
+    expect(loadEnv(VALID)).toMatchObject({ OPEN_TEAMS: false, TEAM_CREATION_LIMIT: 3 });
+  });
+
+  it.each([undefined, 'development', 'test'])(
+    'aceita OPEN_TEAMS=true com NODE_ENV %s',
+    (nodeEnv) => {
+      expect(loadEnv({ ...VALID, OPEN_TEAMS: 'true', NODE_ENV: nodeEnv }).OPEN_TEAMS).toBe(true);
+    },
+  );
+
+  it.each(['1', 'TRUE', 'sim', ''])('recusa OPEN_TEAMS %j', (value) => {
+    expect(() => loadEnv({ ...VALID, OPEN_TEAMS: value })).toThrow('OPEN_TEAMS');
+  });
+
+  it('TEAM_CREATION_LIMIT é um número inteiro de 1 em diante', () => {
+    expect(loadEnv({ ...VALID, TEAM_CREATION_LIMIT: '5' }).TEAM_CREATION_LIMIT).toBe(5);
+  });
+
+  it.each(['0', '-1', '1.5', 'muitas', ''])('recusa TEAM_CREATION_LIMIT %j', (value) => {
+    expect(() => loadEnv({ ...VALID, TEAM_CREATION_LIMIT: value })).toThrow('TEAM_CREATION_LIMIT');
+  });
 });
 
 describe('loadEnv em produção', () => {
@@ -248,6 +272,18 @@ describe('loadEnv em produção', () => {
       expect(env.WEB_ORIGIN).toBe(url);
     },
   );
+
+  // Trava da fase 4 (01b): até a 01c trocar o aceite de convite por consentimento, qualquer
+  // admin puxaria qualquer e-mail para a equipe dele, e abrir a criação de equipes em produção
+  // tornaria isso possível com desconhecidos. A API recusa subir assim.
+  it('recusa OPEN_TEAMS=true', () => {
+    expect(messageOf({ ...PRODUCTION, OPEN_TEAMS: 'true' })).toContain('OPEN_TEAMS');
+  });
+
+  it('aceita OPEN_TEAMS=false, a criação continua só para o dono', () => {
+    expect(loadEnv({ ...PRODUCTION, OPEN_TEAMS: 'false' }).OPEN_TEAMS).toBe(false);
+    expect(loadEnv(PRODUCTION).OPEN_TEAMS).toBe(false);
+  });
 
   it('fora de produção nada disso é exigido', () => {
     const env = loadEnv({ ...VALID, NODE_ENV: 'development', WEB_ORIGIN: 'http://acme.example' });

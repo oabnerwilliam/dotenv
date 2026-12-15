@@ -52,7 +52,7 @@ function meAnswers() {
     http.get(ME_URL, ({ request }) => {
       const isBia = request.headers.get('Authorization') === 'Bearer token-bia';
       const email = isBia ? 'bia@acme.example' : 'alex@acme.example';
-      return HttpResponse.json({ state: 'not_invited', email });
+      return HttpResponse.json({ state: 'no_team', email, canCreateTeam: false });
     }),
   );
 }
@@ -113,7 +113,11 @@ describe('sessão', () => {
     const { result } = await renderSignedIn();
 
     expect(result.current.session).toEqual({ status: 'signed_in', userId: 'user-alex' });
-    expect(result.current.me.data).toEqual({ state: 'not_invited', email: 'alex@acme.example' });
+    expect(result.current.me.data).toEqual({
+      state: 'no_team',
+      email: 'alex@acme.example',
+      canCreateTeam: false,
+    });
   });
 
   it.each([204, 500] as const)(
@@ -162,7 +166,11 @@ describe('sessão', () => {
     channel.postMessage({ event: 'SIGNED_IN', session: other });
 
     await waitFor(() =>
-      expect(result.current.me.data).toEqual({ state: 'not_invited', email: 'bia@acme.example' }),
+      expect(result.current.me.data).toEqual({
+        state: 'no_team',
+        email: 'bia@acme.example',
+        canCreateTeam: false,
+      }),
     );
     expect(client.getQueryData(['segredo'])).toBeUndefined();
     channel.close();

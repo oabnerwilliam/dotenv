@@ -12,7 +12,12 @@ export function normalizeEmail(email: string): string {
 /** O nome que a API usa para quem não tem nome no provedor de login. */
 export const NO_NAME = 'Sem nome';
 
-// Resposta de `GET /me`. O `state` decide quais campos existem e para onde o app leva a pessoa.
+// Resposta de `GET /me`. O `state` decide quais campos existem e para onde o app leva a pessoa:
+// - `member`: tem equipe.
+// - `no_team`: e-mail verificado pelo Google e sem equipe. Escolhe entre entrar em uma e criar a
+//   sua; `canCreateTeam` diz se a criação está liberada para esta conta agora (chave de abertura
+//   ligada ou conta do dono, e limite por conta ainda não alcançado).
+// - `email_unverified`: o Google não confirmou o e-mail. Nenhuma opção é oferecida.
 export const meSchema = z.discriminatedUnion('state', [
   z.object({
     state: z.literal('member'),
@@ -27,8 +32,8 @@ export const meSchema = z.discriminatedUnion('state', [
     // `null` quando a equipe não tem projeto ativo.
     defaultProjectSlug: z.string().nullable(),
   }),
-  z.object({ state: z.literal('needs_team'), email: z.string() }),
-  z.object({ state: z.literal('not_invited'), email: z.string() }),
+  z.object({ state: z.literal('no_team'), email: z.string(), canCreateTeam: z.boolean() }),
+  z.object({ state: z.literal('email_unverified'), email: z.string() }),
 ]);
 
 export type Me = z.infer<typeof meSchema>;

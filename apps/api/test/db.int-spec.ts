@@ -33,7 +33,6 @@ describe('banco de testes', () => {
     const definitions = new Map(rows.map((row) => [row.name, row.definition]));
 
     for (const [name, columns, condition] of [
-      ['teams_singleton_key', '(singleton)', 'WHERE singleton'],
       ['invites_team_id_email_pending_key', '(team_id, email)', "'pending'"],
       ['services_project_id_lower_name_key', '(project_id, lower(name))', ''],
       [
@@ -54,6 +53,33 @@ describe('banco de testes', () => {
     }
   });
 
+  // Fase 4: o app deixou de ter uma equipe só. Se o índice voltasse (uma migração gerada a partir
+  // de um schema antigo, por exemplo), a segunda equipe seria recusada pelo banco.
+  it('o banco aceita várias equipes: o índice de equipe única e a coluna não existem mais', async () => {
+    const prisma = app.get(PrismaService);
+    const columns = await prisma.$queryRaw<{ column_name: string }[]>`
+      SELECT column_name::text FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'teams'
+    `;
+    const indexes = await prisma.$queryRaw<{ name: string }[]>`
+      SELECT indexname::text AS name FROM pg_indexes WHERE schemaname = 'public'
+    `;
+    const slugs = [`uma-${randomUUID()}`, `outra-${randomUUID()}`];
+
+    expect(columns.map((row) => row.column_name)).not.toContain('singleton');
+    expect(indexes.map((row) => row.name)).not.toContain('teams_singleton_key');
+    try {
+      await prisma.team.createMany({ data: slugs.map((slug) => ({ name: 'Equipe', slug })) });
+      // Nasce oculta da busca e sem criador: a equipe que já existia também fica assim.
+      await expect(prisma.team.findMany({ where: { slug: { in: slugs } } })).resolves.toEqual([
+        expect.objectContaining({ discoverable: false, createdById: null }),
+        expect.objectContaining({ discoverable: false, createdById: null }),
+      ]);
+    } finally {
+      await prisma.team.deleteMany({ where: { slug: { in: slugs } } });
+    }
+  });
+
   // Sem o prazo no servidor, o driver desiste sozinho e devolve ao pool uma conexão ainda presa
   // na transação antiga: as gravações seguintes feitas por ela nunca seriam confirmadas.
   it('o servidor cancela uma consulta demorada em transação, e o que vem depois é gravado', async () => {
@@ -67,9 +93,7 @@ describe('banco de testes', () => {
 
     // Várias de uma vez, para passar por mais de uma conexão do pool.
     const slugs = Array.from({ length: 5 }, () => `prazo-${randomUUID()}`);
-    await Promise.all(
-      slugs.map((slug) => prisma.team.create({ data: { name: 'Prazo', slug, singleton: false } })),
-    );
+    await Promise.all(slugs.map((slug) => prisma.team.create({ data: { name: 'Prazo', slug } })));
 
     // Uma conexão independente só enxerga o que foi confirmado.
     const observer = new Client({ connectionString: process.env.DATABASE_URL });

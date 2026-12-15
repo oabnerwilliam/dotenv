@@ -28,6 +28,9 @@ test('o dono cria a equipe, chega ao projeto e sai pelo menu', async ({ page }) 
   await loginAs(page, OWNER);
   await page.goto('/');
 
+  await expect(page).toHaveURL('/onboarding');
+  await expect(heading(page, 'Você ainda não faz parte de uma equipe')).toBeVisible();
+  await page.getByRole('link', { name: 'Criar equipe' }).click();
   await expect(page).toHaveURL('/onboarding/equipe');
   await page.getByRole('textbox', { name: 'Nome da equipe' }).fill('Acme');
   await expect(page.getByRole('textbox', { name: 'Endereço' })).toHaveValue('acme');
@@ -57,7 +60,7 @@ test('"Tentar de novo" da conta não perde o foco', async ({ page }) => {
 
   await retryTwice(page, reads);
 
-  await expect(page).toHaveURL('/onboarding/equipe');
+  await expect(page).toHaveURL('/onboarding');
 });
 
 test('criar equipe não perde o foco nem envia duas vezes', async ({ page }) => {
@@ -95,13 +98,26 @@ test('criar equipe não perde o foco nem envia duas vezes', async ({ page }) => 
   expect(posts).toBe(1);
 });
 
-test('um estranho vê sem permissão e consegue sair', async ({ page }) => {
+test('um estranho vê a escolha sem poder criar equipe e consegue sair', async ({ page }) => {
   await loginAs(page, STRANGER);
   await page.goto('/');
 
-  await expect(page).toHaveURL('/sem-permissao');
-  await expect(heading(page, 'Você não tem acesso a esta equipe')).toBeVisible();
+  await expect(page).toHaveURL('/onboarding');
+  await expect(heading(page, 'Você ainda não faz parte de uma equipe')).toBeVisible();
   await expect(page.getByText(STRANGER.email)).toBeVisible();
+  // A chave de abertura está desligada: criar é só do dono, e entrar ainda não existe.
+  await expect(page.getByRole('link', { name: 'Criar equipe' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Criar equipe' })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
+  await expect(page.getByRole('button', { name: 'Entrar em equipe' })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
+  // Nem o endereço direto do formulário abre.
+  await page.goto('/onboarding/equipe');
+  await expect(page).toHaveURL('/onboarding');
 
   await page.getByRole('button', { name: 'Sair' }).click();
   await expect(page).toHaveURL('/login');
@@ -170,10 +186,36 @@ test('a tela de criar equipe é acessível, também com erros nos campos', async
   await expectAccessibleScreen(page, 'criar equipe com erros');
 });
 
-test('a tela sem permissão é acessível', async ({ page }) => {
-  await loginAs(page, STRANGER);
-  await page.goto('/sem-permissao');
-  await expect(heading(page, 'Você não tem acesso a esta equipe')).toBeVisible();
+test('as telas de escolha são acessíveis, com e sem a criação liberada', async ({ page }) => {
+  await loginAs(page, OWNER);
+  await page.goto('/onboarding');
+  await expect(heading(page, 'Você ainda não faz parte de uma equipe')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Criar equipe' })).toBeVisible();
+  await expectAccessibleScreen(page, 'escolha, criação liberada');
+  await expectNoHorizontalScroll(page, 'escolha, criação liberada');
+  await page.setViewportSize({ width: 375, height: 667 });
+  await expectNoHorizontalScroll(page, 'escolha, 375px');
 
-  await expectAccessibleScreen(page, 'sem permissão');
+  await loginAs(page, STRANGER);
+  await page.goto('/onboarding');
+  await expect(page.getByRole('button', { name: 'Criar equipe' })).toBeVisible();
+  await expectAccessibleScreen(page, 'escolha, sem criar');
+});
+
+// O Supabase só entrega a este app contas com e-mail confirmado no modo de teste: a resposta do
+// `/me` é simulada para ver a tela de e-mail não verificado.
+test('a tela de e-mail não verificado é acessível', async ({ page }) => {
+  await loginAs(page, STRANGER);
+  await page.route('http://localhost:3333/me', (route) => {
+    // O pedido de verificação do CORS (OPTIONS) segue para a API de verdade.
+    if (route.request().method() !== 'GET') return route.fallback();
+    return route.fulfill({
+      headers: { 'access-control-allow-origin': 'http://localhost:5173' },
+      json: { state: 'email_unverified', email: STRANGER.email },
+    });
+  });
+  await page.goto('/sem-permissao');
+  await expect(heading(page, 'O Google não confirmou este e-mail')).toBeVisible();
+
+  await expectAccessibleScreen(page, 'e-mail não verificado');
 });

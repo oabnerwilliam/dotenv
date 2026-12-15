@@ -18,7 +18,7 @@ Como pessoa sem equipe, quero aceitar um convite ou achar uma equipe pelo nome e
 - Testes de isolamento: convite e pedido de uma equipe nunca alcançam outra; dois convites pendentes de equipes diferentes não entram sozinhos.
 - Regras do fluxo da spec ("API"): `User` criado no primeiro passo, aceitar convite ou criar equipe cancela os pedidos pendentes, aprovação de quem já tem vínculo vira 409, convite mostra quem convidou, poda e teto de pedidos. Testes de corrida, como os dos convites.
 - Limite de requisições **por conta**: mecanismo novo, com a decisão sobre várias instâncias da API.
-- Retira a trava de `OPEN_TEAMS` em produção (01b), no mesmo PR que troca o aceite de convite.
+- Retira a trava de `OPEN_TEAMS` em produção (01b), no mesmo PR que troca o aceite de convite: a recusa em `config/env.ts`, a ausência da variável em `infra/producao/compose.yml` e o teste `infra/producao/__tests__/compose.test.mjs`, que passa a conferir o contrário.
 
 ## A ver no planejamento
 

@@ -106,11 +106,14 @@ model Team {
   id        String   @id @default(uuid()) @db.Uuid
   name      String
   slug      String   @unique
-  // Fase 1: uma só equipe. Um índice único parcial, escrito em SQL na migração, aceita uma
-  // única linha com `true`. Os testes de isolamento criam a segunda equipe com `false`.
-  singleton Boolean  @default(true)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  // Se a equipe aparece na busca por nome (fase 4, 01c). Nasce oculta; um admin libera.
+  discoverable Boolean @default(false)
+  // Quem criou a equipe, para o limite de equipes por conta. Nulo na equipe que já existia antes
+  // da fase 4 (não conta no limite) e quando a conta some.
+  createdById String?  @map("created_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
+  createdBy          User?        @relation("TeamCreator", fields: [createdById], references: [id], onDelete: SetNull)
   memberships        Membership[]
   invites            Invite[]
   projects           Project[]
@@ -118,6 +121,8 @@ model Team {
   ingestTokens       IngestToken[]
   deployObservations DeployObservation[]
 
+  // Conta as equipes de uma pessoa para o limite de criação.
+  @@index([createdById])
   @@map("teams")
 }
 
@@ -131,6 +136,7 @@ model User {
   avatarUrl  String? @map("avatar_url")
 
   membership        Membership?
+  createdTeams      Team[]        @relation("TeamCreator")
   sentInvites       Invite[]
   events            Event[]
   reservations      Reservation[] @relation("ReservationUser")

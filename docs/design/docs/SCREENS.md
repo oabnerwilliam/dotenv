@@ -48,7 +48,7 @@ interface Evento { quando: string; ambiente: string; tipo: 'deploy'|'reserva'|'l
 5. **Histórico** (`App-Historico`): filtros Ambiente, Tipo, Período (7 dias, Hoje, 30 dias); eventos agrupados por dia, mais recentes primeiro; cada linha com hora, ambiente (inline com ponto de status), texto (verbo em negrito, branches/tickets em mono) e Tag da origem.
 6. **Configurações** (`App-Config`, `App-Config-Subpagina`): uma subpágina por painel (**Projeto**, **Ambientes**, **Serviços**, **Regras**, **Aviso do pipeline**, **Leituras das conexões**), desde a navegação 02. Ver "Configurações do projeto (fase 1)". Status do ticket e liberação automática entram na fase 2 (ver "Painel Regras: liberação automática").
 7. **Login** (`App-Login`): só `> Continuar com Google`. Sem e-mail, senha ou links. Ver "Acesso (fase 1)".
-8. **Criar equipe** (`App-Onb-Empresa`): nome, endereço (slug em mono) e primeiro projeto, sem stepper. Ver "Acesso (fase 1)". `App-Onb-Codigo` e `App-Onb-Tarefas` ficam para a fase de integrações.
+8. **Criar equipe** (`App-Onb-Empresa`): nome, endereço (slug em mono) e primeiro projeto, sem stepper. Ver "Acesso (fase 1)". Desde a fase 4 vem depois da **Escolha** (`App-Onb-Escolha`: criar ou entrar em uma equipe), para quem não tem equipe. `App-Onb-Codigo` e `App-Onb-Tarefas` ficam para a fase de integrações.
 
 ## Estados, busca e menu da equipe (artboards no grupo "Estados, busca e menu da equipe")
 Na fase 1, os estados do board são os de "Board e drawer (fase 1)": os três primeiros itens abaixo descrevem a fase de integrações.
@@ -71,11 +71,14 @@ Todas as telas desta seção usam `AuthLayout` (logo no topo, sem nav, menu late
 | `/login` | falha ao iniciar ou no retorno | `App-Login-Erro` |
 | `/auth/callback`, rotas protegidas | trocando o código ou consultando `/me` | `App-Sessao-Carregando` |
 | rotas protegidas | `/me` falhou (exceto 401) | `App-Sessao-Erro` |
+| `/onboarding` | sem equipe, com a criação liberada | `App-Onb-Escolha` |
+| `/onboarding` | sem equipe, sem permissão para criar | `App-Onb-Escolha-Sem-Criar` |
+| `/onboarding` | saindo | `App-Onb-Escolha-Saindo` |
 | `/onboarding/equipe` | formulário vazio | `App-Onb-Empresa` |
 | `/onboarding/equipe` | erro nos campos | `App-Onb-Empresa-Erro` |
 | `/onboarding/equipe` | enviando | `App-Onb-Empresa-Enviando` |
 | `/onboarding/equipe` | erro geral | `App-Onb-Empresa-Falha` |
-| `/sem-permissao` | não é membro nem convidado | `App-Sem-Permissao` |
+| `/sem-permissao` | e-mail que o Google não confirmou | `App-Sem-Permissao`, `-Saindo` |
 
 `/` exige login e leva o membro ao projeto padrão (se não estiver na lista, ao primeiro; sem projeto, mostra "Nenhum projeto ainda") (no futuro pode virar uma página pública de apresentação). A tela de status da API fica em `/status`, pública. Sessão ausente ou expirada leva a `/login`.
 
@@ -83,16 +86,24 @@ Todas as telas desta seção usam `AuthLayout` (logo no topo, sem nav, menu late
 - Um único botão. Ao clicar, fica desativado (só por `aria-disabled="true"`, sem perder o foco; novas ativações são ignoradas), mantém o rótulo e a linha de situação abaixo mostra "Abrindo o Google…". Se a página voltar do cache do navegador (botão Voltar), o botão volta a ficar ativo.
 - Falha: `Banner` laranja acima do botão, "Não foi possível entrar" / "O login com o Google não foi concluído. Tente de novo." Texto fixo: nunca repetir o parâmetro `error` da URL.
 
+### Escolha: criar ou entrar em uma equipe (fase 4)
+Para quem entrou com o e-mail verificado e ainda não tem equipe (estado `no_team`). Cartão de 560px (`AuthLayout`) com `h1` "Você ainda não faz parte de uma equipe", a frase "Crie a sua para começar ou entre em uma que já existe.", uma lista de duas opções, "E-mail em uso" e "Sair".
+- **Criar uma equipe** (`h2`): "Você vira admin, cria o primeiro projeto e convida quem trabalha com você." e o botão `> Criar equipe` (acento), que leva a `/onboarding/equipe`. Com `canCreateTeam` falso (chave de abertura desligada ou limite de equipes criadas alcançado; a tela não distingue), a opção continua à vista com `Tag` "Indisponível", o texto "A criação de equipes não está liberada para esta conta." e o botão desativado (`App-Onb-Escolha-Sem-Criar`).
+- **Entrar em uma equipe** (`h2`, com `Tag` "Em breve"): "Ainda não está disponível. Peça a um admin da equipe para convidar o e-mail abaixo." e o botão "Entrar em equipe" desativado. Sem destino até a história 01c da fase 4, que o troca por convites, busca e pedido.
+- Botão desativado: só por `aria-disabled="true"`, sem perder o foco, com `aria-describedby` apontando o texto da opção. Em 375px os botões das opções ocupam a largura toda.
+- Saindo: só "Sair" fica desativado, a linha "Saindo…" aparece embaixo e "Criar equipe" também deixa de navegar (`App-Onb-Escolha-Saindo`). O foco inicial é o `h1`.
+- Quem tem e-mail não verificado nunca vê esta tela: vai a "Sem permissão" (abaixo).
+
 ### Criar equipe
 - Começa vazio. O endereço acompanha o nome (slug) até a pessoa editá-lo. O slug do primeiro projeto é derivado do nome e não aparece na tela.
-- Erros ficam abaixo do campo, depois da dica; o foco vai ao primeiro campo com erro. Textos: "Informe o nome da equipe.", "Informe o nome do primeiro projeto.", "Informe o endereço." (endereço vazio), "Use letras minúsculas, números e hífens, sem hífen no começo ou no fim." (formato), "Use ao menos 2 letras ou números no nome do projeto."
-- Enviando: só "Criar equipe" fica desativado (só por `aria-disabled="true"`, sem perder o foco; novos envios são ignorados); abaixo das ações, "Criando a equipe…".
-- Erro geral: `Banner` laranja entre o último campo e as ações, título "Não foi possível criar a equipe" e, no detalhe, a mensagem da API (sem resposta: "Confira sua conexão e tente de novo."). Os valores digitados ficam. Se a equipe já existir (409), consultar `/me` de novo e seguir para a tela do estado retornado.
+- Erros ficam abaixo do campo, depois da dica; o foco vai ao primeiro campo com erro. Textos: "Informe o nome da equipe.", "Informe o nome do primeiro projeto.", "Informe o endereço." (endereço vazio), "Use letras minúsculas, números e hífens, sem hífen no começo ou no fim." (formato), "Use ao menos 2 letras ou números no nome do projeto." Endereço que já existe (a API devolve 409 no campo): "Este endereço já está em uso.", abaixo de "Endereço", com o foco nele; os valores digitados ficam.
+- Enviando: "Criar equipe" e "Voltar" ficam desativados (só por `aria-disabled="true"`, sem perder o foco; novos envios são ignorados); abaixo das ações, "Criando a equipe…".
+- Erro geral: `Banner` laranja entre o último campo e as ações, título "Não foi possível criar a equipe" e, no detalhe, a mensagem da API (sem resposta: "Confira sua conexão e tente de novo."; passou do limite de equipes criadas: "Você já criou o máximo de equipes permitido (3)."). Os valores digitados ficam. Em um 409 (a conta já faz parte de uma equipe, ou o endereço está em uso), consultar `/me` de novo: se a pessoa já é membro, segue para a tela do estado retornado; se não, a tela fica como está, com o erro.
 - Criada a equipe, a tela passa ao board do primeiro projeto, com o foco no `h1`. "Sair" durante o envio leva a `/login` e a resposta que chegar depois é ignorada.
-- Ações: `> Criar equipe` (Enter envia) e "Sair". Não há "Voltar".
+- Ações, nesta ordem: `> Criar equipe` (Enter envia), "Voltar" (desde a fase 4: leva à "Escolha", em `/onboarding`) e "Sair".
 
-### Sem permissão
-Painel tracejado com cadeado, `h1` "Você não tem acesso a esta equipe", texto sobre convite, "E-mail em uso" com o e-mail (quebra a linha se for longo) e "Sair". Texto: "Só entra quem faz parte da equipe ou recebeu um convite. Se esperava ter acesso, peça um convite para o e-mail abaixo ou saia para usar outra conta." (serve com ou sem outra conta salva). Saindo: `App-Sem-Permissao-Saindo`. Sem "Pedir acesso", sem lista de administradores e sem nome de equipe ou projeto (quem está de fora não recebe esses dados).
+### Sem permissão (e-mail não verificado)
+Desde a fase 4 esta tela é só de quem tem e-mail que o Google não confirmou (estado `email_unverified`): quem tem e-mail verificado e não tem equipe vê a "Escolha". Painel tracejado com cadeado, `h1` "O Google não confirmou este e-mail", texto "Sem o e-mail confirmado, não dá para criar nem entrar em uma equipe. Confirme o e-mail na sua conta do Google ou saia para usar outra conta." (serve com ou sem outra conta salva), "E-mail em uso" com o e-mail (quebra a linha se for longo; vazio se o token não trouxe e-mail) e "Sair". Saindo: `App-Sem-Permissao-Saindo`. Nenhuma das opções de equipe aparece, nem nome de equipe ou projeto (quem está de fora não recebe esses dados).
 
 ### Sessão
 - Carregando: painel em esqueleto com `role="status"`, `aria-busy="true"` e o texto "Carregando sua sessão" para leitor de tela. Sem pulso com `prefers-reduced-motion`.

@@ -24,13 +24,41 @@ describe('roleSchema', () => {
 
 describe('meSchema', () => {
   it('meSchema aceita os três estados e recusa estado desconhecido', () => {
-    const needsTeam = { state: 'needs_team', email: 'dono@acme.example' };
-    const notInvited = { state: 'not_invited', email: 'visita@acme.example' };
+    const noTeam = { state: 'no_team', email: 'dono@acme.example', canCreateTeam: true };
+    const unverified = { state: 'email_unverified', email: 'visita@acme.example' };
 
     expect(meSchema.parse(member)).toEqual(member);
-    expect(meSchema.parse(needsTeam)).toEqual(needsTeam);
-    expect(meSchema.parse(notInvited)).toEqual(notInvited);
-    expect(meSchema.safeParse({ ...needsTeam, state: 'outro' }).success).toBe(false);
+    expect(meSchema.parse(noTeam)).toEqual(noTeam);
+    expect(meSchema.parse({ ...noTeam, canCreateTeam: false })).toEqual({
+      ...noTeam,
+      canCreateTeam: false,
+    });
+    expect(meSchema.parse(unverified)).toEqual(unverified);
+    expect(meSchema.safeParse({ ...noTeam, state: 'outro' }).success).toBe(false);
+  });
+
+  // Os estados da fase 1 deixaram de existir: um app antigo falando com uma API nova (ou o
+  // contrário) deve falhar na validação, e não tratar a resposta como outra coisa.
+  it('recusa os estados antigos e o "sem equipe" sem dizer se a pessoa pode criar', () => {
+    expect(meSchema.safeParse({ state: 'needs_team', email: 'dono@acme.example' }).success).toBe(
+      false,
+    );
+    expect(meSchema.safeParse({ state: 'not_invited', email: 'visita@acme.example' }).success).toBe(
+      false,
+    );
+    expect(meSchema.safeParse({ state: 'no_team', email: 'dono@acme.example' }).success).toBe(
+      false,
+    );
+  });
+
+  it('o e-mail não verificado não carrega nenhuma das opções', () => {
+    const parsed = meSchema.parse({
+      state: 'email_unverified',
+      email: 'visita@acme.example',
+      canCreateTeam: true,
+    });
+
+    expect(parsed).toEqual({ state: 'email_unverified', email: 'visita@acme.example' });
   });
 
   it('aceita membro com avatar e sem projeto ativo', () => {

@@ -88,14 +88,15 @@ export function useRemoveMember(id: string, self: boolean, done: () => void) {
     networkMode: 'always',
     onSuccess: async (removed: Member) => {
       if (self) {
-        // Antes de o guard de rota redirecionar: a tela de "sem permissão" começa no título.
-        focusTitleOn('/sem-permissao');
+        // Antes de o guard de rota redirecionar: a tela de escolha começa no título.
+        focusTitleOn('/onboarding');
         const queryKey = queryKeys.me(userId);
         // Uma consulta em andamento traria o estado antigo e apagaria o que vamos gravar.
         await queryClient.cancelQueries({ queryKey });
-        const left: Me = { state: 'not_invited', email: removed.email };
+        const left: Me = { state: 'no_team', email: removed.email, canCreateTeam: false };
         queryClient.setQueryData<Me>(queryKey, left);
-        // O `/me` continua sendo a palavra final, quando responder.
+        // `canCreateTeam` falso é provisório (fecha a opção até saber): o `/me` continua sendo a palavra
+        // final, quando responder.
         void queryClient.invalidateQueries({ queryKey });
         return;
       }

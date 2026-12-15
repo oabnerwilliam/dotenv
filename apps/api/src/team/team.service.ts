@@ -8,6 +8,7 @@ import { Prisma } from '../generated/prisma/client';
 import { MeService } from '../me/me.service';
 import { saveUser } from '../me/save-user';
 import { PrismaService } from '../prisma/prisma.service';
+import { creationLimitReached, mayCreateTeams } from './team-creation';
 
 @Injectable()
 export class TeamService {
@@ -18,48 +19,53 @@ export class TeamService {
     private readonly me: MeService,
   ) {}
 
-  // Cria a primeira equipe: só o dono do app (`OWNER_EMAIL`), e uma vez só.
+  // Cria uma equipe para quem não tem nenhuma: a pessoa vira admin e a equipe ganha o primeiro
+  // projeto. Vale para o dono do app e, com `OPEN_TEAMS` ligada, para qualquer pessoa com e-mail
+  // verificado; em ambos, até o limite de equipes por conta.
   async create(auth: VerifiedToken, input: CreateTeamInput): Promise<Me> {
-    // A autorização vem antes de tudo: quem não é o dono nem descobre se a equipe existe.
+    // A autorização vem antes de tudo: quem não pode criar nem descobre se o endereço existe.
     const email = await this.identity.verifiedEmail(auth.supabaseId);
-    if (email !== this.env.OWNER_EMAIL) {
+    if (!email || !mayCreateTeams(this.env, email)) {
       throw new AppError('FORBIDDEN', 'Esta conta não pode criar a equipe.');
     }
 
     try {
       // Tudo ou nada: pessoa, equipe, vínculo de admin e primeiro projeto.
       await this.prisma.$transaction(async (tx) => {
-        // Sem filtro por equipe de propósito, como no convite: a pergunta é se a pessoa tem
-        // vínculo em qualquer uma. É lido antes da equipe principal porque cada consulta enxerga
-        // o que acabou de ser gravado: quem perde uma disputa e acha o vínculo da vencedora acha
-        // também a equipe, e ouve "já foi criada".
+        // Sem filtro por equipe de propósito: a pergunta é se a pessoa tem vínculo em qualquer
+        // uma. Uma pessoa participa de uma equipe só. A recusa vem antes de `saveUser`, que já
+        // gravaria na linha dela.
         const linked = await tx.membership.findFirst({
           where: { user: { OR: [{ email }, { supabaseId: auth.supabaseId }] } },
           select: { id: true },
         });
-        if (await this.mainTeamExists(tx)) throw alreadyCreated();
-        // Uma pessoa participa de uma equipe só. A recusa vem antes de `saveUser`, que já
-        // gravaria na linha dela.
         if (linked) throw alreadyInTeam();
+        if (await creationLimitReached(tx, this.env, email, auth.supabaseId)) {
+          throw limitReached(this.env.TEAM_CREATION_LIMIT);
+        }
+        await this.assertAddressFree(tx, input.slug);
 
         const user = await saveUser(tx, auth, email);
         await tx.team.create({
           data: {
             name: input.name,
             slug: input.slug,
+            createdById: user.id,
             memberships: { create: { userId: user.id, role: 'admin' } },
             projects: { create: { name: input.project.name, slug: input.project.slug } },
           },
         });
       });
     } catch (error) {
-      // Duas requisições ao mesmo tempo passam pela conferência acima. Quem decide é o banco,
-      // pelos índices únicos: a segunda recebe P2002 e a transação dela é desfeita. Outra
-      // violação de unicidade também dá P2002, então só vale "já foi criada" se a equipe existir;
-      // o resto segue como erro interno, registrado no log.
-      const duplicate =
-        error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
-      if (duplicate && (await this.mainTeamExists(this.prisma))) throw alreadyCreated();
+      // Duas requisições ao mesmo tempo passam pelas conferências acima. Quem decide é o banco,
+      // pelos índices únicos, e a que perde recebe P2002 com a transação desfeita. Duas coisas
+      // podem tê-la causado, e a resposta de cada uma é diferente: a pessoa ganhou um vínculo
+      // (outra requisição dela) ou outra pessoa ficou com o endereço. O resto segue como erro
+      // interno, registrado no log.
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        if (await this.isMember(email, auth.supabaseId)) throw alreadyInTeam();
+        if (await this.addressTaken(input.slug)) throw addressTaken();
+      }
       throw error;
     }
 
@@ -68,16 +74,34 @@ export class TeamService {
     return member;
   }
 
-  private async mainTeamExists(db: Prisma.TransactionClient): Promise<boolean> {
-    const team = await db.team.findFirst({ where: { singleton: true }, select: { id: true } });
-    return team !== null;
+  // O endereço é único no mundo. A conferência dá o erro no campo; a corrida é decidida pelo banco.
+  private async assertAddressFree(db: Prisma.TransactionClient, slug: string): Promise<void> {
+    const taken = await db.team.findUnique({ where: { slug }, select: { id: true } });
+    if (taken) throw addressTaken();
   }
-}
 
-function alreadyCreated(): AppError {
-  return new AppError('CONFLICT', 'A equipe já foi criada.');
+  private async addressTaken(slug: string): Promise<boolean> {
+    return (await this.prisma.team.findUnique({ where: { slug }, select: { id: true } })) !== null;
+  }
+
+  private async isMember(email: string, supabaseId: string): Promise<boolean> {
+    const linked = await this.prisma.membership.findFirst({
+      where: { user: { OR: [{ email }, { supabaseId }] } },
+      select: { id: true },
+    });
+    return linked !== null;
+  }
 }
 
 function alreadyInTeam(): AppError {
   return new AppError('CONFLICT', 'Esta conta já faz parte de uma equipe.');
+}
+
+function addressTaken(): AppError {
+  const message = 'Este endereço já está em uso.';
+  return new AppError('CONFLICT', message, { slug: message });
+}
+
+function limitReached(limit: number): AppError {
+  return new AppError('RATE_LIMITED', `Você já criou o máximo de equipes permitido (${limit}).`);
 }

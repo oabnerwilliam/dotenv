@@ -25,7 +25,7 @@ const textbox = (page: Page, name: string) => page.getByRole('textbox', { name }
 const dialog = (page: Page, name: string) => page.getByRole('dialog', { name });
 const people = (page: Page) => page.getByRole('list', { name: 'Pessoas na equipe' });
 const invites = (page: Page) => page.getByRole('list', { name: 'Convites pendentes' });
-const noAccess = (page: Page) => heading(page, 'Você não tem acesso a esta equipe');
+const noTeam = (page: Page) => heading(page, 'Você ainda não faz parte de uma equipe');
 
 /** Os botões de uma linha dizem de quem ela é: "Remover Nome (e-mail)". */
 const rowButton = (page: Page, action: string, { name, email }: TestUser) =>
@@ -131,11 +131,11 @@ test('convite ponta a ponta', async ({ page, browser }) => {
 
   // A próxima ação dentro do app, sem recarregar, já é recusada.
   await openMembers(guest);
-  await expect(guest).toHaveURL('/sem-permissao');
-  await expect(noAccess(guest)).toBeFocused();
+  await expect(guest).toHaveURL('/onboarding');
+  await expect(noTeam(guest)).toBeFocused();
   await guest.reload();
-  await expect(noAccess(guest)).toBeVisible();
-  await expect(guest).toHaveURL('/sem-permissao');
+  await expect(noTeam(guest)).toBeVisible();
+  await expect(guest).toHaveURL('/onboarding');
   await guest.context().close();
 });
 
@@ -271,10 +271,10 @@ test('remover a si mesmo leva a "sem permissão", com o foco no título', async 
   await removeButton(page, OWNER).click();
   await expect(dialog(page, 'Remover seu acesso')).toContainText('Acme');
   await button(page, 'Remover meu acesso').click();
-  await expect(page).toHaveURL('/sem-permissao');
-  await expect(noAccess(page)).toBeFocused();
+  await expect(page).toHaveURL('/onboarding');
+  await expect(noTeam(page)).toBeFocused();
   await page.reload();
-  await expect(noAccess(page)).toBeVisible();
+  await expect(noTeam(page)).toBeVisible();
 });
 
 // O jsdom não mede layout nem cor: contraste, tamanho e quebra de linha só no navegador.

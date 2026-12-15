@@ -368,6 +368,54 @@ describe('consulta periódica dos tickets ligados', () => {
     expect((await reload(other.id)).ticketTitle).toBe('Título antigo');
   });
 
+  // As duas equipes com a mesma chave de ticket e conexões válidas: cada ambiente precisa receber
+  // a resposta da conexão da própria equipe. Com a conexão da Vega inválida (o teste acima), uma
+  // resposta da Acme que chegasse à Vega só pareceria "não lida".
+  it('mesma chave de ticket nas duas equipes: cada ambiente recebe a resposta da própria conexão', async () => {
+    await connectTracker(send, teams.a.admin, teams.a.project.slug, 'valido-acme');
+    await connectTracker(send, teams.b.admin, teams.b.project.slug, 'valido-vega');
+    const acme = await environment('atlas', 'TAREFA-1');
+    const vega = await environment('atlas', 'TAREFA-1', 'tracker', teams.b.project.id);
+    fakeTickets.byToken = {
+      'valido-acme': { 'TAREFA-1': fakeTicket('TAREFA-1', 'Título da Acme', 'Em teste') },
+      'valido-vega': { 'TAREFA-1': fakeTicket('TAREFA-1', 'Título da Vega', 'Pronto') },
+    };
+
+    expect(await sync.readDue()).toBe(2);
+
+    expect(await reload(acme.id)).toMatchObject({
+      ticketTitle: 'Título da Acme',
+      ticketStatus: 'Em teste',
+    });
+    expect(await reload(vega.id)).toMatchObject({
+      ticketTitle: 'Título da Vega',
+      ticketStatus: 'Pronto',
+    });
+    // Cada ambiente ganhou o próprio evento, e nenhum ficou na equipe errada.
+    const events = await edited();
+    expect(events.map((event) => event.environmentId).sort()).toEqual([acme.id, vega.id].sort());
+  });
+
+  // O banco aceita ligar ao projeto a conexão de tarefas de outra equipe (a chave estrangeira só
+  // olha o id): a defesa é abrir a conexão com a equipe do projeto.
+  it('conexão de tarefas de outra equipe ligada ao projeto por engano: a plataforma nem é chamada', async () => {
+    const theirs = await connectTracker(send, teams.b.admin, teams.b.project.slug, 'valido-vega');
+    await prisma.project.update({
+      where: { id: teams.a.project.id },
+      data: { trackerConnectionId: theirs },
+    });
+    const env = await environment('atlas', 'TAREFA-1');
+    fakeTickets.byToken = {
+      'valido-vega': { 'TAREFA-1': fakeTicket('TAREFA-1', 'Título da Vega') },
+    };
+
+    await sync.readDue();
+
+    expect(fakeTickets.reads).toEqual([]);
+    expect((await reload(env.id)).ticketTitle).toBe('Título antigo');
+    expect(await edited()).toHaveLength(0);
+  });
+
   // História 20: o responsável do ticket vira o Dev.
   describe('Dev pelo responsável do ticket', () => {
     const assign = (assignee: string | null) => {

@@ -28,7 +28,7 @@ Hoje o app serve **uma equipe só, fechada por convite**: quem não foi convidad
 - Uma pessoa entrar numa equipe sem ter aceitado ou sem um admin ter aprovado.
 - A busca expor equipes que escolheram não aparecer.
 - Abrir a criação de equipes em produção sem a proteção contra abuso.
-- Uma conta sem e-mail verificado pelo Google criar equipe, buscar, pedir entrada ou aceitar convite. Vale a regra da fase 1 (item 3): **toda rota nova exige e-mail verificado** (`identity.verifiedEmail`). Quem não o tem continua vendo só a tela de "e-mail não verificado" (hoje `not_invited`), sem nenhuma das opções.
+- Uma conta sem e-mail verificado pelo Google criar equipe, buscar, pedir entrada ou aceitar convite. Vale a regra da fase 1 (item 3): **toda rota nova exige e-mail verificado** (`identity.verifiedEmail`). Quem não o tem recebe o estado `email_unverified` e vê só a tela de "e-mail não verificado", sem nenhuma das opções.
 
 ## Decisões do usuário (2026-12-15)
 
@@ -87,7 +87,7 @@ Riscos menores, sem vazamento hoje:
 - `Membership`: continua com `userId` único. Uma equipe por pessoa.
 - `Invite`: ganha o estado `declined` (recusado pela pessoa). O convite deixa de virar vínculo no `GET /me`.
 - `JoinRequest` (nova): `id`, `teamId`, `userId`, `status` (`pending`, `approved`, `rejected`, `canceled`), `decidedById`, `role` (papel dado na aprovação), datas. Índice único parcial: um pedido `pending` por pessoa. RLS ligado, sem políticas.
-- `GET /me` passa a devolver um só estado "sem equipe" (`no_team`), no lugar de `needs_team` e `not_invited`, com os convites pendentes da pessoa.
+- `GET /me` passa a devolver `no_team` (e-mail verificado, sem equipe; traz `email` e `canCreateTeam`, e na 01c os convites pendentes) no lugar de `needs_team` e `not_invited`, e `email_unverified` (o Google não confirmou o e-mail) à parte. Decidido no planejamento da 01b: um estado só para as duas situações misturaria quem pode escolher com quem não pode nada.
 
 ## API (esboço)
 
@@ -140,9 +140,9 @@ Decididas em 2026-12-15:
 
 A 01b se planeja em outra sessão. O que já está decidido e o que sobra:
 
-- **Decidido:** tela de escolha (criar equipe funciona; "Entrar em equipe" mostra um aviso até a 01c), `GET /me` com um só estado `no_team`, migração (sai `singleton`, entram `discoverable` e `createdById`), `POST /team` aberto com `OPEN_TEAMS` (trava em produção até a 01c) e `TEAM_CREATION_LIMIT` = 3, conflito de slug vira 409, e-mail verificado em toda rota nova.
+- **Decidido:** tela de escolha (criar equipe funciona; "Entrar em equipe" mostra um aviso até a 01c), `GET /me` com os estados `no_team` (e-mail verificado) e `email_unverified` (à parte), migração (sai `singleton`, entram `discoverable` e `createdById`), `POST /team` aberto com `OPEN_TEAMS` (trava em produção até a 01c) e `TEAM_CREATION_LIMIT` = 3, conflito de slug vira 409, e-mail verificado em toda rota nova.
 - **Antes de entregar:** fechar as cinco lacunas de teste de isolamento ("Lacunas de teste que a 01b fecha").
-- **A decidir no planejamento (técnico):** onde mora a contagem do limite (consulta por `createdById` dentro da transação travada); como o front trata o estado `no_team` no lugar de `needs_team` e `not_invited` (`RequireMember.tsx`, `NoAccessPage.tsx`, `CreateTeamPage`); nome e texto das telas.
+- **A decidir no planejamento (técnico):** onde mora a contagem do limite (consulta por `createdById` dentro da transação travada); (resolvido na 01b: `/onboarding` é a escolha, `/onboarding/equipe` o formulário, `/sem-permissao` só o e-mail não verificado); nome e texto das telas.
 - **Ler antes:** esta spec, o [ADR 0013](../../adr/0013-equipes-abertas.md), `docs/backlog/pendencias.md`, `docs/design/` e as telas atuais em `docs/design/screens/` (a nova tela de escolha nasce lá antes do código). Código: `apps/api/src/me/me.service.ts`, `apps/api/src/team/team.service.ts`, `apps/api/prisma/schema.prisma`, `packages/shared/src/auth.ts`, `apps/web/src/app/RequireMember.tsx`.
 - **Branch e PR:** `feat/f4-01b-criar-equipe-aberta` e `feat(fase 4): …`.
 

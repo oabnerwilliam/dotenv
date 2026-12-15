@@ -9,8 +9,8 @@ import { SessionLoading } from './layout/SessionLoading';
 
 const HOME_BY_STATE: Record<Me['state'], string> = {
   member: '/',
-  needs_team: '/onboarding/equipe',
-  not_invited: '/sem-permissao',
+  no_team: '/onboarding',
+  email_unverified: '/sem-permissao',
 };
 
 /** Guarda o endereço pedido e leva ao login. */
@@ -25,7 +25,15 @@ function GoToLogin() {
 type GuardProps = { children: ReactNode };
 
 /** Mostra o conteúdo só a quem está no estado pedido; os demais vão para a tela deles. */
-export function RequireState({ state, children }: GuardProps & { state: Me['state'] }) {
+export function RequireState({
+  state,
+  creating = false,
+  children,
+}: GuardProps & {
+  state: Me['state'];
+  /** Só deixa passar quem pode criar equipe: sem isso o envio só levaria a uma recusa, e a tela de escolha explica o motivo. */
+  creating?: boolean;
+}) {
   const session = useSession();
   const me = useMe();
 
@@ -40,6 +48,9 @@ export function RequireState({ state, children }: GuardProps & { state: Me['stat
     );
   }
   if (me.data.state !== state) return <Navigate to={HOME_BY_STATE[me.data.state]} replace />;
+  if (creating && me.data.state === 'no_team' && !me.data.canCreateTeam) {
+    return <Navigate to={HOME_BY_STATE.no_team} replace />;
+  }
   return children;
 }
 

@@ -8,8 +8,8 @@ import {
   ME_URL,
   MEMBER,
   meAnswers,
-  NEEDS_TEAM,
-  NOT_INVITED,
+  NO_TEAM,
+  NO_TEAM_CLOSED,
   renderApp,
 } from '../../test/renderApp';
 import { server } from '../../test/server';
@@ -36,14 +36,14 @@ function meStopsAnswering() {
   server.use(
     http.get(ME_URL, async () => {
       await delay('infinite');
-      return HttpResponse.json(NEEDS_TEAM);
+      return HttpResponse.json(NO_TEAM);
     }),
   );
 }
 
 async function openPage() {
   seedSession();
-  const me = meAnswers(NEEDS_TEAM);
+  const me = meAnswers(NO_TEAM);
   const app = renderApp('/onboarding/equipe');
   await screen.findByRole('heading', { level: 1, name: 'Crie a equipe' });
   const teamName = screen.getByRole('textbox', { name: 'Nome da equipe' });
@@ -255,11 +255,97 @@ describe('CreateTeamPage', () => {
   it('409 segue para a tela do estado que o /me devolver', async () => {
     const { user, submit, path } = await openFilledPage();
     teamAnswers({ code: 'CONFLICT', message: 'A equipe já existe.' }, 409);
-    meAnswers(NOT_INVITED);
+    meAnswers(MEMBER);
+    projectsAnswers([{ id: 'p1', name: 'Atlas', slug: 'atlas' }]);
 
     await user.click(submit);
 
-    await waitFor(() => expect(path()).toBe('/sem-permissao'));
+    await waitFor(() => expect(path()).toBe('/p/atlas'));
+  });
+
+  it('409 de endereço em uso aparece no campo, com o foco, e os valores ficam', async () => {
+    const { user, submit, address, teamName, project, path } = await openFilledPage();
+    teamAnswers(
+      {
+        code: 'CONFLICT',
+        message: 'Este endereço já está em uso.',
+        fields: { slug: 'Este endereço já está em uso.' },
+      },
+      409,
+    );
+
+    await user.click(submit);
+
+    await waitFor(() => expect(address).toHaveAttribute('aria-invalid', 'true'));
+    expect(address).toHaveAccessibleDescription(/Este endereço já está em uso\.$/);
+    expect(address).toHaveFocus();
+    expect(teamName).toHaveValue('Acme');
+    expect(address).toHaveValue('acme');
+    expect(project).toHaveValue('Atlas');
+    expect(path()).toBe('/onboarding/equipe');
+  });
+
+  it('passou do limite de equipes: a faixa traz a mensagem da API e os valores ficam', async () => {
+    const { user, submit, teamName } = await openFilledPage();
+    teamAnswers(
+      { code: 'RATE_LIMITED', message: 'Você já criou o máximo de equipes permitido (3).' },
+      429,
+    );
+
+    await user.click(submit);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Você já criou o máximo de equipes permitido (3).');
+    expect(teamName).toHaveValue('Acme');
+  });
+
+  it('"Voltar" leva à escolha, sem enviar nada', async () => {
+    const { user, path } = await openPage();
+    const received = teamAnswers(MEMBER);
+
+    await user.click(screen.getByRole('link', { name: 'Voltar' }));
+
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Você ainda não faz parte de uma equipe',
+      }),
+    ).toBeVisible();
+    expect(path()).toBe('/onboarding');
+    expect(received).toEqual([]);
+  });
+
+  it('durante o envio, "Voltar" fica desativado e não navega', async () => {
+    const { user, submit, path } = await openFilledPage();
+    server.use(
+      http.post(TEAM_URL, async () => {
+        await delay('infinite');
+        return HttpResponse.json(MEMBER);
+      }),
+    );
+
+    await user.click(submit);
+
+    const back = await screen.findByRole('button', { name: 'Voltar' });
+    expect(back).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.queryByRole('link', { name: 'Voltar' })).toBeNull();
+    await user.click(back);
+    expect(path()).toBe('/onboarding/equipe');
+  });
+
+  it('sem a criação liberada, o endereço direto leva à escolha', async () => {
+    seedSession();
+    meAnswers(NO_TEAM_CLOSED);
+
+    const app = renderApp('/onboarding/equipe');
+
+    await waitFor(() => expect(app.path()).toBe('/onboarding'));
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Você ainda não faz parte de uma equipe',
+      }),
+    ).toBeVisible();
   });
 
   it('sem resposta da API, a faixa pede para conferir a conexão e os valores ficam', async () => {

@@ -15,10 +15,15 @@ import { RequireMember, RequireState } from './RequireMember';
 // O que a pessoa vê logo ao entrar (board, início e login) vai no primeiro arquivo. O resto
 // carrega quando é aberto, cada tela no seu.
 const ConnectionReadingsPanel = lazyPage(() =>
-  import('../features/pipeline-notice/ConnectionReadingsPanel').then((m) => m.ConnectionReadingsPanel),
+  import('../features/pipeline-notice/ConnectionReadingsPanel').then(
+    (m) => m.ConnectionReadingsPanel,
+  ),
 );
 const ConnectionsPage = lazyPage(() =>
   import('../features/connections/ConnectionsPage').then((m) => m.ConnectionsPage),
+);
+const ChooseTeamPage = lazyPage(() =>
+  import('../pages/ChooseTeamPage').then((m) => m.ChooseTeamPage),
 );
 const CreateTeamPage = lazyPage(() =>
   import('../pages/CreateTeamPage').then((m) => m.CreateTeamPage),
@@ -131,9 +136,19 @@ export const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
   { path: '/auth/callback', element: <AuthCallbackPage /> },
   {
+    path: '/onboarding',
+    element: (
+      <RequireState state="no_team">
+        <PageChunk frame="auth">
+          <ChooseTeamPage />
+        </PageChunk>
+      </RequireState>
+    ),
+  },
+  {
     path: '/onboarding/equipe',
     element: (
-      <RequireState state="needs_team">
+      <RequireState state="no_team" creating>
         <PageChunk frame="auth">
           <CreateTeamPage />
         </PageChunk>
@@ -143,7 +158,7 @@ export const routes: RouteObject[] = [
   {
     path: '/sem-permissao',
     element: (
-      <RequireState state="not_invited">
+      <RequireState state="email_unverified">
         <PageChunk frame="auth">
           <NoAccessPage />
         </PageChunk>

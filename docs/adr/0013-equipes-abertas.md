@@ -12,7 +12,8 @@ O app foi desenhado para uma equipe só, fechada por convite (índice `teams_sin
 2. **Ninguém entra numa equipe sem consentir e sem ser aceito.** O convite deixa de virar vínculo sozinho: a pessoa aceita ou recusa. O pedido de entrada só vira vínculo quando um admin aprova (e escolhe o papel). Isso fecha o risco de um desconhecido puxar alguém para a equipe dele.
 3. **A equipe nasce oculta da busca.** `discoverable` é falso por padrão; um admin libera. A busca devolve só nome e endereço, com mínimo de letras e limite.
 4. **A abertura tem chave e limite.** `OPEN_TEAMS` (desligada por padrão) e `TEAM_CREATION_LIMIT` por conta (3). Com a chave desligada o comportamento de hoje se mantém.
-5. **A separação continua no código, agora com testes que a provam** (duas equipes em cada rota de negócio, em cada sincronizador e na ingestão). Chaves estrangeiras compostas e RLS com política ficam como evolução, não como pré-requisito.
+5. **O `GET /me` separa quem pode escolher de quem não pode nada.** `no_team` (e-mail verificado, sem equipe, com `canCreateTeam` calculado no servidor) leva à tela de escolha; `email_unverified` (o Google não confirmou o e-mail) leva à tela de sem acesso, sem opção nenhuma. Um estado só para os dois obrigaria o front a adivinhar o que oferecer.
+6. **A separação continua no código, agora com testes que a provam** (duas equipes em cada rota de negócio, em cada sincronizador e na ingestão). Chaves estrangeiras compostas e RLS com política ficam como evolução, não como pré-requisito.
 
 ## Alternativas descartadas
 
@@ -25,5 +26,6 @@ O app foi desenhado para uma equipe só, fechada por convite (índice `teams_sin
 
 - O banco continua sem barreira própria: uma consulta nova que esqueça o filtro vaza entre equipes. A regra "toda consulta filtrada pela equipe, com teste de isolamento" passa a valer com mais peso, e cada história da fase 4 a cumpre.
 - Os sincronizadores varrem todas as equipes em fila única; com muitas equipes, uma plataforma lenta atrasa as outras (em `pendencias.md`).
+- O endereço (slug) é único no mundo: o 409 "Este endereço já está em uso." do `POST /team` revela a qualquer conta com e-mail verificado que o endereço existe, mesmo o de equipe oculta da busca. Aceito (spec da fase 4): a alternativa seria gerar o endereço sozinho; a sondagem só é possível a quem pode criar equipe (chave ligada ou conta do dono) e conta no limite de requisições.
 - A busca por nome permite descobrir equipes liberadas; o limite de requisições reduz a varredura, mas não a impede.
 - Mudar de equipe exige sair da atual. "Sair da equipe" entra na 01c (decidido em 2026-12-15); até lá, só um admin remove a pessoa.

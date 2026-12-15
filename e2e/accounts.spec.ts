@@ -18,7 +18,7 @@ const avatar = (page: Page) => page.getByRole('button', { name: OWNER.name, exac
 const menuItem = (page: Page, name: string) => page.getByRole('menuitem', { name, exact: true });
 const account = (page: Page, name: string) =>
   page.getByRole('menuitemradio', { name: new RegExp(name) });
-const NO_ACCESS = 'Você não tem acesso a esta equipe';
+const NO_TEAM = 'Você ainda não faz parte de uma equipe';
 
 /** A dona com a equipe criada, no board, e a conta de uma pessoa de fora salva no navegador. */
 async function enterWithTwoAccounts(page: Page) {
@@ -56,8 +56,8 @@ test('trocar de conta e sair volta à anterior', async ({ page }) => {
   await expect(account(page, OWNER.name)).toHaveAttribute('aria-checked', 'true');
   await account(page, STRANGER.name).click();
 
-  await expect(page).toHaveURL('/sem-permissao');
-  await expect(heading(page, NO_ACCESS)).toBeVisible();
+  await expect(page).toHaveURL('/onboarding');
+  await expect(heading(page, NO_TEAM)).toBeVisible();
   await expect(page.getByText(STRANGER.email)).toBeVisible();
 
   const logout = await holdLogout(page);
@@ -105,7 +105,7 @@ test('pelo menu, sair mantém o item focado até terminar', async ({ page }) => 
   logout.release();
 
   // A única outra conta é a de fora da equipe.
-  await expect(page).toHaveURL('/sem-permissao');
+  await expect(page).toHaveURL('/onboarding');
   expect(logout.calls.count).toBe(1);
 });
 
@@ -118,8 +118,8 @@ test('a segunda aba acompanha a troca', async ({ page, context }) => {
   await avatar(page).click();
   await account(page, STRANGER.name).click();
 
-  await expect(heading(page, NO_ACCESS)).toBeVisible();
-  await expect(other).toHaveURL('/sem-permissao');
+  await expect(heading(page, NO_TEAM)).toBeVisible();
+  await expect(other).toHaveURL('/onboarding');
   await expect(other.getByText(STRANGER.email)).toBeVisible();
 });
 

@@ -74,7 +74,7 @@ const ITENS = {
       exigir(resposta.status === 200, `/me: status ${resposta.status}`);
       // Sem identidade do Google, a API não confia no e-mail: e não grava nada.
       const { state } = await resposta.json();
-      exigir(state === 'not_invited', `/me: ${state}`);
+      exigir(state === 'email_unverified', `/me: ${state}`);
 
       const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
       const falsa = await eu(sessaoDe(conta, privateKey));

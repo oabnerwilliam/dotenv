@@ -5,8 +5,8 @@ import type { PrismaService } from '../../src/prisma/prisma.service';
 // Duas equipes completas, para provar que uma nunca enxerga a outra. Usar nos testes de
 // isolamento de toda rota de negócio. Pressupõe o banco vazio (`resetDb`).
 export async function createTwoTeams(prisma: PrismaService) {
-  async function createTeam(slug: string, name: string, singleton: boolean) {
-    const team = await prisma.team.create({ data: { name, slug, singleton } });
+  async function createTeam(slug: string, name: string) {
+    const team = await prisma.team.create({ data: { name, slug } });
     const project = await prisma.project.create({
       data: { teamId: team.id, name: `Projeto ${name}`, slug: `projeto-${slug}` },
     });
@@ -32,8 +32,7 @@ export async function createTwoTeams(prisma: PrismaService) {
   }
 
   return {
-    a: await createTeam('acme', 'Acme', true),
-    // Só uma equipe pode ser `singleton`; a segunda existe apenas nos testes.
-    b: await createTeam('vega', 'Vega', false),
+    a: await createTeam('acme', 'Acme'),
+    b: await createTeam('vega', 'Vega'),
   };
 }

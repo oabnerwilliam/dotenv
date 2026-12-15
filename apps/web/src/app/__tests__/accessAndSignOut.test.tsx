@@ -44,7 +44,7 @@ describe('perda de acesso', () => {
 
     await screen.findByRole('heading', {
       level: 1,
-      name: 'Você não tem acesso a esta equipe',
+      name: 'Você ainda não faz parte de uma equipe',
     });
     // A tela nova aparece antes de assinar o `/me` e, ao assinar, consulta de novo: sem a pausa,
     // o "parado" pode ser o intervalo entre o ciclo antigo e o dela. Depois, as repetições não têm
@@ -54,7 +54,7 @@ describe('perda de acesso', () => {
     const settled = me.count;
     await pause();
 
-    expect(app.path()).toBe('/sem-permissao');
+    expect(app.path()).toBe('/onboarding');
     expect(asked).toEqual({ members: 1, projects: 1 });
     // Depois disso, silêncio. No máximo: um pedido interrompido pela segunda recusa, um ciclo
     // (consulta e três repetições) pela recusa e outro quando a tela nova monta.

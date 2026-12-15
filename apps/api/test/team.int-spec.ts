@@ -4,6 +4,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { IdentityVerifier } from '../src/auth/identity-verifier';
 import { JWKS } from '../src/auth/token-verifier';
+import { ENV, type Env } from '../src/config/env';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { TeamService } from '../src/team/team.service';
 import { createApp } from './create-app';
@@ -11,8 +12,14 @@ import { createIdentityStub, createTestAuth } from './support/auth';
 import { resetDb } from './support/reset-db';
 
 const OWNER = 'dono@acme.example';
+const GUEST = 'visita@acme.example';
 // Sem `fields`: não há campo do formulário que resolva.
 const ALREADY_IN_TEAM = { code: 'CONFLICT', message: 'Esta conta já faz parte de uma equipe.' };
+const ADDRESS_TAKEN = {
+  code: 'CONFLICT',
+  message: 'Este endereço já está em uso.',
+  fields: { slug: 'Este endereço já está em uso.' },
+};
 const BODY = {
   name: '  Acme  ',
   slug: 'acme',
@@ -25,6 +32,7 @@ describe('POST /team', () => {
   let auth: Awaited<ReturnType<typeof createTestAuth>>;
   let app: INestApplication;
   let prisma: PrismaService;
+  let env: Env;
 
   beforeAll(async () => {
     // Com maiúsculas e espaços: a comparação precisa ser entre e-mails normalizados.
@@ -38,11 +46,15 @@ describe('POST /team', () => {
         .useValue(identity),
     );
     prisma = app.get(PrismaService);
+    env = app.get<Env>(ENV);
   });
 
   beforeEach(async () => {
     await resetDb(prisma);
     identity.reset();
+    // As chaves são lidas a cada requisição: cada teste liga a que precisa.
+    env.OPEN_TEAMS = false;
+    env.TEAM_CREATION_LIMIT = 3;
   });
 
   afterAll(async () => {
@@ -75,6 +87,15 @@ describe('POST /team', () => {
     return { teams, users, memberships, projects };
   }
 
+  // Equipes que a pessoa já criou e das quais saiu (ou que ficaram sem ela): contam no limite.
+  async function createdBefore(userId: string, howMany: number) {
+    for (let index = 0; index < howMany; index += 1) {
+      await prisma.team.create({
+        data: { name: `Antiga ${index}`, slug: `antiga-${index}`, createdById: userId },
+      });
+    }
+  }
+
   const NOTHING = { teams: 0, users: 0, memberships: 0, projects: 0 };
   const ONE_EACH = { teams: 1, users: 1, memberships: 1, projects: 1 };
 
@@ -93,12 +114,15 @@ describe('POST /team', () => {
       defaultProjectSlug: 'atlas',
     });
     await expect(counts()).resolves.toEqual(ONE_EACH);
+    const owner = await prisma.user.findUniqueOrThrow({ where: { supabaseId } });
     await expect(
       prisma.team.findFirstOrThrow({
         include: { memberships: { include: { user: true } }, projects: true },
       }),
     ).resolves.toMatchObject({
-      singleton: true,
+      // Nasce oculta da busca e com o criador registrado, para o limite por conta.
+      discoverable: false,
+      createdById: owner.id,
       memberships: [{ role: 'admin', user: { supabaseId, email: OWNER } }],
       projects: [
         {
@@ -119,7 +143,169 @@ describe('POST /team', () => {
     expect(again.body).toEqual(response.body);
   });
 
-  it('requisições simultâneas criam uma só equipe: um 201 e os outros 409', async () => {
+  describe('quem pode criar', () => {
+    it('com a chave desligada, outra pessoa recebe 403 e nada é gravado', async () => {
+      const response = await postTeam(person(GUEST).token);
+
+      expect(response.status).toBe(403);
+      expect(apiErrorSchema.parse(response.body)).toEqual({
+        code: 'FORBIDDEN',
+        message: 'Esta conta não pode criar a equipe.',
+      });
+      await expect(counts()).resolves.toEqual(NOTHING);
+    });
+
+    it('com a chave desligada, o dono continua criando', async () => {
+      expect((await postTeam(person(OWNER).token)).status).toBe(201);
+    });
+
+    it('com a chave ligada, qualquer pessoa com e-mail verificado cria a sua equipe e vira admin', async () => {
+      env.OPEN_TEAMS = true;
+      const { supabaseId, token } = person(GUEST);
+
+      const response = await postTeam(token);
+
+      expect(response.status).toBe(201);
+      expect(meSchema.parse(response.body)).toMatchObject({
+        state: 'member',
+        role: 'admin',
+        user: { email: GUEST },
+        team: { slug: 'acme' },
+      });
+      const user = await prisma.user.findUniqueOrThrow({ where: { supabaseId } });
+      await expect(prisma.team.findFirstOrThrow()).resolves.toMatchObject({
+        discoverable: false,
+        createdById: user.id,
+      });
+    });
+
+    // O token diz ser o dono, mas o Google não confirmou: vale a regra da fase 1, com ou sem a chave.
+    it.each([false, true])('e-mail não verificado recebe 403 com a chave %s', async (open) => {
+      env.OPEN_TEAMS = open;
+
+      const response = await postTeam(person(undefined).token);
+
+      expect(response.status).toBe(403);
+      expect(apiErrorSchema.parse(response.body).code).toBe('FORBIDDEN');
+      await expect(counts()).resolves.toEqual(NOTHING);
+    });
+
+    // As equipes se somam: a segunda pessoa cria a dela, com o mesmo nome de projeto e de equipe.
+    it('com a chave ligada, duas pessoas criam equipes separadas, cada uma com a sua', async () => {
+      env.OPEN_TEAMS = true;
+
+      const first = await postTeam(person(GUEST).token);
+      const second = await postTeam(person('outra@acme.example').token, {
+        name: 'Vega',
+        slug: 'vega',
+        project: { name: 'Atlas', slug: 'atlas' },
+      });
+
+      expect([first.status, second.status]).toEqual([201, 201]);
+      await expect(counts()).resolves.toEqual({ teams: 2, users: 2, memberships: 2, projects: 2 });
+      const teamIds = (await prisma.team.findMany()).map((team) => team.id);
+      const links = await prisma.membership.findMany();
+      expect(links.map((link) => link.teamId).sort()).toEqual(teamIds.sort());
+    });
+  });
+
+  describe('limite de equipes por conta', () => {
+    it('com duas equipes já criadas, a terceira passa', async () => {
+      env.OPEN_TEAMS = true;
+      const { supabaseId, token } = person(GUEST);
+      const user = await prisma.user.create({
+        data: { supabaseId, email: GUEST, name: 'Visita' },
+      });
+      await createdBefore(user.id, 2);
+
+      expect((await postTeam(token)).status).toBe(201);
+    });
+
+    // A pessoa saiu das equipes que criou (ou elas ficaram sem ninguém), mas o limite é de quantas
+    // criou ao todo: sem isso, criar, sair e criar de novo seria um laço sem fim.
+    it('com o limite alcançado, recusa com 429 e nada é gravado, mesmo sem vínculo', async () => {
+      env.OPEN_TEAMS = true;
+      const { supabaseId, token } = person(GUEST);
+      const user = await prisma.user.create({
+        data: { supabaseId, email: GUEST, name: 'Visita' },
+      });
+      await createdBefore(user.id, 3);
+
+      const response = await postTeam(token);
+
+      expect(response.status).toBe(429);
+      expect(apiErrorSchema.parse(response.body)).toEqual({
+        code: 'RATE_LIMITED',
+        message: 'Você já criou o máximo de equipes permitido (3).',
+      });
+      await expect(counts()).resolves.toEqual({ ...NOTHING, teams: 3, users: 1 });
+    });
+
+    it('o limite vem da variável', async () => {
+      env.OPEN_TEAMS = true;
+      env.TEAM_CREATION_LIMIT = 1;
+      const { supabaseId, token } = person(GUEST);
+      const user = await prisma.user.create({
+        data: { supabaseId, email: GUEST, name: 'Visita' },
+      });
+      await createdBefore(user.id, 1);
+
+      expect((await postTeam(token)).status).toBe(429);
+    });
+
+    // O dono dispensa a chave, não o limite.
+    it('o dono também respeita o limite', async () => {
+      const { supabaseId, token } = person(OWNER);
+      const user = await prisma.user.create({
+        data: { supabaseId, email: OWNER, name: 'Dono' },
+      });
+      await createdBefore(user.id, 3);
+
+      expect((await postTeam(token)).status).toBe(429);
+    });
+
+    it('a equipe de outra pessoa, e a que já existia sem criador, não contam', async () => {
+      env.OPEN_TEAMS = true;
+      env.TEAM_CREATION_LIMIT = 1;
+      const other = await prisma.user.create({
+        data: { supabaseId: randomUUID(), email: 'outra@acme.example', name: 'Outra' },
+      });
+      await createdBefore(other.id, 1);
+      // A equipe de antes da fase 4: sem criador.
+      await prisma.team.create({ data: { name: 'Antiga', slug: 'sem-criador' } });
+
+      expect((await postTeam(person(GUEST).token)).status).toBe(201);
+    });
+
+    // Duas criações ao mesmo tempo: a unicidade do vínculo no banco deixa passar uma só.
+    it('requisições simultâneas criam uma só equipe: um 201 e os outros 409', async () => {
+      env.OPEN_TEAMS = true;
+      const { supabaseId, token } = person(GUEST);
+      const user = await prisma.user.create({
+        data: { supabaseId, email: GUEST, name: 'Visita' },
+      });
+      // Uma abaixo do limite: se a disputa deixasse passar mais de uma, passaria do limite.
+      await createdBefore(user.id, 2);
+      identity.holdUntil(5);
+
+      const responses = await Promise.all(
+        Array.from({ length: 5 }, (_, index) =>
+          postTeam(token, { ...BODY, slug: `corrida-${index}` }),
+        ),
+      );
+
+      expect(responses.map((response) => response.status).sort()).toEqual([
+        201, 409, 409, 409, 409,
+      ]);
+      for (const response of responses.filter(({ status }) => status === 409)) {
+        expect(response.body).toEqual(ALREADY_IN_TEAM);
+      }
+      await expect(prisma.team.count({ where: { createdById: user.id } })).resolves.toBe(3);
+      await expect(prisma.membership.count()).resolves.toBe(1);
+    });
+  });
+
+  it('requisições simultâneas do dono criam uma só equipe: um 201 e os outros 409', async () => {
     const { token } = person(OWNER);
     identity.holdUntil(5);
 
@@ -129,78 +315,104 @@ describe('POST /team', () => {
     await expect(counts()).resolves.toEqual(ONE_EACH);
   });
 
-  // A garantia da requisição acima é do banco, não da conferência feita no código.
-  it('o banco recusa uma segunda equipe principal', async () => {
-    await prisma.team.create({ data: { name: 'Acme', slug: 'acme' } });
+  describe('endereço da equipe', () => {
+    it('um endereço que já existe responde 409 no campo e não grava nada', async () => {
+      env.OPEN_TEAMS = true;
+      await prisma.team.create({ data: { name: 'Outra', slug: 'acme' } });
 
-    await expect(
-      prisma.team.create({ data: { name: 'Vega', slug: 'vega' } }),
-    ).rejects.toMatchObject({ code: 'P2002' });
+      const response = await postTeam(person(GUEST).token);
+
+      expect(response.status).toBe(409);
+      expect(apiErrorSchema.parse(response.body)).toEqual(ADDRESS_TAKEN);
+      await expect(counts()).resolves.toEqual({ ...NOTHING, teams: 1 });
+    });
+
+    // Duas pessoas diferentes disputando o mesmo endereço ao mesmo tempo: o índice único do banco
+    // deixa passar uma só, e a outra recebe o 409 no campo (e não um erro interno).
+    it('duas pessoas criando o mesmo endereço ao mesmo tempo: um 201 e um 409 no campo', async () => {
+      env.OPEN_TEAMS = true;
+      const first = person(GUEST);
+      const second = person('outra@acme.example');
+      identity.holdUntil(2);
+
+      const responses = await Promise.all([postTeam(first.token), postTeam(second.token)]);
+
+      expect(responses.map((response) => response.status).sort()).toEqual([201, 409]);
+      const refused = responses.find(({ status }) => status === 409);
+      expect(apiErrorSchema.parse(refused?.body)).toEqual(ADDRESS_TAKEN);
+      await expect(prisma.team.count()).resolves.toBe(1);
+    });
+
+    // O que a recusa não pode fazer: contar como equipe criada (gastar o limite).
+    it('a recusa por endereço repetido não gasta o limite', async () => {
+      env.OPEN_TEAMS = true;
+      env.TEAM_CREATION_LIMIT = 1;
+      await prisma.team.create({ data: { name: 'Outra', slug: 'acme' } });
+      const { token } = person(GUEST);
+
+      expect((await postTeam(token)).status).toBe(409);
+      const retry = await postTeam(token, { ...BODY, slug: 'acme-2' });
+
+      expect(retry.status).toBe(201);
+    });
+
+    // A conferência de endereço passou, e outra pessoa ficou com ele antes da gravação: o banco
+    // decide, e a resposta é a mesma do caso comum.
+    it('quem perde o endereço no meio da gravação recebe o mesmo 409 no campo', async () => {
+      env.OPEN_TEAMS = true;
+      const service = app.get(TeamService) as unknown as {
+        assertAddressFree: (db: unknown, slug: string) => Promise<void>;
+      };
+      const original = service.assertAddressFree.bind(service);
+      const check = jest
+        .spyOn(service, 'assertAddressFree')
+        .mockImplementationOnce(async (db, slug) => {
+          await original(db, slug);
+          await prisma.team.create({ data: { name: 'Outra', slug: 'acme' } });
+        });
+
+      const response = await postTeam(person(GUEST).token);
+      check.mockRestore();
+
+      expect(response.status).toBe(409);
+      expect(response.body).toEqual(ADDRESS_TAKEN);
+      await expect(counts()).resolves.toEqual({ ...NOTHING, teams: 1 });
+    });
   });
 
   // No Postgres, cada consulta da transação já vê o que outra requisição acabou de gravar. A que
-  // perde a disputa não pode ouvir que "já faz parte de uma equipe": aqui a vencedora grava logo
-  // depois da conferência da equipe principal.
-  it('quem perde a disputa no meio das conferências ouve que a equipe já foi criada', async () => {
+  // perde a disputa pelo vínculo não pode ouvir que o endereço está em uso: aqui a vencedora grava
+  // logo depois da última conferência, com outro endereço.
+  it('quem perde a disputa no meio das conferências ouve que já faz parte de uma equipe', async () => {
     const { supabaseId, token } = person(OWNER);
     const service = app.get(TeamService) as unknown as {
-      mainTeamExists: (db: unknown) => Promise<boolean>;
+      assertAddressFree: (db: unknown, slug: string) => Promise<void>;
     };
-    const original = service.mainTeamExists.bind(service);
-    const check = jest.spyOn(service, 'mainTeamExists').mockImplementationOnce(async (db) => {
-      const exists = await original(db);
-      await prisma.team.create({
-        data: {
-          name: 'Acme',
-          slug: 'acme',
-          memberships: {
-            create: {
-              role: 'admin',
-              user: { create: { supabaseId, email: OWNER, name: 'Vencedora' } },
+    const original = service.assertAddressFree.bind(service);
+    const check = jest
+      .spyOn(service, 'assertAddressFree')
+      .mockImplementationOnce(async (db, slug) => {
+        await original(db, slug);
+        await prisma.team.create({
+          data: {
+            name: 'Vencedora',
+            slug: 'vencedora',
+            memberships: {
+              create: {
+                role: 'admin',
+                user: { create: { supabaseId, email: OWNER, name: 'Vencedora' } },
+              },
             },
           },
-        },
+        });
       });
-      return exists;
-    });
 
     const response = await postTeam(token);
     check.mockRestore();
 
     expect(response.status).toBe(409);
-    expect(response.body).toEqual({ code: 'CONFLICT', message: 'A equipe já foi criada.' });
+    expect(response.body).toEqual(ALREADY_IN_TEAM);
     await expect(counts()).resolves.toEqual({ ...ONE_EACH, projects: 0 });
-  });
-
-  it('com a equipe já criada responde 409 sem fields', async () => {
-    const { token } = person(OWNER);
-    expect((await postTeam(token)).status).toBe(201);
-
-    const response = await postTeam(person(OWNER).token, {
-      name: 'Vega',
-      slug: 'vega',
-      project: { name: 'Lyra', slug: 'lyra' },
-    });
-
-    expect(response.status).toBe(409);
-    expect(apiErrorSchema.parse(response.body)).toEqual({
-      code: 'CONFLICT',
-      message: 'A equipe já foi criada.',
-    });
-    await expect(counts()).resolves.toEqual(ONE_EACH);
-  });
-
-  // O slug repetido (só possível com uma equipe de teste) faz o banco recusar no meio da
-  // transação, depois de gravar a pessoa: nada pode sobrar. Como a equipe principal não existe,
-  // a resposta não pode dizer que ela já foi criada.
-  it('unicidade sem equipe principal não vira "já foi criada"', async () => {
-    await prisma.team.create({ data: { name: 'Outra', slug: 'acme', singleton: false } });
-
-    const response = await postTeam(person(OWNER).token);
-
-    expect(response.status).toBe(500);
-    expect(apiErrorSchema.parse(response.body).code).toBe('INTERNAL');
-    await expect(counts()).resolves.toEqual({ ...NOTHING, teams: 1 });
   });
 
   // O e-mail verificado está num `User` e a conta do token em outro (ADR 0003).
@@ -235,9 +447,8 @@ describe('POST /team', () => {
     await expect(prisma.user.findMany()).resolves.toMatchObject([{ id: old.id, supabaseId }]);
   });
 
-  // Para quando houver várias equipes. Hoje a conferência da equipe principal barra antes; aqui a
-  // equipe existente não é a principal, e quem recusa é a conferência de vínculo, antes de gravar
-  // qualquer coisa. O índice único de `memberships.user_id` fica como garantia no banco.
+  // Uma pessoa participa de uma equipe só. A recusa vem de uma conferência de vínculo, antes de
+  // gravar qualquer coisa; o índice único de `memberships.user_id` fica como garantia no banco.
   it.each([
     ['pelo e-mail, com outra conta', { email: OWNER, sameAccount: false }],
     ['pela conta, com outro e-mail', { email: 'antigo@acme.example', sameAccount: true }],
@@ -250,7 +461,6 @@ describe('POST /team', () => {
         data: {
           name: 'Vega',
           slug: 'vega',
-          singleton: false,
           projects: { create: { name: 'Lyra', slug: 'lyra' } },
           memberships: {
             create: {
@@ -283,15 +493,28 @@ describe('POST /team', () => {
     },
   );
 
+  // O mesmo e-mail, em outra conta, de quem já criou a equipe: é a mesma pessoa, que já tem vínculo.
+  it('o dono que já criou a equipe e tenta de novo com outra conta recebe 409 sem fields', async () => {
+    expect((await postTeam(person(OWNER).token)).status).toBe(201);
+
+    const response = await postTeam(person(OWNER).token, {
+      name: 'Vega',
+      slug: 'vega',
+      project: { name: 'Lyra', slug: 'lyra' },
+    });
+
+    expect(response.status).toBe(409);
+    expect(apiErrorSchema.parse(response.body)).toEqual(ALREADY_IN_TEAM);
+    await expect(counts()).resolves.toEqual(ONE_EACH);
+  });
+
   // E-mail e conta em linhas diferentes, com uma delas membro de outra equipe. A recusa vem antes
   // de `saveUser`, que gravaria nas duas linhas: nenhuma pode mudar.
   it.each(['do e-mail', 'da conta'] as const)(
     'com e-mail e conta separados e o vínculo na linha %s, não muda nada',
     async (linked) => {
       const { supabaseId, token } = person(OWNER);
-      const team = await prisma.team.create({
-        data: { name: 'Vega', slug: 'vega', singleton: false },
-      });
+      const team = await prisma.team.create({ data: { name: 'Vega', slug: 'vega' } });
       const byEmail = await prisma.user.create({
         data: { supabaseId: randomUUID(), email: OWNER, name: 'Pelo e-mail' },
       });
@@ -327,7 +550,6 @@ describe('POST /team', () => {
       data: {
         name: 'Vega',
         slug: 'vega',
-        singleton: false,
         memberships: {
           create: {
             role: 'member',
@@ -350,34 +572,13 @@ describe('POST /team', () => {
     });
   });
 
-  // Controle dos testes acima: com uma equipe não principal e sem vínculo anterior, a criação
-  // passa. A recusa lá vem do vínculo, não da equipe que já existe.
-  it('com uma equipe que não é a principal, o dono sem vínculo cria a equipe', async () => {
-    await prisma.team.create({ data: { name: 'Vega', slug: 'vega', singleton: false } });
+  // Controle dos testes acima: com outra equipe existente e sem vínculo anterior, a criação passa.
+  // A recusa lá vem do vínculo, não de a equipe já existir.
+  it('com outra equipe existente, o dono sem vínculo cria a sua', async () => {
+    await prisma.team.create({ data: { name: 'Vega', slug: 'vega' } });
 
     expect((await postTeam(person(OWNER).token)).status).toBe(201);
     await expect(counts()).resolves.toEqual({ ...ONE_EACH, teams: 2 });
-  });
-
-  it.each([
-    ['outra pessoa', 'outra@acme.example'],
-    // O token diz ser o dono, mas o Google não confirmou.
-    ['e-mail não verificado', undefined],
-  ])('recusa %s com 403', async (_label, verified) => {
-    const response = await postTeam(person(verified).token);
-
-    expect(response.status).toBe(403);
-    expect(apiErrorSchema.parse(response.body)).toEqual({
-      code: 'FORBIDDEN',
-      message: 'Esta conta não pode criar a equipe.',
-    });
-    await expect(counts()).resolves.toEqual(NOTHING);
-  });
-
-  it('quem não é o dono recebe 403 mesmo com a equipe criada', async () => {
-    await prisma.team.create({ data: { name: 'Acme', slug: 'acme' } });
-
-    expect((await postTeam(person('outra@acme.example').token)).status).toBe(403);
   });
 
   it('corpo inválido responde 400 com o erro de cada campo', async () => {
@@ -399,16 +600,27 @@ describe('POST /team', () => {
     await expect(counts()).resolves.toEqual(NOTHING);
   });
 
-  // Campos a mais são descartados: ninguém escolhe `singleton` ou `teamId` pelo corpo.
+  // Campos a mais são descartados: ninguém escolhe `discoverable`, `createdById` ou `teamId` pelo
+  // corpo.
   it('ignora campos que não fazem parte do contrato', async () => {
-    const response = await postTeam(person(OWNER).token, {
+    const stranger = await prisma.user.create({
+      data: { supabaseId: randomUUID(), email: 'outra@acme.example', name: 'Outra' },
+    });
+    const { supabaseId, token } = person(OWNER);
+
+    const response = await postTeam(token, {
       ...BODY,
-      singleton: false,
+      discoverable: true,
+      createdById: stranger.id,
       project: { ...BODY.project, ticketRegex: '.*' },
     });
 
     expect(response.status).toBe(201);
-    await expect(prisma.team.findFirstOrThrow()).resolves.toMatchObject({ singleton: true });
+    const creator = await prisma.user.findUniqueOrThrow({ where: { supabaseId } });
+    await expect(prisma.team.findFirstOrThrow()).resolves.toMatchObject({
+      discoverable: false,
+      createdById: creator.id,
+    });
     await expect(prisma.project.findFirstOrThrow()).resolves.toMatchObject({
       ticketRegex: '[A-Z]+-\\d+',
     });
