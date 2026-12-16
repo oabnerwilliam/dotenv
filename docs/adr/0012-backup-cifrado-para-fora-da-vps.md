@@ -31,7 +31,7 @@ O banco da VPS (um volume do Docker) guarda tudo: o schema `public` do app e o `
 
 ## Consequências
 
-- **Quem tem a chave de acesso ao balde, guardada na VPS, também consegue apagar os backups.** Mitigar no provedor: no B2, manter as versões escondidas por 7 dias; ou uma chave sem permissão de apagar, com a retenção feita por uma regra de ciclo de vida do próprio balde (o script tolera a limpeza negada).
+- **Quem tem a chave de acesso ao balde, guardada na VPS, também consegue apagar os backups.** Mitigar no provedor: no B2, o Object Lock com retenção padrão (manter as versões escondidas por 7 dias só cobre um apagamento por engano, porque a chave pode apagar versões de vez); ou uma chave sem permissão de apagar, com a retenção feita por uma regra de ciclo de vida do próprio balde (o script tolera a limpeza negada).
 - Perder a chave privada do `age` torna **todos** os backups ilegíveis. Trocá-la é gerar outro par e mudar `AGE_RECIPIENTE`; os dumps já feitos continuam pedindo a chave antiga até saírem da retenção.
 - Mudar o script ou as unidades exige reinstalá-los na VPS.
 - O backup só prova que existe um arquivo; **quem prova que serve é o ensaio de restauração**, que o guia manda repetir.

@@ -1,17 +1,17 @@
 # 06 — Backup, restauração testada e operação
 
-**Estado:** em andamento (plano aprovado em 2026-12-15; tarefas 1 a 4 feitas na branch, a 5 (revisão e PR) em andamento e a 6 é do usuário) · **Branch:** `chore/f3-06-backup-e-operacao` · **Depende de:** 04 (pode andar junto da 05) · **Spec:** [infra em VPS](../../superpowers/specs/2026-12-01-infra-vps-design.md), "Desenho" item 9 e "Anti-objetivos" · **Tela:** nenhuma
+**Estado:** concluída (código no PR #120; no ar e ensaiado em 2026-12-16) · **Branch:** `chore/f3-06-backup-e-operacao` · **Depende de:** 04 (pode andar junto da 05) · **Spec:** [infra em VPS](../../superpowers/specs/2026-12-01-infra-vps-design.md), "Desenho" item 9 e "Anti-objetivos" · **Tela:** nenhuma
 
 Como dono do app, quero um backup do banco agendado e copiado para fora da VPS, com a restauração **testada**, para não perder dados e poder dar a produção como pronta.
 
 ## Critérios de aceite
 
-- [ ] Um dump diário do banco (`public` do app e `auth` do login) sai da VPS **cifrado** e chega ao balde, com 14 dias de diários e 8 semanas de dumps de domingo.
-- [ ] A VPS só tem a chave **pública**; nenhuma chave privada, senha do balde ou `.env` no git nem nos logs.
-- [ ] Um backup que falha (dump vazio, cifra, envio, o dump que não aparece no balde) não apaga nada do balde, não registra sucesso e sai com erro; uma limpeza negada só avisa.
-- [ ] A restauração num banco novo devolve os dados do app e do login, o dono do schema `auth` e o RLS, e a API sobe contra ele. **Testada no CI** (`pnpm smoke:stack`) e **ensaiada na produção** com um dump real.
-- [ ] `docs/operacao/backup.md` e `operacao.md` cobrem: subir, atualizar, voltar versão, logs (e a rotação), certificados, segredos, restauração e o lembrete trimestral do ensaio.
-- [ ] A chave privada do `age` e a `CONNECTION_ENCRYPTION_KEY` estão documentadas como guardadas no mesmo lugar seguro.
+- [x] Um dump diário do banco (`public` do app e `auth` do login) sai da VPS **cifrado** e chega ao balde, com 14 dias de diários e 8 semanas de dumps de domingo.
+- [x] A VPS só tem a chave **pública**; nenhuma chave privada, senha do balde ou `.env` no git nem nos logs.
+- [x] Um backup que falha (dump vazio, cifra, envio, o dump que não aparece no balde) não apaga nada do balde, não registra sucesso e sai com erro; uma limpeza negada só avisa.
+- [x] A restauração num banco novo devolve os dados do app e do login, o dono do schema `auth` e o RLS, e a API sobe contra ele. **Testada no CI** (`pnpm smoke:stack`) e **ensaiada na produção** com um dump real.
+- [x] `docs/operacao/backup.md` e `operacao.md` cobrem: subir, atualizar, voltar versão, logs (e a rotação), certificados, segredos, restauração e o lembrete trimestral do ensaio.
+- [x] A chave privada do `age` e a `CONNECTION_ENCRYPTION_KEY` estão documentadas como guardadas no mesmo lugar seguro.
 
 ## Decisões
 
@@ -34,6 +34,13 @@ Da sessão (ajustáveis):
 - O `pg_dump` não leva o papel `supabase_auth_admin` (do servidor); o `01-auth.sql` o cria num banco novo. A restauração só funciona **num banco recém-criado pelo compose**, e `pg_restore --clean --if-exists --exit-on-error` passou assim, no CI local, na primeira tentativa.
 - **O 409 do aviso do pipeline:** a action `notify-deploy` (repositório `dotenv-actions`) **não tenta de novo no 409**: o `curl --retry 3` só repete timeout, 429 e 5xx. O guia diz o que fazer; o ajuste da action e do trecho que o app mostra foi para `pendencias.md` (muda outro repositório e texto de interface).
 - O backup **não guarda o `.env`**: sem a `CONNECTION_ENCRYPTION_KEY`, a restauração devolve as conexões inutilizadas.
+
+## O que a produção mostrou (2026-12-16)
+
+- O **age 1.4** gera por padrão uma chave pós-quântica (`age1pq1…`), que o script recusa: o guia passou a pedir `-pq=false`.
+- A regra de 7 dias do B2 **não protege contra quem invadir a VPS**, porque a chave pode apagar versões de vez: o guia e o ADR 0012 foram corrigidos e passaram a citar o Object Lock.
+- Primeiro backup enviado e **ensaio da restauração aprovado**: contas, pessoas, equipes e conexões iguais às da produção. Próximo ensaio por volta de 2027-03-16.
+- A primeira cópia semanal só sai no domingo, 2026-12-20: conferir `copias/semanal`.
 
 ## Fora de escopo
 
@@ -89,15 +96,15 @@ Execução na sessão principal, com TDD, commits pequenos e revisor no fim.
 
 ### Tarefa 5: portões e entrega
 
-- [ ] `pnpm gates --all`; revisor; PR `chore(fase 3): cria o backup e o guia de operação`; merge.
+- [x] `pnpm gates --all`; revisor; PR `chore(fase 3): cria o backup e o guia de operação` (#120); merge.
 
 ### Tarefa 6: pôr no ar e ensaiar (usuário, com o guia)
 
 Só faz sentido com o app já no ar (04) e com dados. Seguir [backup.md](../../operacao/backup.md), um passo de cada vez, sem colar chave, `.env` nem dump no chat:
 
-- [ ] Gerar o par do `age` e guardar a chave privada junto da cópia do `.env`.
-- [ ] Criar o balde e a chave de acesso (e, no B2, a regra de ciclo de vida que apaga as versões escondidas depois de 7 dias).
-- [ ] Instalar `age` e `rclone` na VPS, a configuração, o script e o timer; rodar o primeiro backup e ver o arquivo no balde.
-- [ ] **Ensaiar a restauração** no computador, com o dump real, e comparar as contagens com a produção.
-- [ ] Anotar o lembrete trimestral do ensaio; ligar o aviso externo, se quiser.
-- [ ] Marcar a história como concluída e tirar o aviso "sem backup" de `vps.md`; PR `docs(fase 3): registra o backup em produção`.
+- [x] Gerar o par do `age` e guardar a chave privada junto da cópia do `.env`.
+- [x] Criar o balde e a chave de acesso (e, no B2, a regra de ciclo de vida que apaga as versões escondidas depois de 7 dias).
+- [x] Instalar `age` e `rclone` na VPS, a configuração, o script e o timer; rodar o primeiro backup e ver o arquivo no balde.
+- [x] **Ensaiar a restauração** no computador, com o dump real, e comparar as contagens com a produção.
+- [x] Anotar o lembrete trimestral do ensaio; ligar o aviso externo, se quiser.
+- [x] Marcar a história como concluída e tirar o aviso "sem backup" de `vps.md`; PR `docs(fase 3): registra o backup em produção`.
