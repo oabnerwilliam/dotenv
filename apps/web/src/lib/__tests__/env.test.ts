@@ -42,7 +42,11 @@ describe('parseEnv', () => {
       VITE_CONTATO_NOME: 'Responsável de exemplo',
       VITE_CONTATO_EMAIL: 'contato@acme.example',
     };
-    const { VITE_CONTATO_NOME: _nome, VITE_CONTATO_EMAIL: _email, ...semContato } = valid;
+    const semContato = {
+      VITE_API_URL: valid.VITE_API_URL,
+      VITE_SUPABASE_URL: valid.VITE_SUPABASE_URL,
+      VITE_SUPABASE_PUBLISHABLE_KEY: valid.VITE_SUPABASE_PUBLISHABLE_KEY,
+    };
 
     expect(parseEnv(semContato)).toMatchObject(ficticio);
     expect(parseEnv({ ...valid, VITE_CONTATO_NOME: '  ', VITE_CONTATO_EMAIL: '' })).toMatchObject(

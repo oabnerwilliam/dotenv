@@ -1,12 +1,15 @@
 import { useMutation } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { AuthLayout } from '../app/layout/AuthLayout';
 import { Banner } from '../components/ui/Banner';
 import { Button } from '../components/ui/Button';
 import { signInWithGoogle, useSession } from '../lib/auth';
 import { finishSignOut, readReturnPath } from '../lib/returnPath';
 import { TERMO_EQUIPE } from '../lib/termos';
+
+// O recuo vertical alarga o alvo sem mexer na altura das linhas.
+const INLINE_LINK = 'py-3 text-fg-soft underline underline-offset-4 hover:text-fg';
 
 export function LoginPage() {
   const session = useSession();
@@ -77,6 +80,22 @@ export function LoginPage() {
         <p role="status" className="text-[13.5px] text-fg-muted empty:-mt-5">
           {leaving ? 'Abrindo o Google…' : null}
         </p>
+      </div>
+      <div className="flex w-full max-w-[460px] min-w-0 flex-col items-center text-center text-[13.5px] text-fg-muted">
+        <p className="leading-relaxed">
+          Ao entrar, você concorda com os{' '}
+          <Link to="/termos" className={INLINE_LINK}>
+            Termos de serviço
+          </Link>{' '}
+          e a{' '}
+          <Link to="/privacidade" className={INLINE_LINK}>
+            Política de privacidade
+          </Link>
+          .
+        </p>
+        <Link to="/sobre" className={`inline-flex min-h-11 items-center ${INLINE_LINK}`}>
+          Sobre o dotenv
+        </Link>
       </div>
     </AuthLayout>
   );
