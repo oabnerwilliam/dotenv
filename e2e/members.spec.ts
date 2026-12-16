@@ -57,12 +57,14 @@ async function invite(page: Page, email: string, role: 'Membro' | 'Admin' = 'Mem
   await expect(page.getByRole('status').filter({ hasText: 'Convite criado' })).toBeVisible();
 }
 
-/** Abre outro navegador para a convidada, que entra e aceita o convite no primeiro acesso. */
+/** Abre outro navegador para a convidada, que entra e aceita o convite pela tela de entrar. */
 async function joinAs(browser: Browser, user: TestUser): Promise<Page> {
   const context = await browser.newContext({ viewport: DESKTOP });
   const page = await context.newPage();
   await loginAs(page, user);
-  await page.goto('/');
+  // O convite nunca vira vínculo sozinho: a pessoa aceita na tela de entrar em uma equipe.
+  await page.goto('/onboarding/entrar');
+  await page.getByRole('button', { name: /^Aceitar o convite da equipe Acme/ }).click();
   await expect(heading(page, 'Board')).toBeVisible();
   return page;
 }
