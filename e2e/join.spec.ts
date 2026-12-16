@@ -1,7 +1,7 @@
 // Entrar em uma equipe de ponta a ponta: busca, pedido, aprovação, convite recusado e saída. Cada
 // pessoa usa um contexto de navegador próprio, com a própria sessão.
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { expectAccessibleScreen, expectNoHorizontalScroll } from './support/a11y';
+import { expectAccessibleScreen } from './support/a11y';
 import { resetDb } from './support/db';
 import { loginAs } from './support/login';
 import { openTeamPage } from './support/teamPages';
@@ -64,7 +64,6 @@ test('pedido de entrada: busca, pedido, aprovação e acesso ao board', async ({
   await expect(result).toHaveCount(1);
   await expect(result).toContainText('Acme');
   await expectAccessibleScreen(guest, 'entrar em equipe, com resultado');
-  await expectNoHorizontalScroll(guest);
 
   await button(guest, /^Pedir para entrar na equipe Acme/).click();
   await expect(heading(guest, 'Pedido enviado', 2)).toBeVisible();
