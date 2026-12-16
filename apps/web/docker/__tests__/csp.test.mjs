@@ -15,6 +15,8 @@ const VARS = {
   VITE_API_URL: 'https://api.acme.example',
   VITE_SUPABASE_URL: 'https://auth.acme.example',
   VITE_SUPABASE_PUBLISHABLE_KEY: 'chave-ficticia',
+  VITE_CONTATO_NOME: 'Pessoa de Exemplo',
+  VITE_CONTATO_EMAIL: 'pessoa@acme.example',
 };
 
 const run = (vars) => {
@@ -79,5 +81,19 @@ for (const missing of Object.keys(VARS)) {
 
     assert.equal(status, 1);
     assert.match(stderr, new RegExp(missing));
+  });
+}
+
+// As páginas públicas mostram o contato: publicar sem ele, ou com um que não é contato, não serve.
+for (const [caso, variavel, valor] of [
+  ['um nome só com espaços', 'VITE_CONTATO_NOME', '   '],
+  ['um e-mail sem @', 'VITE_CONTATO_EMAIL', 'sem-arroba'],
+]) {
+  test(`o build para com ${caso}`, () => {
+    const { status, stderr, file } = run({ ...VARS, [variavel]: valor });
+
+    assert.equal(status, 1);
+    assert.match(stderr, new RegExp(variavel));
+    assert.throws(() => readFileSync(file), { code: 'ENOENT' });
   });
 }

@@ -25,13 +25,13 @@ function comandos(workflow, passo) {
 const todosOsComandos = (workflow) =>
   [...workflow.matchAll(/\n( +)(?:- )?run: (\|\n(?:\1 .*\n|\n)+|.*)/g)].map(([, , texto]) => texto);
 
-test('os VITE_* do Build são os mesmos do compose, com o domínio do segredo', () => {
+test('os VITE_* do Build são os mesmos do compose, com os valores dos segredos', () => {
   const compose = ler('infra/producao/compose.yml');
   const esperados = [...compose.matchAll(/^ +(VITE_\w+): (.+)$/gm)].map(
-    ([, nome, valor]) => `${nome}=${valor.replace('${DOMINIO}', '${{ secrets.DOMINIO }}')}`,
+    ([, nome, valor]) => `${nome}=${valor.replace(/\$\{(\w+)\}/g, '${{ secrets.$1 }}')}`,
   );
   const usados = [...BUILD.matchAll(/^ +(VITE_\w+=.+)$/gm)].map(([, linha]) => linha);
-  assert.equal(esperados.length, 3);
+  assert.equal(esperados.length, 5);
   assert.deepEqual(usados, esperados);
 });
 

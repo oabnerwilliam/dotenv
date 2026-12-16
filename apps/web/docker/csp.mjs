@@ -13,6 +13,9 @@ function originOf(name, value) {
   return url.origin;
 }
 
+// O mesmo padrão de `src/lib/env.ts`.
+const EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
+
 export function buildCsp({ apiUrl, supabaseUrl }) {
   const api = originOf('VITE_API_URL', apiUrl);
   const auth = originOf('VITE_SUPABASE_URL', supabaseUrl);
@@ -36,6 +39,13 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     // Sem a chave o app só quebraria no navegador: o build para aqui.
     if (!process.env.VITE_SUPABASE_PUBLISHABLE_KEY) {
       throw new Error('VITE_SUPABASE_PUBLISHABLE_KEY precisa ser informada.');
+    }
+    // As páginas públicas mostram o contato: sem ele, a política não diz quem responde.
+    if (!process.env.VITE_CONTATO_NOME?.trim()) {
+      throw new Error('VITE_CONTATO_NOME precisa ser informada.');
+    }
+    if (!EMAIL.test(process.env.VITE_CONTATO_EMAIL ?? '')) {
+      throw new Error('VITE_CONTATO_EMAIL precisa ser um e-mail.');
     }
     const policy = buildCsp({
       apiUrl: process.env.VITE_API_URL,

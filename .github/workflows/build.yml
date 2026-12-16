@@ -125,6 +125,8 @@ jobs:
             VITE_API_URL=https://api.${{ secrets.DOMINIO }}
             VITE_SUPABASE_URL=https://auth.${{ secrets.DOMINIO }}
             VITE_SUPABASE_PUBLISHABLE_KEY=sem-uso
+            VITE_CONTATO_NOME=${{ secrets.CONTATO_NOME }}
+            VITE_CONTATO_EMAIL=${{ secrets.CONTATO_EMAIL }}
 
   deploy:
     name: Deploy

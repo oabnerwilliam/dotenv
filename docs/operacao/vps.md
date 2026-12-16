@@ -198,6 +198,8 @@ O `--user` faz o arquivo ser seu, e não do `root`. Preencha só:
 | `OWNER_EMAIL` | e-mail Google de quem vai criar a primeira equipe |
 | `GOOGLE_CLIENT_ID` | do cliente OAuth |
 | `GOOGLE_CLIENT_SECRET` | entre as aspas simples que já estão lá |
+| `CONTATO_NOME` | nome de quem responde pelo app, entre as aspas simples; fica público em `/privacidade` |
+| `CONTATO_EMAIL` | e-mail de contato, também público. Os dois só são usados quando a imagem do front é construída na VPS |
 
 Deixe `CADDY_CERTS` vazio e `HSTS_SEGUNDOS` comentado: são só para o computador.
 
@@ -394,11 +396,13 @@ No repositório, **Settings** → **Environments** → **New environment**, com 
 | `VPS_SSH_KEY` | o arquivo `dotenv-deploy` inteiro (a chave **privada**), das linhas `BEGIN` à `END` |
 | `VPS_KNOWN_HOSTS` | a linha do `ssh-keyscan` (sem as que começam com `#`) |
 
-Em **Settings** → **Secrets and variables** → **Actions**, um segredo do **repositório**:
+Em **Settings** → **Secrets and variables** → **Actions**, os segredos do **repositório**:
 
 | Segredo | Valor |
 |---|---|
 | `DOMINIO` | `seudominio.example`, igual ao do `.env`: sem `https://` e em minúsculas |
+| `CONTATO_NOME` | nome de quem responde pelo app; fica público nas páginas `/sobre`, `/privacidade` e `/termos` |
+| `CONTATO_EMAIL` | e-mail de contato, também público. Sem os dois, o Build falha na imagem do front |
 
 Depois, apague a chave do computador. Se precisar de novo, gere outra e repita os passos 3, 5 e 7.
 
