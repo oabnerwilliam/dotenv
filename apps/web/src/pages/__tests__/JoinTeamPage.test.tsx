@@ -281,6 +281,54 @@ describe('JoinTeamPage — busca e pedido', () => {
   });
 });
 
+describe('JoinTeamPage — dados que ficaram velhos', () => {
+  it('aceitar o convite não deixa as listas da equipe anterior no cache', async () => {
+    invitesAnswers([INVITE]);
+    projectsAnswers([{ id: 'p1', name: 'Atlas', slug: 'atlas' }]);
+    const { user, client, path } = await openPage();
+    // O que a equipe anterior deixou: uma lista de conexões ainda "fresca" para a próxima tela.
+    client.setQueryData(['connections', 'user-alex'], [{ id: 'velha' }]);
+    server.use(
+      http.post(`${API}/me/invites/i1/accept`, () => {
+        meAnswers(MEMBER);
+        return HttpResponse.json(MEMBER);
+      }),
+    );
+
+    await user.click(
+      await screen.findByRole('button', { name: /Aceitar o convite da equipe Vega/ }),
+    );
+    await waitFor(() => expect(path()).toBe('/p/atlas'));
+
+    await waitFor(() =>
+      expect(client.getQueryData(['connections', 'user-alex'])).not.toEqual([{ id: 'velha' }]),
+    );
+  });
+
+  it('pedido recusado com 409 (já tem pedido) relê o /me e mostra o pedido que existe', async () => {
+    invitesAnswers([]);
+    searchAnswers([{ name: 'Lyra', slug: 'lyra' }]);
+    const { user } = await openPage();
+    server.use(
+      http.post(`${API}/join-requests`, () => {
+        // Outra aba já tinha feito o pedido: o /me, daqui em diante, o mostra.
+        meAnswers({ ...NO_TEAM, joinRequest: REQUEST });
+        return HttpResponse.json(
+          { code: 'CONFLICT', message: 'Você já tem um pedido esperando.' },
+          { status: 409 },
+        );
+      }),
+    );
+
+    await user.type(screen.getByRole('searchbox', { name: 'Nome da equipe' }), 'lyr');
+    await user.click(
+      await screen.findByRole('button', { name: /Pedir para entrar na equipe Lyra/ }),
+    );
+
+    expect(await screen.findByRole('heading', { level: 2, name: 'Pedido enviado' })).toBeVisible();
+  });
+});
+
 describe('JoinTeamPage — navegação', () => {
   it('"Voltar" leva à escolha de equipe', async () => {
     invitesAnswers([]);

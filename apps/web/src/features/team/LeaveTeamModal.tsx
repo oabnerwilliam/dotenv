@@ -10,8 +10,8 @@ import { useLeaveTeam } from './useTeamMutations';
 
 type LeaveTeamModalProps = {
   teamName: string;
-  /** A pessoa é a única da equipe: ela fica vazia e oculta. */
-  alone: boolean;
+  /** A pessoa é a única da equipe (ela fica vazia e oculta); `undefined`: a lista ainda não chegou. */
+  alone: boolean | undefined;
   sectionHeading: RefObject<HTMLHeadingElement | null>;
   onClose: () => void;
 };
@@ -20,8 +20,9 @@ export function LeaveTeamModal({ teamName, alone, sectionHeading, onClose }: Lea
   const close = useModalClose(onClose);
   // Sair tira a pessoa desta tela: o guard de rota a leva à escolha de equipe.
   const leave = useLeaveTeam(() => close.succeed(true));
-  // O único admin com mais gente na equipe não pode sair: a API recusa com 409.
-  const lastAdmin = leave.error instanceof ApiError && leave.error.status === 409;
+  // O único admin com mais gente na equipe não pode sair: a API recusa com `STATE_CHANGED`. Não
+  // vale qualquer 409 (a trava da equipe não obtida no prazo também é 409, e aí é só tentar de novo).
+  const lastAdmin = leave.error instanceof ApiError && leave.error.code === 'STATE_CHANGED';
 
   return (
     <ConfirmModal
@@ -41,7 +42,10 @@ export function LeaveTeamModal({ teamName, alone, sectionHeading, onClose }: Lea
       <Question>
         Sair da {TERMO_EQUIPE} <strong>{teamName}</strong>?
       </Question>
-      {alone ? (
+      {alone === undefined ? (
+        // Sem saber quantas pessoas há, o texto não promete nada sobre a equipe ficar vazia.
+        <Facts items={['Você perde o acesso a esta equipe, aos projetos e aos ambientes dela.']} />
+      ) : alone ? (
         <Facts
           items={[
             'Você é a única pessoa da equipe. Ela fica vazia e oculta da busca, e os convites e pedidos pendentes são cancelados.',

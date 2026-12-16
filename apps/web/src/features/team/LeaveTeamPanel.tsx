@@ -30,7 +30,7 @@ export function LeaveTeamPanel() {
           {open && (
             <LeaveTeamModal
               teamName={member.team.name}
-              alone={members.data?.members.length === 1}
+              alone={members.data ? members.data.members.length === 1 : undefined}
               sectionHeading={heading}
               onClose={() => setOpen(false)}
             />

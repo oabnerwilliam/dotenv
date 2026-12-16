@@ -589,6 +589,57 @@ describe('busca e pedidos de entrada', () => {
         ).resolves.toBe(1);
       }
     });
+
+    // A criação da equipe também pega o pedido antes do vínculo: aprovar e criar ao mesmo tempo
+    // não dá impasse, e a pessoa termina com um vínculo só.
+    it('aprovar o pedido e a pessoa criar a própria equipe ao mesmo tempo: um vínculo e nenhum erro 500', async () => {
+      state.env.OPEN_TEAMS = true;
+      for (let i = 0; i < 5; i++) {
+        await resetDb(state.prisma);
+        const { a, guest, id } = await pending();
+
+        const responses = await Promise.all([
+          approve(a.admin, id),
+          send(guest, 'post', '/team', {
+            name: 'Lyra',
+            slug: 'lyra',
+            project: { name: 'Hydra', slug: 'hydra' },
+          }),
+        ]);
+
+        expect(responses.map((r) => r.status)).not.toContain(500);
+        await expect(
+          state.prisma.membership.count({ where: { user: { email: GUEST } } }),
+        ).resolves.toBe(1);
+        const request = await state.prisma.joinRequest.findUniqueOrThrow({ where: { id } });
+        expect(['approved', 'canceled']).toContain(request.status);
+      }
+    });
+
+    // O último membro sai (a equipe fica oculta) enquanto alguém pede para entrar: o pedido nunca
+    // sobra pendente numa equipe vazia.
+    it('o único membro sair e alguém pedir para entrar ao mesmo tempo: nenhum pedido pendente sobra e nenhum erro 500', async () => {
+      for (let i = 0; i < 5; i++) {
+        await resetDb(state.prisma);
+        const { a } = await createTwoTeams(state.prisma);
+        await state.prisma.membership.delete({ where: { userId: a.member.id } });
+        await discoverable(a.team.id);
+        const guest = person(GUEST);
+
+        const responses = await Promise.all([
+          send(a.admin, 'post', '/team/leave'),
+          requestJoin(guest, 'acme'),
+        ]);
+
+        expect(responses.map((r) => r.status)).not.toContain(500);
+        await expect(
+          state.prisma.joinRequest.count({ where: { teamId: a.team.id, status: 'pending' } }),
+        ).resolves.toBe(0);
+        await expect(
+          state.prisma.team.findUniqueOrThrow({ where: { id: a.team.id } }),
+        ).resolves.toMatchObject({ discoverable: false });
+      }
+    });
   });
 
   describe('PATCH /team (aparecer na busca)', () => {

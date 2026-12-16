@@ -7,6 +7,7 @@ import { apiFetch } from '../../lib/api';
 import { useSession } from '../../lib/auth';
 import { withBody } from '../../lib/mutations';
 import { queryKeys } from '../../lib/queryKeys';
+import { forgetTeamData } from '../../lib/teamCache';
 import { focusTitleOn } from '../../lib/titleFocus';
 
 /** A resposta de `PATCH /team`. */
@@ -54,6 +55,7 @@ export function useLeaveTeam(done: () => void) {
       focusTitleOn('/onboarding');
       await queryClient.cancelQueries({ queryKey });
       queryClient.setQueryData<Me>(queryKey, me);
+      forgetTeamData(queryClient);
       done();
       void queryClient.invalidateQueries({ queryKey });
     },

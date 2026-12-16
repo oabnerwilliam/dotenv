@@ -330,7 +330,7 @@ function applicantJoinedElsewhere(): AppError {
 function alreadyDecided(status: string): AppError {
   const message =
     status === 'canceled'
-      ? 'A pessoa cancelou este pedido.'
+      ? 'Este pedido não está mais esperando: a pessoa o cancelou ou entrou em outra equipe.'
       : 'Este pedido já foi decidido por outro admin.';
   return new AppError('STATE_CHANGED', message);
 }

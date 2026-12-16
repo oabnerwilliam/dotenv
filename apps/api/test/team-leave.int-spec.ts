@@ -65,7 +65,7 @@ describe('POST /team/leave', () => {
     const response = await send(leaver(a.admin), 'post', '/team/leave');
 
     expect(response.status).toBe(409);
-    expect(apiErrorSchema.parse(response.body).code).toBe('CONFLICT');
+    expect(apiErrorSchema.parse(response.body).code).toBe('STATE_CHANGED');
     expect(response.body.message).toContain('único admin');
     await expect(membershipsOf(a.team.id)).resolves.toBe(2);
   });

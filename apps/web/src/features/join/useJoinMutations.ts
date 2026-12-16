@@ -10,10 +10,18 @@ import {
   type ReceivedInvite,
 } from '@env/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { apiFetch } from '../../lib/api';
+import { ApiError, apiFetch } from '../../lib/api';
 import { useSession } from '../../lib/auth';
 import { isGone, withBody } from '../../lib/mutations';
 import { queryKeys } from '../../lib/queryKeys';
+import { forgetTeamData } from '../../lib/teamCache';
+
+/**
+ * O que estava na tela ficou velho: o alvo sumiu (404, `STATE_CHANGED`) ou o estado da pessoa não
+ * bate mais (409: já tem pedido, já tem equipe). Repetir não adianta; ler de novo, sim.
+ */
+const isStale = (error: unknown) =>
+  isGone(error) || (error instanceof ApiError && error.status === 409);
 
 function useJoinCache() {
   const { userId } = useSession();
@@ -41,6 +49,9 @@ function useJoinCache() {
     forgetInvites() {
       queryClient.removeQueries({ queryKey: invitesKey });
     },
+    forgetTeamData() {
+      forgetTeamData(queryClient);
+    },
   };
 }
 
@@ -53,10 +64,12 @@ export function useAcceptInvite(id: string) {
     onSuccess: async (me: Me) => {
       await cache.setMe(() => me);
       cache.forgetInvites();
+      // Quem vem de outra equipe não pode ver as listas dela: ver `forgetTeamData`.
+      cache.forgetTeamData();
     },
     // 404 (cancelado, recusado), 409 (já tem equipe): a lista e o `/me` estão desatualizados.
     onError: (error) => {
-      if (isGone(error)) cache.refresh();
+      if (isStale(error)) cache.refresh();
     },
   });
 }
@@ -73,7 +86,7 @@ export function useDeclineInvite(id: string) {
       cache.refresh();
     },
     onError: (error) => {
-      if (isGone(error)) cache.refresh();
+      if (isStale(error)) cache.refresh();
     },
   });
 }
@@ -90,7 +103,7 @@ export function useRequestJoin() {
       cache.refresh();
     },
     onError: (error) => {
-      if (isGone(error)) cache.refresh();
+      if (isStale(error)) cache.refresh();
     },
   });
 }
@@ -107,7 +120,7 @@ export function useCancelJoinRequest(id: string) {
     },
     // 404 ou 409 (já aprovado): o `/me` diz o que aconteceu.
     onError: (error) => {
-      if (isGone(error)) cache.refresh();
+      if (isStale(error)) cache.refresh();
     },
   });
 }

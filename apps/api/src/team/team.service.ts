@@ -123,13 +123,16 @@ export class TeamService {
         select: { role: true },
       });
       if (mine.role === 'admin' && others.length > 0 && !others.some((o) => o.role === 'admin')) {
+        // `STATE_CHANGED` (409): o estado da equipe impede; a tela fecha o botão e leva a Membros.
         throw new AppError(
-          'CONFLICT',
+          'STATE_CHANGED',
           'Você é o único admin da equipe. Torne outra pessoa admin antes de sair.',
         );
       }
 
       const now = this.clock.now();
+      // Só o e-mail guardado em `users`: um convite pendente para outro e-mail da mesma pessoa (mudou
+      // no Google) fica, mas nunca vira vínculo sozinho, e a pessoa o recusa ou ele é cancelado.
       await endMembership(tx, {
         teamId: actor.teamId,
         userId: actor.userId,

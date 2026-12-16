@@ -3,6 +3,7 @@ import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import { ApiError } from './api';
 import { displayError } from './mutations';
 import { justLeft } from './noTeam';
+import { forgetTeamData } from './teamCache';
 import { queryKeys } from './queryKeys';
 import { focusTitleOn } from './titleFocus';
 import { useSubmitFailure } from './useSubmitFailure';
@@ -55,9 +56,15 @@ export function createQueryClient(): QueryClient {
     const queryKey = [ME];
     // Uma consulta em andamento traria o estado antigo e apagaria o que vamos gravar.
     await client.cancelQueries({ queryKey });
-    client.setQueriesData<Me>({ queryKey }, (me) =>
-      me?.state === 'member' ? justLeft(me.user.email) : me,
-    );
+    let wasMember = false;
+    client.setQueriesData<Me>({ queryKey }, (me) => {
+      if (me?.state !== 'member') return me;
+      wasMember = true;
+      return justLeft(me.user.email);
+    });
+    // Só na passagem de membro para sem equipe: as consultas da equipe antiga que ainda falham
+    // com `NOT_INVITED` chegam aqui de novo, e zerar o cache a cada uma seria um laço sem fim.
+    if (wasMember) forgetTeamData(client);
     void client.invalidateQueries({ queryKey });
   }
 

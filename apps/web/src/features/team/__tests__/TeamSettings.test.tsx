@@ -128,7 +128,7 @@ describe('Sair da equipe', () => {
       http.post(`${API}/team/leave`, () =>
         HttpResponse.json(
           {
-            code: 'CONFLICT',
+            code: 'STATE_CHANGED',
             message: 'Você é o único admin da equipe. Torne outra pessoa admin antes de sair.',
           },
           { status: 409 },
@@ -142,6 +142,49 @@ describe('Sair da equipe', () => {
     expect(await within(dialog).findByText(/único admin da equipe/)).toBeVisible();
     const link = within(dialog).getByRole('link', { name: 'Ir para Membros' });
     expect(link).toHaveAttribute('href', '/equipe/membros');
+    // Não adianta tentar de novo: o botão fecha.
+    expect(within(dialog).getByRole('button', { name: 'Sair da equipe' })).toBeDisabled();
+  });
+
+  it('uma trava da equipe não obtida no prazo (409) não leva a Membros: é só tentar de novo', async () => {
+    membersBackend({ members: [ALEX, BRUNO], invites: [] });
+    const { user } = await openOverview();
+    server.use(
+      http.post(`${API}/team/leave`, () =>
+        HttpResponse.json({ code: 'CONFLICT', message: 'Tente de novo.' }, { status: 409 }),
+      ),
+    );
+
+    const dialog = await open(user);
+    await user.click(within(dialog).getByRole('button', { name: 'Sair da equipe' }));
+
+    expect(await within(dialog).findByText('Tente de novo.')).toBeVisible();
+    expect(within(dialog).queryByRole('link', { name: 'Ir para Membros' })).toBeNull();
+    expect(within(dialog).getByRole('button', { name: 'Sair da equipe' })).toBeEnabled();
+  });
+
+  it('depois de sair, nada da equipe antiga continua no cache, só o /me', async () => {
+    membersBackend();
+    const { user, client } = await openOverview();
+    await screen.findByText(/3 pessoas/);
+    const withData = () =>
+      client
+        .getQueryCache()
+        .getAll()
+        .filter((query) => query.queryKey[0] !== 'me' && query.state.data !== undefined);
+    expect(withData().length).toBeGreaterThan(0);
+    server.use(
+      http.post(`${API}/team/leave`, () => {
+        meAnswers(NO_TEAM);
+        return HttpResponse.json(NO_TEAM);
+      }),
+    );
+
+    const dialog = await open(user);
+    await user.click(within(dialog).getByRole('button', { name: 'Sair da equipe' }));
+    await screen.findByRole('heading', { level: 1, name: /Você ainda não faz parte/ });
+
+    await waitFor(() => expect(withData()).toEqual([]));
   });
 
   it('dois cliques seguidos em "Sair" mandam um só pedido', async () => {
