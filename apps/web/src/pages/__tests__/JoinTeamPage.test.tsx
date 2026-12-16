@@ -301,7 +301,8 @@ describe('JoinTeamPage — dados que ficaram velhos', () => {
     await waitFor(() => expect(path()).toBe('/p/atlas'));
 
     await waitFor(() =>
-      expect(client.getQueryData(['connections', 'user-alex'])).not.toEqual([{ id: 'velha' }]),
+      // A tela do board não pede conexões: a consulta velha ficou zerada, sem dado.
+      expect(client.getQueryData(['connections', 'user-alex'])).toBeUndefined(),
     );
   });
 
