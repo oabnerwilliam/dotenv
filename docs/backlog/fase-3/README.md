@@ -25,7 +25,7 @@ Sequenciais: cada PR depende do anterior. A 07 é a exceção: depende só da 05
 | 5 | [05 Pipeline de imagens, deploy e rollback](05-pipeline-de-imagens.md) | em andamento |
 | 6 | [06 Backup, restauração testada e operação](06-backup-e-operacao.md) | concluída |
 | — | [07 Deploy sem queda](07-deploy-sem-queda.md) | a planejar |
-| — | [08 Páginas públicas: sobre, privacidade e termos](08-paginas-publicas.md) | a implementar |
+| — | [08 Páginas públicas: sobre, privacidade e termos](08-paginas-publicas.md) | concluída |
 
 A 01 era um **portão de risco** e passou: o GoTrue isolado cumpre o que a API exige ([ADR 0009](../../adr/0009-gotrue-isolado.md)).
 

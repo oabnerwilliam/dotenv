@@ -1,6 +1,6 @@
 # 08 — Páginas públicas: sobre, privacidade e termos
 
-**Estado:** a implementar (plano aprovado em 2026-12-16) · **Branch:** `feat/f3-08-paginas-publicas` · **Depende de:** nada no código; os links só valem no Google depois da [04](04-vps-e-primeiro-deploy.md) · **Spec:** [páginas públicas](../../superpowers/specs/2026-12-16-env-paginas-publicas-design.md) · **Tela:** três novas (`/sobre`, `/privacidade`, `/termos`) e a de login alterada
+**Estado:** concluída em 2026-12-16 ([PR #128](https://github.com/oabnerwilliam/dotenv/pull/128)); falta o usuário criar os segredos do contato e colar os links no Google, depois do deploy · **Branch:** `feat/f3-08-paginas-publicas` · **Depende de:** nada no código; os links só valem no Google depois da [04](04-vps-e-primeiro-deploy.md) · **Spec:** [páginas públicas](../../superpowers/specs/2026-12-16-env-paginas-publicas-design.md) · **Tela:** três novas (`/sobre`, `/privacidade`, `/termos`) e a de login alterada
 
 > Execução na sessão principal (`superpowers:executing-plans`), com TDD, commits pequenos e revisor no fim.
 
@@ -8,11 +8,11 @@ Como dono do app, quero páginas públicas que expliquem o dotenv, a privacidade
 
 ## Critérios de aceite
 
-- [ ] `/sobre`, `/privacidade` e `/termos` abrem sem login, por link direto e depois de recarregar; logado também abre, sem redirecionar.
-- [ ] Cada uma tem link para as outras; o login tem links para as três. O `/` não muda.
-- [ ] O nome e o e-mail do responsável vêm do build; o build de produção falha sem eles.
-- [ ] O guia de exclusão de dados foi executado no banco local, duas vezes seguidas, sem erro.
-- [ ] O guia do Google diz quais links colar no Branding.
+- [x] `/sobre`, `/privacidade` e `/termos` abrem sem login, por link direto e depois de recarregar; logado também abre, sem redirecionar.
+- [x] Cada uma tem link para as outras; o login tem links para as três. O `/` não muda.
+- [x] O nome e o e-mail do responsável vêm do build; o build de produção falha sem eles.
+- [x] O guia de exclusão de dados foi executado no banco local, duas vezes seguidas, sem erro.
+- [x] O guia do Google diz quais links colar no Branding.
 
 ## Plano de implementação
 
@@ -46,15 +46,15 @@ Como dono do app, quero páginas públicas que expliquem o dotenv, a privacidade
 - `env.VITE_CONTATO_NOME: string` e `env.VITE_CONTATO_EMAIL: string`. Ausente **ou vazio** vale o fictício (`Responsável de exemplo`, `contato@acme.example`); e-mail inválido é erro de configuração.
 - No compose: `VITE_CONTATO_NOME: ${CONTATO_NOME}` e `VITE_CONTATO_EMAIL: ${CONTATO_EMAIL}`. No Build: `${{ secrets.CONTATO_NOME }}` e `${{ secrets.CONTATO_EMAIL }}`.
 
-- [ ] **Testes que falham**
+- [x] **Testes que falham**
   - `env.test.ts`: `usa o contato fictício quando ausente ou vazio`; `recusa e-mail de contato sem @`, com a mensagem citando `VITE_CONTATO_EMAIL`.
   - `csp.test.mjs` (juntar as duas variáveis ao `VARS`): para nome `''`, nome `'   '`, e-mail `''` e e-mail `'sem-arroba'`, o script sai com código 1, cita a variável e não cria o arquivo.
   - `workflows.test.mjs`: o teste dos `VITE_*` passa a esperar 5 e a trocar qualquer `${X}` por `${{ secrets.X }}`.
-- [ ] **Ver falhar:** `pnpm --filter @env/web test` e `node --test "infra/**/__tests__/*.test.mjs"`.
-- [ ] **Implementar.** A conferência do contato fica no bloco de linha de comando do `csp.mjs`, junto da conferência da chave publicável. No Dockerfile, os dois `ARG` antes desse `RUN`. `smoke-images.mjs` e `smoke-stack.mjs` passam valores fictícios. No `compose.yml`, **sem** `:?`: na VPS que só baixa imagens, as variáveis podem faltar.
-- [ ] **Guia:** em `vps.md`, as duas variáveis na tabela do `.env` e na tabela de segredos do GitHub.
-- [ ] **Ver passar:** os dois comandos acima.
-- [ ] **Commit:** `feat(web): contato do responsável como variável de build`
+- [x] **Ver falhar:** `pnpm --filter @env/web test` e `node --test "infra/**/__tests__/*.test.mjs"`.
+- [x] **Implementar.** A conferência do contato fica no bloco de linha de comando do `csp.mjs`, junto da conferência da chave publicável. No Dockerfile, os dois `ARG` antes desse `RUN`. `smoke-images.mjs` e `smoke-stack.mjs` passam valores fictícios. No `compose.yml`, **sem** `:?`: na VPS que só baixa imagens, as variáveis podem faltar.
+- [x] **Guia:** em `vps.md`, as duas variáveis na tabela do `.env` e na tabela de segredos do GitHub.
+- [x] **Ver passar:** os dois comandos acima.
+- [x] **Commit:** `feat(web): contato do responsável como variável de build`
 
 ### Tarefa 2: páginas, rotas e links
 
@@ -69,32 +69,32 @@ Como dono do app, quero páginas públicas que expliquem o dotenv, a privacidade
 - `PublicPage({ title: string, children: ReactNode })`: `AuthLayout`, um `article` de largura máxima 680px com o `h1` e o `PublicLinks` no fim; define `document.title` como `<title> · dotenv` e o devolve ao anterior ao sair.
 - `PublicLinks()`: `nav` com `aria-label="Informações"` e os links "Sobre o dotenv" (`/sobre`), "Política de privacidade" (`/privacidade`) e "Termos de serviço" (`/termos`).
 
-- [ ] **HTML das telas** (`App-Publica-*.html` e os links no `App-Login.html`), com os mesmos primitivos do login. Só estados de foco, desktop e 375px: as páginas não buscam dados.
-- [ ] **Testes que falham** (`publicPages.test.tsx`, com `renderApp`)
+- [x] **HTML das telas** (`App-Publica-*.html` e os links no `App-Login.html`), com os mesmos primitivos do login. Só estados de foco, desktop e 375px: as páginas não buscam dados.
+- [x] **Testes que falham** (`publicPages.test.tsx`, com `renderApp`)
   - `cada página abre sem sessão`: `/sobre` → `h1` "dotenv"; `/privacidade` → "Política de privacidade"; `/termos` → "Termos de serviço"; o `nav` "Informações" tem os três links.
   - `a política mostra o responsável e um link mailto:contato@acme.example`.
   - `logado, a página abre sem redirecionar` (`seedSession`, `meAnswers(MEMBER)`): o `h1` continua sendo o da política.
   - `abre com a API fora do ar`.
   - No `LoginPage.test.tsx`: trocar o "não há link" pelos três links; a ordem do Tab passa do botão para os links.
-- [ ] **Ver falhar:** `pnpm --filter @env/web test publicPages LoginPage`
-- [ ] **Implementar.** Três rotas sem guarda no `router.tsx`, com `lazyPage` e `PageChunk frame="auth"`. No login, abaixo do cartão: "Ao entrar, você concorda com os Termos de serviço e a Política de privacidade." (os dois nomes são links) e o link "Sobre o dotenv". Textos abaixo, palavra por palavra. E-mail e nome com `break-words`.
-- [ ] **e2e** (`public-pages.spec.ts`): sem login, abrir cada endereço direto, recarregar e conferir o `h1`; a 375px, `scrollWidth <= clientWidth`.
-- [ ] **Ver passar:** o comando acima e `pnpm gates e2e/public-pages.spec.ts e2e/auth.spec.ts`
-- [ ] **Commit:** `feat(web): páginas públicas de apresentação, privacidade e termos`
+- [x] **Ver falhar:** `pnpm --filter @env/web test publicPages LoginPage`
+- [x] **Implementar.** Três rotas sem guarda no `router.tsx`, com `lazyPage` e `PageChunk frame="auth"`. No login, abaixo do cartão: "Ao entrar, você concorda com os Termos de serviço e a Política de privacidade." (os dois nomes são links) e o link "Sobre o dotenv". Textos abaixo, palavra por palavra. E-mail e nome com `break-words`.
+- [x] **e2e** (`public-pages.spec.ts`): sem login, abrir cada endereço direto, recarregar e conferir o `h1`; a 375px, `scrollWidth <= clientWidth`.
+- [x] **Ver passar:** o comando acima e `pnpm gates e2e/public-pages.spec.ts e2e/auth.spec.ts`
+- [x] **Commit:** `feat(web): páginas públicas de apresentação, privacidade e termos`
 
 ### Tarefa 3: guia de exclusão e passos no Google
 
 **Arquivos:** criar `docs/operacao/excluir-dados.md`; mudar `docs/operacao/google-oauth.md` e `docs/operacao/operacao.md` (link para o guia).
 
-- [ ] **Guia de exclusão**, na ordem:
+- [x] **Guia de exclusão**, na ordem:
   1. Conferir que o pedido veio do e-mail da conta.
   2. Se a pessoa está numa equipe: encerrar reservas e bloqueios dela e removê-la pelo app. Se for o último admin, promover outra pessoa antes.
   3. Numa transação no banco: `users` recebe nome `Pessoa removida`, e-mail `removido-<id>@invalid`, sem foto e com `supabase_id` novo; apagar `memberships`, `invites` (pelo e-mail, lido **antes** da troca) e `join_requests` dela; apagar a linha em `auth.users` e as linhas dela em `auth.audit_log_entries`.
   4. Procurar o nome dela nos campos Dev e QA (`environments`) e no `data` de `events`; trocar por `Pessoa removida`.
   5. Responder à pessoa: as cópias do backup expiram em até 9 semanas. Depois de restaurar um backup, repetir as exclusões feitas desde a data dele (manter a lista fora do repositório).
-- [ ] **Ensaiar** no banco local com uma conta fictícia, duas vezes: a segunda não acha nada e não dá erro.
-- [ ] **Google:** em `google-oauth.md`, uma seção de produção: em Branding, página inicial `https://seudominio.example/sobre`, política `/privacidade`, termos `/termos`, domínio em "Domínios autorizados", nome do app `dotenv`; verificação de marca e Search Console como opcionais.
-- [ ] **Commit:** `docs(fase 3): guia de exclusão de dados e links do Google`
+- [x] **Ensaiar** no banco local com uma conta fictícia, duas vezes: a segunda não acha nada e não dá erro.
+- [x] **Google:** em `google-oauth.md`, uma seção de produção: em Branding, página inicial `https://seudominio.example/sobre`, política `/privacidade`, termos `/termos`, domínio em "Domínios autorizados", nome do app `dotenv`; verificação de marca e Search Console como opcionais.
+- [x] **Commit:** `docs(fase 3): guia de exclusão de dados e links do Google`
 
 ## Textos das páginas
 

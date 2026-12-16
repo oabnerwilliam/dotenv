@@ -19,6 +19,8 @@ Como dono do app, quero o app no ar na minha VPS, com domínio e HTTPS, para con
 - [ ] O IP que o login registra é o de quem acessa, e não o da rede do Docker.
 - [ ] `docs/operacao/vps.md` permite repetir a publicação do zero.
 
+**Da [08](08-paginas-publicas.md) (2026-12-16):** o `.env` da VPS ganhou `CONTATO_NOME` e `CONTATO_EMAIL` (sem eles a imagem do front não é construída), e o GitHub precisa dos dois segredos antes do próximo Build. Antes de publicar o app do Google, preencher os links do Branding ([google-oauth.md](../../operacao/google-oauth.md), "Produção").
+
 ## Fora de escopo
 
 Imagens no CI e voltar versão (05). Backup (06): **até lá os dados da produção não têm cópia**. Webhooks (depois das seis histórias). Acessibilidade herdada da antiga 12 (vai para `pendencias.md`).
