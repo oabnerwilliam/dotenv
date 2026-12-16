@@ -47,7 +47,7 @@ interface Evento { quando: string; ambiente: string; tipo: 'deploy'|'reserva'|'l
 4. **Reservar** (`App-Reservar`), **Bloquear** (`App-Bloquear`), **Liberar** (`App-Liberar`): modais. Select aberto: `App-Select-Aberto`.
 5. **Histórico** (`App-Historico`): filtros Ambiente, Tipo, Período (7 dias, Hoje, 30 dias); eventos agrupados por dia, mais recentes primeiro; cada linha com hora, ambiente (inline com ponto de status), texto (verbo em negrito, branches/tickets em mono) e Tag da origem.
 6. **Configurações** (`App-Config`, `App-Config-Subpagina`): uma subpágina por painel (**Projeto**, **Ambientes**, **Serviços**, **Regras**, **Aviso do pipeline**, **Leituras das conexões**), desde a navegação 02. Ver "Configurações do projeto (fase 1)". Status do ticket e liberação automática entram na fase 2 (ver "Painel Regras: liberação automática").
-7. **Login** (`App-Login`): só `> Continuar com Google`. Sem e-mail, senha ou links. Ver "Acesso (fase 1)".
+7. **Login** (`App-Login`): só `> Continuar com Google`. Sem e-mail nem senha; abaixo do cartão, os links para as páginas abertas. Ver "Acesso (fase 1)".
 8. **Criar equipe** (`App-Onb-Empresa`): nome, endereço (slug em mono) e primeiro projeto, sem stepper. Ver "Acesso (fase 1)". Desde a fase 4 vem depois da **Escolha** (`App-Onb-Escolha`: criar ou entrar em uma equipe), para quem não tem equipe. `App-Onb-Codigo` e `App-Onb-Tarefas` ficam para a fase de integrações.
 
 ## Estados, busca e menu da equipe (artboards no grupo "Estados, busca e menu da equipe")
@@ -69,6 +69,9 @@ Todas as telas desta seção usam `AuthLayout` (logo no topo, sem nav, menu late
 | `/login` | padrão | `App-Login` |
 | `/login` | indo ao Google | `App-Login-Redirecionando` |
 | `/login` | falha ao iniciar ou no retorno | `App-Login-Erro` |
+| `/sobre` | aberta, com ou sem sessão | `App-Publica-Sobre` |
+| `/privacidade` | aberta, com ou sem sessão | `App-Publica-Privacidade` |
+| `/termos` | aberta, com ou sem sessão | `App-Publica-Termos` |
 | `/auth/callback`, rotas protegidas | trocando o código ou consultando `/me` | `App-Sessao-Carregando` |
 | rotas protegidas | `/me` falhou (exceto 401) | `App-Sessao-Erro` |
 | `/onboarding` | sem equipe, com a criação liberada | `App-Onb-Escolha` |
@@ -99,6 +102,8 @@ Rota `/onboarding/entrar`, só para `no_team`. Cartão de 640px no `AuthLayout` 
 ### Login
 - Um único botão. Ao clicar, fica desativado (só por `aria-disabled="true"`, sem perder o foco; novas ativações são ignoradas), mantém o rótulo e a linha de situação abaixo mostra "Abrindo o Google…". Se a página voltar do cache do navegador (botão Voltar), o botão volta a ficar ativo.
 - Falha: `Banner` laranja acima do botão, "Não foi possível entrar" / "O login com o Google não foi concluído. Tente de novo." Texto fixo: nunca repetir o parâmetro `error` da URL.
+- Abaixo do cartão: "Ao entrar, você concorda com os Termos de serviço e a Política de privacidade." (os dois nomes são links) e o link "Sobre o dotenv".
+- **Páginas abertas** (`/sobre`, `/privacidade`, `/termos`; `App-Publica-*`): `AuthLayout`, um cartão de texto de até 680px com o `h1` e, abaixo, os links entre as três. O texto está em `apps/web/src/pages/public/`, e o contato vem das variáveis de build.
 
 ### Escolha: criar ou entrar em uma equipe (fase 4)
 Para quem entrou com o e-mail verificado e ainda não tem equipe (estado `no_team`). Cartão de 560px (`AuthLayout`) com `h1` "Você ainda não faz parte de uma equipe", a frase "Crie a sua para começar ou entre em uma que já existe.", uma lista de duas opções, "E-mail em uso" e "Sair".

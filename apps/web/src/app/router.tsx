@@ -56,6 +56,13 @@ const TeamOverviewPage = lazyPage(() =>
   import('../features/team/TeamOverviewPage').then((m) => m.TeamOverviewPage),
 );
 
+// Abertas, sem login: o Google exige as três para o app em produção.
+const AboutPage = lazyPage(() => import('../pages/public/AboutPage').then((m) => m.AboutPage));
+const PrivacyPage = lazyPage(() =>
+  import('../pages/public/PrivacyPage').then((m) => m.PrivacyPage),
+);
+const TermsPage = lazyPage(() => import('../pages/public/TermsPage').then((m) => m.TermsPage));
+
 // Vitrine de componentes: só em desenvolvimento. Com `import.meta.env.DEV` falso, o build de
 // produção descarta o `import()` e a página nem é empacotada.
 const Vitrine = import.meta.env.DEV
@@ -250,6 +257,14 @@ export const routes: RouteObject[] = [
       </PageChunk>
     ),
   },
+  ...[
+    { path: '/sobre', page: <AboutPage /> },
+    { path: '/privacidade', page: <PrivacyPage /> },
+    { path: '/termos', page: <TermsPage /> },
+  ].map(({ path, page }) => ({
+    path,
+    element: <PageChunk frame="auth">{page}</PageChunk>,
+  })),
   ...devRoutes,
   { path: '*', element: <Navigate to="/" replace /> },
 ];

@@ -5,6 +5,8 @@ const valid = {
   VITE_API_URL: 'http://localhost:3333',
   VITE_SUPABASE_URL: 'http://127.0.0.1:54321',
   VITE_SUPABASE_PUBLISHABLE_KEY: 'chave-publicavel-de-teste',
+  VITE_CONTATO_NOME: 'Pessoa de Exemplo',
+  VITE_CONTATO_EMAIL: 'pessoa@acme.example',
 };
 
 describe('parseEnv', () => {
@@ -33,5 +35,28 @@ describe('parseEnv', () => {
         VITE_SUPABASE_URL: 'http://127.0.0.1:54321/',
       }),
     ).toEqual(valid);
+  });
+
+  it('usa o contato fictício quando ele está ausente ou vazio', () => {
+    const ficticio = {
+      VITE_CONTATO_NOME: 'Responsável de exemplo',
+      VITE_CONTATO_EMAIL: 'contato@acme.example',
+    };
+    const semContato = {
+      VITE_API_URL: valid.VITE_API_URL,
+      VITE_SUPABASE_URL: valid.VITE_SUPABASE_URL,
+      VITE_SUPABASE_PUBLISHABLE_KEY: valid.VITE_SUPABASE_PUBLISHABLE_KEY,
+    };
+
+    expect(parseEnv(semContato)).toMatchObject(ficticio);
+    expect(parseEnv({ ...valid, VITE_CONTATO_NOME: '  ', VITE_CONTATO_EMAIL: '' })).toMatchObject(
+      ficticio,
+    );
+  });
+
+  it('recusa um e-mail de contato sem @', () => {
+    expect(() => parseEnv({ ...valid, VITE_CONTATO_EMAIL: 'sem-arroba' })).toThrow(
+      /VITE_CONTATO_EMAIL/,
+    );
   });
 });

@@ -157,6 +157,10 @@ try {
     `VITE_SUPABASE_URL=${supabase.API_URL}`,
     '--build-arg',
     `VITE_SUPABASE_PUBLISHABLE_KEY=${supabase.PUBLISHABLE_KEY}`,
+    '--build-arg',
+    'VITE_CONTATO_NOME=Responsável de exemplo',
+    '--build-arg',
+    'VITE_CONTATO_EMAIL=contato@acme.example',
     '.',
   ]);
   checkImages();

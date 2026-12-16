@@ -103,6 +103,24 @@ Abra <http://localhost:5173> (não use `127.0.0.1:5173`) e confira:
 - [ ] "Sair" volta para o login.
 - [ ] Com a segunda conta de teste, aparece "Você não tem acesso a esta equipe", com o e-mail em uso e o botão "Sair".
 
+## Produção: páginas e publicação
+
+O Google pede páginas abertas no domínio do app. Elas já existem nele, depois do deploy. Em <https://console.cloud.google.com/auth/branding>, no projeto do cliente de produção:
+
+| Campo | Valor |
+|---|---|
+| Nome do app | `dotenv` |
+| Página inicial do app | `https://seudominio.example/sobre` |
+| Link da Política de Privacidade | `https://seudominio.example/privacidade` |
+| Link dos Termos de Serviço | `https://seudominio.example/termos` |
+| Domínios autorizados | `seudominio.example` |
+
+Abra os três endereços numa janela anônima antes de salvar, e confira o seu nome e e-mail nelas. A página inicial é a `/sobre`, e não o `/`, que pede login.
+
+Depois, em **Audience (Público)**, **Publicar app**. Com os escopos deste app (`openid`, e-mail e perfil), qualquer conta do Google já consegue entrar.
+
+**Opcional, para o nome e o logo aparecerem na tela do Google:** a [verificação de marca](https://developers.google.com/identity/protocols/oauth2/production-readiness/brand-verification). Pede a propriedade do domínio confirmada no [Search Console](https://search.google.com/search-console) (um registro `TXT` no DNS), com a mesma conta do Google, e depois **Verificar marca** na tela de Branding. Se a resposta for que as páginas não puderam ser lidas, é porque o texto só aparece com JavaScript: abra uma história para convertê-las em HTML puro.
+
 ## Problemas comuns
 
 | Sintoma | Causa provável |

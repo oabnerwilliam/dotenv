@@ -15,6 +15,7 @@ Nos comandos, `seudominio.example` é o seu domínio e `dc` é o atalho do [pass
 | Trocar um segredo | [Segredos](#segredos) |
 | Saber se o backup está rodando | `sudo cat /var/lib/dotenv-backup/ultimo-sucesso` ([backup](backup.md#saber-se-está-rodando)) |
 | Restaurar o banco | [backup.md](backup.md#restaurar) |
+| Atender um pedido de exclusão de dados | [excluir-dados.md](excluir-dados.md), em até 15 dias |
 | Reiniciar a VPS | `sudo reboot`: tudo volta sozinho (`restart: unless-stopped`) em um ou dois minutos |
 
 **Nunca use `dc down -v`:** apaga o banco e os certificados.

@@ -70,6 +70,17 @@ jobs:
           DOMINIO: ${{ secrets.DOMINIO }}
         run: node infra/producao/conferir-dominio.mjs
 
+      # Sem eles, o build do front falharia só depois de a API e a migração terem sido enviadas.
+      - name: Conferir o contato
+        env:
+          CONTATO_NOME: ${{ secrets.CONTATO_NOME }}
+          CONTATO_EMAIL: ${{ secrets.CONTATO_EMAIL }}
+        run: |
+          [ -n "$CONTATO_NOME" ] && [ -n "$CONTATO_EMAIL" ] || {
+            echo '::error::Faltam os segredos CONTATO_NOME e CONTATO_EMAIL (docs/operacao/vps.md).'
+            exit 1
+          }
+
       - name: Conferir que os pacotes existem e são privados
         env:
           GHCR_USUARIO: ${{ github.actor }}
@@ -125,6 +136,8 @@ jobs:
             VITE_API_URL=https://api.${{ secrets.DOMINIO }}
             VITE_SUPABASE_URL=https://auth.${{ secrets.DOMINIO }}
             VITE_SUPABASE_PUBLISHABLE_KEY=sem-uso
+            VITE_CONTATO_NOME=${{ secrets.CONTATO_NOME }}
+            VITE_CONTATO_EMAIL=${{ secrets.CONTATO_EMAIL }}
 
   deploy:
     name: Deploy

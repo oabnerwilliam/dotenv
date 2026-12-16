@@ -208,6 +208,8 @@ Anote a data do ensaio no seu lembrete. O `pnpm smoke:stack` repete o mesmo cicl
 
 ### Restaurar de verdade
 
+**Depois de restaurar, repita as exclusões de dados** atendidas desde a data do dump ([excluir-dados.md](excluir-dados.md)): o backup traz de volta o que foi apagado.
+
 **Banco perdido ou corrompido, na mesma VPS.** É destrutivo: confira o dump no [ensaio](#ensaiar-a-restauração) antes. **Leve o dump para a VPS e confira-o antes de apagar qualquer coisa**: se a cópia falhar, a produção ainda tem banco.
 
 Do computador, com o `backup.dump` aberto (o download e o `age -d` do passo 1 do ensaio valem em qualquer pasta, não só dentro do clone): `scp backup.dump deploy@203.0.113.10:dotenv/`. Na VPS, em `~/dotenv`, **um bloco de cada vez**:

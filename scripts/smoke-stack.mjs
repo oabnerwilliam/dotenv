@@ -17,6 +17,8 @@ function envDeConferencia() {
     ...gerarSegredos(),
     DOMINIO: 'env.test',
     OWNER_EMAIL: 'dono@acme.example',
+    CONTATO_NOME: 'Acme',
+    CONTATO_EMAIL: 'contato@acme.example',
     GOOGLE_CLIENT_ID: 'ficticio.apps.googleusercontent.com',
     GOOGLE_CLIENT_SECRET: 'ficticio',
     CADDY_CERTS: 'local_certs',

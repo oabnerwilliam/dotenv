@@ -2,7 +2,8 @@
 #   docker build -f apps/web/Dockerfile -t env-web \
 #     --build-arg VITE_API_URL=https://api.seudominio.example \
 #     --build-arg VITE_SUPABASE_URL=https://auth.seudominio.example \
-#     --build-arg VITE_SUPABASE_PUBLISHABLE_KEY=... .
+#     --build-arg VITE_SUPABASE_PUBLISHABLE_KEY=... \
+#     --build-arg VITE_CONTATO_NOME=... --build-arg VITE_CONTATO_EMAIL=... .
 # Os `VITE_*` entram no JavaScript e na CSP: trocar o domínio exige reconstruir. Nenhum é segredo,
 # e segredo nenhum pode entrar aqui.
 
@@ -22,7 +23,9 @@ COPY apps/web apps/web
 ARG VITE_API_URL
 ARG VITE_SUPABASE_URL
 ARG VITE_SUPABASE_PUBLISHABLE_KEY
-# Antes do build: sem um dos três, para aqui com a mensagem clara.
+ARG VITE_CONTATO_NOME
+ARG VITE_CONTATO_EMAIL
+# Antes do build: sem um deles, para aqui com a mensagem clara.
 RUN mkdir /out && node apps/web/docker/csp.mjs /out/csp.caddy
 RUN pnpm --filter @env/web... build
 

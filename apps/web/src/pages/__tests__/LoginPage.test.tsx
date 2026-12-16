@@ -35,13 +35,21 @@ describe('LoginPage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Entrar no .env' })).toBeInTheDocument();
     expect(screen.getAllByRole('button')).toHaveLength(1);
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/termos',
+      '/privacidade',
+      '/sobre',
+    ]);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     // A região de situação existe antes de ter texto, para a troca ser anunciada.
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
 
+    // O botão vem antes dos links na ordem do teclado.
     await app.user.tab();
     expect(screen.getByRole('button', LOGIN_BUTTON)).toHaveFocus();
+    await app.user.tab();
+    expect(screen.getByRole('link', { name: 'Termos de serviço' })).toHaveFocus();
+    await app.user.tab({ shift: true });
     await app.user.keyboard('{Enter}');
 
     expect(signIn).toHaveBeenCalledTimes(1);
