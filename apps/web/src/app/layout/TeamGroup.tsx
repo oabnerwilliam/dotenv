@@ -3,6 +3,8 @@ import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useId, useRef, type KeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { NavLink, useMatch } from 'react-router';
+import { RequestBadge } from '../../features/join/RequestBadge';
+import { usePendingRequestCount } from '../../features/join/useJoinRequests';
 import { TEAM_PAGES } from '../../features/team/teamPages';
 import { cn } from '../../lib/cn';
 import { sigla } from '../../lib/sigla';
@@ -11,6 +13,8 @@ import { SideNavFlyout } from './SideNavFlyout';
 import { useGroupOpen } from './useGroupOpen';
 
 type Team = { name: string };
+
+const MEMBERS_PATH = '/equipe/membros';
 
 /** O endereço é uma página da equipe (`/equipe` e as filhas). */
 const useInTeam = () => useMatch('/equipe/*') !== null;
@@ -23,6 +27,7 @@ const useInTeam = () => useMatch('/equipe/*') !== null;
  */
 export function TeamGroup({ team, narrow }: { team: Team; narrow: boolean }) {
   const inTeam = useInTeam();
+  const pending = usePendingRequestCount();
   const [open, setOpen] = useGroupOpen(inTeam);
   const listId = useId();
   const button = useRef<HTMLButtonElement>(null);
@@ -53,6 +58,7 @@ export function TeamGroup({ team, narrow }: { team: Team; narrow: boolean }) {
         <li key={path}>
           <NavLink to={path} end onKeyDown={closeOnEscape} className={ITEM_CLASS}>
             {label}
+            {path === MEMBERS_PATH && <RequestBadge count={pending} className="ml-auto" />}
           </NavLink>
         </li>
       ))}
@@ -76,6 +82,8 @@ export function TeamGroup({ team, narrow }: { team: Team; narrow: boolean }) {
         )}
       >
         <span className="min-w-0 truncate">{team.name}</span>
+        {/* Com a lista fechada, o selo avisa que há o que decidir em Membros. */}
+        {!open && <RequestBadge count={pending} />}
         <Chevron
           aria-hidden="true"
           size={16}
@@ -94,16 +102,21 @@ export function TeamGroup({ team, narrow }: { team: Team; narrow: boolean }) {
 /** Menu recolhido: o quadrado com a sigla abre, ao lado e crescendo para cima, os mesmos itens. */
 export function TeamFlyout({ team }: { team: Team }) {
   const inTeam = useInTeam();
+  const pending = usePendingRequestCount();
   return (
     <nav aria-label="Equipe">
       <SideNavFlyout
         label={team.name}
-        items={TEAM_PAGES.map(({ path, label }) => ({ to: path, label }))}
+        items={TEAM_PAGES.map(({ path, label }) => ({
+          to: path,
+          label,
+          badge: path === MEMBERS_PATH ? pending : 0,
+        }))}
         align="end"
         namedByContent
         triggerClassName={cn(
           TEAM_SQUARE_CLASS,
-          'cursor-pointer bg-avatar hover:bg-surface-hover-2',
+          'relative cursor-pointer bg-avatar hover:bg-surface-hover-2',
           inTeam ? 'border-accent text-accent' : 'border-line-strong text-fg',
         )}
       >
@@ -112,6 +125,9 @@ export function TeamFlyout({ team }: { team: Team }) {
         <span aria-hidden="true">{sigla(team.name)}</span>
         {/* `normal-case`: sem ele o nome herdaria o `uppercase` do quadrado e poderia ser soletrado. */}
         <span className="sr-only normal-case">{team.name}</span>
+        {pending > 0 && (
+          <RequestBadge count={pending} className="absolute -top-1.5 -right-1.5 normal-case" />
+        )}
       </SideNavFlyout>
     </nav>
   );

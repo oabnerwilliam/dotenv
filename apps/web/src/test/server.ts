@@ -6,7 +6,7 @@ const PROJECT_URL = 'http://localhost:3333/projects/:project';
 // Cada teste declara as respostas da API de que precisa, com `server.use(...)`. As exceções são
 // as consultas que as telas de membro fazem sozinhas, que têm uma resposta padrão: os projetos
 // (só o Atlas, trocado por `projectsAnswers`), os membros (só a própria pessoa, trocado por
-// `membersBackend`), o board (sem ambientes, trocado por `boardBackend`) e as configurações do
+// `membersBackend`), os pedidos de entrada (nenhum, trocados por `membersBackend`), o board (sem ambientes, trocado por `boardBackend`) e as configurações do
 // projeto (sem cadastros e com as regras de um projeto novo, trocadas por `settingsBackend`) e o
 // aviso do pipeline. O
 // `resetHandlers` volta sempre para estas.
@@ -22,6 +22,8 @@ export const server = setupServer(
       invites: [],
     }),
   ),
+  // Os pedidos de entrada, que o menu de quem é admin consulta sozinho (sem pedidos).
+  http.get('http://localhost:3333/join-requests', () => HttpResponse.json([])),
   http.get(`${PROJECT_URL}/services`, () => HttpResponse.json([])),
   http.get(`${PROJECT_URL}/board`, () =>
     HttpResponse.json({ environments: [], generatedAt: '2026-11-29T12:00:00.000Z' }),

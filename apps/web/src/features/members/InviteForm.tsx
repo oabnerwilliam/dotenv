@@ -11,7 +11,6 @@ import { Select } from '../../components/ui/Select';
 import { ApiError } from '../../lib/api';
 import { applyApiErrors, UNKNOWN_FAILURE } from '../../lib/forms';
 import { displayError } from '../../lib/mutations';
-import { TERMO_EQUIPE } from '../../lib/termos';
 import { ROLE_OPTIONS } from './roles';
 import { useInvite } from './useMemberMutations';
 
@@ -92,7 +91,7 @@ export function InviteForm() {
     // `noValidate`: quem valida é o schema, com as mensagens em português.
     <form noValidate onSubmit={submit} className="flex flex-col gap-4">
       <p className="text-sm leading-normal text-fg-soft">
-        A pessoa entra na {TERMO_EQUIPE} no primeiro login com o Google, usando o e-mail convidado.
+        A pessoa vê o convite ao entrar com o Google e escolhe se aceita.
       </p>
       <div className="flex flex-wrap items-start gap-4">
         <Field

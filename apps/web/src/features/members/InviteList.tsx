@@ -4,14 +4,8 @@ import type { RefObject } from 'react';
 import { Button } from '../../components/ui/Button';
 import { useRescueFocus } from '../../lib/useRescueFocus';
 import { Panel } from '../../components/ui/Panel';
+import { formatDate } from '../../lib/formatDate';
 import { Row } from './Row';
-
-// Dia, mês e ano no fuso do navegador.
-const DATE = new Intl.DateTimeFormat('pt-BR', {
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
-});
 
 type InviteListProps = {
   invites: PendingInvite[];
@@ -39,9 +33,7 @@ export function InviteList({ invites, headingRef, onCancel }: InviteListProps) {
                 detail={
                   <>
                     Convidado em{' '}
-                    <time dateTime={invite.createdAt}>
-                      {DATE.format(new Date(invite.createdAt))}
-                    </time>
+                    <time dateTime={invite.createdAt}>{formatDate(invite.createdAt)}</time>
                   </>
                 }
                 role={invite.role}

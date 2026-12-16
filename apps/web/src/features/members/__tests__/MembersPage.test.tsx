@@ -8,6 +8,7 @@ import {
   CARLA,
   DAVI,
   ELISA,
+  JOIN_REQUESTS_URL,
   MEMBERS_URL,
   membersBackend,
 } from '../../../test/members';
@@ -128,7 +129,10 @@ describe('MembersPage', () => {
   });
 
   it('falha ao carregar mostra a faixa, e "Tentar de novo" recupera', async () => {
-    server.use(http.get(MEMBERS_URL, serverError));
+    server.use(
+      http.get(MEMBERS_URL, serverError),
+      http.get(JOIN_REQUESTS_URL, () => HttpResponse.json([])),
+    );
     const app = await openPage();
 
     await waitFor(() => expect(banner()).toBeInTheDocument());

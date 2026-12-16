@@ -1,28 +1,38 @@
-import type { Member, PendingInvite } from '@env/shared';
+import type { JoinRequest, Member, PendingInvite } from '@env/shared';
 import { useEffect, useRef, useState } from 'react';
 import { PageHeader } from '../../app/layout/PageHeader';
+import { Banner } from '../../components/ui/Banner';
+import { RetryButton } from '../../components/ui/RetryButton';
 import { useMember } from '../../lib/auth';
 import { useRescueFocus } from '../../lib/useRescueFocus';
+import { useJoinRequests } from '../join/useJoinRequests';
+import { ApproveRequestModal } from './ApproveRequestModal';
 import { CancelInviteModal } from './CancelInviteModal';
 import { ChangeRoleModal } from './ChangeRoleModal';
 import { InviteForm } from './InviteForm';
 import { InviteList } from './InviteList';
+import { JoinRequestList } from './JoinRequestList';
 import { MemberList } from './MemberList';
 import { MembersError, MembersLoading, MembersStale } from './MembersStates';
 import { Panel } from '../../components/ui/Panel';
+import { RejectRequestModal } from './RejectRequestModal';
 import { RemoveMemberModal } from './RemoveMemberModal';
 import { useMembers } from './useMembers';
 
 /** A confirmação aberta, com o alvo como estava no momento do clique. */
 type Confirmation =
-  { kind: 'cancel'; invite: PendingInvite } | { kind: 'remove' | 'role'; member: Member };
+  | { kind: 'cancel'; invite: PendingInvite }
+  | { kind: 'remove' | 'role'; member: Member }
+  | { kind: 'approve' | 'reject'; request: JoinRequest };
 
-/** Membros e convites. Esconder as ações é só aparência: quem recusa é a API. */
+/** Membros, pedidos de entrada e convites. Esconder as ações é só aparência: quem recusa é a API. */
 export function MembersPage() {
   const member = useMember();
   const query = useMembers();
+  const requests = useJoinRequests();
   const peopleHeading = useRef<HTMLHeadingElement>(null);
   const invitesHeading = useRef<HTMLHeadingElement>(null);
+  const requestsHeading = useRef<HTMLHeadingElement>(null);
   // O estado fica na página: o modal continua aberto mesmo quando a linha de origem some.
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const close = () => setConfirmation(null);
@@ -58,6 +68,28 @@ export function MembersPage() {
       {!data && !query.failedToLoad && <MembersLoading />}
       {data && (
         <>
+          {canManage && requests.data && (
+            <JoinRequestList
+              requests={requests.data}
+              headingRef={requestsHeading}
+              onApprove={(request) => setConfirmation({ kind: 'approve', request })}
+              onReject={(request) => setConfirmation({ kind: 'reject', request })}
+            />
+          )}
+          {canManage && !requests.data && requests.failedToLoad && (
+            <Banner
+              status="bloqueado"
+              title="Não foi possível carregar os pedidos de entrada"
+              actions={
+                <RetryButton
+                  retrying={requests.isFetching}
+                  onRetry={() => void requests.refetch()}
+                />
+              }
+            >
+              Confira a conexão e tente de novo.
+            </Banner>
+          )}
           {canManage ? (
             <Panel title="Convidar pessoa">{() => <InviteForm />}</Panel>
           ) : (
@@ -86,6 +118,20 @@ export function MembersPage() {
             }
           />
         </>
+      )}
+      {confirmation?.kind === 'approve' && (
+        <ApproveRequestModal
+          request={confirmation.request}
+          sectionHeading={requestsHeading}
+          onClose={close}
+        />
+      )}
+      {confirmation?.kind === 'reject' && (
+        <RejectRequestModal
+          request={confirmation.request}
+          sectionHeading={requestsHeading}
+          onClose={close}
+        />
       )}
       {confirmation?.kind === 'cancel' && (
         <CancelInviteModal

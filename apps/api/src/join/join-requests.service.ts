@@ -242,14 +242,14 @@ export class JoinRequestsService {
         return toAdmin(claimed);
       });
 
-      if (!approved) throw alreadyInTeam();
+      if (!approved) throw applicantJoinedElsewhere();
       return approved;
     } catch (error) {
       // O vínculo único por pessoa decidiu uma corrida contra um aceite de convite: a transação
       // foi desfeita e o pedido, que não vale mais, é cancelado.
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
         await this.cancelPending(this.prisma, id);
-        throw alreadyInTeam();
+        throw applicantJoinedElsewhere();
       }
       throw error;
     }
@@ -295,7 +295,11 @@ function toOwn({ id, createdAt, team }: OwnRow): OwnJoinRequest {
 function toAdmin({ id, createdAt, user }: AdminRow): JoinRequest {
   return {
     id,
-    user: { name: sanitizeName(user.name) || NO_NAME, email: user.email, avatarUrl: user.avatarUrl },
+    user: {
+      name: sanitizeName(user.name) || NO_NAME,
+      email: user.email,
+      avatarUrl: user.avatarUrl,
+    },
     createdAt: createdAt.toISOString(),
   };
 }
@@ -312,6 +316,14 @@ function alreadyPending(): AppError {
   return new AppError(
     'CONFLICT',
     'Você já tem um pedido esperando resposta. Cancele-o para pedir a outra equipe.',
+  );
+}
+
+/** A pessoa que pediu entrou em outra equipe antes da decisão: o pedido foi cancelado. */
+function applicantJoinedElsewhere(): AppError {
+  return new AppError(
+    'STATE_CHANGED',
+    'Esta pessoa já entrou em outra equipe. O pedido foi cancelado.',
   );
 }
 

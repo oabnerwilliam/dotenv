@@ -49,9 +49,7 @@ describe('InviteForm', () => {
     expect(form.email).not.toHaveFocus();
     expect(form.role).toHaveTextContent('Membro');
     expect(
-      form.panel.getByText(
-        'A pessoa entra na equipe no primeiro login com o Google, usando o e-mail convidado.',
-      ),
+      form.panel.getByText('A pessoa vê o convite ao entrar com o Google e escolhe se aceita.'),
     ).toBeInTheDocument();
     expect(form.status).toBeEmptyDOMElement();
   });
