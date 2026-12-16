@@ -86,9 +86,9 @@ describe('ChooseTeamPage', () => {
 
     const join = option('Entrar em uma equipe');
     expect(within(join).getByText('Pedido enviado')).toBeVisible();
-    expect(within(join).getByRole('link', { name: 'Entrar em equipe' })).toHaveAccessibleDescription(
-      'Seu pedido para entrar na equipe Vega espera um admin.',
-    );
+    expect(
+      within(join).getByRole('link', { name: 'Entrar em equipe' }),
+    ).toHaveAccessibleDescription('Seu pedido para entrar na equipe Vega espera um admin.');
   });
 
   it('sem permissão para criar, a opção continua à vista, desativada e com o motivo', async () => {

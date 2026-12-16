@@ -65,7 +65,8 @@ export function useAcceptInvite(id: string) {
 export function useDeclineInvite(id: string) {
   const cache = useJoinCache();
   return useMutation({
-    mutationFn: () => apiFetch(`/me/invites/${id}/decline`, receivedInviteSchema, { method: 'POST' }),
+    mutationFn: () =>
+      apiFetch(`/me/invites/${id}/decline`, receivedInviteSchema, { method: 'POST' }),
     networkMode: 'always',
     onSuccess: async () => {
       await cache.removeInvite(id);

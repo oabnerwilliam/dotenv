@@ -52,7 +52,13 @@ function meAnswers() {
     http.get(ME_URL, ({ request }) => {
       const isBia = request.headers.get('Authorization') === 'Bearer token-bia';
       const email = isBia ? 'bia@acme.example' : 'alex@acme.example';
-      return HttpResponse.json({ state: 'no_team', email, canCreateTeam: false, inviteCount: 0, joinRequest: null });
+      return HttpResponse.json({
+        state: 'no_team',
+        email,
+        canCreateTeam: false,
+        inviteCount: 0,
+        joinRequest: null,
+      });
     }),
   );
 }

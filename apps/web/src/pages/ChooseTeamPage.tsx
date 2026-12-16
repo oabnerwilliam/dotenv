@@ -79,9 +79,7 @@ export function ChooseTeamPage() {
                 <Tag>Pedido enviado</Tag>
               ) : (
                 me.inviteCount > 0 && (
-                  <Tag>
-                    {me.inviteCount === 1 ? '1 convite' : `${me.inviteCount} convites`}
-                  </Tag>
+                  <Tag>{me.inviteCount === 1 ? '1 convite' : `${me.inviteCount} convites`}</Tag>
                 )
               )}
             </div>

@@ -56,8 +56,12 @@ describe('JoinTeamPage — convites recebidos', () => {
     expect(within(item).getByText('vega')).toBeVisible();
     expect(item).toHaveTextContent('como Membro');
     expect(item).toHaveTextContent('Convidado por Bia Lima (bia@vega.example) em 10/12/2026');
-    expect(within(item).getByRole('button', { name: /Aceitar o convite da equipe Vega/ })).toBeVisible();
-    expect(within(item).getByRole('button', { name: /Recusar o convite da equipe Vega/ })).toBeVisible();
+    expect(
+      within(item).getByRole('button', { name: /Aceitar o convite da equipe Vega/ }),
+    ).toBeVisible();
+    expect(
+      within(item).getByRole('button', { name: /Recusar o convite da equipe Vega/ }),
+    ).toBeVisible();
   });
 
   it('sem convites, explica o que fazer', async () => {
@@ -68,7 +72,9 @@ describe('JoinTeamPage — convites recebidos', () => {
   });
 
   it('se a lista falhar, mostra o erro e deixa tentar de novo', async () => {
-    server.use(http.get(`${API}/me/invites`, () => HttpResponse.json({ code: 'X' }, { status: 500 })));
+    server.use(
+      http.get(`${API}/me/invites`, () => HttpResponse.json({ code: 'X' }, { status: 500 })),
+    );
     const { user } = await openPage();
 
     expect(await screen.findByText('Não foi possível carregar os convites')).toBeVisible();
@@ -88,11 +94,16 @@ describe('JoinTeamPage — convites recebidos', () => {
         received.push(request.method);
         // Daqui em diante a API diz que a pessoa é membro.
         meAnswers(MEMBER);
-        return HttpResponse.json({ ...MEMBER, team: { ...MEMBER.team, name: 'Vega', slug: 'vega' } });
+        return HttpResponse.json({
+          ...MEMBER,
+          team: { ...MEMBER.team, name: 'Vega', slug: 'vega' },
+        });
       }),
     );
 
-    await user.click(await screen.findByRole('button', { name: /Aceitar o convite da equipe Vega/ }));
+    await user.click(
+      await screen.findByRole('button', { name: /Aceitar o convite da equipe Vega/ }),
+    );
 
     await waitFor(() => expect(path()).toBe('/p/atlas'));
     expect(received).toEqual(['POST']);
@@ -108,7 +119,9 @@ describe('JoinTeamPage — convites recebidos', () => {
       }),
     );
 
-    await user.click(await screen.findByRole('button', { name: /Recusar o convite da equipe Vega/ }));
+    await user.click(
+      await screen.findByRole('button', { name: /Recusar o convite da equipe Vega/ }),
+    );
 
     expect(await screen.findByText(/Nenhum convite para este e-mail/)).toBeVisible();
     expect(screen.queryByText('Vega')).toBeNull();
@@ -119,11 +132,16 @@ describe('JoinTeamPage — convites recebidos', () => {
     const { user } = await openPage();
     server.use(
       http.post(`${API}/me/invites/i1/accept`, () =>
-        HttpResponse.json({ code: 'INVITE_NOT_FOUND', message: 'Convite não encontrado' }, { status: 404 }),
+        HttpResponse.json(
+          { code: 'INVITE_NOT_FOUND', message: 'Convite não encontrado' },
+          { status: 404 },
+        ),
       ),
     );
 
-    await user.click(await screen.findByRole('button', { name: /Aceitar o convite da equipe Vega/ }));
+    await user.click(
+      await screen.findByRole('button', { name: /Aceitar o convite da equipe Vega/ }),
+    );
 
     expect(await screen.findByRole('alert')).toBeVisible();
   });
@@ -213,7 +231,9 @@ describe('JoinTeamPage — busca e pedido', () => {
     );
 
     await user.type(screen.getByRole('searchbox', { name: 'Nome da equipe' }), 'lyr');
-    await user.click(await screen.findByRole('button', { name: /Pedir para entrar na equipe Lyra/ }));
+    await user.click(
+      await screen.findByRole('button', { name: /Pedir para entrar na equipe Lyra/ }),
+    );
 
     expect(await screen.findByRole('heading', { level: 2, name: 'Pedido enviado' })).toBeVisible();
     expect(received).toEqual([{ slug: 'lyra' }]);
@@ -252,7 +272,9 @@ describe('JoinTeamPage — busca e pedido', () => {
     );
 
     await user.type(screen.getByRole('searchbox', { name: 'Nome da equipe' }), 'lyr');
-    await user.click(await screen.findByRole('button', { name: /Pedir para entrar na equipe Lyra/ }));
+    await user.click(
+      await screen.findByRole('button', { name: /Pedir para entrar na equipe Lyra/ }),
+    );
 
     expect(await screen.findByText('Não foi possível pedir para entrar')).toBeVisible();
     expect(screen.getByText('Lyra')).toBeVisible();
@@ -266,7 +288,9 @@ describe('JoinTeamPage — navegação', () => {
 
     await user.click(screen.getByRole('link', { name: 'Voltar' }));
 
-    expect(await screen.findByRole('heading', { level: 1, name: /Você ainda não faz parte/ })).toBeVisible();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /Você ainda não faz parte/ }),
+    ).toBeVisible();
     expect(path()).toBe('/onboarding');
   });
 

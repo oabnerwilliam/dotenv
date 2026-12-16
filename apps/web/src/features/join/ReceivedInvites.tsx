@@ -45,9 +45,7 @@ export function ReceivedInvites({
         <Banner
           status="bloqueado"
           title="Não foi possível carregar os convites"
-          actions={
-            <RetryButton retrying={query.isFetching} onRetry={() => void query.refetch()} />
-          }
+          actions={<RetryButton retrying={query.isFetching} onRetry={() => void query.refetch()} />}
         >
           Confira a conexão e tente de novo.
         </Banner>

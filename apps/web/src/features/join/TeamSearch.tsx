@@ -50,8 +50,8 @@ export function TeamSearch() {
         )}
         {!tooShort && !search.pending && results?.length === 0 && (
           <p className="border-t border-line-subtle pt-3 text-sm leading-normal text-fg-muted">
-            Nenhuma {TERMO_EQUIPE} encontrada para “{search.searched}”. A {TERMO_EQUIPE} pode não ter
-            liberado a busca: peça um convite a um admin.
+            Nenhuma {TERMO_EQUIPE} encontrada para “{search.searched}”. A {TERMO_EQUIPE} pode não
+            ter liberado a busca: peça um convite a um admin.
           </p>
         )}
       </div>

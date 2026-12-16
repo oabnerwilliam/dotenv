@@ -56,9 +56,7 @@ export function createQueryClient(): QueryClient {
     // Uma consulta em andamento traria o estado antigo e apagaria o que vamos gravar.
     await client.cancelQueries({ queryKey });
     client.setQueriesData<Me>({ queryKey }, (me) =>
-      me?.state === 'member'
-        ? justLeft(me.user.email)
-        : me,
+      me?.state === 'member' ? justLeft(me.user.email) : me,
     );
     void client.invalidateQueries({ queryKey });
   }
