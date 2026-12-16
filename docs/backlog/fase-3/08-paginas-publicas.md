@@ -110,7 +110,7 @@ O dotenv é um painel para equipes de desenvolvimento acompanharem e reservarem 
 - Ver num só lugar o estado de cada ambiente.
 - Reservar um ambiente ou bloqueá-lo, dizendo o motivo.
 - Consultar o histórico do que aconteceu.
-- Ligar o GitHub e o Jira para preencher informações de deploys e tarefas.
+- Conectar as plataformas de código e de tarefas da equipe para preencher informações de deploys e tarefas.
 
 **Acesso**
 A entrada é pela conta do Google. O dotenv usa apenas o nome, o e-mail e a foto da conta.
@@ -144,8 +144,8 @@ Os membros da sua equipe veem seu nome, e-mail, foto e o que você fez nos ambie
 **Com quem compartilhamos**
 Não vendemos dados, não exibimos publicidade e não usamos seus dados para treinar modelos de inteligência artificial. Os dados só passam por quem é necessário para o app funcionar: o Google (login), o provedor do servidor e o provedor que armazena as cópias de segurança. Também podem ser entregues quando a lei exigir.
 
-**GitHub e Jira**
-Quando uma equipe conecta essas plataformas, o dotenv guarda a chave de acesso cifrada e a usa apenas para ler repositórios, deploys, pull requests e tarefas.
+**Plataformas conectadas**
+Quando uma equipe conecta a sua plataforma de código ou de tarefas, o dotenv guarda a chave de acesso cifrada e a usa apenas para ler repositórios, deploys, pull requests e tarefas.
 
 **No seu navegador**
 O dotenv guarda a sua sessão e preferências de tela no armazenamento do navegador. Não usa cookies de publicidade nem ferramentas de medição de audiência.
