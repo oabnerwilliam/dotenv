@@ -57,7 +57,13 @@ describe('createQueryClient', () => {
 
 const ME_KEY = ['me', 'u1'];
 const MEMBER_ME = { state: 'member', user: { email: 'alex@acme.example' } };
-const LEFT_ME = { state: 'no_team', email: 'alex@acme.example', canCreateTeam: false };
+const LEFT_ME = {
+  state: 'no_team',
+  email: 'alex@acme.example',
+  canCreateTeam: false,
+  inviteCount: 0,
+  joinRequest: null,
+};
 
 function clientWithMe() {
   const client = createQueryClient();

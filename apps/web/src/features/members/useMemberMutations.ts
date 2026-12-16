@@ -14,6 +14,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../../lib/api';
 import { useSession } from '../../lib/auth';
 import { isGone, withBody } from '../../lib/mutations';
+import { justLeft } from '../../lib/noTeam';
 import { queryKeys } from '../../lib/queryKeys';
 import { focusTitleOn } from '../../lib/titleFocus';
 
@@ -93,10 +94,8 @@ export function useRemoveMember(id: string, self: boolean, done: () => void) {
         const queryKey = queryKeys.me(userId);
         // Uma consulta em andamento traria o estado antigo e apagaria o que vamos gravar.
         await queryClient.cancelQueries({ queryKey });
-        const left: Me = { state: 'no_team', email: removed.email, canCreateTeam: false };
-        queryClient.setQueryData<Me>(queryKey, left);
-        // `canCreateTeam` falso é provisório (fecha a opção até saber): o `/me` continua sendo a palavra
-        // final, quando responder.
+        queryClient.setQueryData<Me>(queryKey, justLeft(removed.email));
+        // O `justLeft` é provisório: o `/me` continua sendo a palavra final, quando responder.
         void queryClient.invalidateQueries({ queryKey });
         return;
       }

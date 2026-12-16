@@ -52,7 +52,7 @@ function meAnswers() {
     http.get(ME_URL, ({ request }) => {
       const isBia = request.headers.get('Authorization') === 'Bearer token-bia';
       const email = isBia ? 'bia@acme.example' : 'alex@acme.example';
-      return HttpResponse.json({ state: 'no_team', email, canCreateTeam: false });
+      return HttpResponse.json({ state: 'no_team', email, canCreateTeam: false, inviteCount: 0, joinRequest: null });
     }),
   );
 }
@@ -117,6 +117,8 @@ describe('sessão', () => {
       state: 'no_team',
       email: 'alex@acme.example',
       canCreateTeam: false,
+      inviteCount: 0,
+      joinRequest: null,
     });
   });
 
@@ -170,6 +172,8 @@ describe('sessão', () => {
         state: 'no_team',
         email: 'bia@acme.example',
         canCreateTeam: false,
+        inviteCount: 0,
+        joinRequest: null,
       }),
     );
     expect(client.getQueryData(['segredo'])).toBeUndefined();

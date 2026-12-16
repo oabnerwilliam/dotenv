@@ -249,7 +249,6 @@ describe('MembersPage', () => {
     expect(asked).toBe(1);
     expect(screen.getAllByRole('button').map((item) => item.textContent)).toEqual([
       '>Criar equipe',
-      'Entrar em equipe',
       'Sair',
     ]);
   });

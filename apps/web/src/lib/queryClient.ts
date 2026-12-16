@@ -2,6 +2,7 @@ import type { Me } from '@env/shared';
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import { ApiError } from './api';
 import { displayError } from './mutations';
+import { justLeft } from './noTeam';
 import { queryKeys } from './queryKeys';
 import { focusTitleOn } from './titleFocus';
 import { useSubmitFailure } from './useSubmitFailure';
@@ -56,7 +57,7 @@ export function createQueryClient(): QueryClient {
     await client.cancelQueries({ queryKey });
     client.setQueriesData<Me>({ queryKey }, (me) =>
       me?.state === 'member'
-        ? { state: 'no_team', email: me.user.email, canCreateTeam: false }
+        ? justLeft(me.user.email)
         : me,
     );
     void client.invalidateQueries({ queryKey });
