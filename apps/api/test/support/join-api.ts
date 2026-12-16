@@ -67,9 +67,8 @@ export function useJoinApi() {
         user_metadata: { full_name: who.name },
       },
     });
-    const pending = request(state.app.getHttpServer())
-      [method](path)
-      .set('Authorization', `Bearer ${token}`);
+    const agent = request(state.app.getHttpServer());
+    const pending = agent[method](path).set('Authorization', `Bearer ${token}`);
     return body ? pending.send(body) : pending;
   }
 
