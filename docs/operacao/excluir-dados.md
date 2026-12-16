@@ -10,60 +10,99 @@ Os comandos usam o `dc` de [vps.md](vps.md). Troque `pessoa@acme.example` pelo e
 
 O pedido precisa vir do próprio e-mail da conta. Na dúvida, responda para esse e-mail e espere a confirmação.
 
-## 2. Tirar a pessoa da equipe, pelo app
+## 2. Tirar a pessoa da equipe
 
-Se ela está numa equipe:
-
-1. Encerre as reservas e os bloqueios abertos dela.
-2. Se for o **último admin**, promova outra pessoa antes (o app recusa a remoção). Se for a única pessoa da equipe, ela sai sozinha, pela página **Equipe**.
-3. Remova-a em **Equipe** → **Membros**.
-
-## 3. Nome escrito nos campos Dev e QA
-
-Faça **antes** do passo 4, que apaga o nome. Veja o nome e onde ele aparece como texto:
+Se ela nunca participou de uma equipe, pule para o passo 4. **Anote o endereço da equipe** (o `slug`): o passo 3 usa.
 
 ```sh
 dc exec -T db psql -U postgres -v ON_ERROR_STOP=1 -v email='pessoa@acme.example' <<'SQL'
-SELECT name FROM public.users WHERE email = :'email';
-
-SELECT t.name AS equipe, e.name AS ambiente, e.dev_name, e.qa_name, e.dev_detected
+SELECT t.name AS equipe, t.slug, m.role,
+  (SELECT count(*) FROM public.memberships x WHERE x.team_id = t.id) AS membros,
+  (SELECT count(*) FROM public.connections c WHERE c.team_id = t.id) AS conexoes
 FROM public.users u
-JOIN public.environments e ON u.name IN (e.dev_name, e.qa_name, e.dev_detected)
-JOIN public.projects p ON p.id = e.project_id
-JOIN public.teams t ON t.id = p.team_id
-WHERE u.email = :'email';
-
-SELECT ev.occurred_at, ev.type, ev.data
-FROM public.users u
-JOIN public.events ev ON ev.data::text LIKE '%' || to_json(u.name)::text || '%'
+JOIN public.memberships m ON m.user_id = u.id
+JOIN public.teams t ON t.id = m.team_id
 WHERE u.email = :'email';
 SQL
 ```
 
-**Confira a equipe de cada linha:** pode ser outra pessoa com o mesmo nome. Se forem todas dela, troque:
+Quem tira é a própria pessoa ou um admin da equipe **dela** (o app não mexe em outra equipe). Se a equipe não é a sua, peça a ela que faça o abaixo, ou a um admin dela:
+
+1. Encerrar as reservas e os bloqueios abertos.
+2. Se for o **último admin** e houver mais gente, promover outra pessoa (o app recusa a saída).
+3. Se for a **única pessoa** da equipe, **antes de sair**, remover as conexões (desligando-as dos projetos primeiro). Uma equipe vazia continua lendo os repositórios e tarefas com o token guardado, e ninguém mais consegue removê-lo pelo app.
+4. Sair (**Equipe** → **Sair da equipe**) ou ser removida em **Equipe** → **Membros**.
+
+**Se ninguém puder fazer isso** e o prazo estiver acabando, encerre o vínculo no banco. As reservas abertas ficam em nome de `Pessoa removida`, e um admin da equipe as libera. Se a equipe ficar vazia, as conexões dela também são apagadas:
 
 ```sh
 dc exec -T db psql -U postgres -v ON_ERROR_STOP=1 -v email='pessoa@acme.example' <<'SQL'
 BEGIN;
-UPDATE public.environments e SET dev_name = 'Pessoa removida' FROM public.users u WHERE u.email = :'email' AND e.dev_name = u.name;
-UPDATE public.environments e SET qa_name = 'Pessoa removida' FROM public.users u WHERE u.email = :'email' AND e.qa_name = u.name;
-UPDATE public.environments e SET dev_detected = 'Pessoa removida' FROM public.users u WHERE u.email = :'email' AND e.dev_detected = u.name;
-UPDATE public.events ev SET data = replace(ev.data::text, to_json(u.name)::text, '"Pessoa removida"')::jsonb
-FROM public.users u
-WHERE u.email = :'email' AND ev.data::text LIKE '%' || to_json(u.name)::text || '%';
+CREATE TEMP TABLE equipe_dela ON COMMIT DROP AS
+  SELECT m.team_id FROM public.memberships m JOIN public.users u ON u.id = m.user_id WHERE u.email = :'email';
+DELETE FROM public.memberships WHERE user_id IN (SELECT id FROM public.users WHERE email = :'email');
+DELETE FROM equipe_dela e WHERE EXISTS (SELECT 1 FROM public.memberships m WHERE m.team_id = e.team_id);
+UPDATE public.teams SET discoverable = false WHERE id IN (SELECT team_id FROM equipe_dela);
+UPDATE public.projects SET code_connection_id = NULL, tracker_connection_id = NULL WHERE team_id IN (SELECT team_id FROM equipe_dela);
+DELETE FROM public.connections WHERE team_id IN (SELECT team_id FROM equipe_dela);
 COMMIT;
 SQL
 ```
 
-Se houver homônimos, edite só as linhas certas, pelo app. Anotações de reserva e descrições de bloqueio são texto livre: se a pessoa apontar uma, ajuste.
+## 3. Nome escrito nos campos Dev e QA
+
+Faça **antes** do passo 4, que apaga o nome. Troque `slug-da-equipe` pelo endereço anotado no passo 2. Veja onde o nome aparece como texto **nessa equipe**:
+
+```sh
+dc exec -T db psql -U postgres -v ON_ERROR_STOP=1 -v email='pessoa@acme.example' -v equipe='slug-da-equipe' <<'SQL'
+SELECT name FROM public.users WHERE email = :'email';
+
+-- Traz também quem só repete o primeiro nome, para conferir à mão.
+SELECT e.name AS ambiente, e.dev_name, e.qa_name, e.dev_detected
+FROM public.users u
+JOIN public.environments e ON position(lower(split_part(u.name, ' ', 1)) IN lower(concat_ws(' ', e.dev_name, e.qa_name, e.dev_detected))) > 0
+JOIN public.projects p ON p.id = e.project_id
+JOIN public.teams t ON t.id = p.team_id
+WHERE u.email = :'email' AND t.slug = :'equipe';
+
+SELECT ev.occurred_at, ev.type, ev.data
+FROM public.users u
+JOIN public.events ev ON position(to_json(u.name)::text IN ev.data::text) > 0
+JOIN public.projects p ON p.id = ev.project_id
+JOIN public.teams t ON t.id = p.team_id
+WHERE u.email = :'email' AND t.slug = :'equipe';
+SQL
+```
+
+Se as linhas forem mesmo dela (e não de um homônimo), troque. Só a equipe informada muda, e só onde o nome é **idêntico**:
+
+```sh
+dc exec -T db psql -U postgres -v ON_ERROR_STOP=1 -v email='pessoa@acme.example' -v equipe='slug-da-equipe' <<'SQL'
+BEGIN;
+CREATE TEMP TABLE projetos ON COMMIT DROP AS
+  SELECT p.id FROM public.projects p JOIN public.teams t ON t.id = p.team_id WHERE t.slug = :'equipe';
+UPDATE public.environments e SET dev_name = 'Pessoa removida' FROM public.users u WHERE u.email = :'email' AND e.dev_name = u.name AND e.project_id IN (SELECT id FROM projetos);
+UPDATE public.environments e SET qa_name = 'Pessoa removida' FROM public.users u WHERE u.email = :'email' AND e.qa_name = u.name AND e.project_id IN (SELECT id FROM projetos);
+UPDATE public.environments e SET dev_detected = 'Pessoa removida' FROM public.users u WHERE u.email = :'email' AND e.dev_detected = u.name AND e.project_id IN (SELECT id FROM projetos);
+UPDATE public.events ev SET data = replace(ev.data::text, to_json(u.name)::text, '"Pessoa removida"')::jsonb
+FROM public.users u
+WHERE u.email = :'email' AND position(to_json(u.name)::text IN ev.data::text) > 0 AND ev.project_id IN (SELECT id FROM projetos);
+COMMIT;
+SQL
+```
+
+Um nome escrito de outro jeito (só o primeiro, apelido) se ajusta pelo app, no ambiente; o mesmo vale para anotações de reserva e descrições de bloqueio que a pessoa apontar.
 
 ## 4. Apagar os dados da conta
 
 ```sh
 dc exec -T db psql -U postgres -v ON_ERROR_STOP=1 -v email='pessoa@acme.example' <<'SQL'
 BEGIN;
-CREATE TEMP TABLE alvo ON COMMIT DROP AS SELECT id FROM public.users WHERE email = :'email';
-CREATE TEMP TABLE alvo_login ON COMMIT DROP AS SELECT id FROM auth.users WHERE lower(email) = :'email';
+CREATE TEMP TABLE alvo ON COMMIT DROP AS SELECT id, supabase_id FROM public.users WHERE email = :'email';
+-- O login é achado pelo e-mail **e** pela ligação: quem trocou o e-mail no Google pode ter o antigo lá.
+CREATE TEMP TABLE alvo_login ON COMMIT DROP AS
+  SELECT id, lower(email) AS email FROM auth.users
+  WHERE lower(email) = :'email' OR id IN (SELECT supabase_id FROM alvo);
 SELECT (SELECT count(*) FROM alvo) AS pessoas, (SELECT count(*) FROM alvo_login) AS logins;
 
 -- Quem ainda está numa equipe não é apagado: volte ao passo 2.
@@ -73,14 +112,16 @@ DO $$ BEGIN
   END IF;
 END $$;
 
-DELETE FROM public.invites WHERE email = :'email';
+DELETE FROM public.invites WHERE email = :'email' OR email IN (SELECT email FROM alvo_login);
 DELETE FROM public.join_requests WHERE user_id IN (SELECT id FROM alvo);
 UPDATE public.users
 SET name = 'Pessoa removida', email = 'removido-' || id || '@invalid', avatar_url = NULL, supabase_id = gen_random_uuid()
 WHERE id IN (SELECT id FROM alvo);
 
 DELETE FROM auth.audit_log_entries
-WHERE payload->>'actor_username' = :'email' OR payload->>'actor_id' IN (SELECT id::text FROM alvo_login);
+WHERE payload->>'actor_username' = :'email'
+  OR payload->>'actor_username' IN (SELECT email FROM alvo_login)
+  OR payload->>'actor_id' IN (SELECT id::text FROM alvo_login);
 DELETE FROM auth.flow_state WHERE user_id IN (SELECT id FROM alvo_login);
 -- Leva junto as identidades e as sessões.
 DELETE FROM auth.users WHERE id IN (SELECT id FROM alvo_login);
@@ -88,9 +129,9 @@ COMMIT;
 SQL
 ```
 
-A primeira resposta diz quantas contas foram achadas. **`0` e `0` quer dizer e-mail errado** (ou pedido já atendido).
+A primeira resposta diz quantas contas foram achadas. **`0` e `0` quer dizer e-mail errado** (ou pedido já atendido). Quem entrou com o Google mas nunca participou de uma equipe pode ter só o login (`pessoas` = 0): está certo.
 
-Quem entrou com o Google mas nunca participou de uma equipe pode ter só o login (`pessoas` = 0, `logins` = 1): está certo.
+**Se a pessoa já usou outro e-mail no app**, pode haver um registro antigo com ele: pergunte e repita o passo 4 com esse e-mail.
 
 ## 5. Responder e anotar
 

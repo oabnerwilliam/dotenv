@@ -5,6 +5,12 @@ import { env } from '../../lib/env';
 
 /** Moldura das páginas abertas: um texto longo, com o título da aba e os links entre elas. */
 export function PublicPage({ title, children }: { title: string; children: ReactNode }) {
+  // Os links ficam no fim do texto: sem isto, a página seguinte abriria no meio.
+  // Com chaves: no Chromium o `scrollTo` devolve uma Promise, que o React chamaria como limpeza.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
   useEffect(() => {
     const previous = document.title;
     document.title = title === 'dotenv' ? title : `${title} · dotenv`;
@@ -41,7 +47,7 @@ export function ContactEmail() {
   const email = env.VITE_CONTATO_EMAIL;
   return (
     // O recuo vertical alarga o alvo sem mexer na altura das linhas.
-    <a href={`mailto:${email}`} className="py-3 break-all text-fg underline underline-offset-4">
+    <a href={`mailto:${email}`} className="py-3.5 break-all text-fg underline underline-offset-4">
       {email}
     </a>
   );

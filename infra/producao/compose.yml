@@ -145,8 +145,8 @@ services:
         # O GoTrue ignora a chave publicável; o front só exige que não esteja vazia.
         VITE_SUPABASE_PUBLISHABLE_KEY: sem-uso
         # O contato das páginas públicas. Sem `:?`: quem só baixa as imagens não precisa dele.
-        VITE_CONTATO_NOME: ${CONTATO_NOME}
-        VITE_CONTATO_EMAIL: ${CONTATO_EMAIL}
+        VITE_CONTATO_NOME: ${CONTATO_NOME:-}
+        VITE_CONTATO_EMAIL: ${CONTATO_EMAIL:-}
     # O binário do Caddy declara a capacidade de abrir porta baixa: sem ela, nem parte.
     cap_drop: [ALL]
     cap_add: [NET_BIND_SERVICE]

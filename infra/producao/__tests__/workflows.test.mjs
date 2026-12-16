@@ -28,7 +28,7 @@ const todosOsComandos = (workflow) =>
 test('os VITE_* do Build são os mesmos do compose, com os valores dos segredos', () => {
   const compose = ler('infra/producao/compose.yml');
   const esperados = [...compose.matchAll(/^ +(VITE_\w+): (.+)$/gm)].map(
-    ([, nome, valor]) => `${nome}=${valor.replace(/\$\{(\w+)\}/g, '${{ secrets.$1 }}')}`,
+    ([, nome, valor]) => `${nome}=${valor.replace(/\$\{(\w+)(?::-)?\}/g, '${{ secrets.$1 }}')}`,
   );
   const usados = [...BUILD.matchAll(/^ +(VITE_\w+=.+)$/gm)].map(([, linha]) => linha);
   assert.equal(esperados.length, 5);
@@ -127,6 +127,23 @@ test('o Build recusa commit sem CI verde', () => {
         COMMIT: 'a'.repeat(40),
       });
       assert.equal(status, esperado, `resultado "${resultado}"`);
+    }
+  });
+});
+
+test('o Build para antes de construir se faltar o contato', () => {
+  const passo = comandos(BUILD, 'Conferir o contato');
+  assert.ok(BUILD.indexOf('- name: Conferir o contato') < BUILD.indexOf('docker/build-push-action'));
+  comPasta((_, rodar) => {
+    for (const [CONTATO_NOME, CONTATO_EMAIL, esperado] of [
+      ['Pessoa de Exemplo', 'pessoa@acme.example', 0],
+      ['', 'pessoa@acme.example', 1],
+      ['Pessoa de Exemplo', '', 1],
+    ]) {
+      const { status, stdout } = rodar(passo, { CONTATO_NOME, CONTATO_EMAIL });
+      assert.equal(status, esperado, stdout);
+      // O log é público: a recusa não repete os valores.
+      assert.doesNotMatch(stdout, /Exemplo|acme/);
     }
   });
 });

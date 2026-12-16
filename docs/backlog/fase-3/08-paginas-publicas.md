@@ -139,10 +139,10 @@ Ao entrar com o Google, o dotenv recebe seu nome, seu e-mail e o endereço da su
 Para você entrar no app, saber quem faz parte da equipe e mostrar quem está usando cada ambiente. Os dados do Google não são usados para nenhuma outra finalidade.
 
 **Quem vê**
-Os membros da sua equipe veem seu nome, e-mail, foto e o que você fez nos ambientes. Se a equipe for marcada como visível, o nome dela aparece na busca para outras pessoas logadas.
+Os membros da sua equipe veem seu nome, e-mail, foto e o que você fez nos ambientes. Se a equipe for marcada como visível, o nome dela aparece na busca para outras pessoas logadas. Os administradores de uma equipe em que você pede para entrar veem seu nome, e-mail e foto, e quem você convida vê seu nome e e-mail.
 
 **Com quem compartilhamos**
-Não vendemos dados, não exibimos publicidade e não usamos seus dados para treinar modelos de inteligência artificial. Os dados só passam por quem é necessário para o app funcionar: o Google (login), o provedor do servidor e o provedor que armazena as cópias de segurança. Também podem ser entregues quando a lei exigir.
+Não vendemos dados, não exibimos publicidade e não usamos seus dados para treinar modelos de inteligência artificial. Os dados só passam por quem é necessário para o app funcionar: o Google (login), o provedor do servidor, o provedor que armazena as cópias de segurança e as plataformas que a sua equipe conectar, que recebem as consultas feitas pelo app, como números de tarefas e textos de busca. Também podem ser entregues quando a lei exigir.
 
 **Plataformas conectadas**
 Quando uma equipe conecta a sua plataforma de código ou de tarefas, o dotenv guarda a chave de acesso cifrada e a usa apenas para ler repositórios, deploys, pull requests e tarefas.
@@ -154,7 +154,7 @@ O dotenv guarda a sua sessão e preferências de tela no armazenamento do navega
 O acesso é por HTTPS, cada equipe só enxerga os próprios dados, as chaves de integração são cifradas e as cópias de segurança são cifradas antes de sair do servidor.
 
 **Por quanto tempo**
-Os dados ficam enquanto sua conta ou sua equipe usar o app. As cópias de segurança são apagadas em até 9 semanas.
+Os dados da sua conta ficam guardados até você pedir a exclusão, mesmo que você saia da equipe. As cópias de segurança são apagadas em até 9 semanas.
 
 **Seus direitos**
 Pela Lei Geral de Proteção de Dados (Lei 13.709/2018), você pode pedir acesso, correção ou exclusão dos seus dados escrevendo para `<email>`. Respondemos em até 15 dias. Na exclusão, seu nome, e-mail e foto são apagados; o histórico da equipe continua, sem identificar você.

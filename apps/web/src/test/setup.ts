@@ -22,6 +22,8 @@ Element.prototype.scrollIntoView ??= () => {};
 Element.prototype.hasPointerCapture ??= () => false;
 Element.prototype.setPointerCapture ??= () => {};
 Element.prototype.releasePointerCapture ??= () => {};
+// Este o jsdom declara, mas só para avisar que não faz nada.
+window.scrollTo = () => {};
 
 installMatchMedia();
 

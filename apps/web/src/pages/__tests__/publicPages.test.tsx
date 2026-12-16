@@ -1,9 +1,9 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { MEMBER, ME_URL, meAnswers, renderApp } from '../../test/renderApp';
 import { server } from '../../test/server';
-import { seedSession } from '../../test/session';
+import { seedSession, storedSession } from '../../test/session';
 
 const PAGES = [
   ['/sobre', 'dotenv', 'dotenv'],
@@ -37,6 +37,22 @@ describe('páginas públicas', () => {
     expect(app.path()).toBe('/termos');
   });
 
+  it('ao trocar de página, volta ao topo: os links ficam no fim do texto', async () => {
+    // No Chromium atual o `scrollTo` devolve uma Promise: ela não pode virar a limpeza do efeito.
+    const scrollTo = vi
+      .spyOn(window, 'scrollTo')
+      .mockImplementation(() => Promise.resolve() as unknown as void);
+    const app = renderApp('/sobre');
+    await title('dotenv');
+    scrollTo.mockClear();
+
+    await app.user.click(screen.getByRole('link', { name: 'Termos de serviço' }));
+    await title('Termos de serviço');
+
+    await waitFor(() => expect(scrollTo).toHaveBeenCalledWith(0, 0));
+    scrollTo.mockRestore();
+  });
+
   it('a política mostra o responsável e o e-mail de contato como link', async () => {
     renderApp('/privacidade');
     await title('Política de privacidade');
@@ -55,6 +71,7 @@ describe('páginas públicas', () => {
 
     expect(await title('Política de privacidade')).toBeInTheDocument();
     expect(app.path()).toBe('/privacidade');
+    expect(storedSession()).not.toBeNull();
   });
 
   it('com a API fora do ar, a página aparece assim mesmo', async () => {

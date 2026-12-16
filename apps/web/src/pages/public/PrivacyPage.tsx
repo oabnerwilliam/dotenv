@@ -41,13 +41,18 @@ export function PrivacyPage() {
           Os membros da sua equipe veem seu nome, e-mail, foto e o que você fez nos ambientes. Se a
           equipe for marcada como visível, o nome dela aparece na busca para outras pessoas logadas.
         </p>
+        <p>
+          Os administradores de uma equipe em que você pede para entrar veem seu nome, e-mail e foto,
+          e quem você convida vê seu nome e e-mail.
+        </p>
       </Section>
       <Section title="Com quem compartilhamos">
         <p>
           Não vendemos dados, não exibimos publicidade e não usamos seus dados para treinar modelos
           de inteligência artificial. Os dados só passam por quem é necessário para o app funcionar:
-          o Google (login), o provedor do servidor e o provedor que armazena as cópias de segurança.
-          Também podem ser entregues quando a lei exigir.
+          o Google (login), o provedor do servidor, o provedor que armazena as cópias de segurança e
+          as plataformas que a sua equipe conectar, que recebem as consultas feitas pelo app, como
+          números de tarefas e textos de busca. Também podem ser entregues quando a lei exigir.
         </p>
       </Section>
       <Section title="Plataformas conectadas">
@@ -70,8 +75,8 @@ export function PrivacyPage() {
       </Section>
       <Section title="Por quanto tempo">
         <p>
-          Os dados ficam enquanto sua conta ou sua equipe usar o app. As cópias de segurança são
-          apagadas em até 9 semanas.
+          Os dados da sua conta ficam guardados até você pedir a exclusão, mesmo que você saia da
+          equipe. As cópias de segurança são apagadas em até 9 semanas.
         </p>
       </Section>
       <Section title="Seus direitos">

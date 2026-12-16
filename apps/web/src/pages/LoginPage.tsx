@@ -9,7 +9,7 @@ import { finishSignOut, readReturnPath } from '../lib/returnPath';
 import { TERMO_EQUIPE } from '../lib/termos';
 
 // O recuo vertical alarga o alvo sem mexer na altura das linhas.
-const INLINE_LINK = 'py-3 text-fg-soft underline underline-offset-4 hover:text-fg';
+const INLINE_LINK = 'py-3.5 text-fg-soft underline underline-offset-4 hover:text-fg';
 
 export function LoginPage() {
   const session = useSession();
