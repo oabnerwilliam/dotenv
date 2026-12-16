@@ -25,11 +25,14 @@ describe('nonce da CSP', () => {
   });
 
   // Em desenvolvimento ninguém preenche o marcador.
-  it.each(['{{placeholder "http.request.uuid"}}', ''])('não existe com o conteúdo %j', (content) => {
-    addMeta(content);
+  it.each(['{{placeholder "http.request.uuid"}}', ''])(
+    'não existe com o conteúdo %j',
+    (content) => {
+      addMeta(content);
 
-    expect(readCspNonce()).toBeUndefined();
-  });
+      expect(readCspNonce()).toBeUndefined();
+    },
+  );
 
   it('não existe sem a marcação', () => {
     expect(readCspNonce()).toBeUndefined();

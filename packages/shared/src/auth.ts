@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ownJoinRequestSchema } from './join-request';
 
 export const roleSchema = z.enum(['admin', 'member']);
 
@@ -27,12 +28,26 @@ export const meSchema = z.discriminatedUnion('state', [
       email: z.string(),
       avatarUrl: z.string().nullable(),
     }),
-    team: z.object({ id: z.string(), name: z.string(), slug: z.string() }),
+    // `discoverable`: a equipe aparece na busca por nome (um admin libera; nasce oculta).
+    team: z.object({
+      id: z.string(),
+      name: z.string(),
+      slug: z.string(),
+      discoverable: z.boolean(),
+    }),
     role: roleSchema,
     // `null` quando a equipe não tem projeto ativo.
     defaultProjectSlug: z.string().nullable(),
   }),
-  z.object({ state: z.literal('no_team'), email: z.string(), canCreateTeam: z.boolean() }),
+  z.object({
+    state: z.literal('no_team'),
+    email: z.string(),
+    canCreateTeam: z.boolean(),
+    // Quantos convites pendentes o e-mail tem; a lista vem de `GET /me/invites`.
+    inviteCount: z.number().int().min(0),
+    // O pedido de entrada pendente da pessoa, se houver (só um por vez).
+    joinRequest: ownJoinRequestSchema.nullable(),
+  }),
   z.object({ state: z.literal('email_unverified'), email: z.string() }),
 ]);
 

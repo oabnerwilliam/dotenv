@@ -10,7 +10,8 @@ type RowProps = {
   title: ReactNode;
   /** Segunda linha: o e-mail, ou a data do convite. */
   detail: ReactNode;
-  role: Role;
+  /** Sem papel (o pedido de entrada ainda não tem um), a linha não mostra a etiqueta. */
+  role?: Role;
   /** Botões da linha; sem eles, a pessoa só lê. */
   actions?: ReactNode;
 };
@@ -25,9 +26,11 @@ export function Row({ avatar, title, detail, role, actions }: RowProps) {
           <p className="text-[13px] wrap-anywhere text-fg-muted">{detail}</p>
         </div>
       </div>
-      <span className="shrink-0 md:w-[72px]">
-        <Tag>{ROLE_LABEL[role]}</Tag>
-      </span>
+      {role && (
+        <span className="shrink-0 md:w-[72px]">
+          <Tag>{ROLE_LABEL[role]}</Tag>
+        </span>
+      )}
       {actions && (
         <div className="flex w-full flex-wrap gap-2 md:w-[290px] md:justify-end">{actions}</div>
       )}

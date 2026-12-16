@@ -5,6 +5,10 @@ export const queryKeys = {
   me: (userId: string | null) => ['me', userId] as const,
   projects: (userId: string | null) => ['projects', userId] as const,
   members: (userId: string | null) => ['members', userId] as const,
+  // Entrar em equipe (fase 4, 01c): convites da pessoa, busca por nome e pedidos que o admin decide.
+  receivedInvites: (userId: string | null) => ['received-invites', userId] as const,
+  teamSearch: (userId: string | null, text: string) => ['team-search', userId, text] as const,
+  joinRequests: (userId: string | null) => ['join-requests', userId] as const,
   connections: (userId: string | null) => ['connections', userId] as const,
   // As plataformas que o .env sabe ler: iguais para todos, mas a chave leva a pessoa como as demais.
   providers: (userId: string | null) => ['connection-providers', userId] as const,

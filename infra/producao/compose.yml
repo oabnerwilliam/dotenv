@@ -122,6 +122,9 @@ services:
       CONNECTION_ENCRYPTION_KEY_VERSION:
       CONNECTION_ENCRYPTION_OLD_KEYS:
       RATE_LIMIT_PER_MINUTE:
+      # Abertura de equipes (fase 4): ausentes, valem os padrões da API (desligada e 3 por conta).
+      OPEN_TEAMS:
+      TEAM_CREATION_LIMIT:
       ALLOW_PRIVATE_BASE_URLS:
       CODE_SYNC_INTERVAL_SECONDS:
       TRACKER_SYNC_INTERVAL_SECONDS:

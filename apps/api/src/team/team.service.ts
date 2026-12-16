@@ -1,10 +1,16 @@
-import type { CreateTeamInput, Me } from '@env/shared';
+import type { CreateTeamInput, Me, UpdateTeamInput } from '@env/shared';
 import { Inject, Injectable } from '@nestjs/common';
+import { alreadyInTeam, notInTeam } from '../auth/access-errors';
+import { assertStillAdmin } from '../auth/assert-still-admin';
+import type { Member as Actor } from '../auth/request';
 import { IdentityVerifier } from '../auth/identity-verifier';
 import type { VerifiedToken } from '../auth/token-verifier';
 import { AppError } from '../common/app-error';
+import { CLOCK, type Clock } from '../common/clock';
+import { lockTeam } from '../common/lock-team';
 import { ENV, type Env } from '../config/env';
 import { Prisma } from '../generated/prisma/client';
+import { endMembership } from '../members/end-membership';
 import { MeService } from '../me/me.service';
 import { saveUser } from '../me/save-user';
 import { PrismaService } from '../prisma/prisma.service';
@@ -17,6 +23,7 @@ export class TeamService {
     private readonly prisma: PrismaService,
     private readonly identity: IdentityVerifier,
     private readonly me: MeService,
+    @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
   // Cria uma equipe para quem não tem nenhuma: a pessoa vira admin e a equipe ganha o primeiro
@@ -46,6 +53,12 @@ export class TeamService {
         await this.assertAddressFree(tx, input.slug);
 
         const user = await saveUser(tx, auth, email);
+        // Quem cria a própria equipe não espera mais por outra. O pedido antes do vínculo, como
+        // no aceite de convite e na aprovação (ordem igual nas três pontas, sem impasse).
+        await tx.joinRequest.updateMany({
+          where: { userId: user.id, status: 'pending' },
+          data: { status: 'canceled', decidedAt: this.clock.now() },
+        });
         await tx.team.create({
           data: {
             name: input.name,
@@ -74,6 +87,75 @@ export class TeamService {
     return member;
   }
 
+  /** Um admin libera ou oculta a equipe na busca. Os pedidos que já esperam continuam valendo. */
+  async update(actor: Actor, input: UpdateTeamInput): Promise<UpdateTeamInput> {
+    return this.prisma.$transaction(async (tx) => {
+      await lockTeam(tx, actor.teamId);
+      await assertStillAdmin(tx, actor);
+      const team = await tx.team.update({
+        where: { id: actor.teamId },
+        data: { discoverable: input.discoverable },
+        select: { discoverable: true },
+      });
+      return { discoverable: team.discoverable };
+    });
+  }
+
+  /**
+   * A pessoa sai da equipe e volta ao estado "sem equipe". O último admin não sai enquanto houver
+   * outros membros: quem fica não pode ficar sem ninguém para administrar. Quem é o único membro
+   * pode sair, e a equipe fica vazia: oculta da busca, sem convites nem pedidos pendentes, com os
+   * dados guardados e o endereço ocupado.
+   */
+  async leave(actor: Actor, auth: VerifiedToken): Promise<Me> {
+    await this.prisma.$transaction(async (tx) => {
+      await lockTeam(tx, actor.teamId);
+
+      // Enquanto esperava a trava, a pessoa pode ter sido removida.
+      const mine = await tx.membership.findFirst({
+        where: { teamId: actor.teamId, userId: actor.userId },
+        select: { role: true, user: { select: { email: true } } },
+      });
+      if (!mine) throw notInTeam();
+
+      const others = await tx.membership.findMany({
+        where: { teamId: actor.teamId, userId: { not: actor.userId } },
+        select: { role: true },
+      });
+      if (mine.role === 'admin' && others.length > 0 && !others.some((o) => o.role === 'admin')) {
+        // `STATE_CHANGED` (409): o estado da equipe impede; a tela fecha o botão e leva a Membros.
+        throw new AppError(
+          'STATE_CHANGED',
+          'Você é o único admin da equipe. Torne outra pessoa admin antes de sair.',
+        );
+      }
+
+      const now = this.clock.now();
+      // Só o e-mail guardado em `users`: um convite pendente para outro e-mail da mesma pessoa (mudou
+      // no Google) fica, mas nunca vira vínculo sozinho, e a pessoa o recusa ou ele é cancelado.
+      await endMembership(tx, {
+        teamId: actor.teamId,
+        userId: actor.userId,
+        emails: [mine.user.email],
+        now,
+      });
+
+      if (others.length === 0) {
+        await tx.team.update({ where: { id: actor.teamId }, data: { discoverable: false } });
+        await tx.invite.updateMany({
+          where: { teamId: actor.teamId, status: 'pending' },
+          data: { status: 'canceled' },
+        });
+        await tx.joinRequest.updateMany({
+          where: { teamId: actor.teamId, status: 'pending' },
+          data: { status: 'canceled', decidedAt: now },
+        });
+      }
+    });
+
+    return this.me.getMe(auth);
+  }
+
   // O endereço é único no mundo. A conferência dá o erro no campo; a corrida é decidida pelo banco.
   private async assertAddressFree(db: Prisma.TransactionClient, slug: string): Promise<void> {
     const taken = await db.team.findUnique({ where: { slug }, select: { id: true } });
@@ -91,10 +173,6 @@ export class TeamService {
     });
     return linked !== null;
   }
-}
-
-function alreadyInTeam(): AppError {
-  return new AppError('CONFLICT', 'Esta conta já faz parte de uma equipe.');
 }
 
 function addressTaken(): AppError {

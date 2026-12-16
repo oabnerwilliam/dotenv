@@ -15,6 +15,7 @@ import '../features/settings/ServicesPanel';
 import '../features/team/TeamOverviewPage';
 import '../pages/ChooseTeamPage';
 import '../pages/CreateTeamPage';
+import '../pages/JoinTeamPage';
 import '../pages/NoAccessPage';
 import '../pages/StatusPage';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -34,7 +35,7 @@ export const ME_URL = 'http://localhost:3333/me';
 export const MEMBER = {
   state: 'member',
   user: { id: 'u1', name: 'Alex Souza', email: 'alex@acme.example', avatarUrl: null },
-  team: { id: 't1', name: 'Acme', slug: 'acme' },
+  team: { id: 't1', name: 'Acme', slug: 'acme', discoverable: false },
   role: 'admin',
   defaultProjectSlug: 'atlas',
 } as const;
@@ -44,11 +45,15 @@ export const NO_TEAM = {
   state: 'no_team',
   email: 'alex@acme.example',
   canCreateTeam: true,
+  inviteCount: 0,
+  joinRequest: null,
 } as const;
 export const NO_TEAM_CLOSED = {
   state: 'no_team',
   email: 'alex@acme.example',
   canCreateTeam: false,
+  inviteCount: 0,
+  joinRequest: null,
 } as const;
 export const EMAIL_UNVERIFIED = { state: 'email_unverified', email: 'alex@acme.example' } as const;
 

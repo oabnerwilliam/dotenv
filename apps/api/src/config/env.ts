@@ -27,8 +27,8 @@ const envSchema = z
     SUPABASE_SECRET_KEY: z.string().min(1),
     OWNER_EMAIL: z.string().transform(normalizeEmail).pipe(z.email()),
     // Fase 4: com ela ligada, qualquer pessoa com e-mail verificado e sem equipe pode criar a
-    // sua. Desligada, só o `OWNER_EMAIL` cria equipe. Em produção, a API recusa subir com ela
-    // ligada enquanto o aceite de convite por consentimento não existe (história 01c).
+    // sua. Desligada, só o `OWNER_EMAIL` cria equipe. Ligar em produção depende do Google fora do
+    // modo de teste (docs/operacao/google-oauth.md).
     OPEN_TEAMS: z
       .enum(['true', 'false'])
       .default('false')
@@ -96,9 +96,6 @@ const envSchema = z
     const invalid = (path: string) => ctx.addIssue({ code: 'custom', path: [path] });
     if (isExposedHttp(env.WEB_ORIGIN)) invalid('WEB_ORIGIN');
     if (!env.PUBLIC_API_URL || isExposedHttp(env.PUBLIC_API_URL)) invalid('PUBLIC_API_URL');
-    // Até a história 01c, o convite vira vínculo sozinho no primeiro `GET /me`: com a criação
-    // aberta, desconhecidos poderiam puxar qualquer e-mail para a equipe deles.
-    if (env.OPEN_TEAMS) invalid('OPEN_TEAMS');
   })
   // A mensagem do erro de chave não é usada: `loadEnv` cita só o nome da variável.
   .superRefine((env, ctx) => {

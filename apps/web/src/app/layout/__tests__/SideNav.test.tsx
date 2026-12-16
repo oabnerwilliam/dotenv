@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { boardBackend } from '../../../test/board';
 import { connectionsBackend } from '../../../test/connections';
 import { setNarrow } from '../../../test/matchMedia';
-import { membersBackend } from '../../../test/members';
+import { DIANA, ENZO, membersBackend } from '../../../test/members';
 import { ATLAS, HYDRA, projectsAnswers, projectsHeld, VEGA } from '../../../test/projects';
 import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
 import { seedSession } from '../../../test/session';
@@ -454,6 +454,90 @@ describe('grupo Equipe', () => {
       const menu = await screen.findByRole('menu', { name: 'Acme' });
       expect(current(within(menu).getByRole('menuitem', { name: 'Conexões' }))).toBe('page');
     });
+  });
+});
+
+describe('selo de pedidos de entrada no menu da equipe', () => {
+  const teamNav = () => within(sidebar()).getByRole('navigation', { name: 'Equipe' });
+  const people = {
+    members: [
+      {
+        id: 'm1',
+        userId: 'u1',
+        name: 'Alex Souza',
+        email: 'alex@acme.example',
+        role: 'admin' as const,
+      },
+    ],
+    invites: [],
+  };
+
+  it('o admin vê quantos pedidos esperam no botão da equipe e no item "Membros"', async () => {
+    projectsAnswers([ATLAS]);
+    membersBackend(people, [DIANA, ENZO]);
+    const app = await openAsMember();
+
+    const button = await within(teamNav()).findByRole('button', {
+      name: /Acme.*2 pedidos esperando/,
+    });
+    await app.user.click(button);
+
+    expect(
+      within(teamNav()).getByRole('link', { name: 'Membros 2 pedidos esperando' }),
+    ).toBeVisible();
+    // O selo do botão só aparece com a lista fechada: o do item já diz a mesma coisa.
+    expect(within(teamNav()).getByRole('button', { name: 'Acme' })).toBeVisible();
+  });
+
+  it('com um pedido, o texto fica no singular', async () => {
+    projectsAnswers([ATLAS]);
+    membersBackend(people, [DIANA]);
+    await openAsMember();
+
+    expect(
+      await within(teamNav()).findByRole('button', { name: /Acme.*1 pedido esperando/ }),
+    ).toBeVisible();
+  });
+
+  it('sem pedidos, nenhum selo', async () => {
+    projectsAnswers([ATLAS]);
+    membersBackend(people, []);
+    await openAsMember();
+
+    await waitFor(() =>
+      expect(within(teamNav()).getByRole('button', { name: 'Acme' })).toBeVisible(),
+    );
+    expect(within(teamNav()).queryByText(/pedidos? esperando/)).toBeNull();
+  });
+
+  it('quem não é admin não vê o selo', async () => {
+    projectsAnswers([ATLAS]);
+    membersBackend(people, [DIANA]);
+    seedSession();
+    meAnswers({ ...MEMBER, role: 'member' });
+    renderApp('/p/atlas');
+    await screen.findByRole('heading', { level: 1, name: 'Board' });
+
+    expect(within(teamNav()).getByRole('button', { name: 'Acme' })).toBeVisible();
+    expect(within(teamNav()).queryByText(/pedidos? esperando/)).toBeNull();
+  });
+
+  it('no menu recolhido, o quadrado e o item carregam o selo', async () => {
+    projectsAnswers([ATLAS]);
+    membersBackend(people, [DIANA, ENZO]);
+    connectionsBackend();
+    const app = await openAsMember();
+    await app.user.click(within(sidebar()).getByRole('button', { name: 'Recolher menu lateral' }));
+
+    const square = await within(teamNav()).findByRole('button', {
+      name: /Acme.*2 pedidos esperando/,
+    });
+    await app.user.click(square);
+
+    const menu = await screen.findByRole('menu', { name: 'Acme' });
+    expect(
+      within(menu).getByRole('menuitem', { name: 'Membros 2 pedidos esperando' }),
+    ).toBeVisible();
   });
 });
 

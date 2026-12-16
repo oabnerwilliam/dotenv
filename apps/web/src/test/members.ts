@@ -1,10 +1,19 @@
 // Pessoas fictícias e uma API de membros de mentira para os testes de tela.
-import type { InviteInput, Member, Members, PendingInvite, UpdateMemberInput } from '@env/shared';
+import type {
+  ApproveJoinRequestInput,
+  InviteInput,
+  JoinRequest,
+  Member,
+  Members,
+  PendingInvite,
+  UpdateMemberInput,
+} from '@env/shared';
 import { http, HttpResponse } from 'msw';
 import { server } from './server';
 
 export const MEMBERS_URL = 'http://localhost:3333/members';
 export const INVITES_URL = 'http://localhost:3333/invites';
+export const JOIN_REQUESTS_URL = 'http://localhost:3333/join-requests';
 
 /** A própria pessoa: o `userId` é o do `MEMBER` que o `/me` de teste responde. */
 export const ALEX: Member = {
@@ -43,11 +52,23 @@ export const ELISA: PendingInvite = {
   createdAt: '2026-11-27T12:00:00.000Z',
 };
 
+export const DIANA: JoinRequest = {
+  id: 'r1',
+  user: { name: 'Diana Mota', email: 'diana@lyra.example', avatarUrl: null },
+  createdAt: '2026-12-14T12:00:00.000Z',
+};
+export const ENZO: JoinRequest = {
+  id: 'r2',
+  user: { name: 'Enzo Vaz', email: 'enzo@vega.example', avatarUrl: null },
+  createdAt: '2026-12-15T12:00:00.000Z',
+};
+
 const TEAM: Members = { members: [ALEX, BRUNO, CARLA], invites: [DAVI, ELISA] };
 
 /** Uma API que guarda as duas listas e anota o que recebeu para gravar. */
-export function membersBackend(initial: Members = TEAM) {
+export function membersBackend(initial: Members = TEAM, initialRequests: JoinRequest[] = []) {
   let data = initial;
+  let requests = initialRequests;
   const writes: { method: string; path: string; body: unknown }[] = [];
   const reads = { count: 0 };
 
@@ -65,6 +86,29 @@ export function membersBackend(initial: Members = TEAM) {
     http.get(MEMBERS_URL, () => {
       reads.count += 1;
       return HttpResponse.json(data);
+    }),
+    http.get(JOIN_REQUESTS_URL, () => HttpResponse.json(requests)),
+    http.post(`${JOIN_REQUESTS_URL}/:id/approve`, async ({ request, params }) => {
+      const { role } = (await record(request)) as ApproveJoinRequestInput;
+      const found = requests.find(({ id }) => id === params.id);
+      if (!found) return notFound('Pedido não encontrado.');
+      requests = requests.filter((item) => item !== found);
+      const member: Member = {
+        id: `novo-${found.id}`,
+        userId: `user-${found.id}`,
+        name: found.user.name,
+        email: found.user.email,
+        role,
+      };
+      data = { ...data, members: [...data.members, member] };
+      return HttpResponse.json(found);
+    }),
+    http.post(`${JOIN_REQUESTS_URL}/:id/reject`, async ({ request, params }) => {
+      await record(request);
+      const found = requests.find(({ id }) => id === params.id);
+      if (!found) return notFound('Pedido não encontrado.');
+      requests = requests.filter((item) => item !== found);
+      return HttpResponse.json(found);
     }),
     http.post(INVITES_URL, async ({ request }) => {
       const { email, role } = (await record(request)) as InviteInput;
@@ -108,6 +152,10 @@ export function membersBackend(initial: Members = TEAM) {
     /** Muda as listas por fora, como se outra pessoa tivesse mexido. */
     set: (next: Members) => {
       data = next;
+    },
+    /** Muda os pedidos por fora, como se alguém tivesse pedido ou outro admin tivesse decidido. */
+    setRequests: (next: JoinRequest[]) => {
+      requests = next;
     },
   };
 }

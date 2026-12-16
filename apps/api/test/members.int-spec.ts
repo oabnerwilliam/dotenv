@@ -77,6 +77,7 @@ describe('membros e convites', () => {
     send(person, 'patch', `/members/${id}`, { role });
   const remove = (person: Person, id: string) => send(person, 'delete', `/members/${id}`);
   const getMe = (person: Person) => send(person, 'get', '/me');
+  const accept = (person: Person, id: string) => send(person, 'post', `/me/invites/${id}/accept`);
 
   /** Alguém que ainda vai entrar, com o e-mail que o Google confirmou. */
   function newcomer(verified: string): Person {
@@ -220,14 +221,13 @@ describe('membros e convites', () => {
       });
     });
 
-    it('o convidado com maiúsculas e espaços entra no primeiro login', async () => {
+    it('o convidado com maiúsculas e espaços aceita o convite e entra', async () => {
       const { a } = teams;
-      expect((await invite(a.admin, { email: ' ANA@acme.example ', role: 'admin' })).status).toBe(
-        201,
-      );
+      const created = await invite(a.admin, { email: ' ANA@acme.example ', role: 'admin' });
+      expect(created.status).toBe(201);
       const guest = newcomer(GUEST);
 
-      const me = meSchema.parse((await getMe(guest)).body);
+      const me = meSchema.parse((await accept(guest, created.body.id)).body);
 
       expect(me).toMatchObject({ state: 'member', role: 'admin', team: { id: a.team.id } });
       const body = membersSchema.parse((await list(a.admin)).body);
@@ -308,7 +308,10 @@ describe('membros e convites', () => {
         state: 'no_team',
         email: GUEST,
         canCreateTeam: false,
+        inviteCount: 0,
+        joinRequest: null,
       });
+      expect((await accept(newcomer(GUEST), pending.id)).status).toBe(404);
     });
 
     it('cancelar convite aceito responde 409 STATE_CHANGED', async () => {
@@ -394,6 +397,8 @@ describe('membros e convites', () => {
         state: 'no_team',
         email: a.member.email,
         canCreateTeam: false,
+        inviteCount: 0,
+        joinRequest: null,
       });
       // A pessoa continua registrada: só o vínculo com a equipe acaba.
       await expect(prisma.user.count({ where: { id: a.member.id } })).resolves.toBe(1);
@@ -434,6 +439,9 @@ describe('membros e convites', () => {
         state: 'no_team',
         email: NEW_EMAIL,
         canCreateTeam: false,
+        // O convite de outro e-mail da mesma equipe (`unrelated`) não é desta pessoa.
+        inviteCount: 0,
+        joinRequest: null,
       });
     });
 
@@ -495,8 +503,9 @@ describe('membros e convites', () => {
       await remove(a.admin, (await membershipOf(a.member.id)).id);
       const users = await prisma.user.count();
 
-      expect((await invite(a.admin, { email: a.member.email, role: 'member' })).status).toBe(201);
-      const me = meSchema.parse((await getMe(a.member)).body);
+      const again = await invite(a.admin, { email: a.member.email, role: 'member' });
+      expect(again.status).toBe(201);
+      const me = meSchema.parse((await accept(a.member, again.body.id)).body);
 
       expect(me).toMatchObject({ state: 'member', user: { id: a.member.id } });
       await expect(prisma.user.count()).resolves.toBe(users);
@@ -617,23 +626,23 @@ describe('membros e convites', () => {
 
       const [canceled, me] = await raceUnderTeamLock(a.team.id, [
         () => cancel(a.admin, pending.id),
-        () => getMe(guest),
+        () => accept(guest, pending.id),
       ]);
 
-      expect(me.status).toBe(200);
       const joined = await prisma.membership.count({
         where: { user: { supabaseId: guest.supabaseId } },
       });
       const { status } = await prisma.invite.findUniqueOrThrow({ where: { id: pending.id } });
       if (canceled.status === 200) {
         // O cancelamento chegou primeiro: ninguém entrou.
-        expect(me.body.state).toBe('no_team');
+        expect(me.status).toBe(404);
         expect(joined).toBe(0);
         expect(status).toBe('canceled');
       } else {
         // O aceite chegou primeiro: o cancelamento avisa que já era tarde.
         expect(canceled.status).toBe(409);
         expect(apiErrorSchema.parse(canceled.body).code).toBe('STATE_CHANGED');
+        expect(me.status).toBe(201);
         expect(me.body.state).toBe('member');
         expect(joined).toBe(1);
         expect(status).toBe('accepted');
@@ -642,11 +651,11 @@ describe('membros e convites', () => {
 
     it('aceite e novo convite simultâneos não deixam pendente para quem virou membro', async () => {
       const { a } = teams;
-      await addInvite(a, GUEST);
+      const pending = await addInvite(a, GUEST);
       const guest = newcomer(GUEST);
 
       const [me, invited] = await raceUnderTeamLock(a.team.id, [
-        () => getMe(guest),
+        () => accept(guest, pending.id),
         () => invite(a.admin, { email: GUEST, role: 'member' }),
       ]);
 

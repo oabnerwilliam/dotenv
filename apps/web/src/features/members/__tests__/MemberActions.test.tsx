@@ -405,7 +405,6 @@ describe('remover membro', () => {
     // Sem a casca: restam só os botões da tela.
     expect(screen.getAllByRole('button').map((item) => item.textContent)).toEqual([
       '>Criar equipe',
-      'Entrar em equipe',
       'Sair',
     ]);
   });
@@ -474,7 +473,6 @@ describe('remover a si mesmo', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getAllByRole('button').map((item) => item.textContent)).toEqual([
       '>Criar equipe',
-      'Entrar em equipe',
       'Sair',
     ]);
   });

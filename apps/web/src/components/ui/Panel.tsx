@@ -5,7 +5,7 @@ type PanelProps = Pick<ComponentProps<'section'>, 'onFocus' | 'onBlur'> & {
   children: (headingId: string) => ReactNode;
 } & (
     | {
-        title: string;
+        title: ReactNode;
         /** Para levar o foco ao título quando o que estava focado deixa de existir. */
         headingRef?: Ref<HTMLHeadingElement>;
         labelledBy?: never;

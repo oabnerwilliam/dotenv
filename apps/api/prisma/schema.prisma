@@ -23,8 +23,19 @@ enum InviteStatus {
   pending
   accepted
   canceled
+  // A pessoa convidada recusou (fase 4, 01c).
+  declined
 
   @@map("invite_status")
+}
+
+enum JoinRequestStatus {
+  pending
+  approved
+  rejected
+  canceled
+
+  @@map("join_request_status")
 }
 
 enum DefaultDuration {
@@ -116,6 +127,7 @@ model Team {
   createdBy          User?        @relation("TeamCreator", fields: [createdById], references: [id], onDelete: SetNull)
   memberships        Membership[]
   invites            Invite[]
+  joinRequests       JoinRequest[]
   projects           Project[]
   connections        Connection[]
   ingestTokens       IngestToken[]
@@ -138,6 +150,8 @@ model User {
   membership        Membership?
   createdTeams      Team[]        @relation("TeamCreator")
   sentInvites       Invite[]
+  joinRequests      JoinRequest[] @relation("JoinRequester")
+  decidedRequests   JoinRequest[] @relation("JoinRequestDecider")
   events            Event[]
   reservations      Reservation[] @relation("ReservationUser")
   endedReservations Reservation[] @relation("ReservationEndedBy")
@@ -174,7 +188,32 @@ model Invite {
   team      Team @relation(fields: [teamId], references: [id])
   invitedBy User @relation(fields: [invitedById], references: [id])
 
+  // Os convites de um e-mail (`GET /me/invites`).
+  @@index([email, status])
   @@map("invites")
+}
+
+// Pedido de uma pessoa para entrar em uma equipe (fase 4, 01c). Um índice único parcial (na
+// migração) permite um só pedido pendente por pessoa, em qualquer equipe.
+model JoinRequest {
+  id          String            @id @default(uuid()) @db.Uuid
+  teamId      String            @map("team_id") @db.Uuid
+  userId      String            @map("user_id") @db.Uuid
+  status      JoinRequestStatus @default(pending)
+  // Quem decidiu e o papel dado na aprovação; nulos enquanto pendente, cancelado ou recusado sem papel.
+  decidedById String?           @map("decided_by_id") @db.Uuid
+  role        Role?
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  decidedAt   DateTime?         @map("decided_at") @db.Timestamptz(3)
+
+  team      Team  @relation(fields: [teamId], references: [id])
+  user      User  @relation("JoinRequester", fields: [userId], references: [id])
+  decidedBy User? @relation("JoinRequestDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+
+  // A lista do admin (pendentes da equipe) e a conta de pedidos recentes de uma pessoa.
+  @@index([teamId, status])
+  @@index([userId, teamId, createdAt])
+  @@map("join_requests")
 }
 
 model Project {

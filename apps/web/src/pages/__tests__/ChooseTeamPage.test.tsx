@@ -43,21 +43,52 @@ describe('ChooseTeamPage', () => {
     expect(app.path()).toBe('/onboarding/equipe');
   });
 
-  it('"Entrar em equipe" está desativado e marcado como "Em breve", sem destino', async () => {
+  it('"Entrar em equipe" é um link para a tela de convites e busca', async () => {
     seedSession();
     meAnswers(NO_TEAM);
     const app = renderApp('/onboarding');
     await screen.findByRole('heading', TITLE);
 
-    const join = within(option('Entrar em uma equipe')).getByRole('button', {
+    const join = within(option('Entrar em uma equipe')).getByRole('link', {
       name: 'Entrar em equipe',
     });
-    expect(join).toHaveAttribute('aria-disabled', 'true');
-    expect(join).toHaveAccessibleDescription(/Ainda não está disponível/);
-    expect(within(option('Entrar em uma equipe')).getByText('Em breve')).toBeVisible();
-
+    expect(join).toHaveAccessibleDescription(/Aceite um convite que você recebeu/);
+    expect(within(option('Entrar em uma equipe')).queryByText('Em breve')).toBeNull();
     await app.user.click(join);
-    expect(app.path()).toBe('/onboarding');
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Entrar em uma equipe' }),
+    ).toBeVisible();
+    expect(app.path()).toBe('/onboarding/entrar');
+  });
+
+  it('avisa quantos convites esperam a pessoa', async () => {
+    seedSession();
+    meAnswers({ ...NO_TEAM, inviteCount: 2 });
+    renderApp('/onboarding');
+    await screen.findByRole('heading', TITLE);
+
+    expect(within(option('Entrar em uma equipe')).getByText('2 convites')).toBeVisible();
+  });
+
+  it('com um pedido enviado, diz para qual equipe e qual espera', async () => {
+    seedSession();
+    meAnswers({
+      ...NO_TEAM,
+      joinRequest: {
+        id: 'r1',
+        team: { name: 'Vega', slug: 'vega' },
+        createdAt: '2026-12-10T12:00:00.000Z',
+      },
+    });
+    renderApp('/onboarding');
+    await screen.findByRole('heading', TITLE);
+
+    const join = option('Entrar em uma equipe');
+    expect(within(join).getByText('Pedido enviado')).toBeVisible();
+    expect(
+      within(join).getByRole('link', { name: 'Entrar em equipe' }),
+    ).toHaveAccessibleDescription('Seu pedido para entrar na equipe Vega espera um admin.');
   });
 
   it('sem permissão para criar, a opção continua à vista, desativada e com o motivo', async () => {

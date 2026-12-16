@@ -11,8 +11,7 @@ import { useSigningOut } from '../lib/useSigningOut';
 
 /**
  * Quem tem o e-mail verificado e ainda não está em uma equipe escolhe entre criar a sua e entrar
- * em uma que já existe. "Entrar" não tem destino até a história 01c da fase 4: fica à vista,
- * desativado, para a pessoa saber que existirá.
+ * em uma que já existe (convite ou pedido, na tela `/onboarding/entrar`).
  */
 export function ChooseTeamPage() {
   const { data: me } = useMe();
@@ -76,20 +75,37 @@ export function ChooseTeamPage() {
               <h2 className="text-[17px] font-semibold wrap-anywhere">
                 Entrar em uma {TERMO_EQUIPE}
               </h2>
-              <Tag>Em breve</Tag>
+              {me.joinRequest ? (
+                <Tag>Pedido enviado</Tag>
+              ) : (
+                me.inviteCount > 0 && (
+                  <Tag>{me.inviteCount === 1 ? '1 convite' : `${me.inviteCount} convites`}</Tag>
+                )
+              )}
             </div>
             <p id="opcao-entrar" className="text-sm leading-relaxed text-fg-soft">
-              Ainda não está disponível. Peça a um admin da {TERMO_EQUIPE} para convidar o e-mail
-              abaixo.
+              {me.joinRequest
+                ? `Seu pedido para entrar na equipe ${me.joinRequest.team.name} espera um admin.`
+                : `Aceite um convite que você recebeu ou ache uma ${TERMO_EQUIPE} pelo nome e peça para entrar.`}
             </p>
-            <Button
-              variant="ghost"
-              aria-disabled="true"
-              aria-describedby="opcao-entrar"
-              className="max-sm:w-full"
-            >
-              Entrar em {TERMO_EQUIPE}
-            </Button>
+            {leaving ? (
+              <Button
+                variant="ghost"
+                aria-disabled="true"
+                aria-describedby="opcao-entrar"
+                className="max-sm:w-full"
+              >
+                Entrar em {TERMO_EQUIPE}
+              </Button>
+            ) : (
+              <Link
+                to="/onboarding/entrar"
+                aria-describedby="opcao-entrar"
+                className={buttonClass({ variant: 'ghost', className: 'max-sm:w-full' })}
+              >
+                Entrar em {TERMO_EQUIPE}
+              </Link>
+            )}
           </li>
         </ul>
         <dl className="flex max-w-full flex-col gap-1">

@@ -59,6 +59,11 @@ describe('membros: limites da trava e da religação de contas', () => {
       .get('/me')
       .set('Authorization', `Bearer ${await tokenOf(supabaseId)}`);
 
+  const acceptInvite = async (supabaseId: string, id: string) =>
+    request(app.getHttpServer())
+      .post(`/me/invites/${id}/accept`)
+      .set('Authorization', `Bearer ${await tokenOf(supabaseId)}`);
+
   /** Roda `work` com a linha da equipe travada por outra conexão. */
   async function whileTeamLocked<T>(teamId: string, work: () => Promise<T>): Promise<T> {
     const client = new Client({ connectionString: process.env.DATABASE_URL });
@@ -88,19 +93,19 @@ describe('membros: limites da trava e da religação de contas', () => {
 
   it('aceite que estoura o prazo da trava responde 409 e não consome o convite', async () => {
     const { a } = teams;
-    await prisma.invite.create({
+    const pending = await prisma.invite.create({
       data: { teamId: a.team.id, email: GUEST, role: 'member', invitedById: a.admin.id },
     });
     const supabaseId = randomUUID();
     identity.emails.set(supabaseId, GUEST);
 
-    const refused = await whileTeamLocked(a.team.id, () => getMe(supabaseId));
+    const refused = await whileTeamLocked(a.team.id, () => acceptInvite(supabaseId, pending.id));
 
     expect(refused.status).toBe(409);
     expect(apiErrorSchema.parse(refused.body)).toEqual(BUSY);
     await expect(prisma.invite.findFirstOrThrow()).resolves.toMatchObject({ status: 'pending' });
     await expect(prisma.user.count({ where: { email: GUEST } })).resolves.toBe(0);
-    expect((await getMe(supabaseId)).body).toMatchObject({ state: 'member' });
+    expect((await acceptInvite(supabaseId, pending.id)).body).toMatchObject({ state: 'member' });
   }, 15_000);
 
   it('religação que estoura o prazo da trava responde 409 e nada é gravado', async () => {

@@ -115,9 +115,7 @@ export function ProjectCreateModal({ onClose }: { onClose: () => void }) {
         />
       </form>
       {errors.root && (
-        <ModalFailure title="Não foi possível criar o projeto">
-          {errors.root.message}
-        </ModalFailure>
+        <ModalFailure title="Não foi possível criar o projeto">{errors.root.message}</ModalFailure>
       )}
     </Modal>
   );

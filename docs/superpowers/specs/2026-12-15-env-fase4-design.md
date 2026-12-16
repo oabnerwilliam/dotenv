@@ -87,7 +87,7 @@ Riscos menores, sem vazamento hoje:
 - `Membership`: continua com `userId` único. Uma equipe por pessoa.
 - `Invite`: ganha o estado `declined` (recusado pela pessoa). O convite deixa de virar vínculo no `GET /me`.
 - `JoinRequest` (nova): `id`, `teamId`, `userId`, `status` (`pending`, `approved`, `rejected`, `canceled`), `decidedById`, `role` (papel dado na aprovação), datas. Índice único parcial: um pedido `pending` por pessoa. RLS ligado, sem políticas.
-- `GET /me` passa a devolver `no_team` (e-mail verificado, sem equipe; traz `email` e `canCreateTeam`, e na 01c os convites pendentes) no lugar de `needs_team` e `not_invited`, e `email_unverified` (o Google não confirmou o e-mail) à parte. Decidido no planejamento da 01b: um estado só para as duas situações misturaria quem pode escolher com quem não pode nada.
+- `GET /me` passa a devolver `no_team` (e-mail verificado, sem equipe; traz `email`, `canCreateTeam` e, desde a 01c, `inviteCount` (quantos convites esperam) e `joinRequest` (o pedido pendente da pessoa, ou `null`); a lista de convites vem de `GET /me/invites`). `member.team` traz `discoverable` no lugar de `needs_team` e `not_invited`, e `email_unverified` (o Google não confirmou o e-mail) à parte. Decidido no planejamento da 01b: um estado só para as duas situações misturaria quem pode escolher com quem não pode nada.
 
 ## API (esboço)
 
@@ -116,7 +116,7 @@ Regras do fluxo (a 01c as cumpre e testa, inclusive com requisições simultâne
 - Variável `TEAM_CREATION_LIMIT` (padrão **3**, decidido em 2026-12-15): quantas equipes uma conta pode ter criado ao todo, contadas por `createdById`, mesmo que depois saia delas. Com "Sair da equipe" (01c), o limite passa a valer de fato: sem ele, criar, sair e criar de novo seria um laço sem fim.
 - A busca e os pedidos têm limite de requisições **por conta**. É um mecanismo novo: o `rate-limit.guard.ts` de hoje conta por IP, em memória, para a API toda. A 01c cria um limite por conta (e por equipe, para os pedidos) e diz o que acontece com mais de uma instância da API: contagem em memória não se soma, então o limite vale por instância, ou passa a ser guardado no banco. Sem ele, a busca por nome permite varrer os nomes das equipes liberadas.
 - **Ordem de ligar em produção:** 01b e 01c entregues e conferidas, auditoria acima fechada, Google fora do modo de teste (pendência do usuário, abaixo).
-- **Trava no código, não só no texto:** enquanto o aceite de convite por consentimento não existe (até a 01c), a API **recusa iniciar** com `OPEN_TEAMS` ligada e `NODE_ENV=production` (validação em `config/env.ts`). A 01c retira a trava no mesmo PR que troca o aceite.
+- **Trava no código, não só no texto:** enquanto o aceite de convite por consentimento não existia, a API **recusava iniciar** com `OPEN_TEAMS` ligada e `NODE_ENV=production` (validação em `config/env.ts`). A 01c retirou a trava no mesmo PR que trocou o aceite; o que falta para ligar em produção é só o Google fora do modo de teste (guia de operação).
 
 ## Telas
 

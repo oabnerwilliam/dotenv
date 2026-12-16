@@ -25,6 +25,7 @@ const ConnectionsPage = lazyPage(() =>
 const ChooseTeamPage = lazyPage(() =>
   import('../pages/ChooseTeamPage').then((m) => m.ChooseTeamPage),
 );
+const JoinTeamPage = lazyPage(() => import('../pages/JoinTeamPage').then((m) => m.JoinTeamPage));
 const CreateTeamPage = lazyPage(() =>
   import('../pages/CreateTeamPage').then((m) => m.CreateTeamPage),
 );
@@ -151,6 +152,16 @@ export const routes: RouteObject[] = [
       <RequireState state="no_team" creating>
         <PageChunk frame="auth">
           <CreateTeamPage />
+        </PageChunk>
+      </RequireState>
+    ),
+  },
+  {
+    path: '/onboarding/entrar',
+    element: (
+      <RequireState state="no_team">
+        <PageChunk frame="auth">
+          <JoinTeamPage />
         </PageChunk>
       </RequireState>
     ),

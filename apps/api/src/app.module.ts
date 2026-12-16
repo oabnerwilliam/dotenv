@@ -16,6 +16,7 @@ import { EnvironmentsModule } from './environments/environments.module';
 import { EventsModule } from './events/events.module';
 import { HistoryModule } from './history/history.module';
 import { HealthModule } from './health/health.module';
+import { JoinModule } from './join/join.module';
 import { MeModule } from './me/me.module';
 import { ConnectionsModule } from './connections/connections.module';
 import { MembersModule } from './members/members.module';
@@ -41,6 +42,7 @@ import { TicketsModule } from './tickets/tickets.module';
     HealthModule,
     MeModule,
     TeamModule,
+    JoinModule,
     ProjectsModule,
     ConnectionsModule,
     TicketsModule,

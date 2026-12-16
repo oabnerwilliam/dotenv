@@ -105,15 +105,15 @@ test('um estranho vê a escolha sem poder criar equipe e consegue sair', async (
   await expect(page).toHaveURL('/onboarding');
   await expect(heading(page, 'Você ainda não faz parte de uma equipe')).toBeVisible();
   await expect(page.getByText(STRANGER.email)).toBeVisible();
-  // A chave de abertura está desligada: criar é só do dono, e entrar ainda não existe.
+  // A chave de abertura está desligada: criar é só do dono; entrar em equipe é um link para a tela de convites.
   await expect(page.getByRole('link', { name: 'Criar equipe' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Criar equipe' })).toHaveAttribute(
     'aria-disabled',
     'true',
   );
-  await expect(page.getByRole('button', { name: 'Entrar em equipe' })).toHaveAttribute(
-    'aria-disabled',
-    'true',
+  await expect(page.getByRole('link', { name: 'Entrar em equipe' })).toHaveAttribute(
+    'href',
+    '/onboarding/entrar',
   );
   // Nem o endereço direto do formulário abre.
   await page.goto('/onboarding/equipe');

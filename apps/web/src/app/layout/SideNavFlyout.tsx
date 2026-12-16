@@ -5,12 +5,14 @@ import { useRef, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import { cn } from '../../lib/cn';
 import { focusTitleOn } from '../../lib/titleFocus';
+import { RequestBadge } from '../../features/join/RequestBadge';
 import { ITEM_STATE_CLASS } from './menuItem';
 
 type SideNavFlyoutProps = {
   /** O nome do quadrado e do painel, e o rótulo visível no alto do painel. */
   label: string;
-  items: readonly { to: string; label: string }[];
+  /** `badge`: quantos itens esperam (pedidos de entrada); zero ou ausente, sem selo. */
+  items: readonly { to: string; label: string; badge?: number }[];
   /** `start`: o painel desce a partir do topo do quadrado; `end`: sobe a partir da base. */
   align: 'start' | 'end';
   triggerClassName: string;
@@ -66,7 +68,7 @@ export function SideNavFlyout({
           >
             {label}
           </DropdownMenu.Label>
-          {items.map(({ to, label: itemLabel }) => {
+          {items.map(({ to, label: itemLabel, badge = 0 }) => {
             const here = pathname === to;
             return (
               <DropdownMenu.Item
@@ -90,6 +92,7 @@ export function SideNavFlyout({
               >
                 <Link to={to} aria-current={here ? 'page' : undefined}>
                   {itemLabel}
+                  <RequestBadge count={badge} className="ml-auto" />
                 </Link>
               </DropdownMenu.Item>
             );
