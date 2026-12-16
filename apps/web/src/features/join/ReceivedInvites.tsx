@@ -19,9 +19,12 @@ import { useReceivedInvites } from './useReceivedInvites';
  */
 export function ReceivedInvites({
   email,
+  canSearch,
   headingRef,
 }: {
   email: string;
+  /** A busca está na tela (sem pedido pendente): o texto do vazio pode apontar para ela. */
+  canSearch: boolean;
   headingRef: RefObject<HTMLHeadingElement | null>;
 }) {
   const query = useReceivedInvites();
@@ -52,8 +55,8 @@ export function ReceivedInvites({
       )}
       {invites && invites.length === 0 && (
         <p className="border-t border-line-subtle pt-3 text-sm leading-normal text-fg-muted">
-          Nenhum convite para este e-mail. Peça a um admin para convidá-lo ou procure a{' '}
-          {TERMO_EQUIPE} abaixo.
+          Nenhum convite para este e-mail. Peça a um admin para convidá-lo
+          {canSearch ? ` ou procure a ${TERMO_EQUIPE} abaixo` : ''}.
         </p>
       )}
       {invites && invites.length > 0 && (

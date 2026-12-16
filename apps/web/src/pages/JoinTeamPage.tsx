@@ -37,7 +37,7 @@ export function JoinTeamPage() {
           </p>
         </div>
         {me.joinRequest && <PendingRequest request={me.joinRequest} />}
-        <ReceivedInvites email={me.email} headingRef={invitesHeading} />
+        <ReceivedInvites email={me.email} canSearch={!me.joinRequest} headingRef={invitesHeading} />
         {me.joinRequest ? (
           <p className="text-sm leading-relaxed text-fg-soft">
             Cancele o pedido para procurar outra {TERMO_EQUIPE}. Aceitar um convite também cancela o
