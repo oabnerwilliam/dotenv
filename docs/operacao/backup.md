@@ -28,13 +28,15 @@ Depende de o app já estar no ar ([vps.md](vps.md)). Os passos 1 e 2 são no seu
 
 ### 1. A chave do backup (no seu computador)
 
-Instale o [age](https://github.com/FiloSottile/age) (`winget install FiloSottile.age` no Windows, `brew install age` no Mac) e gere o par:
+Instale o [age](https://github.com/FiloSottile/age) (`winget install FiloSottile.age` ou, pelo scoop, `scoop bucket add extras` e `scoop install age` no Windows; `brew install age` no Mac) e gere o par **numa pasta fora do repositório**, para a chave privada não ir parar num commit:
 
 ```powershell
-age-keygen -o chave-backup.txt
+age-keygen -pq=false -o chave-backup.txt
 ```
 
-O comando mostra `Public key: age1…`: **é a chave pública**, que vai para a VPS. O arquivo `chave-backup.txt` tem a **privada** (`AGE-SECRET-KEY-…`): guarde o conteúdo no gerenciador de senhas, junto da cópia do `.env`, e **não a copie para a VPS nem para o git**. Apague o arquivo solto depois de guardar.
+O `-pq=false` pede a chave comum. Sem ele, o age 1.4 gera uma chave pós-quântica (`age1pq1…`, com quase 2 mil caracteres), que o script recusa e que o `age` do `apt` na VPS não conhece. Versões antigas do age não têm a opção: nelas, rode sem.
+
+O comando mostra `Public key: age1…` (62 caracteres): **é a chave pública**, que vai para a VPS. O arquivo `chave-backup.txt` tem a **privada** (`AGE-SECRET-KEY-…`): guarde o conteúdo no gerenciador de senhas, junto da cópia do `.env`, e **não a copie para a VPS nem para o git**. Apague o arquivo solto depois de guardar.
 
 ### 2. O balde (no site do provedor)
 
@@ -42,7 +44,8 @@ Crie, no **Backblaze B2** ou no **Cloudflare R2**:
 
 1. Um balde **privado** (nome qualquer, por exemplo `dotenv-backups`).
 2. Uma chave de acesso **só desse balde**, com leitura, escrita e permissão de listar e apagar (a limpeza da retenção apaga). Anote o ID e o segredo da chave, que o provedor mostra uma vez.
-3. **B2:** o `rclone delete` do B2 só **esconde** a versão; sem uma regra, o espaço nunca é liberado. Em *Lifecycle Settings*, use uma regra personalizada que apague as versões escondidas depois de **7 dias** (`daysFromHidingToDeleting`). Esses 7 dias são também a sua rede de segurança contra um apagamento indevido (ver [Limites](#limites)). **R2:** nada a ajustar.
+3. **B2:** o `rclone delete` do B2 só **esconde** a versão; sem uma regra, o espaço nunca é liberado. Em *Lifecycle Settings*, use uma regra personalizada que apague as versões escondidas depois de **7 dias** (`daysFromHidingToDeleting`). Esses 7 dias dão tempo de recuperar um apagamento **por engano**, mas não seguram quem invadir a VPS (ver [Limites](#limites)). **R2:** nada a ajustar.
+4. **B2, opcional e recomendado: Object Lock.** Ative-o no balde e defina a **retenção padrão de 14 dias** (só ativar, sem o prazo, não trava nada). Um dump com menos de 14 dias não pode ser apagado de vez, nem por quem tem a chave. Saiba antes: o Object Lock **não pode ser desativado** depois, pelo painel o modo é o *compliance* (nem você apaga antes do prazo) e os arquivos enviados antes de ativar não ficam travados. A limpeza do script continua funcionando, porque só esconde arquivos mais velhos que o prazo.
 
 ### 3. Programas e acesso ao balde (na VPS)
 
@@ -54,7 +57,7 @@ sudo rclone config
 
 No `rclone config`: `n` (novo remoto), nome **`dotenv`**, e o tipo:
 
-- **B2:** `b2`; o *account* é o ID da chave e o *key* é o segredo.
+- **B2:** `b2`; o *account* é o ID **da chave** (`keyID`, e não o Account ID da conta) e o *key* é o segredo. Deixe `hard_delete` no padrão (`false`).
 - **R2:** `s3`, provedor `Cloudflare`, o ID e o segredo da chave, e o `endpoint` do balde (`https://<ID-DA-CONTA>.r2.cloudflarestorage.com`, que o painel do R2 mostra). Em "Edit advanced config", responda `y` e ligue `no_check_bucket` (`true`): uma chave de um balde só não pode criar nem listar balde, e o rclone falharia com `AccessDenied`. **O R2 pede um rclone recente** (o provedor `Cloudflare` entrou na série 1.60): o do `apt` do Ubuntu 22.04 é mais velho, então use o [método oficial](https://rclone.org/install/) se a lista do `rclone config` não mostrar `Cloudflare`.
 
 **Confira onde a chave ficou:** o serviço do backup lê `/root/.config/rclone/rclone.conf` (está no `.service`), que só o `root` acessa.
@@ -135,7 +138,7 @@ A restauração **sempre começa num banco recém-criado pelo compose**, porque 
 
 ### Ensaiar a restauração
 
-No seu computador, com o Docker, **sem tocar na produção**. Tudo acontece dentro de uma pasta nova, que no fim é apagada:
+No seu computador, com o Docker, **sem tocar na produção**. Tudo acontece dentro de uma pasta nova, **fora de outro clone do repositório**, que no fim é apagada:
 
 ```powershell
 git clone https://github.com/oabnerwilliam/dotenv.git ensaio
@@ -153,8 +156,8 @@ O `-p ensaio` dá ao ensaio volumes próprios: nada do que está abaixo alcança
    age -d -i chave-backup.txt -o backup.dump backup.dump.age
    ```
 
-   O `backup.dump` está **sem cifra**, e o `chave-backup.txt` é a chave de tudo: os dois saem no último passo.
-2. Ponha em `infra/producao/.env` a **cópia do `.env` de produção** (do gerenciador de senhas), sem rodar o `chaves.mjs`: o ensaio tem de usar os segredos de verdade. Ajuste-o para o computador: apague as linhas `REGISTRO=` e `TAG=` (as imagens privadas do GHCR não baixam aqui; serão construídas), troque `CADDY_CERTS=` por `CADDY_CERTS=local_certs` e acrescente no fim:
+   O `age` pode avisar que um computador quântico poderia decifrar o arquivo: é esperado com a chave comum. O `backup.dump` está **sem cifra**, e o `chave-backup.txt` é a chave de tudo: os dois saem no último passo.
+2. Ponha em `infra/producao/.env` a **cópia do `.env` de produção** (do gerenciador de senhas), sem rodar o `chaves.mjs`: o ensaio tem de usar os segredos de verdade. Ajuste **só essa cópia**, nunca o `.env` da VPS: apague as linhas `REGISTRO=` e `TAG=`, se houver (as imagens privadas do GHCR não baixam aqui; serão construídas), troque `CADDY_CERTS=` por `CADDY_CERTS=local_certs` e acrescente no fim:
 
    ```ini
    PORTA_HTTP=127.0.0.1:18080
@@ -250,6 +253,6 @@ Gere outro par (passo 1), troque `AGE_RECIPIENTE` em `/etc/dotenv-backup.conf` e
 - **Um dia de perda, no pior caso.** O dump é diário; o que foi gravado depois dele se perde.
 - **A cópia semanal é a do dia em que o script roda num domingo.** Com a VPS desligada num domingo, essa semana fica sem ela (os diários seguem).
 - **Reinstalar o script depois de voltar versão** só funciona se o commit voltado ainda tiver os arquivos do backup; se não tiver, o `install` falha e o script instalado continua valendo.
-- **A chave do balde na VPS também apaga backups.** Quem invadir a VPS pode apagá-los. No B2, a regra de 7 dias do passo 2 é a rede de segurança. O passo mais seguro é uma chave **sem** permissão de apagar, com a retenção feita por uma regra do próprio balde (apagar `diario/` depois de ~15 dias e `semanal/` depois de ~60). O backup continua valendo com essa chave: a limpeza do script só avisa no journal (`! não consegui limpar`).
+- **A chave do balde na VPS também apaga backups.** Quem invadir a VPS pode apagá-los **de vez**: a regra de 7 dias do passo 2 não impede isso, porque só vale para o que foi escondido. No B2, o Object Lock do passo 2 segura os dumps com menos de 14 dias; os mais antigos seguem expostos. Outro caminho é uma chave **sem** permissão de apagar (ainda pode escondê-los, e você tem os 7 dias para notar), com a retenção feita por uma regra do próprio balde (apagar `diario/` depois de ~15 dias e `semanal/` depois de ~60). O backup continua valendo com essa chave: a limpeza do script só avisa no journal (`! não consegui limpar`).
 - O backup lê o banco enquanto o app roda (um `pg_dump` consistente, sem parar nada). Em dias muito movimentados ele pode demorar um pouco mais; o timer espera até 2 horas.
 - O dump tem e-mails. **Nunca o cole** em chat, issue ou PR, e apague as cópias abertas quando acabar.
