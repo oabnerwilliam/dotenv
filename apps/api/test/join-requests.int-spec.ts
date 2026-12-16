@@ -355,9 +355,9 @@ describe('busca e pedidos de entrada', () => {
 
       expect(response.status).toBe(409);
       expect(apiErrorSchema.parse(response.body).code).toBe('STATE_CHANGED');
-      await expect(state.prisma.membership.count({ where: { user: { email: GUEST } } })).resolves.toBe(
-        1,
-      );
+      await expect(
+        state.prisma.membership.count({ where: { user: { email: GUEST } } }),
+      ).resolves.toBe(1);
     });
   });
 
@@ -460,7 +460,9 @@ describe('busca e pedidos de entrada', () => {
       await expect(
         state.prisma.joinRequest.findUniqueOrThrow({ where: { id } }),
       ).resolves.toMatchObject({ status: 'pending' });
-      await expect(state.prisma.membership.count({ where: { teamId: a.team.id } })).resolves.toBe(2);
+      await expect(state.prisma.membership.count({ where: { teamId: a.team.id } })).resolves.toBe(
+        2,
+      );
     });
 
     it('membro comum recebe 403; id que não existe ou não é UUID dá 404', async () => {
@@ -481,9 +483,9 @@ describe('busca e pedidos de entrada', () => {
       await expect(
         state.prisma.joinRequest.findUniqueOrThrow({ where: { id } }),
       ).resolves.toMatchObject({ status: 'rejected', decidedById: a.admin.id });
-      await expect(state.prisma.membership.count({ where: { user: { email: GUEST } } })).resolves.toBe(
-        0,
-      );
+      await expect(
+        state.prisma.membership.count({ where: { user: { email: GUEST } } }),
+      ).resolves.toBe(0);
       expect((await requestJoin(guest, 'acme')).status).toBe(201);
     });
 
@@ -508,10 +510,14 @@ describe('busca e pedidos de entrada', () => {
       const response = await approve(a.admin, id, { role: 'admin' });
 
       expect(response.status).toBe(409);
+      // O código diz ao front que o pedido mudou: a lista é recarregada e o botão fecha.
+      expect(response.body).toMatchObject({ code: 'STATE_CHANGED' });
       await expect(
         state.prisma.joinRequest.findUniqueOrThrow({ where: { id } }),
       ).resolves.toMatchObject({ status: 'canceled' });
-      await expect(state.prisma.membership.findMany({ where: { userId: user.id } })).resolves.toHaveLength(1);
+      await expect(
+        state.prisma.membership.findMany({ where: { userId: user.id } }),
+      ).resolves.toHaveLength(1);
     });
 
     it('depois de ocultar a equipe, os pedidos que já estavam pendentes continuam valendo', async () => {
@@ -536,9 +542,9 @@ describe('busca e pedidos de entrada', () => {
       ]);
 
       expect(responses.map((r) => r.status).sort()).toEqual([201, 409]);
-      await expect(state.prisma.membership.count({ where: { user: { email: GUEST } } })).resolves.toBe(
-        1,
-      );
+      await expect(
+        state.prisma.membership.count({ where: { user: { email: GUEST } } }),
+      ).resolves.toBe(1);
     });
 
     it('aprovar e cancelar ao mesmo tempo: nunca fica vínculo com pedido cancelado', async () => {
@@ -552,7 +558,9 @@ describe('busca e pedidos de entrada', () => {
         ]);
 
         const request = await state.prisma.joinRequest.findUniqueOrThrow({ where: { id } });
-        const memberships = await state.prisma.membership.count({ where: { user: { email: GUEST } } });
+        const memberships = await state.prisma.membership.count({
+          where: { user: { email: GUEST } },
+        });
         expect([approved.status, canceled.status]).not.toContain(500);
         expect([request.status, memberships]).toEqual(
           request.status === 'approved' ? ['approved', 1] : ['canceled', 0],
@@ -653,7 +661,9 @@ describe('busca e pedidos de entrada', () => {
       const request = await state.prisma.joinRequest.create({
         data: { teamId: a.team.id, userId: a.member.id },
       });
-      const link = await state.prisma.membership.findFirstOrThrow({ where: { userId: a.member.id } });
+      const link = await state.prisma.membership.findFirstOrThrow({
+        where: { userId: a.member.id },
+      });
 
       const response = await send(a.admin, 'delete', `/members/${link.id}`);
 
