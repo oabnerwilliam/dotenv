@@ -11,13 +11,15 @@ import { useMember } from '../../lib/auth';
 import { ConnectionState } from '../connections/ConnectionState';
 import { useConnections } from '../connections/useConnections';
 import { useMembers } from '../members/useMembers';
+import { LeaveTeamPanel } from './LeaveTeamPanel';
+import { VisibilityPanel } from './VisibilityPanel';
 
 /** "1 pessoa", "3 pessoas": o número com a palavra no singular ou no plural. */
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /**
- * A página da equipe: o nome, o endereço e um resumo de Membros e Conexões, com atalhos. Só
- * leitura, igual para admin e membro, com o que a API já devolve.
+ * A página da equipe: o nome, o endereço e um resumo de Membros e Conexões, com atalhos, mais
+ * a visibilidade na busca (só admin muda) e a saída da equipe.
  */
 export function TeamOverviewPage() {
   const member = useMember();
@@ -34,6 +36,8 @@ export function TeamOverviewPage() {
       <div className="flex w-full max-w-[1000px] flex-col gap-5 md:grid md:grid-cols-2">
         <MembersSummary />
         <ConnectionsSummary />
+        <VisibilityPanel />
+        <LeaveTeamPanel />
       </div>
     </>
   );
