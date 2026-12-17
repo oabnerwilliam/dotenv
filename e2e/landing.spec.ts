@@ -77,16 +77,20 @@ test('a cortina e a barra são conduzidas pelo navegador', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', HEADLINE)).toBeVisible();
 
+  // Só os alvos da cortina e da barra: os blocos das seções também são animações de rolagem.
   await expect
     .poll(() =>
-      page.evaluate(
-        () =>
-          document
-            .getAnimations()
-            .filter(({ timeline }) => timeline && !(timeline instanceof DocumentTimeline)).length,
+      page.evaluate(() =>
+        document
+          .getAnimations()
+          .filter(({ timeline }) => timeline && !(timeline instanceof DocumentTimeline))
+          .map((animation) => (animation.effect as KeyframeEffect).target)
+          .filter((target) => target?.matches('.landing-away, .landing-progress'))
+          .map((target) => (target!.matches('.landing-away') ? 'topo' : 'barra'))
+          .sort(),
       ),
     )
-    .toBeGreaterThanOrEqual(3);
+    .toEqual(['barra', 'topo', 'topo']);
 });
 
 test('em tela baixa, o topo aparece inteiro antes de ser coberto', async ({ page }) => {
@@ -123,6 +127,21 @@ test('pelo teclado, o foco não fica escondido atrás da cortina', async ({ page
     page.locator('main').getByRole('link', { name: 'Começar', exact: true }),
   ).toBeFocused();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+test('em janela muito baixa, o link focado pelo teclado fica à vista', async ({ page }) => {
+  // Como um 1280×720 com zoom de 200%.
+  await page.setViewportSize({ width: 640, height: 360 });
+  await page.goto('/');
+  await expect(page.getByRole('heading', HEADLINE)).toBeVisible();
+  await scrollTo(page, 1500);
+
+  await page.locator('header').getByRole('link', { name: 'Começar', exact: true }).focus();
+  await page.keyboard.press('Tab');
+
+  const link = page.locator('main').getByRole('link', { name: 'Começar', exact: true });
+  await expect(link).toBeFocused();
+  await expect(link).toBeInViewport({ ratio: 0.99 });
 });
 
 test('com movimento reduzido, rolar não esmaece o topo', async ({ page }) => {
@@ -204,6 +223,8 @@ for (const { width, height } of [
   { width: 1280, height: 720 },
   { width: 1280, height: 600 },
   { width: 768, height: 900 },
+  { width: 390, height: 844 },
+  { width: 360, height: 740 },
   { width: 375, height: 667 },
 ]) {
   test(`o palco acompanha o texto lido, sem cobri-lo (${width}x${height})`, async ({ page }) => {
@@ -228,6 +249,20 @@ for (const { width, height } of [
             );
           }),
       ).toBe(true);
+      // Com o palco por cima, o texto inteiro cabe no que sobra da janela.
+      if (width <= 900) {
+        const covered = await block(page, index).evaluate((element) => {
+          const stage = document.querySelector('.landing-stage')!.getBoundingClientRect();
+          const first = element.firstElementChild!.getBoundingClientRect();
+          const last = element.lastElementChild!.getBoundingClientRect();
+          return {
+            underStage: Math.round(stage.bottom - first.top),
+            belowWindow: Math.round(last.bottom - document.documentElement.clientHeight),
+          };
+        });
+        expect(covered.underStage, `${status}: texto sob o palco`).toBeLessThanOrEqual(0);
+        expect(covered.belowWindow, `${status}: texto abaixo da janela`).toBeLessThanOrEqual(0);
+      }
       heights.add(
         await panel(page).evaluate((element) => Math.round((element as HTMLElement).offsetHeight)),
       );
@@ -238,8 +273,9 @@ for (const { width, height } of [
       });
     }
 
-    // Se o painel mudasse de altura, o centro dele pularia a cada troca.
-    if (width > 900) expect(heights.size).toBe(1);
+    // Se o painel mudasse de altura, o centro dele pularia a cada troca; em cima dos textos, ele
+    // ainda os empurraria.
+    expect(heights.size).toBe(1);
     await expectNoHorizontalScroll(page, `palco ${width}x${height}`);
   });
 }

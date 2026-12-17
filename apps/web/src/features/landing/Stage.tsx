@@ -9,6 +9,9 @@ import { SectionHead } from './SectionHead';
 import { StageCard } from './StageCard';
 import { useActiveStep } from './useActiveStep';
 
+/** O card mais alto é o que tem aviso e pessoas: ele reserva a altura de todos. */
+const TALLEST = STAGE_STEPS.find((step) => step.warn && step.people) ?? STAGE_STEPS[0];
+
 export function Stage() {
   const steps = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -86,7 +89,7 @@ function Panel({ step }: { step: StageStep }) {
           )}
         />
       ))}
-      <div className="relative flex flex-wrap gap-2">
+      <div className="landing-tokens relative flex flex-wrap gap-2">
         {STAGE_STEPS.map(({ status, token }) => (
           <span
             key={status}
@@ -103,23 +106,30 @@ function Panel({ step }: { step: StageStep }) {
           </span>
         ))}
       </div>
-      <div className="relative">
-        {reduced ? (
-          <StageCard step={step} />
-        ) : (
-          // O card antigo sai por cima do lugar do novo (`popLayout`), sem empurrar nada.
-          <AnimatePresence mode="popLayout" initial={false}>
-            <m.div
-              key={step.status}
-              initial={{ opacity: 0, transform: 'translateY(12px)' }}
-              animate={{ opacity: 1, transform: 'translateY(0px)' }}
-              exit={{ opacity: 0, transform: 'translateY(-12px)' }}
-              transition={{ duration: 0.25, ease: [0.33, 1, 0.68, 1] }}
-            >
-              <StageCard step={step} />
-            </m.div>
-          </AnimatePresence>
-        )}
+      {/* Sem isto o painel cresce e encolhe a cada estado; com o palco por cima, empurraria os
+          textos e a leitura poderia ficar indo e voltando entre dois deles. */}
+      <div className="grid grid-cols-[minmax(0,1fr)]">
+        <div className="invisible [grid-area:1/1]">
+          <StageCard step={TALLEST} />
+        </div>
+        <div className="landing-live relative min-w-0 [grid-area:1/1]">
+          {reduced ? (
+            <StageCard step={step} />
+          ) : (
+            // O card antigo sai por cima do lugar do novo (`popLayout`), sem empurrar nada.
+            <AnimatePresence mode="popLayout" initial={false}>
+              <m.div
+                key={step.status}
+                initial={{ opacity: 0, transform: 'translateY(12px)' }}
+                animate={{ opacity: 1, transform: 'translateY(0px)' }}
+                exit={{ opacity: 0, transform: 'translateY(-12px)' }}
+                transition={{ duration: 0.25, ease: [0.33, 1, 0.68, 1] }}
+              >
+                <StageCard step={step} />
+              </m.div>
+            </AnimatePresence>
+          )}
+        </div>
       </div>
     </div>
   );

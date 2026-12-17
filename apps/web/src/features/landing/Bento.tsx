@@ -104,12 +104,12 @@ export function Bento() {
               className="flex flex-col gap-2.5 rounded-md border border-line bg-surface-2 p-3.5"
             >
               <div className="flex items-center justify-between gap-2.5">
-                <span className="text-[13px] font-semibold text-fg-soft">Ticket</span>
+                <span className="text-[13px] font-semibold text-fg-soft">Dev</span>
                 <Tag>Manual</Tag>
               </div>
-              <div className="font-mono text-[15px] font-semibold">PTL-482</div>
+              <div className="text-[15px] font-semibold">Rafael S.</div>
               <div className="text-[12.5px] text-fg-muted">
-                Detectado: <span className="font-mono">PTL-455</span> ·{' '}
+                Responsável do ticket: Marina F. ·{' '}
                 <span className="text-accent underline">restaurar</span>
               </div>
             </div>

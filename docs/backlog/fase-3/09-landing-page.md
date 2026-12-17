@@ -14,6 +14,17 @@ Como visitante sem login, quero uma página que mostre o que o dotenv faz, para 
 - [ ] Sem rolagem lateral em 1440, 1024, 768 e 375px; o que é clicável tem 44px e funciona pelo teclado.
 - [ ] Nada anuncia o que o app não faz; o rodapé liga para Sobre, Privacidade e Termos.
 
+## Fluidez medida
+
+Build de produção, Chromium sem tela, rolando 10px por quadro, em 2026-12-17. O limite para 60 quadros é 16,7 ms. Não houve teste em celular real, Safari ou Firefox.
+
+| Cenário | Processador principal por quadro |
+|---|---|
+| 1440×900, 4× mais lento | 11,6 ms |
+| 390×844, 6× mais lento | 15,8 ms |
+
+A parcela de quadros atrasados oscilou demais nesta máquina (pouca memória livre) para servir de comparação.
+
 ## Plano de implementação
 
 **Objetivo:** a landing pública em `/`, fiel ao desenho, com os tokens e primitivos do app.

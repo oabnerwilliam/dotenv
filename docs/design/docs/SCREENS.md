@@ -102,7 +102,7 @@ Todas as telas desta seção usam `AuthLayout` (logo no topo, sem nav, menu late
 | `/onboarding/equipe` | erro geral | `App-Onb-Empresa-Falha` |
 | `/sem-permissao` | e-mail que o Google não confirmou | `App-Sem-Permissao`, `-Saindo` |
 
-`/` exige login e leva o membro ao projeto padrão (se não estiver na lista, ao primeiro; sem projeto, mostra "Nenhum projeto ainda") (no futuro pode virar uma página pública de apresentação). A tela de status da API fica em `/status`, pública. Sessão ausente ou expirada leva a `/login`.
+`/`, com sessão, leva o membro ao projeto padrão (se não estiver na lista, ao primeiro; sem projeto, mostra "Nenhum projeto ainda"); sem sessão guardada no navegador, mostra a [landing](#landing-fase-3). A tela de status da API fica em `/status`, pública. Nas demais rotas protegidas, sessão ausente ou expirada leva a `/login`.
 
 ### Entrar em uma equipe (fase 4, história 01c)
 Rota `/onboarding/entrar`, só para `no_team`. Cartão de 640px no `AuthLayout` com `h1` "Entrar em uma equipe", duas seções e o botão "Voltar" (leva a `/onboarding`). Telas `App-Onb-Entrar` e variações.

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { setReducedMotion } from '../../../test/matchMedia';
 import { renderApp } from '../../../test/renderApp';
 
-const BATCH_WARNING = 'O batch ainda está em main, fora da branch da feature.';
+const BATCH_WARNING = 'O batch está na feature do PTL-455, e os outros na do PTL-482.';
 
 /** Observador de mentira: o teste diz qual bloco chegou ao meio da janela. */
 let notify: IntersectionObserverCallback | undefined;
@@ -41,6 +41,8 @@ async function openLanding() {
 }
 
 const panel = () => document.querySelector<HTMLElement>('.landing-panel')!;
+/** O card à vista: o painel também guarda, invisível, o mais alto, que reserva a altura. */
+const card = () => document.querySelector<HTMLElement>('.landing-live')!;
 
 describe('landing: o palco dos quatro estados', () => {
   it('os quatro estados são lidos nos textos, e o painel fica fora do leitor de tela', async () => {
@@ -67,7 +69,7 @@ describe('landing: o palco dos quatro estados', () => {
     await openLanding();
 
     expect(panel()).toHaveAttribute('data-status', 'livre');
-    expect(panel()).toHaveTextContent('Reservar ambiente');
+    expect(card()).toHaveTextContent('Reservar ambiente');
     expect(panel().querySelector('a, button, [tabindex]')).toBeNull();
   });
 
@@ -79,9 +81,9 @@ describe('landing: o palco dos quatro estados', () => {
     reach(2);
 
     expect(panel()).toHaveAttribute('data-status', 'uso');
-    expect(panel()).toHaveTextContent(BATCH_WARNING);
-    expect(panel()).toHaveTextContent('Marina F.');
-    expect(panel()).not.toHaveTextContent('Reservar ambiente');
+    expect(card()).toHaveTextContent(BATCH_WARNING);
+    expect(card()).toHaveTextContent('Marina F.');
+    expect(card()).not.toHaveTextContent('Reservar ambiente');
     expect(document.querySelector('[data-step="2"]')).toHaveAttribute('data-active', 'true');
     expect(document.querySelector('[data-step="0"]')).toHaveAttribute('data-active', 'false');
   });
@@ -93,6 +95,6 @@ describe('landing: o palco dos quatro estados', () => {
     reach(3);
 
     expect(panel()).toHaveAttribute('data-status', 'bloqueado');
-    expect(panel()).toHaveTextContent('Migração de banco em andamento');
+    expect(card()).toHaveTextContent('Migração de banco em andamento');
   });
 });

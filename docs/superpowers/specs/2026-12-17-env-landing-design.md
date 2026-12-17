@@ -61,6 +61,8 @@ Ajustes feitos na implementação:
 - O painel é compacto em telas estreitas (até 900px) e em janelas baixas; no celular deitado o palco não prende.
 - Em telas estreitas, a faixa de leitura do observador é o meio do espaço que sobra **embaixo** do palco, e não o meio da janela.
 - O brilho é um `radial-gradient` por estado, e só a opacidade muda; `filter: blur` e a troca de `background` redesenhariam a cada quadro.
+- O painel tem a altura do estado mais alto (um card invisível reserva o espaço): sem isto, em cima dos textos ele os empurraria a cada troca.
+- Em celular baixo (até 900px de largura e 760px de altura) os quatro tokens saem e o card aperta, para o texto lido caber embaixo do palco.
 - Abrir `/#palco` rola até a seção depois que a landing carrega. Recarregar no meio de outra posição volta ao topo (ou à âncora): o navegador não restaura, porque o conteúdo chega depois.
 
 ## Conteúdo
@@ -68,6 +70,12 @@ Ajustes feitos na implementação:
 - **Busca ⌘K sai**, porque não existe no app. Os recursos ficam com quatro blocos: "Reservar, bloquear e liberar" (4 colunas) e "Histórico por dia" (2); "Serviços alinhados" e "Edição manual sem perda" (3 e 3). "Resto do dia a dia" fica com três colunas.
 - **Rodapé ganha os links** de Sobre, Privacidade e Termos (`PublicLinks`). O desenho não os tem, e o Google exige o link da política na página inicial.
 - O texto segue o desenho, com `.env` como marca na tela. O título da aba é "dotenv".
+- **Onde o desenho anunciava o que o app não faz, vale o app** (revisão de 2026-12-17):
+  - o status do ticket **libera** o ambiente; quem marca "em uso" é o deploy fora da branch base;
+  - serviço na branch base não diverge: o exemplo tem o `batch` em outra feature;
+  - do Jira vem só o Dev (o QA é manual), e "restaurar" no exemplo é do Dev, não do ticket;
+  - "livre" não depende da branch base;
+  - os prazos são os do app ("24 horas", e não "1 dia").
 - **A landing cita GitHub e Jira** (decidido em 2026-12-17). É a única parte do app que pode: o teste de neutralidade ganha uma exceção para ela e para o desenho dela.
 - `$ env connect github` e afins são enfeite de terminal: o app não tem linha de comando.
 

@@ -1,5 +1,5 @@
 // Todo o conteúdo de exemplo da landing. Nada daqui vem da API.
-import type { EnvStatus } from '@env/shared';
+import { DURATION_LABEL, type EnvStatus } from '@env/shared';
 
 /** Como o valor de uma linha aparece: na cor do status, como dado, texto, em ordem, aviso ou motivo. */
 export type MockTone = 'status' | 'mono' | 'text' | 'ok' | 'warn' | 'block';
@@ -114,7 +114,7 @@ export const STAGE_STEPS: [StageStep, ...StageStep[]] = [
     status: 'livre',
     token: 'livre',
     title: 'Livre: pode usar.',
-    text: 'Serviços na branch base e nenhuma reserva. O card mostra, de cara, o botão para reservar.',
+    text: 'Ninguém reservou, bloqueou nem está usando. O card mostra, de cara, o botão para reservar.',
     rows: [status('Livre'), ticket('—'), branch('main'), deploy('há 2 dias'), aligned],
     action: 'Reservar ambiente',
   },
@@ -136,15 +136,15 @@ export const STAGE_STEPS: [StageStep, ...StageStep[]] = [
     status: 'uso',
     token: 'em uso',
     title: 'Em uso: o deploy conta a história.',
-    text: 'Branch de feature no ar, ticket em homologação no Jira. Se um serviço está fora da branch, o card avisa qual.',
+    text: 'Uma branch de feature foi para o ar e o ambiente passa a em uso sozinho. Se um serviço está em outra, o card avisa qual.',
     rows: [
-      status('Em uso · desde há 3 dias'),
+      status('Em uso'),
       ticket('PTL-482'),
       branch('feature/PTL-482-filtro'),
       deploy('há 1 hora'),
       diverging,
     ],
-    warn: 'O batch ainda está em main, fora da branch da feature.',
+    warn: 'O batch está na feature do PTL-455, e os outros na do PTL-482.',
     people: true,
   },
   {
@@ -189,7 +189,7 @@ export const SETUP_STEPS = [
   {
     command: 'env connect jira',
     title: 'Conecte o Jira',
-    text: 'Escolha quais status contam como “Em uso”. Ticket, status e pessoas passam a vir de lá.',
+    text: 'Ticket, status e Dev passam a vir de lá. Se quiser, escolha os status que liberam o ambiente sozinho.',
   },
   {
     command: 'env status',
@@ -198,8 +198,9 @@ export const SETUP_STEPS = [
   },
 ];
 
-export const DURATIONS = ['4 horas', '1 dia', '3 dias', 'Até liberar'];
-export const PICKED_DURATION = '1 dia';
+// Os rótulos do próprio app, para o exemplo não prometer um prazo que não existe.
+export const DURATIONS = Object.values(DURATION_LABEL);
+export const PICKED_DURATION = DURATION_LABEL.D1;
 
 export const HISTORY_EVENTS: { time: string; status: EnvStatus; text: string; origin: string }[] = [
   { time: '09:14', status: 'uso', text: 'Deploy no ui · cortex', origin: 'GitHub' },
@@ -210,7 +211,8 @@ export const HISTORY_EVENTS: { time: string; status: EnvStatus; text: string; or
 export const SERVICES = [
   { name: 'ui', branch: 'feature/PTL-482', aligned: true },
   { name: 'server', branch: 'feature/PTL-482', aligned: true },
-  { name: 'batch', branch: 'main', aligned: false },
+  // Serviço na branch base é neutro no app: só diverge quem está em outra feature.
+  { name: 'batch', branch: 'feature/PTL-455', aligned: false },
   { name: 'menu', branch: 'feature/PTL-482', aligned: true },
 ];
 

@@ -1,3 +1,4 @@
+import { DURATION_LABEL } from '@env/shared';
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { renderApp } from '../../../test/renderApp';
@@ -119,5 +120,36 @@ describe('landing: chamada final e rodapé', () => {
     await openLanding();
 
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+});
+
+// O texto não pode anunciar o que o app não faz (critério 5 da história).
+describe('landing: o texto diz o que o app faz', () => {
+  it('o status do ticket libera o ambiente, e não o marca como em uso', async () => {
+    await openLanding();
+
+    const steps = section('Três passos e o board aparece.');
+
+    expect(steps).toHaveTextContent('escolha os status que liberam o ambiente');
+    expect(steps).not.toHaveTextContent('contam como');
+    expect(document.querySelector('#palco')).toHaveTextContent('passa a em uso sozinho');
+  });
+
+  it('o exemplo de serviço que diverge está numa feature, e não na main', async () => {
+    await openLanding();
+
+    const features = section('Do primeiro olhar à reserva, sem sair do board.');
+
+    expect(features).toHaveTextContent('batchfeature/PTL-455');
+    expect(features).not.toHaveTextContent('batchmain');
+  });
+
+  it('os prazos da reserva são os do app, e "restaurar" aparece no Dev', async () => {
+    await openLanding();
+
+    const features = section('Do primeiro olhar à reserva, sem sair do board.');
+
+    for (const label of Object.values(DURATION_LABEL)) expect(features).toHaveTextContent(label);
+    expect(features).toHaveTextContent('Responsável do ticket: Marina F. · restaurar');
   });
 });
