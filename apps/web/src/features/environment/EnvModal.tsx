@@ -96,6 +96,12 @@ export function EnvModal({
   const closeButton = useRef<HTMLButtonElement>(null);
   // "Tentar de novo" deu certo e a faixa sumiu com o foco nela.
   const rescueRetry = useRescueFocus(() => closeButton.current);
+  // Voltou antes de a saída acabar (avançar no histórico): o `inert` tinha tirado o foco.
+  const wasPresent = useRef(present);
+  useEffect(() => {
+    if (present && !wasPresent.current) closeButton.current?.focus();
+    wasPresent.current = present;
+  }, [present]);
   // Voltar no histórico não é imediato: um segundo Esc voltaria duas páginas.
   const closing = useRef(false);
   // O endereço mudou e o modal continua aqui (o histórico tinha este ambiente repetido): o

@@ -27,7 +27,7 @@ Começa no modal do ambiente; os outros modais e a troca de rotas vêm depois ([
 
 | | Caixa | Fundo (scrim) | Duração | Curva |
 |---|---|---|---|---|
-| Entrada | sobe 24px até o lugar, opacidade 0 → 1 | opacidade 0 → 1 | 250ms | `cubic-bezier(.22,1,.36,1)` |
+| Entrada | sobe 24px até o lugar, opacidade 0 → 1 | opacidade 0 → 1 | 250ms | `cubic-bezier(.33,1,.68,1)` |
 | Saída | desce 24px, opacidade 1 → 0 | opacidade 1 → 0 | 180ms | `cubic-bezier(.4,0,1,1)` |
 
 Com `prefers-reduced-motion`, não há animação.

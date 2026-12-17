@@ -3,7 +3,7 @@
 // reduzido (`usePrefersReducedMotion`): a regra de CSS não alcança animação em JavaScript.
 
 /** Chega desacelerando. */
-const ENTER = { duration: 0.25, ease: [0.22, 1, 0.36, 1] } as const;
+const ENTER = { duration: 0.25, ease: [0.33, 1, 0.68, 1] } as const;
 /** Vai embora acelerando, e mais depressa do que chegou. */
 const EXIT = { duration: 0.18, ease: [0.4, 0, 1, 1] } as const;
 

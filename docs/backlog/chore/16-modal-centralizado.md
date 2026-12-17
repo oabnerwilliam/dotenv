@@ -21,7 +21,7 @@
 
 ## Restrições
 
-- Números: desloca **24px**; entrada **250ms** `[0.22, 1, 0.36, 1]`; saída **180ms** `[0.4, 0, 1, 1]`.
+- Números: desloca **24px**; entrada **250ms** `[0.33, 1, 0.68, 1]`; saída **180ms** `[0.4, 0, 1, 1]`.
 - A partir de 768px: altura `min(780px, 100dvh - 5rem)`, centralizado. Abaixo: tela cheia.
 - `prefers-reduced-motion`: sem animação (a regra de CSS não alcança JavaScript).
 - Nenhum `<style>` novo (CSP). Nenhum arquivo do build acima de 500 KB.

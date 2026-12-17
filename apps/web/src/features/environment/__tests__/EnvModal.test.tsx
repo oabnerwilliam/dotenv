@@ -339,10 +339,13 @@ describe('durante a saída', () => {
 
     await act(() => app.router.navigate(-1));
     expect(app.dialog).toBeInTheDocument();
+    // O navegador tira o foco do que está `inert`; o jsdom não faz isso sozinho.
+    act(() => (document.activeElement as HTMLElement).blur());
     await act(() => app.router.navigate(1));
 
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
     await waitFor(() => expect(screen.getByRole('dialog')).toHaveStyle({ opacity: '1' }));
+    expect(closeButton()).toHaveFocus();
     await app.user.keyboard('{Escape}');
     await noModal();
     expect(app.address()).toBe('/p/atlas');
