@@ -79,7 +79,7 @@ test('editar a branch de um serviço mostra a divergência no card e no modal, e
   const panel = envModal(page, 'Lyra');
   await expect(panel).toContainText('3/4 · batch diverge');
   await expect(
-    panel.getByRole('row', { name: /batch.*feat\/AC-9999-outra.*diverge/ }),
+    panel.getByRole('row', { name: /batch.*feat\/AC-9999-outra.*Diverge/ }),
   ).toBeVisible();
   // O card, atrás do modal, já mudou também.
   await expect(page.getByRole('article', { name: 'Lyra', includeHidden: true })).toContainText(

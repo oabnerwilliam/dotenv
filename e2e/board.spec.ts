@@ -143,9 +143,9 @@ test('board mostra colunas, contagens, alinhados e divergência', async ({ page 
   await expect(panel.getByRole('table', { name: 'Serviços do ambiente' })).toBeVisible();
   await expect(panel.getByRole('row')).toHaveText([
     /Serviço.*Branch.*Deploy/,
-    /ui.*feat\/AC-88-recorrencia.*Manual.*há 3 horas.*alinhado/,
-    /server.*feat\/AC-88-recorrencia.*alinhado/,
-    /batch.*main.*diverge/,
+    /ui.*feat\/AC-88-recorrencia.*Manual.*há 3 horas.*Alinhado/,
+    /server.*feat\/AC-88-recorrencia.*Alinhado/,
+    /batch.*main.*Diverge/,
   ]);
 });
 
@@ -207,6 +207,21 @@ test('abrir pelo teclado, fechar com Esc e voltar ao card', async ({ page }) => 
   await page.goBack();
   await expect(envModal(page, 'Lyra')).toBeHidden();
   await expectKeepsFocus(page, card(page, 'Lyra'));
+});
+
+test('em 375px, o aviso do link copiado vai para uma linha própria', async ({ page }) => {
+  await openBoard(page);
+  await page.setViewportSize(PHONE);
+  await card(page, 'Lyra').click();
+  const dialog = envModal(page, 'Lyra');
+  await button(page, 'Copiar link do ambiente').click();
+
+  // Copiou ou não (depende da permissão do navegador): o aviso não espreme o caminho.
+  const notice = dialog.getByRole('status').filter({ hasText: /copi/i });
+  await expect(notice).toBeVisible();
+  const close = (await button(page, 'Fechar').boundingBox())!;
+  expect((await notice.boundingBox())!.y).toBeGreaterThanOrEqual(close.y + close.height);
+  await expectNoOverflow(page, '[role="dialog"]', 'topo com aviso');
 });
 
 test('clique duplo no card abre uma vez só, e Esc fecha', async ({ page }) => {
@@ -383,6 +398,8 @@ test('em 1280px e 375px, board (com e sem destaque), modal, vazio e modal sem vi
     await page.setViewportSize(PHONE);
     // O corpo do modal tem rolagem própria: a medida da página não o alcança.
     await expectNoOverflow(page, '[aria-label="Detalhes do ambiente"]', `modal ${name}`);
+    // O topo fica fora do corpo: o modal corta o que sobra, e a medida dele denuncia.
+    await expectNoOverflow(page, '[role="dialog"]', `topo ${name}`);
     await page.setViewportSize(DESKTOP);
     await page.keyboard.press('Escape');
     await expect(envModal(page, name)).toBeHidden();

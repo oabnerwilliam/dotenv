@@ -490,6 +490,18 @@ describe('o conteúdo do modal', () => {
     expect(badge.closest('button, a, [role="button"]')).toBeNull();
   });
 
+  it('o link copiado é o endereço do ambiente, sem ?destaque', async () => {
+    boardBackend([BOARD_HYDRA]);
+    const app = openAt('/p/atlas/ambientes/hydra?destaque=uso');
+    await modal('Hydra');
+
+    await app.user.click(screen.getByRole('button', { name: 'Copiar link do ambiente' }));
+
+    expect(await navigator.clipboard.readText()).toBe(
+      `${window.location.origin}/p/atlas/ambientes/hydra`,
+    );
+  });
+
   it('o botão focado some numa atualização: o foco vai a Editar', async () => {
     const app = await openDirect(BOARD_VEGA);
     const block = app.panel.getByRole('button', { name: 'Bloquear' });
@@ -813,6 +825,8 @@ describe('editar', () => {
     expect(formElement).not.toContainElement(saveButton());
     expect(screen.queryByRole('button', { name: 'Bloquear' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Ligado a' })).not.toBeInTheDocument();
+    // "Detalhes" mostraria o Dev e o QA antigos ao lado dos campos.
+    expect(screen.queryByRole('region', { name: 'Detalhes' })).not.toBeInTheDocument();
   });
 
   it('"Editar" abre o formulário e grava ?acao=editar sem empilhar o histórico', async () => {

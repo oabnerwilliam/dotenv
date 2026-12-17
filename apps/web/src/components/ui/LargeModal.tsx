@@ -79,7 +79,8 @@ export function LargeModal({
           <Dialog.Title className="sr-only">{label}</Dialog.Title>
           <div
             className={cn(
-              'flex items-center gap-2 border-b border-line py-2.5 pr-4 pl-4 md:pl-7',
+              // `flex-wrap`: em tela estreita, um aviso das ações desce para a linha de baixo.
+              'flex flex-wrap items-center gap-2 border-b border-line py-2.5 pr-4 pl-4 md:pl-7',
               status && 'bg-linear-to-b from-(--status)/8 to-transparent',
             )}
           >

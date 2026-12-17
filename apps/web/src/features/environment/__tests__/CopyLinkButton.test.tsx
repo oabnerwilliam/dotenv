@@ -31,6 +31,12 @@ describe('CopyLinkButton', () => {
     window.history.replaceState(null, '', '/');
   });
 
+  it('o botão, só com ícone, tem a dica ao passar o mouse', () => {
+    renderButton();
+
+    expect(button()).toHaveAttribute('title', 'Copiar link do ambiente');
+  });
+
   it('o aviso some sozinho', async () => {
     renderButton();
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });

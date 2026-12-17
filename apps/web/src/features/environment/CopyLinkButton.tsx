@@ -4,6 +4,7 @@ import { IconButton } from '../../components/ui/IconButton';
 import { copyText } from '../../lib/copyText';
 
 const FEEDBACK_MS = 4000;
+const LABEL = 'Copiar link do ambiente';
 
 /**
  * Copia o endereço completo de `path`. Sem `?acao` nem `?destaque`: quem recebe o link vê o
@@ -25,12 +26,18 @@ export function CopyLinkButton({ path }: { path: string }) {
 
   return (
     <>
-      {/* Existe antes de ter texto, para o leitor de tela anunciar. */}
-      <p role="status" className="text-right text-[13.5px] text-fg-muted">
+      {/*
+        Existe antes de ter texto, para o leitor de tela anunciar; vazia, não ocupa espaço. Abaixo
+        de 768px, vai para uma linha própria, sem espremer o caminho ao lado.
+      */}
+      <p
+        role="status"
+        className="text-right text-[13.5px] text-fg-muted empty:sr-only max-md:order-last max-md:basis-full"
+      >
         {result === 'copied' && 'Link copiado'}
         {result === 'failed' && 'Não foi possível copiar o link.'}
       </p>
-      <IconButton label="Copiar link do ambiente" onClick={() => void copy()}>
+      <IconButton label={LABEL} title={LABEL} onClick={() => void copy()}>
         <LinkIcon aria-hidden="true" size={18} strokeWidth={1.8} />
       </IconButton>
     </>
