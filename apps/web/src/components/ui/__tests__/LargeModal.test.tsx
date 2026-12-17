@@ -238,6 +238,8 @@ describe('LargeModal', () => {
     expect(dialog).toBeInTheDocument();
     expect(dialog).toHaveStyle({ pointerEvents: 'none' });
     expect(scrim).toHaveStyle({ pointerEvents: 'none' });
+    // Quem barra o teclado nos botões de dentro é o `inert`, posto pelo `motion`.
+    expect(dialog).toHaveAttribute('inert');
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
   });
 

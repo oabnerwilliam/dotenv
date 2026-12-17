@@ -20,6 +20,7 @@ import {
 import { membersBackend } from '../../../test/members';
 import { ATLAS, projectsBackend } from '../../../test/projects';
 import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
+import { setReducedMotion } from '../../../test/matchMedia';
 import { server } from '../../../test/server';
 import { seedSession } from '../../../test/session';
 import { settingsBackend } from '../../../test/settings';
@@ -351,6 +352,29 @@ describe('durante a saída', () => {
     expect(app.address()).toBe('/p/atlas');
   });
 
+  it('passar direto a outro ambiente troca o modal sem repetir a entrada', async () => {
+    const app = await openVega();
+    await waitFor(() => expect(app.dialog).toHaveStyle({ opacity: '1' }));
+
+    await act(() => app.router.navigate('/p/atlas/ambientes/hydra'));
+
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(screen.getByRole('dialog', { name: 'Ambiente Hydra' }).style.opacity).toBe('1');
+  });
+
+  it('voltar com "Descartar alterações?" aberto tira o aviso na hora', async () => {
+    const app = await openVega();
+    await app.user.click(within(app.dialog).getByRole('button', { name: 'Editar' }));
+    await app.user.type(screen.getByRole('textbox', { name: 'Título' }), 'x');
+    await app.user.keyboard('{Escape}');
+    await screen.findByRole('alertdialog');
+
+    await act(() => app.router.navigate(-1));
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    await noModal();
+  });
+
   it('voltar com "Reservar" aberto tira o modal de cima na hora', async () => {
     const app = await openVega();
     await app.user.click(within(app.dialog).getByRole('button', { name: 'Reservar' }));
@@ -434,13 +458,37 @@ describe('ambiente não encontrado', () => {
     await app.user.click(card('Vega'));
     await modal('Vega');
 
+    // Um alerta inserido atrás do modal, escondido do leitor de tela, não é anunciado. Olha no
+    // instante da inserção: depois o modal já saiu.
+    let bornHidden = false;
+    const observer = new MutationObserver(() => {
+      if (document.querySelector('[role="alert"]')?.closest('[aria-hidden="true"]')) {
+        bornHidden = true;
+      }
+    });
+    observer.observe(document.body, { subtree: true, childList: true });
+
+    app.board.set([BOARD_HYDRA]);
+    await focusTab();
+
+    await noModal();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ambiente não encontrado');
+    observer.disconnect();
+    expect(bornHidden).toBe(false);
+    expect(app.address()).toBe('/p/atlas');
+    await waitFor(() => expect(title()).toHaveFocus());
+  });
+
+  it('com movimento reduzido, o aviso do ambiente que sumiu também aparece', async () => {
+    setReducedMotion(true);
+    const app = await openBoard();
+    await app.user.click(card('Vega'));
+    await modal('Vega');
+
     app.board.set([BOARD_HYDRA]);
     await focusTab();
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Ambiente não encontrado');
-    await noModal();
-    expect(app.address()).toBe('/p/atlas');
-    await waitFor(() => expect(title()).toHaveFocus());
   });
 
   it('com o board em cache, espera a busca terminar antes de dizer que não existe', async () => {

@@ -87,6 +87,12 @@ export function BoardPage() {
   const { search, state } = useLocation();
   const navigate = useNavigate();
   const opened = data?.environments.find((environment) => environment.slug === ambiente);
+  // O ambiente do modal que está na tela, inclusive saindo (só `onExitComplete` o limpa), e se ele
+  // tomou o lugar de outro.
+  const [shown, setShown] = useState<{ id: string; swapped: boolean }>();
+  if (opened && shown?.id !== opened.id) {
+    setShown({ id: opened.id, swapped: shown !== undefined });
+  }
   // O formulário só abre com o modal aberto.
   const editing = Boolean(opened) && acao === 'editar';
   // Só depois de uma busca que deu certo: com o board em cache, o ambiente ainda pode chegar. Em
@@ -139,7 +145,10 @@ export function BoardPage() {
       <div ref={content} {...rescue} className="contents">
         {board.failedToLoad && <BoardLoadError {...retry} />}
         {data && board.isError && <BoardStale {...retry} />}
-        {notFound && !ambiente && <EnvironmentNotFound onDismiss={() => setNotFound(false)} />}
+        {/* Espera o modal sair: atrás dele o alerta nasce escondido do leitor de tela. */}
+        {notFound && !ambiente && !shown && (
+          <EnvironmentNotFound onDismiss={() => setNotFound(false)} />
+        )}
         {!data && !board.failedToLoad && <BoardLoading slug={slug} />}
         {data && !hasColumns && <BoardEmpty name={name} slug={slug} />}
         {data && hasColumns && (
@@ -226,13 +235,14 @@ export function BoardPage() {
       </p>
       {/* Fora da caixa que observa o foco: o que acontece no modal é com ele. */}
       {/* Segura o modal na tela enquanto ele sai. */}
-      <AnimatePresence>
+      <AnimatePresence onExitComplete={() => setShown(undefined)}>
         {opened && (
           // Uma chave só: passar de um ambiente a outro troca o modal, sem deixar dois na tela.
           <Fragment key="ambiente">
             <EnvModal
               key={opened.id}
               environment={opened}
+              swapped={shown?.swapped}
               stale={board.isError && <BoardStale {...retry} />}
               onClose={closeModal}
               editing={editing}

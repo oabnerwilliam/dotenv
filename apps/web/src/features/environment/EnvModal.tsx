@@ -29,6 +29,8 @@ import { firstField, useEditSession } from './useEditSession';
 
 type EnvModalProps = {
   environment: EnvironmentView;
+  /** Tomou o lugar do modal de outro ambiente: aparece sem repetir a entrada. */
+  swapped?: boolean;
   /** A faixa de falha ao atualizar: a do board fica atrás do scrim. */
   stale?: ReactNode;
   /** X, Esc ou clique no scrim. Chamado uma vez até o endereço mudar. */
@@ -48,6 +50,7 @@ type EnvModalProps = {
 
 export function EnvModal({
   environment,
+  swapped = false,
   stale,
   onClose,
   focusOnClose,
@@ -151,6 +154,7 @@ export function EnvModal({
   return (
     <LargeModal
       open
+      enter={!swapped}
       form={editing}
       onOpenChange={(open) => {
         if (open || !present) return;

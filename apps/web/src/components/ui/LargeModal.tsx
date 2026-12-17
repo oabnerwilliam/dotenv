@@ -13,6 +13,8 @@ import { useReturnFocus } from './useReturnFocus';
 
 type LargeModalProps = {
   open: boolean;
+  /** `false`: já havia um modal no lugar, e este aparece sem animar a entrada. */
+  enter?: boolean;
   onOpenChange: (open: boolean) => void;
   /** Nome do diálogo para o leitor de tela. */
   label: string;
@@ -51,6 +53,7 @@ const BODY_CLASS = 'flex min-h-0 flex-1 flex-col overflow-y-auto *:shrink-0';
  */
 export function LargeModal({
   open,
+  enter = true,
   onOpenChange,
   label,
   status,
@@ -65,6 +68,8 @@ export function LargeModal({
 }: LargeModalProps) {
   const returnFocus = useReturnFocus(focusOnClose);
   const still = usePrefersReducedMotion();
+  const movement = <T extends object>(preset: T) =>
+    still ? { initial: false } : enter ? preset : { ...preset, initial: false };
   // De saída, a caixa ainda está na tela mas nada nela responde. No estilo, e não numa classe,
   // porque o `pointer-events` do Radix é inline.
   const leaving = useIsPresent() ? undefined : ({ pointerEvents: 'none' } as const);
@@ -78,7 +83,7 @@ export function LargeModal({
             <m.div
               data-scrim=""
               className="fixed inset-0 z-20 bg-scrim/72"
-              {...(still ? { initial: false } : scrimMotion)}
+              {...movement(scrimMotion)}
             />
           </Dialog.Overlay>
           <Dialog.Content
@@ -100,7 +105,7 @@ export function LargeModal({
             // que é da animação. A altura é fixa: trocar o conteúdo não move o topo.
             className="fixed inset-0 z-20 flex flex-col overflow-hidden bg-surface md:inset-x-6 md:m-auto md:h-[min(780px,calc(100dvh-5rem))] md:max-w-modal-lg md:rounded-lg md:border md:border-line-strong md:shadow-[0_24px_64px_rgb(0_0_0/.6)]"
           >
-            <m.div {...(still ? { initial: false } : panelMotion)}>
+            <m.div {...movement(panelMotion)}>
               <Dialog.Title className="sr-only">{label}</Dialog.Title>
               <div
                 className={cn(
