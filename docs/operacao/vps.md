@@ -219,7 +219,7 @@ Depois:
 No [Google Auth Platform](https://console.cloud.google.com/auth/overview), no projeto do cliente OAuth ([como criar](google-oauth.md)):
 
 1. **Clients:** origem `https://seudominio.example` e URI de redirecionamento `https://auth.seudominio.example/auth/v1/callback`.
-2. **Audience:** **Publish app**. Em "Testing", só entram os usuários de teste. Com os escopos básicos (e-mail e perfil), não há verificação do Google para esperar.
+2. **Audience:** **Publish app**, depois de preencher o Branding ([como](google-oauth.md#produção-páginas-e-publicação)). Com os escopos básicos (e-mail e perfil), o Google deixa entrar contas fora da lista de teste mesmo em "Testing": o login funcionar não prova que o app foi publicado, confira o estado na tela. Não há verificação do Google para esperar.
 
 ## 8. Subir pela primeira vez
 
@@ -491,7 +491,7 @@ A resposta é `200`. No próximo acesso, a pessoa volta como membro.
 |---|---|
 | Sem certificado, navegador recusa o site | DNS ainda não aponta para a VPS, AAAA sobrando, ou 80/443 fechadas. Ver `dc logs caddy`. |
 | `redirect_uri_mismatch` no Google | O URI cadastrado difere de `https://auth.seudominio.example/auth/v1/callback`. |
-| "Acesso bloqueado" no Google para uma conta convidada | O app continua em "Testing" (passo 7). |
+| "Acesso bloqueado" no Google para uma conta convidada | O administrador do Google Workspace da pessoa bloqueia apps de terceiros. |
 | O build morre sem mensagem ou com `Killed` | Faltou memória: ver o passo 3. |
 | `required variable ... is missing a value` | Falta preencher essa linha do `.env`. |
 | Build: "O CI desse commit não está verde" | Espere o CI da `main` terminar, ou corrija o que falhou. |

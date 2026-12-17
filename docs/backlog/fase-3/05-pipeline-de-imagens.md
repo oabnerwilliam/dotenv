@@ -1,24 +1,24 @@
 # 05 — Pipeline de imagens, deploy e rollback
 
-**Estado:** em andamento (plano aprovado em 2026-12-14; tarefas 1 a 4 feitas no [PR #117](https://github.com/oabnerwilliam/dotenv/pull/117), a 5 é do usuário) · **Branch:** `chore/f3-05-pipeline-de-imagens` · **Depende de:** 04 · **Spec:** [infra em VPS](../../superpowers/specs/2026-12-01-infra-vps-design.md), "Desenho" item 7 · **Tela:** nenhuma
+**Estado:** concluída (2026-12-17, com três testes em [pendencias.md](../pendencias.md); tarefas 1 a 4 no [PR #117](https://github.com/oabnerwilliam/dotenv/pull/117)) · **Branch:** `chore/f3-05-pipeline-de-imagens` · **Depende de:** 04 · **Spec:** [infra em VPS](../../superpowers/specs/2026-12-01-infra-vps-design.md), "Desenho" item 7 · **Tela:** nenhuma
 
 Como dono do app, quero gerar as imagens e publicar ou voltar uma versão com um clique, quando eu decidir, para o deploy ser repetível e o rollback não depender da minha memória.
 
 ## Critérios de aceite
 
-- [ ] Actions → **Build** → **Run workflow** envia ao GHCR as imagens `api`, `migrate` e `web` do último commit da `main`, etiquetadas com o commit. Os pacotes são privados. Merge e PR não enviam nada.
-- [ ] O Build tem a caixa **"fazer deploy também"**: marcada, o Deploy roda na mesma execução, logo depois de as imagens subirem.
-- [ ] O Build recusa commit cujo CI não esteja verde.
-- [ ] Actions → **Deploy** → **Run workflow**, sozinho: com o campo "versão" vazio publica o último commit da `main`; com um commit anterior, volta para ele, sem reconstruir.
-- [ ] A VPS não constrói nada: baixa as imagens da versão pedida, migra e sobe.
-- [ ] Versão sem imagens, ou fora da `main`: o Deploy falha **antes** de mudar qualquer coisa no ar.
-- [ ] Migração que falha deixa a API anterior no ar.
-- [ ] Depois de subir, o Deploy roda o `conferir-publico.mjs` de fora e só fica verde se tudo sair `OK`.
-- [ ] O log da execução diz a versão anterior e a nova.
-- [ ] A chave guardada no GitHub só consegue pedir uma publicação: não abre terminal, não encaminha portas, não roda outro comando.
-- [ ] Um comando manual na VPS (`dc up`, reinício do servidor) continua na versão publicada.
-- [ ] Nenhum domínio, IP, chave ou `.env` no git nem nos logs.
-- [ ] `docs/operacao/vps.md` descreve a preparação, a publicação e a volta de versão.
+- [x] Actions → **Build** → **Run workflow** envia ao GHCR as imagens `api`, `migrate` e `web` do último commit da `main`, etiquetadas com o commit. Os pacotes são privados. Merge e PR não enviam nada.
+- [x] O Build tem a caixa **"fazer deploy também"**: marcada, o Deploy roda na mesma execução, logo depois de as imagens subirem.
+- [ ] O Build recusa commit cujo CI não esteja verde. **Sem teste na produção** ([pendencias.md](../pendencias.md)).
+- [ ] Actions → **Deploy** → **Run workflow**, sozinho: com o campo "versão" vazio publica o último commit da `main`; com um commit anterior, volta para ele, sem reconstruir. **Sem teste na produção** ([pendencias.md](../pendencias.md)).
+- [x] A VPS não constrói nada: baixa as imagens da versão pedida, migra e sobe.
+- [ ] Versão sem imagens, ou fora da `main`: o Deploy falha **antes** de mudar qualquer coisa no ar. **Sem teste na produção** ([pendencias.md](../pendencias.md)).
+- [x] Migração que falha deixa a API anterior no ar.
+- [x] Depois de subir, o Deploy roda o `conferir-publico.mjs` de fora e só fica verde se tudo sair `OK`.
+- [x] O log da execução diz a versão anterior e a nova.
+- [x] A chave guardada no GitHub só consegue pedir uma publicação: não abre terminal, não encaminha portas, não roda outro comando.
+- [x] Um comando manual na VPS (`dc up`, reinício do servidor) continua na versão publicada.
+- [x] Nenhum domínio, IP, chave ou `.env` no git nem nos logs.
+- [x] `docs/operacao/vps.md` descreve a preparação, a publicação e a volta de versão.
 
 ## Abordagens
 
@@ -82,6 +82,13 @@ Build ou deploy automático no merge. Zero indisponibilidade. Action `notify-dep
 - Da revisão: trava na VPS (`flock`, um deploy de cada vez), o código volta em qualquer falha anterior à troca do `.env`, e as imagens do Docker Hub são baixadas antes de migrar.
 - **Sem teste:** o caminho do script como `root` (que troca de usuário pelo `runuser`). A conferência em contêiner foi barrada pelo git-guard; a tarefa 5 o exercita na VPS. Uma falha ali para antes de mudar qualquer coisa.
 
+## Resultado (2026-12-17)
+
+- **Provado pelos logs:** quatro Builds com deploy, todos verdes, com a conferência de fora `OK`, a versão anterior e a nova no log, e sem domínio nem IP. O domínio e o IP também não estão no git.
+- **Provado por teste automatizado:** a migração que falha deixa a versão anterior no ar.
+- **Confirmado pelo usuário:** pacotes privados; chave restrita (pela configuração na VPS); imagens do GHCR, mantidas depois do reboot; `.git/HEAD` continua do usuário dono da pasta.
+- **Nunca rodou na produção:** o Build recusar commit sem CI verde, o botão **Deploy** sozinho (voltar versão) e o Deploy de versão sem imagens.
+
 ## Passos do usuário
 
 - Criar os três pacotes privados no GHCR (passo 1 do guia).
@@ -121,7 +128,7 @@ Execução na sessão principal (`superpowers:executing-plans`), com TDD, commit
 
 **Arquivos:** `docs/backlog/fase-3/04-vps-e-primeiro-deploy.md`, `README.md` da fase 3.
 
-- [ ] Perguntar o que foi conferido das tarefas 4 e 5 da 04 (conferência de fora, roteiro com duas contas, continuar logado, IP no log, limite de requisições) e marcar só o confirmado. O que faltar fica na 04 ou em `pendencias.md`, como o usuário decidir.
+- [x] Perguntar o que foi conferido das tarefas 4 e 5 da 04 (conferência de fora, roteiro com duas contas, continuar logado, IP no log, limite de requisições) e marcar só o confirmado. O que faltar fica na 04 ou em `pendencias.md`, como o usuário decidir.
 
 ### Tarefa 1: compose com o nome das imagens configurável
 
@@ -201,19 +208,19 @@ Segredos: `DOMINIO` no repositório; `VPS_HOST`, `VPS_SSH_KEY` e `VPS_KNOWN_HOST
 - [x] ADR 0011: deploy por botão, chave restrita e script do `root`; alternativas descartadas.
 - [x] `pendencias.md`: avisar o próprio .env a cada deploy (`notify-deploy`).
 - [x] Commit: `docs(fase 3): documenta o Build e o Deploy`.
-- [ ] `pnpm gates --all`; revisor; PR `chore(fase 3): cria o Build e o Deploy pelo GitHub`; merge.
+- [x] `pnpm gates --all`; revisor; PR `chore(fase 3): cria o Build e o Deploy pelo GitHub`; merge.
 
 ### Tarefa 5: provar na VPS (usuário, com o guia)
 
 Os botões só aparecem depois do merge, então esta tarefa vem depois dele.
 
-- [ ] Preparar a VPS e os segredos pelo guia, sem colar chave nem `.env` no chat.
-- [ ] Antes de apagar a chave local, conferir que ela não faz outra coisa: `ssh -i <chave> publicador@<vps> id` não roda o `id`, e `-L` é recusado.
+- [x] Preparar a VPS e os segredos pelo guia, sem colar chave nem `.env` no chat.
+- [x] Antes de apagar a chave local, conferir que ela não faz outra coisa: `ssh -i <chave> publicador@<vps> id` não roda o `id`, e `-L` é recusado. A chave já tinha sido apagada: conferido pela configuração na VPS (`authorized_keys`, grupos do `publicador` e `sudoers`).
 - [ ] Clicar em Build com o CI ainda rodando ou em commit sem CI verde, se houver a ocasião: recusa.
 - [ ] Deploy de um commit sem imagens: falha, e o app segue no ar.
-- [ ] Build com a caixa marcada: verde; `dc ps` mostra as imagens do GHCR; login continua; anotar quanto o app ficou fora.
-- [ ] Na VPS, depois desse primeiro deploy: `ls -l .git/HEAD` mostra o dono `deploy` e `-rw-r--r--` (prova o caminho como `root`, que não tem teste: todo checkout reescreve esse arquivo).
+- [ ] Build com a caixa marcada: verde; `dc ps` mostra as imagens do GHCR; login continua; anotar quanto o app ficou fora. Verde e com as imagens do GHCR; **o tempo fora não foi medido**.
+- [x] Na VPS, depois desse primeiro deploy: `ls -l .git/HEAD` mostra o dono `deploy` e `-rw-r--r--` (prova o caminho como `root`, que não tem teste: todo checkout reescreve esse arquivo).
 - [ ] Depois do merge do registro (há um commit novo): Build com deploy e, em seguida, Deploy com o commit anterior: volta sem reconstruir.
-- [ ] `sudo reboot`: volta na mesma versão.
-- [ ] Conferir no GitHub que os três pacotes são privados e que os logs não mostram o domínio nem o IP.
-- [ ] Marcar a história e os índices. PR `docs(fase 3): registra o deploy pelo GitHub`.
+- [x] `sudo reboot`: volta na mesma versão.
+- [x] Conferir no GitHub que os três pacotes são privados e que os logs não mostram o domínio nem o IP.
+- [x] Marcar a história e os índices. PR `docs(fase 3): registra o deploy pelo GitHub`.

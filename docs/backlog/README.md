@@ -1,6 +1,6 @@
 # Backlog — visão geral
 
-**Atualizado em:** 2026-12-16 (fase 3, história 08) · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
+**Atualizado em:** 2026-12-17 (fase 3, histórias 04 e 05) · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
 
 ## Como as pastas se chamam
 
@@ -41,18 +41,18 @@ Não tem tarefas, testes detalhados nem critérios de aceite fechados: isso entr
 |---|---|---|---|---|
 | Fase 1 | 20 | 0 | 0 | 21 (a 12 foi substituída pela infra em VPS) |
 | Fase 2 | 15 | 2 | 10 | 27 (a 18 não existe) |
-| Fase 3 | 5 | 2 | 1 | 8 |
+| Fase 3 | 7 | 0 | 1 | 8 |
 | Fase 4 | 3 | 0 | 0 | 3 (a 01 foi dividida em 01a, 01b e 01c) |
 | Manutenção | 8 | 3 | 3 | 14 |
 | Navegação | 5 | 0 | 0 | 5 |
 
-Em desenvolvimento: a [04 da fase 3](fase-3/04-vps-e-primeiro-deploy.md) (publicar na VPS) e a [05](fase-3/05-pipeline-de-imagens.md) (Build e Deploy, falta provar na VPS). O que não está concluído espera a vez.
+Nenhuma história em desenvolvimento: o app está publicado na VPS (fase 3), e três testes do Deploy ficaram em [`pendencias.md`](pendencias.md). O que não está concluído espera a vez.
 
 ---
 
 ## Próximas tarefas
 
-Ordem geral de prioridade entre as trilhas, definida pelo usuário em 2026-12-11. **Pausada em 2026-12-12:** a [fase 3](fase-3/README.md) vem primeiro, e a próxima é a 04. Quando a fila voltar, pega sempre a **primeira linha não concluída**; ao concluir uma, ela sai daqui (e ganha o merge no arquivo da história).
+Ordem geral de prioridade entre as trilhas, definida pelo usuário em 2026-12-11. **Pausada em 2026-12-12:** a [fase 3](fase-3/README.md) vem primeiro. Com a 04 e a 05 concluídas em 2026-12-17, falta o usuário dizer quando a fila volta. Quando a fila voltar, pega sempre a **primeira linha não concluída**; ao concluir uma, ela sai daqui (e ganha o merge no arquivo da história).
 
 | # | Trilha e história | Estado | O que tem pela frente |
 |---|---|---|---|
@@ -130,8 +130,8 @@ Seis histórias **em sequência** (cada PR depende do anterior), mais a 07 (sem 
 | [01](fase-3/01-teste-do-gotrue.md) | Teste descartável do GoTrue isolado (portão de risco; [ADR 0009](../adr/0009-gotrue-isolado.md)) | concluída | — |
 | [02](fase-3/02-dockerfiles-de-producao.md) | Dockerfiles de produção e `trust proxy` | concluída | — |
 | [03](fase-3/03-compose-de-producao.md) | Compose de produção, Caddy e migração (testado em máquina local) | concluída | — |
-| [04](fase-3/04-vps-e-primeiro-deploy.md) | Preparar a VPS e primeiro deploy (DNS, endurecimento, segredos, Google de produção) | em andamento | — |
-| [05](fase-3/05-pipeline-de-imagens.md) | Pipeline de imagens (GitHub Actions para GHCR), deploy e rollback | em andamento | — |
+| [04](fase-3/04-vps-e-primeiro-deploy.md) | Preparar a VPS e primeiro deploy (DNS, endurecimento, segredos, Google de produção) | concluída | — |
+| [05](fase-3/05-pipeline-de-imagens.md) | Pipeline de imagens (GitHub Actions para GHCR), deploy e rollback | concluída | — |
 | [06](fase-3/06-backup-e-operacao.md) | Backup, restauração testada e documento de operação | concluída | — |
 | [07](fase-3/07-deploy-sem-queda.md) | Deploy sem queda (depende da 05; sem prazo) | a planejar | — |
 | [08](fase-3/08-paginas-publicas.md) | Páginas públicas: sobre, privacidade e termos (pedidas pelo Google) | concluída | — |
