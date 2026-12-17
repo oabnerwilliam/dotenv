@@ -2,6 +2,7 @@
 // quando abrir e para onde o foco volta é o `BoardPage`.
 import { canRelease, ENV_TYPE_LABEL, type EnvironmentView } from '@env/shared';
 import { Lock, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { useIsPresent } from 'motion/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import { EnvName } from '../../components/env/EnvName';
@@ -90,6 +91,8 @@ export function EnvModal({
   useEffect(() => {
     if (refused) onChanged();
   }, [refused, onChanged]);
+  // `false` enquanto o modal sai: o endereço já mudou, e nada aqui pode navegar ou abrir algo.
+  const present = useIsPresent();
   const closeButton = useRef<HTMLButtonElement>(null);
   // "Tentar de novo" deu certo e a faixa sumiu com o foco nela.
   const rescueRetry = useRescueFocus(() => closeButton.current);
@@ -134,7 +137,7 @@ export function EnvModal({
         : null;
 
   function close() {
-    if (closing.current) return;
+    if (closing.current || !present) return;
     closing.current = true;
     onClose();
   }
@@ -144,7 +147,7 @@ export function EnvModal({
       open
       form={editing}
       onOpenChange={(open) => {
-        if (open) return;
+        if (open || !present) return;
         // Com alteração não salva, pergunta antes de perder o digitado.
         if (editing && edit.dirty) setAsking(true);
         else close();
@@ -286,7 +289,7 @@ export function EnvModal({
           )}
         </div>
       </div>
-      {asking && (
+      {present && asking && (
         <DiscardDialog
           discarding={discarding}
           fallbackFocus={() => editButton.current ?? closeButton.current}
@@ -301,7 +304,8 @@ export function EnvModal({
           perdido.
         </DiscardDialog>
       )}
-      {showAction && action === 'reservar' && (
+      {/* Os de cima não animam: saem na hora, com o endereço. */}
+      {present && showAction && action === 'reservar' && (
         <ReserveModal
           environment={environment}
           sectionHeading={closeButton}
@@ -309,7 +313,7 @@ export function EnvModal({
           onChanged={onChanged}
         />
       )}
-      {showAction && action === 'liberar' && (
+      {present && showAction && action === 'liberar' && (
         <ReleaseModal
           environment={environment}
           sectionHeading={closeButton}
@@ -317,7 +321,7 @@ export function EnvModal({
           onChanged={onChanged}
         />
       )}
-      {showAction && action === 'bloquear' && (
+      {present && showAction && action === 'bloquear' && (
         <BlockModal
           environment={environment}
           sectionHeading={closeButton}

@@ -303,6 +303,64 @@ describe('abrir e fechar o modal', () => {
   });
 });
 
+// O endereço já mudou e o modal ainda está na tela, indo embora.
+describe('durante a saída', () => {
+  /** Histórico: Histórico, board, ambiente. Há para onde voltar demais. */
+  async function openVega() {
+    boardBackend();
+    const app = openAt('/p/atlas/historico');
+    await screen.findByRole('heading', { level: 1, name: 'Histórico' });
+    await act(() => app.router.navigate('/p/atlas'));
+    await app.user.click(await screen.findByRole('link', { name: 'Vega' }));
+    return { ...app, dialog: await modal('Vega') };
+  }
+
+  const escape = (target: Element) =>
+    act(() => {
+      target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+
+  it('um segundo Esc não volta outra página', async () => {
+    const app = await openVega();
+    const navigate = vi.spyOn(app.router, 'navigate');
+
+    escape(app.dialog);
+    await waitFor(() => expect(app.address()).toBe('/p/atlas'));
+    expect(app.dialog).toBeInTheDocument();
+    escape(app.dialog);
+
+    await noModal();
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(app.address()).toBe('/p/atlas');
+  });
+
+  it('avançar de novo deixa um modal só, aberto e respondendo', async () => {
+    const app = await openVega();
+
+    await act(() => app.router.navigate(-1));
+    expect(app.dialog).toBeInTheDocument();
+    await act(() => app.router.navigate(1));
+
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    await waitFor(() => expect(screen.getByRole('dialog')).toHaveStyle({ opacity: '1' }));
+    await app.user.keyboard('{Escape}');
+    await noModal();
+    expect(app.address()).toBe('/p/atlas');
+  });
+
+  it('voltar com "Reservar" aberto tira o modal de cima na hora', async () => {
+    const app = await openVega();
+    await app.user.click(within(app.dialog).getByRole('button', { name: 'Reservar' }));
+    await screen.findByRole('dialog', { name: 'Reservar Vega' });
+
+    await act(() => app.router.navigate(-1));
+
+    expect(screen.queryByText('Confirmar reserva')).not.toBeInTheDocument();
+    await noModal();
+    await waitFor(() => expect(card('Vega')).toHaveFocus());
+  });
+});
+
 describe('ambiente não encontrado', () => {
   const notice = () => screen.queryByRole('alert');
 
