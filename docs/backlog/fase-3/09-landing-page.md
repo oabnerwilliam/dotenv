@@ -1,6 +1,6 @@
 # 09 — Landing page no `/`
 
-**Estado:** em andamento · **Branch:** `feat/f3-09-landing-page` · **Depende de:** nada · **Spec:** [desenho](../../superpowers/specs/2026-12-17-env-landing-design.md), sobre a [especificação da landing](../../design/docs/Especificação%20—%20LANDING.md) · **Tela:** nova ([env-landing-D.html](../../design/screens/env-landing-D.html))
+**Estado:** concluída · **PR:** [#134](https://github.com/oabnerwilliam/dotenv/pull/134) · **Branch:** `feat/f3-09-landing-page` · **Depende de:** nada · **Spec:** [desenho](../../superpowers/specs/2026-12-17-env-landing-design.md), sobre a [especificação da landing](../../design/docs/Especificação%20—%20LANDING.md) · **Tela:** nova ([env-landing-D.html](../../design/screens/env-landing-D.html))
 
 > Execução na sessão principal (`superpowers:executing-plans`), com TDD, uma etapa por vez, e revisor no fim. Em 2026-12-17 o usuário pediu para seguir de forma autônoma até o merge, sem parar entre as etapas.
 
@@ -8,11 +8,11 @@ Como visitante sem login, quero uma página que mostre o que o dotenv faz, para 
 
 ## Critérios de aceite
 
-- [ ] `/` sem login mostra a landing; com login, segue para o projeto como hoje; ao sair pela tela inicial, vai para `/login`.
-- [ ] Rolar é fluido, medido na página real; a cortina, o palco e os blocos se comportam como na especificação.
-- [ ] Com movimento reduzido, tudo aparece no estado final.
-- [ ] Sem rolagem lateral em 1440, 1024, 768 e 375px; o que é clicável tem 44px e funciona pelo teclado.
-- [ ] Nada anuncia o que o app não faz; o rodapé liga para Sobre, Privacidade e Termos.
+- [x] `/` sem login mostra a landing; com login, segue para o projeto como hoje; ao sair pela tela inicial, vai para `/login`.
+- [x] Rolar é fluido, medido na página real; a cortina, o palco e os blocos se comportam como na especificação.
+- [x] Com movimento reduzido, tudo aparece no estado final.
+- [x] Sem rolagem lateral em 1440, 1024, 768 e 375px; o que é clicável tem 44px e funciona pelo teclado.
+- [x] Nada anuncia o que o app não faz; o rodapé liga para Sobre, Privacidade e Termos.
 
 ## Fluidez medida
 
@@ -67,8 +67,8 @@ A parcela de quadros atrasados oscilou demais nesta máquina (pouca memória liv
 - [x] **Implementar.** Aparência: `env-landing-D.html`, linhas 64–90; dados: linhas 226–238. `lazyPage` + `PageChunk frame="auth"`. Reaproveitar `buttonClass`, `EnvName size="sm"`, `Tag`, `Logo`, `.env-column`, `.env-card`, `.scanline`. A caixa do board de exemplo corta o excesso (`overflow-hidden`), sem mexer no `body`. Abaixo de 768px o topo fica só com o logo e "Começar".
 - [x] **e2e:** `landing.spec.ts` em 1440 e 375: h1 visível, `scrollWidth <= clientWidth`, "Começar" chega em `/login`, axe sem violações. Em `auth.spec.ts` e `accounts.spec.ts`, quem esperava o redirecionamento de `/` passa a esperar a landing (ou a abrir `/p/...`, quando o teste é sobre a guarda).
 - **Decidido em 2026-12-17:** a landing cita GitHub e Jira; `neutralidade.test.ts` abre exceção para `features/landing` e o desenho.
-- [ ] **Ver passar:** `pnpm gates e2e/landing.spec.ts e2e/auth.spec.ts e2e/accounts.spec.ts`
-- [ ] **Mostrar ao usuário** em 1440 e 375.
+- [x] **Ver passar:** `pnpm gates e2e/landing.spec.ts e2e/auth.spec.ts e2e/accounts.spec.ts`
+- [x] **Mostrar ao usuário** em 1440 e 375.
 
 ### Tarefa 2: cortina e barra de progresso
 
@@ -108,4 +108,4 @@ A parcela de quadros atrasados oscilou demais nesta máquina (pouca memória liv
 - [x] **Testes que falham:** "Começar agora" tem `href="/login"`; o rodapé tem o `nav` "Informações" (`PublicLinks`); a página tem um só `h1`. e2e: só com teclado, do topo ao rodapé; 1024 e 768 sem rolagem lateral; axe na página inteira.
 - [x] **Implementar.** Especificação §7 e §8. Rolagem suave das âncoras só na landing, e só sem movimento reduzido.
 - [x] **Registrar** a tela em `SCREENS.md`.
-- [ ] **Fechar:** `pnpm gates --all`, medir a fluidez, conferir no navegador, revisor.
+- [x] **Fechar:** `pnpm gates --all`, medir a fluidez, conferir no navegador, revisor.
