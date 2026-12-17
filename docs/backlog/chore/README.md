@@ -23,7 +23,9 @@ Quando um item nasce de uma ideia ainda sem plano, entra como **esqueleto de pla
 | [13 Leitura de redeploy depois de um aviso do mesmo commit](13-leitura-de-redeploy-depois-do-aviso.md) | fix | concluída |
 | [14 Limite por token de ingestão e poda do Histórico](14-limite-por-token-de-ingestao.md) | chore | a planejar |
 | [15 Modal do ambiente no lugar do drawer](15-modal-do-ambiente.md) | chore (só front) | concluída |
-| [16 Modal do ambiente centralizado na vertical](16-modal-centralizado.md) | chore (só front) | a planejar |
+| [16 Modal do ambiente centralizado e animado](16-modal-centralizado.md) | chore (só front) | concluída |
+| [17 Mesmo movimento nos outros modais](17-movimento-nos-modais.md) | chore (só front) | a planejar |
+| [18 Movimento na troca de rotas](18-movimento-entre-rotas.md) | chore (só front) | a planejar |
 
 ## Relações entre os itens
 
@@ -35,3 +37,4 @@ Quando um item nasce de uma ideia ainda sem plano, entra como **esqueleto de pla
 - **03 e 04** dependem da história 05 da fase 2 (aviso do pipeline); a 04 depende da 03.
 - **05** depende da história 07 da fase 2 (leitura de deploys).
 - **16** depende da 15 (o modal que ela criou).
+- **17** e **18** reaproveitam a base de movimento da 16 ([spec](../../superpowers/specs/2026-12-17-env-movimento-design.md)).
