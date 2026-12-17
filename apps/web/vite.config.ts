@@ -8,6 +8,7 @@ import { defineConfig } from 'vite';
 const LIBRARIES = {
   react: /[\\/]node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/,
   supabase: /[\\/]node_modules[\\/]@supabase[\\/]/,
+  movimento: /[\\/]node_modules[\\/](motion|framer-motion|motion-dom|motion-utils)[\\/]/,
   validacao: /[\\/]node_modules[\\/](zod|re2js)[\\/]/,
 };
 

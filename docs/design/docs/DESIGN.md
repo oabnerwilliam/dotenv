@@ -18,9 +18,19 @@ Stack: React + Vite + Tailwind CSS v4. Tokens em `tokens.css` (copiar para `src/
 - **Nav superior** em largura total (altura mín. 64px, borda inferior `line-subtle`, fundo `bg`), presa no topo (`sticky`): some ao rolar para baixo e volta ao rolar para cima (ver SCREENS.md > Casca). Da esquerda: botão de menu lateral, logo `.env_` (cursor piscando), seletor de projeto `~/projetos/[atlas ▾]`, busca (⌘K) à direita, avatar da pessoa (iniciais dela, redondo; o quadrado é da equipe, no menu lateral).
 - **Menu lateral** à esquerda, preso na altura da janela na tela larga (o miolo rola por dentro, o "Recolher" sempre à vista), recolhível: expandido 244px (redimensionável pela alça até 360px) (equipe, "Projetos", Atlas › Board / Histórico / Configurações, demais projetos, botão "Recolher") ou recolhido 68px (só ícones, rótulo em `aria-label` e `title`). Botão de alternar na nav (ícone de painel, `aria-expanded`, `aria-label="Alternar menu lateral"`). Persistir a escolha (localStorage). Padrão: expandido; recolhido quando um ambiente está aberto em telas estreitas.
 - **Conteúdo** centralizado com `max-w-[1320px] mx-auto`, padding `px-6 pt-5 pb-12`. Em monitor grande aparecem margens laterais (como em páginas de leitura); nav e menu lateral não centralizam.
-- **Modal do ambiente** centralizado (até 1080px; tela cheia abaixo de 768px), a 40px do topo, com duas colunas a partir de 1024px. **Modais** de ação centralizados (540px), a 96px do topo. Todos com scrim `rgba(5,6,8,.72)`; fecham por X, scrim ou Esc.
+- **Modal do ambiente** no meio da janela (até 1080px, altura fixa de até 780px; tela cheia abaixo de 768px), com duas colunas a partir de 1024px. **Modais** de ação centralizados (540px), a 96px do topo. Todos com scrim `rgba(5,6,8,.72)`; fecham por X, scrim ou Esc.
 - Estrutura da página: `flex-wrap`; conteúdo com `flex: 999 1 560px; min-width: 0` para o menu empilhar em tela estreita. Tabelas largas em caixa com `overflow-x-auto`.
 - Efeitos: scanline sutil e linha de acento de 2px no topo (ambos opcionais por preferência; scanline `pointer-events: none`).
+
+## Movimento
+Começa no modal do ambiente; os outros modais e a troca de rotas vêm depois ([spec](../../superpowers/specs/2026-12-17-env-movimento-design.md)). Os valores ficam em `apps/web/src/lib/motion.ts`, sobre a biblioteca `motion`.
+
+| | Caixa | Fundo (scrim) | Duração | Curva |
+|---|---|---|---|---|
+| Entrada | sobe 24px até o lugar, opacidade 0 → 1 | opacidade 0 → 1 | 250ms | `cubic-bezier(.33,1,.68,1)` |
+| Saída | desce 24px, opacidade 1 → 0 | opacidade 1 → 0 | 180ms | `cubic-bezier(.4,0,1,1)` |
+
+Com `prefers-reduced-motion`, não há animação.
 
 ## Navegação e rotas sugeridas
 ```

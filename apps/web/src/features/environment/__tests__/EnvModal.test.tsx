@@ -20,6 +20,7 @@ import {
 import { membersBackend } from '../../../test/members';
 import { ATLAS, projectsBackend } from '../../../test/projects';
 import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
+import { setReducedMotion } from '../../../test/matchMedia';
 import { server } from '../../../test/server';
 import { seedSession } from '../../../test/session';
 import { settingsBackend } from '../../../test/settings';
@@ -303,6 +304,96 @@ describe('abrir e fechar o modal', () => {
   });
 });
 
+// O endereço já mudou e o modal ainda está na tela, indo embora.
+describe('durante a saída', () => {
+  /** Histórico: Histórico, board, ambiente. Há para onde voltar demais. */
+  async function openVega() {
+    boardBackend();
+    const app = openAt('/p/atlas/historico');
+    await screen.findByRole('heading', { level: 1, name: 'Histórico' });
+    await act(() => app.router.navigate('/p/atlas'));
+    await app.user.click(await screen.findByRole('link', { name: 'Vega' }));
+    return { ...app, dialog: await modal('Vega') };
+  }
+
+  const escape = (target: Element) =>
+    act(() => {
+      target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+
+  it('um segundo Esc não volta outra página', async () => {
+    const app = await openVega();
+    const navigate = vi.spyOn(app.router, 'navigate');
+
+    escape(app.dialog);
+    await waitFor(() => expect(app.address()).toBe('/p/atlas'));
+    expect(app.dialog).toBeInTheDocument();
+    escape(app.dialog);
+
+    await noModal();
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(app.address()).toBe('/p/atlas');
+  });
+
+  it('avançar de novo deixa um modal só, aberto e respondendo', async () => {
+    const app = await openVega();
+
+    await act(() => app.router.navigate(-1));
+    expect(app.dialog).toBeInTheDocument();
+    // O navegador tira o foco do que está `inert`; o jsdom não faz isso sozinho.
+    act(() => (document.activeElement as HTMLElement).blur());
+    await act(() => app.router.navigate(1));
+
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    await waitFor(() => expect(screen.getByRole('dialog')).toHaveStyle({ opacity: '1' }));
+    expect(closeButton()).toHaveFocus();
+    await app.user.keyboard('{Escape}');
+    await noModal();
+    expect(app.address()).toBe('/p/atlas');
+  });
+
+  it('passar direto a outro ambiente troca o modal sem repetir a entrada', async () => {
+    const app = await openVega();
+    await waitFor(() => expect(app.dialog).toHaveStyle({ opacity: '1' }));
+
+    await act(() => app.router.navigate('/p/atlas/ambientes/hydra'));
+
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    const hydra = screen.getByRole('dialog', { name: 'Ambiente Hydra' });
+    expect(hydra.style.opacity).toBe('1');
+
+    // Só a entrada é pulada: ao fechar, sai animado como os outros.
+    await app.user.keyboard('{Escape}');
+    expect(hydra).toBeInTheDocument();
+    await noModal();
+  });
+
+  it('voltar com "Descartar alterações?" aberto tira o aviso na hora', async () => {
+    const app = await openVega();
+    await app.user.click(within(app.dialog).getByRole('button', { name: 'Editar' }));
+    await app.user.type(screen.getByRole('textbox', { name: 'Título' }), 'x');
+    await app.user.keyboard('{Escape}');
+    await screen.findByRole('alertdialog');
+
+    await act(() => app.router.navigate(-1));
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    await noModal();
+  });
+
+  it('voltar com "Reservar" aberto tira o modal de cima na hora', async () => {
+    const app = await openVega();
+    await app.user.click(within(app.dialog).getByRole('button', { name: 'Reservar' }));
+    await screen.findByRole('dialog', { name: 'Reservar Vega' });
+
+    await act(() => app.router.navigate(-1));
+
+    expect(screen.queryByText('Confirmar reserva')).not.toBeInTheDocument();
+    await noModal();
+    await waitFor(() => expect(card('Vega')).toHaveFocus());
+  });
+});
+
 describe('ambiente não encontrado', () => {
   const notice = () => screen.queryByRole('alert');
 
@@ -373,13 +464,37 @@ describe('ambiente não encontrado', () => {
     await app.user.click(card('Vega'));
     await modal('Vega');
 
+    // Um alerta inserido atrás do modal, escondido do leitor de tela, não é anunciado. Olha no
+    // instante da inserção: depois o modal já saiu.
+    let bornHidden = false;
+    const observer = new MutationObserver(() => {
+      if (document.querySelector('[role="alert"]')?.closest('[aria-hidden="true"]')) {
+        bornHidden = true;
+      }
+    });
+    observer.observe(document.body, { subtree: true, childList: true });
+
+    app.board.set([BOARD_HYDRA]);
+    await focusTab();
+
+    await noModal();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ambiente não encontrado');
+    observer.disconnect();
+    expect(bornHidden).toBe(false);
+    expect(app.address()).toBe('/p/atlas');
+    await waitFor(() => expect(title()).toHaveFocus());
+  });
+
+  it('com movimento reduzido, o aviso do ambiente que sumiu também aparece', async () => {
+    setReducedMotion(true);
+    const app = await openBoard();
+    await app.user.click(card('Vega'));
+    await modal('Vega');
+
     app.board.set([BOARD_HYDRA]);
     await focusTab();
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Ambiente não encontrado');
-    await noModal();
-    expect(app.address()).toBe('/p/atlas');
-    await waitFor(() => expect(title()).toHaveFocus());
   });
 
   it('com o board em cache, espera a busca terminar antes de dizer que não existe', async () => {

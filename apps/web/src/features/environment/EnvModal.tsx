@@ -2,6 +2,7 @@
 // quando abrir e para onde o foco volta é o `BoardPage`.
 import { canRelease, ENV_TYPE_LABEL, type EnvironmentView } from '@env/shared';
 import { Lock, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { useIsPresent } from 'motion/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import { EnvName } from '../../components/env/EnvName';
@@ -28,6 +29,8 @@ import { firstField, useEditSession } from './useEditSession';
 
 type EnvModalProps = {
   environment: EnvironmentView;
+  /** Tomou o lugar do modal de outro ambiente: aparece sem repetir a entrada. */
+  swapped?: boolean;
   /** A faixa de falha ao atualizar: a do board fica atrás do scrim. */
   stale?: ReactNode;
   /** X, Esc ou clique no scrim. Chamado uma vez até o endereço mudar. */
@@ -47,6 +50,7 @@ type EnvModalProps = {
 
 export function EnvModal({
   environment,
+  swapped = false,
   stale,
   onClose,
   focusOnClose,
@@ -90,9 +94,17 @@ export function EnvModal({
   useEffect(() => {
     if (refused) onChanged();
   }, [refused, onChanged]);
+  // `false` enquanto o modal sai: o endereço já mudou, e nada aqui pode navegar ou abrir algo.
+  const present = useIsPresent();
   const closeButton = useRef<HTMLButtonElement>(null);
   // "Tentar de novo" deu certo e a faixa sumiu com o foco nela.
   const rescueRetry = useRescueFocus(() => closeButton.current);
+  // Voltou antes de a saída acabar (avançar no histórico): o `inert` tinha tirado o foco.
+  const wasPresent = useRef(present);
+  useEffect(() => {
+    if (present && !wasPresent.current) closeButton.current?.focus();
+    wasPresent.current = present;
+  }, [present]);
   // Voltar no histórico não é imediato: um segundo Esc voltaria duas páginas.
   const closing = useRef(false);
   // O endereço mudou e o modal continua aqui (o histórico tinha este ambiente repetido): o
@@ -134,7 +146,7 @@ export function EnvModal({
         : null;
 
   function close() {
-    if (closing.current) return;
+    if (closing.current || !present) return;
     closing.current = true;
     onClose();
   }
@@ -142,9 +154,10 @@ export function EnvModal({
   return (
     <LargeModal
       open
+      enter={!swapped}
       form={editing}
       onOpenChange={(open) => {
-        if (open) return;
+        if (open || !present) return;
         // Com alteração não salva, pergunta antes de perder o digitado.
         if (editing && edit.dirty) setAsking(true);
         else close();
@@ -286,7 +299,7 @@ export function EnvModal({
           )}
         </div>
       </div>
-      {asking && (
+      {present && asking && (
         <DiscardDialog
           discarding={discarding}
           fallbackFocus={() => editButton.current ?? closeButton.current}
@@ -301,7 +314,8 @@ export function EnvModal({
           perdido.
         </DiscardDialog>
       )}
-      {showAction && action === 'reservar' && (
+      {/* Os de cima não animam: saem na hora, com o endereço. */}
+      {present && showAction && action === 'reservar' && (
         <ReserveModal
           environment={environment}
           sectionHeading={closeButton}
@@ -309,7 +323,7 @@ export function EnvModal({
           onChanged={onChanged}
         />
       )}
-      {showAction && action === 'liberar' && (
+      {present && showAction && action === 'liberar' && (
         <ReleaseModal
           environment={environment}
           sectionHeading={closeButton}
@@ -317,7 +331,7 @@ export function EnvModal({
           onChanged={onChanged}
         />
       )}
-      {showAction && action === 'bloquear' && (
+      {present && showAction && action === 'bloquear' && (
         <BlockModal
           environment={environment}
           sectionHeading={closeButton}

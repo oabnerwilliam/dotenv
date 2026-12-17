@@ -123,7 +123,8 @@ Destaque (token pressionado), transição de 200ms:
 - demais: `opacity-88 border-line-subtle`. O 88% é o limite de contraste; não reduzir.
 
 ## Modal largo (`components/ui/LargeModal`)
-`Dialog` centralizado, `max-w-[1080px]` (token `--container-modal-lg`), a 40px do topo e 48px do rodapé da janela, fundo `surface`, borda `line-strong`, `rounded-lg`, sombra `0 24px 64px rgb(0 0 0/.6)`, scrim `.72`. Abaixo de `md`, tela cheia. Fica em `z-20`: os modais de ação (`z-30`) abrem por cima.
+`Dialog` no meio da janela (na horizontal e na vertical), `max-w-[1080px]` (token `--container-modal-lg`), altura fixa `min(780px, 100dvh - 5rem)`, fundo `surface`, borda `line-strong`, `rounded-lg`, sombra `0 24px 64px rgb(0 0 0/.6)`, scrim `.72`. Abaixo de `md`, tela cheia. Fica em `z-20`: os modais de ação (`z-30`) abrem por cima. A altura não acompanha o conteúdo: trocar para editar ou aparecer um aviso não move o topo nem o X.
+- Movimento (DESIGN.md, "Movimento"): sobe ao entrar e desce ao sair. A saída só anima quando quem usa desmonta o modal dentro de um `AnimatePresence`; enquanto sai, nada nele responde.
 - Topo (fixo): o que o dono mandar à esquerda, ações e o X "Fechar" (44), que recebe o foco na abertura. Gradiente `status/8`.
 - Corpo (rola): focável (`tabIndex={0}`, `role="group"`, "Detalhes do ambiente", anel de foco para dentro), a não ser quando é um formulário. As colunas são de quem usa.
 - Rodapé (fixo): fundo `bg`, borda superior `line`, padding `16 20`. Pode ficar montado só para o leitor de tela (`footerHidden`), para a região viva existir antes do texto.

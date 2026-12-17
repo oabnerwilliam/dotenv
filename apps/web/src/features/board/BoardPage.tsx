@@ -5,8 +5,9 @@ import {
   type EnvStatus,
 } from '@env/shared';
 import { Info } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
 import { useQueryState } from 'nuqs';
-import { useEffect, useId, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { PageHeader } from '../../app/layout/PageHeader';
 import { EnvName } from '../../components/env/EnvName';
@@ -86,6 +87,12 @@ export function BoardPage() {
   const { search, state } = useLocation();
   const navigate = useNavigate();
   const opened = data?.environments.find((environment) => environment.slug === ambiente);
+  // O ambiente do modal que está na tela, inclusive saindo (só `onExitComplete` o limpa), e se ele
+  // tomou o lugar de outro.
+  const [shown, setShown] = useState<{ id: string; swapped: boolean }>();
+  if (opened && shown?.id !== opened.id) {
+    setShown({ id: opened.id, swapped: shown !== undefined });
+  }
   // O formulário só abre com o modal aberto.
   const editing = Boolean(opened) && acao === 'editar';
   // Só depois de uma busca que deu certo: com o board em cache, o ambiente ainda pode chegar. Em
@@ -138,7 +145,10 @@ export function BoardPage() {
       <div ref={content} {...rescue} className="contents">
         {board.failedToLoad && <BoardLoadError {...retry} />}
         {data && board.isError && <BoardStale {...retry} />}
-        {notFound && !ambiente && <EnvironmentNotFound onDismiss={() => setNotFound(false)} />}
+        {/* Espera o modal sair: atrás dele o alerta nasce escondido do leitor de tela. */}
+        {notFound && !ambiente && !shown && (
+          <EnvironmentNotFound onDismiss={() => setNotFound(false)} />
+        )}
         {!data && !board.failedToLoad && <BoardLoading slug={slug} />}
         {data && !hasColumns && <BoardEmpty name={name} slug={slug} />}
         {data && hasColumns && (
@@ -224,33 +234,44 @@ export function BoardPage() {
         {changedNotice}
       </p>
       {/* Fora da caixa que observa o foco: o que acontece no modal é com ele. */}
-      {opened && (
-        <EnvModal
-          key={opened.id}
-          environment={opened}
-          stale={board.isError && <BoardStale {...retry} />}
-          onClose={closeModal}
-          editing={editing}
-          // `replace`: abrir e fechar o formulário não enche o histórico.
-          onEditingChange={(open) => void setAcao(open ? 'editar' : null, { history: 'replace' })}
-          action={acao === 'reservar' || acao === 'liberar' || acao === 'bloquear' ? acao : null}
-          onActionChange={(next) => {
-            setChangedNotice('');
-            void setAcao(next, { history: 'replace' });
-          }}
-          onChanged={() => {
-            void setAcao(null, { history: 'replace' });
-            // Esvaziado antes: o aviso repetido volta a ser anunciado.
-            setCreatedName(undefined);
-            setChangedNotice(STATE_CHANGED_NOTICE);
-          }}
-          onReload={async () => {
-            const { data: fresh } = await board.refetch();
-            return fresh?.environments.find((environment) => environment.id === opened.id);
-          }}
-          focusOnClose={() => cardLink(opened.id) ?? heading.current}
-        />
-      )}
+      {/* Segura o modal na tela enquanto ele sai. */}
+      <AnimatePresence onExitComplete={() => setShown(undefined)}>
+        {opened && (
+          // Uma chave só: passar de um ambiente a outro troca o modal, sem deixar dois na tela.
+          <Fragment key="ambiente">
+            <EnvModal
+              key={opened.id}
+              environment={opened}
+              swapped={shown?.swapped}
+              stale={board.isError && <BoardStale {...retry} />}
+              onClose={closeModal}
+              editing={editing}
+              // `replace`: abrir e fechar o formulário não enche o histórico.
+              onEditingChange={(open) =>
+                void setAcao(open ? 'editar' : null, { history: 'replace' })
+              }
+              action={
+                acao === 'reservar' || acao === 'liberar' || acao === 'bloquear' ? acao : null
+              }
+              onActionChange={(next) => {
+                setChangedNotice('');
+                void setAcao(next, { history: 'replace' });
+              }}
+              onChanged={() => {
+                void setAcao(null, { history: 'replace' });
+                // Esvaziado antes: o aviso repetido volta a ser anunciado.
+                setCreatedName(undefined);
+                setChangedNotice(STATE_CHANGED_NOTICE);
+              }}
+              onReload={async () => {
+                const { data: fresh } = await board.refetch();
+                return fresh?.environments.find((environment) => environment.id === opened.id);
+              }}
+              focusOnClose={() => cardLink(opened.id) ?? heading.current}
+            />
+          </Fragment>
+        )}
+      </AnimatePresence>
       {/* Fora dos estados do board: o modal continua aberto se uma atualização mudar a tela. */}
       {creating && (
         <EnvironmentModal
