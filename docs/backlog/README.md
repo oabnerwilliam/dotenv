@@ -41,12 +41,12 @@ Não tem tarefas, testes detalhados nem critérios de aceite fechados: isso entr
 |---|---|---|---|---|
 | Fase 1 | 20 | 0 | 0 | 21 (a 12 foi substituída pela infra em VPS) |
 | Fase 2 | 15 | 2 | 10 | 27 (a 18 não existe) |
-| Fase 3 | 7 | 0 | 1 | 8 |
+| Fase 3 | 8 | 0 | 1 | 9 |
 | Fase 4 | 3 | 0 | 0 | 3 (a 01 foi dividida em 01a, 01b e 01c) |
 | Manutenção | 10 | 3 | 5 | 18 |
 | Navegação | 5 | 0 | 0 | 5 |
 
-Nenhuma história em desenvolvimento: o app está publicado na VPS (fase 3), e três testes do Deploy ficaram em [`pendencias.md`](pendencias.md). O que não está concluído espera a vez.
+Nada em desenvolvimento. A landing page ([09 da fase 3](fase-3/09-landing-page.md)) saiu no [PR #134](https://github.com/oabnerwilliam/dotenv/pull/134). O app está publicado na VPS (fase 3), e três testes do Deploy ficaram em [`pendencias.md`](pendencias.md). O restante espera a vez.
 
 ---
 
@@ -135,6 +135,7 @@ Seis histórias **em sequência** (cada PR depende do anterior), mais a 07 (sem 
 | [06](fase-3/06-backup-e-operacao.md) | Backup, restauração testada e documento de operação | concluída | — |
 | [07](fase-3/07-deploy-sem-queda.md) | Deploy sem queda (depende da 05; sem prazo) | a planejar | — |
 | [08](fase-3/08-paginas-publicas.md) | Páginas públicas: sobre, privacidade e termos (pedidas pelo Google) | concluída | — |
+| [09](fase-3/09-landing-page.md) | Landing page no `/` | concluída | — |
 
 ---
 

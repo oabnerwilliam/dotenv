@@ -1,0 +1,211 @@
+/* O que da landing não cabe em classe utilitária. */
+.landing-hero {
+  background:
+    radial-gradient(
+      55% 55% at 78% 12%,
+      color-mix(in srgb, var(--accent) 11%, transparent),
+      transparent 70%
+    ),
+    var(--color-bg);
+}
+
+/* O board de exemplo é cortado à direita: a ideia é espiar o board. */
+.landing-peek {
+  mask-image: linear-gradient(90deg, black 70%, transparent);
+}
+
+/* A sombra escurece o que a cortina está prestes a cobrir. */
+.landing-curtain {
+  background: linear-gradient(180deg, var(--color-surface-3), var(--color-bg) 700px);
+  box-shadow: 0 -48px 96px rgb(0 0 0 / 0.6);
+}
+
+/* O navegador desconta o `scroll-padding-top` da página das animações presas à rolagem: sem
+   esta folga, o topo começaria a esmaecer antes de prender. É a mesma conta do `index.css`. */
+.landing-marker {
+  margin-top: calc(var(--nav-height, 4rem) + 1rem);
+}
+
+/* O palco. Lado a lado a partir de 901px; abaixo disso ele fica por cima e os textos rolam. */
+.landing-stage-grid {
+  display: flex;
+  flex-direction: column;
+}
+
+.landing-stage {
+  order: -1;
+  position: sticky;
+  top: 4.25rem;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-block: 8px;
+  /* Os textos passam por baixo. */
+  background: var(--color-bg);
+}
+
+.landing-panel {
+  gap: 12px;
+  padding: 12px;
+}
+
+.landing-token {
+  height: 28px;
+  padding-inline: 8px;
+  font-size: 11px;
+}
+
+.landing-stage-card {
+  gap: 8px;
+  padding: 12px;
+  font-size: 12.5px;
+}
+
+.landing-step {
+  display: flex;
+  min-height: 62vh;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+}
+
+@media (min-width: 901px) {
+  .landing-stage-grid {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 48px;
+  }
+
+  .landing-steps {
+    flex: 380 1 0%;
+    min-width: 0;
+  }
+
+  .landing-stage {
+    order: 0;
+    flex: 460 1 0%;
+    min-width: 0;
+    /* Centrado na janela: metade do painel e da legenda, menos metade da barra de cima. */
+    top: clamp(88px, calc(50vh - 248px), 240px);
+    margin-top: 60px;
+    gap: 12px;
+    padding-block: 0;
+    background: none;
+  }
+
+  .landing-step {
+    min-height: 640px;
+    gap: 16px;
+    transform: translateX(-12px);
+  }
+
+  .landing-step[data-active='true'] {
+    transform: none;
+  }
+
+  /* Altura fixa: se o painel mudasse de tamanho entre os estados, o centro dele pularia. */
+  .landing-panel {
+    min-height: 520px;
+    gap: 20px;
+    padding: 20px;
+  }
+
+  .landing-token {
+    height: 36px;
+    padding-inline: 12px;
+    font-size: 13px;
+  }
+
+  .landing-stage-card {
+    gap: 16px;
+    padding: 20px;
+    font-size: 14px;
+  }
+}
+
+/* Lado a lado numa janela baixa, o painel inteiro não cabe: fica compacto. */
+@media (min-width: 901px) and (max-height: 679.98px) {
+  .landing-panel {
+    min-height: 440px;
+    gap: 12px;
+    padding: 14px;
+  }
+
+  .landing-stage-card {
+    gap: 10px;
+    padding: 14px;
+    font-size: 13px;
+  }
+}
+
+/* Celular baixo: o palco fica menor para o texto lido caber embaixo dele. Os quatro tokens saem;
+   o status continua no card, na cor e no texto. */
+@media (max-width: 900px) and (max-height: 759.98px) {
+  .landing-tokens {
+    display: none;
+  }
+
+  .landing-stage-card {
+    gap: 4px;
+    padding: 10px;
+  }
+
+  .landing-step p {
+    font-size: 15px;
+  }
+}
+
+/* Celular deitado ou muito baixo: não há altura para o palco preso e o texto embaixo dele. */
+@media (max-width: 900px) and (max-height: 639.98px) {
+  .landing-stage {
+    position: static;
+  }
+}
+
+.landing-glow {
+  position: absolute;
+  top: -230px;
+  right: -190px;
+  width: 620px;
+  height: 620px;
+  pointer-events: none;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--status) 20%, transparent),
+    transparent
+  );
+}
+
+/* Movimento das classes daqui: a regra global de movimento reduzido perde para elas na
+   especificidade, então só existem para quem não pediu menos movimento. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Os atalhos do topo rolam até a seção, só nesta página. */
+  html:has(.landing-curtain) {
+    scroll-behavior: smooth;
+  }
+
+  @media (min-width: 901px) {
+    .landing-step {
+      transition: transform 0.5s;
+    }
+  }
+
+  /* Os blocos sobem e aparecem conforme entram na janela, no ritmo da rolagem. Sem
+     `animation-timeline` no navegador, ficam parados e visíveis. */
+  @supports (animation-timeline: view()) {
+    .rv {
+      /* A forma curta vem primeiro: ela zera `animation-timeline`. */
+      animation: landing-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+  }
+}
+
+@keyframes landing-rise {
+  from {
+    opacity: 0;
+    transform: translateY(36px);
+  }
+}

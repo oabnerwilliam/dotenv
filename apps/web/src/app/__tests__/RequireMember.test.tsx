@@ -18,7 +18,8 @@ import { fakeSession, logoutAnswers, seedSession, storedSession } from '../../te
 const LOGIN_BUTTON = { name: 'Continuar com Google' };
 
 describe('rotas protegidas', () => {
-  it.each(['/', '/p/atlas?x=1', '/onboarding', '/onboarding/equipe', '/sem-permissao'])(
+  // O `/` fica de fora: sem sessão ele mostra a landing (`LandingGate.test.tsx`).
+  it.each(['/p/atlas?x=1', '/onboarding', '/onboarding/equipe', '/sem-permissao'])(
     'sem sessão, %s leva ao login e guarda o destino',
     async (destination) => {
       const app = renderApp(destination);

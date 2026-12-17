@@ -5,6 +5,7 @@
 // ocupada ele estoura.
 import '../features/connections/ConnectionsPage';
 import '../features/history/HistoryPage';
+import '../features/landing/LandingPage';
 import '../features/members/MembersPage';
 import '../features/pipeline-notice/ConnectionReadingsPanel';
 import '../features/pipeline-notice/PipelineNoticePanel';

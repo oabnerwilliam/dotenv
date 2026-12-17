@@ -26,6 +26,7 @@ Sequenciais: cada PR depende do anterior. A 07 é a exceção: depende só da 05
 | 6 | [06 Backup, restauração testada e operação](06-backup-e-operacao.md) | concluída |
 | — | [07 Deploy sem queda](07-deploy-sem-queda.md) | a planejar |
 | — | [08 Páginas públicas: sobre, privacidade e termos](08-paginas-publicas.md) | concluída |
+| — | [09 Landing page no `/`](09-landing-page.md) | concluída |
 
 A 01 era um **portão de risco** e passou: o GoTrue isolado cumpre o que a API exige ([ADR 0009](../../adr/0009-gotrue-isolado.md)).
 

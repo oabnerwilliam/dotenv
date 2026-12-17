@@ -124,8 +124,7 @@ test('um estranho vê a escolha sem poder criar equipe e consegue sair', async (
 
   // A sessão acabou de verdade: voltar à página inicial não entra de novo.
   await page.goto('/');
-  await expect(page).toHaveURL('/login');
-  await expect(heading(page, 'Entrar no .env')).toBeVisible();
+  await expect(heading(page, 'Qual ambiente está livre agora?')).toBeVisible();
 });
 
 // O jsdom não mede layout: a quebra de linha de dados longos só aparece num navegador.
