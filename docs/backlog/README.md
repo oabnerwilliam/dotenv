@@ -111,7 +111,7 @@ Ainda não entraram na ordem de prioridade; entram quando o usuário decidir.
 | [23](fase-2/23-ligar-observacoes-guardadas.md) | Ligar deploys guardados a ambientes e serviços novos | a implementar | — |
 | [27](fase-2/27-identidade-e-atribuir-a-mim.md) | Identidade do membro nas plataformas e "atribuir a mim" (a nav 04 já foi entregue) | a planejar | — |
 | [22](fase-2/22-varias-branches-base.md) | Várias branches base por serviço | a planejar | — |
-| [13](fase-2/13-sync-na-interface.md) | Sync na interface (indicadores no board e no drawer) | a planejar | — |
+| [13](fase-2/13-sync-na-interface.md) | Sync na interface (indicadores no board e no modal do ambiente) | a planejar | — |
 | [14](fase-2/14-adaptador-gitlab.md) | Adaptador GitLab | a planejar | — |
 | [15](fase-2/15-adaptador-azure-devops.md) | Adaptador Azure DevOps | a planejar | — |
 | [16](fase-2/16-adaptador-bitbucket.md) | Adaptador Bitbucket | a planejar | — |
