@@ -7,6 +7,18 @@ const TARGETS =
 
 /** As violações sérias ou críticas que o axe encontra na página. */
 export async function seriousViolations(page: Page) {
+  // Um diálogo ainda surgindo está translúcido, e o axe acusaria um contraste que não existe.
+  await expect
+    .poll(
+      () =>
+        page
+          .locator('[role="dialog"]')
+          .evaluateAll((dialogs) =>
+            dialogs.every((dialog) => getComputedStyle(dialog).opacity === '1'),
+          ),
+      { message: 'diálogo terminou de entrar' },
+    )
+    .toBe(true);
   const { violations } = await new AxeBuilder({ page }).analyze();
   return violations
     .filter(({ impact }) => impact === 'serious' || impact === 'critical')
