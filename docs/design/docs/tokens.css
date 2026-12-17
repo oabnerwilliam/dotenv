@@ -14,14 +14,14 @@
   --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
 
   /* Superfícies */
-  --color-bg: #0B0D10;            /* fundo da página, rodapé do drawer, chips de nome */
+  --color-bg: #0B0D10;            /* fundo da página, rodapé do modal, chips de nome */
   --color-surface: #12161B;       /* cards, painéis internos, modal, busca */
-  --color-surface-2: #0F1216;     /* colunas, drawer, painéis de página, campos */
+  --color-surface-2: #0F1216;     /* colunas, painéis de página, campos */
   --color-surface-3: #0D1014;     /* menu lateral */
   --color-surface-hover: #161B22; /* item ativo/hover do menu */
   --color-surface-hover-2: #1A2028; /* hover de botão ghost e de opção de select */
   --color-avatar: #1B222B;
-  --color-scrim: rgb(5 6 8);      /* fundo atrás de drawer e modais; opacidade na classe */
+  --color-scrim: rgb(5 6 8);      /* fundo atrás dos modais; opacidade na classe */
 
   /* Linhas */
   --color-line: #232A33;          /* borda padrão */
@@ -50,7 +50,7 @@
 
   /* Larguras */
   --container-content: 1320px; /* conteúdo central */
-  --container-drawer: 560px;
+  --container-modal-lg: 1080px; /* modal do ambiente */
   --container-modal: 540px;
   --spacing-sidebar: 244px;
   --spacing-sidebar-collapsed: 68px;

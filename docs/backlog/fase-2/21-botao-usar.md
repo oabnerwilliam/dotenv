@@ -1,14 +1,14 @@
-# 21 — Botão "Usar" no drawer
+# 21 — Botão "Usar" no modal do ambiente
 
-**Estado:** a planejar · **Branch:** `feat/f2-21-botao-usar` · **Depende de:** 09 e 10 da fase 1; **depois da 20** · **Spec:** fase 1, §7 · **Tela:** alterada (rodapé do drawer)
+**Estado:** a planejar · **Branch:** `feat/f2-21-botao-usar` · **Depende de:** 09 e 10 da fase 1; **depois da 20** · **Spec:** fase 1, §7 · **Tela:** alterada (ações do modal do ambiente)
 
 Direcionamento. O plano é escrito quando chegar a vez da história. Decidido em 2026-12-09 (era a 20).
 
-Como pessoa da equipe, quero marcar um ambiente como "em uso" direto do drawer, inclusive o que eu reservei, para não passar por Liberar e perder ticket, Dev e QA.
+Como pessoa da equipe, quero marcar um ambiente como "em uso" direto do modal do ambiente, inclusive o que eu reservei, para não passar por Liberar e perder ticket, Dev e QA.
 
 ## Direção
 
-- Botão "Usar" no rodapé do drawer para ambiente **livre** ou **reservado**.
+- Botão "Usar" nas ações do modal do ambiente para ambiente **livre** ou **reservado**.
 - **Livre:** passa a "em uso" (atalho do que Editar já faz).
 - **Reservado:** encerra a reserva e marca "em uso" numa só ação, mantendo ticket, Dev e QA, com evento no Histórico; só quem reservou ou um admin.
 - Hoje não há caminho de reservado para em uso: editar o uso não muda o status exibido (a reserva vence) e Liberar zera o uso.
@@ -24,7 +24,7 @@ Como pessoa da equipe, quero marcar um ambiente como "em uso" direto do drawer, 
 
 ## A ver no planejamento
 
-Mensagem de erro quando falta o Dev (no campo, em Editar; no próprio drawer, no "Usar"); o que o botão faz com ambiente bloqueado (provavelmente nada); estados do botão (enviando, falha).
+Mensagem de erro quando falta o Dev (no campo, em Editar; no próprio modal, no "Usar"); o que o botão faz com ambiente bloqueado (provavelmente nada); estados do botão (enviando, falha).
 
 ## Vindo da história 12 (2026-12-10)
 
