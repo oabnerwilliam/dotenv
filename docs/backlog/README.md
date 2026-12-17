@@ -43,7 +43,7 @@ Não tem tarefas, testes detalhados nem critérios de aceite fechados: isso entr
 | Fase 2 | 15 | 2 | 10 | 27 (a 18 não existe) |
 | Fase 3 | 7 | 0 | 1 | 8 |
 | Fase 4 | 3 | 0 | 0 | 3 (a 01 foi dividida em 01a, 01b e 01c) |
-| Manutenção | 8 | 3 | 3 | 14 |
+| Manutenção | 8 | 4 | 3 | 15 |
 | Navegação | 5 | 0 | 0 | 5 |
 
 Nenhuma história em desenvolvimento: o app está publicado na VPS (fase 3), e três testes do Deploy ficaram em [`pendencias.md`](pendencias.md). O que não está concluído espera a vez.
@@ -156,10 +156,11 @@ Seis histórias **em sequência** (cada PR depende do anterior), mais a 07 (sem 
 
 **Concluídas (8):** 01 Portões locais recortados · 02 Limpeza de pendências · 03 Trecho do GitHub Actions usa a action `notify-deploy` · 04 Action v2 (só a base do .env) · 05 `safeFetch` cancelável e reserva pela hora do banco · 12 Deploy na branch base não marca o ambiente "em uso" ([PR #99](https://github.com/oabnerwilliam/dotenv/pull/99)) · 07 Redeploy é deploy novo; "mesmo deploy" só dentro da janela ([PR #101](https://github.com/oabnerwilliam/dotenv/pull/101)) · 13 Leitura de redeploy depois de um aviso do mesmo commit ([PR #103](https://github.com/oabnerwilliam/dotenv/pull/103)).
 
-**Faltam (6):**
+**Faltam (7):**
 
 | # | Item | Tipo | Estado | Fila |
 |---|---|---|---|---|
+| [15](chore/15-modal-do-ambiente.md) | Modal do ambiente no lugar do drawer (pedido em 2026-12-17, à frente da fila) | chore | a implementar | — |
 | [08](chore/08-titulo-do-ticket-junto-da-chave.md) | Título e status do ticket chegam junto da chave (irmã da 09) | chore | a planejar (rascunho) | 2 |
 | [09](chore/09-ticketsync-reset-no-meio.md) | A consulta de tickets não apaga o pedido de nova leitura (irmã da 08) | fix | a implementar | 2 |
 | [11](chore/11-paginacao-dos-deploys-recentes.md) | Paginação dos "Deploys recentes" (5 por página; na subpágina "Aviso do pipeline") | chore | a implementar | 6 |
