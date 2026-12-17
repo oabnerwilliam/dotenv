@@ -522,7 +522,7 @@ describe('o conteúdo do modal', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((header) => header.textContent),
-    ).toEqual(['Serviço', 'Branch', 'Deploy', 'Consistência']);
+    ).toEqual(['Serviço', 'Branch', 'Deploy', 'Situação']);
     const row = (name: string) =>
       within(table).getByRole('rowheader', { name }).closest('tr') as HTMLElement;
     expect(row('ui')).toHaveTextContent('feat/AC-88-recorrencia');
@@ -554,12 +554,13 @@ describe('o conteúdo do modal', () => {
 
     const batch = app.section('Serviços').getByRole('rowheader', { name: 'batch' }).closest('tr')!;
     expect(batch).toHaveClass('bg-bloqueado/7');
-    expect(within(batch).getByText('diverge')).toHaveClass('sr-only');
-    expect(within(batch).getByTitle('diverge')).toBeInTheDocument();
+    // Por extenso a partir de 1024px; antes disso, o texto fica só para o leitor de tela.
+    expect(within(batch).getByText('Diverge')).toHaveClass('sr-only', 'lg:not-sr-only');
+    expect(within(batch).getByTitle('Diverge')).toBeInTheDocument();
     const ui = app.section('Serviços').getByRole('rowheader', { name: 'ui' }).closest('tr')!;
     expect(ui).not.toHaveClass('bg-bloqueado/7');
-    expect(within(ui).getByText('alinhado')).toHaveClass('sr-only');
-    expect(within(ui).getByTitle('alinhado')).toBeInTheDocument();
+    expect(within(ui).getByText('Alinhado')).toHaveClass('sr-only', 'lg:not-sr-only');
+    expect(within(ui).getByTitle('Alinhado')).toBeInTheDocument();
   });
 
   it('aviso de deploy em outro ticket, depois do de divergência', async () => {
@@ -698,15 +699,15 @@ describe('o conteúdo do modal', () => {
     const app = await openDirect(BOARD_HOMOLOG);
 
     const batch = app.section('Serviços').getByRole('rowheader', { name: 'batch' }).closest('tr')!;
-    expect(within(batch).getByText('sem branch')).toHaveClass('sr-only');
-    expect(within(batch).queryByText('alinhado')).not.toBeInTheDocument();
+    expect(within(batch).getByText('Sem branch')).toHaveClass('sr-only', 'lg:not-sr-only');
+    expect(within(batch).queryByText('Alinhado')).not.toBeInTheDocument();
   });
 
   it('validação desligada não gera aviso, resumo nem coluna', async () => {
     const app = await openDirect({ ...BOARD_HYDRA, consistency: null });
 
     expect(app.panel.queryByText('Serviços divergentes')).not.toBeInTheDocument();
-    expect(app.panel.queryByText(/diverge|alinhado|combina/)).not.toBeInTheDocument();
+    expect(app.panel.queryByText(/diverge|alinhado|combina/i)).not.toBeInTheDocument();
     expect(
       app
         .section('Serviços')
