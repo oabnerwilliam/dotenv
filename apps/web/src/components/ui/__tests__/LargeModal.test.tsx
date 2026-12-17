@@ -1,7 +1,9 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { AnimatePresence } from 'motion/react';
 import { createRef, useRef, useState, type ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { setReducedMotion } from '../../../test/matchMedia';
 import { LargeModal } from '../LargeModal';
 
 type Props = ComponentProps<typeof LargeModal>;
@@ -57,6 +59,28 @@ function renderOpen(props: Partial<Props> = {}) {
 }
 
 const close = () => screen.getByRole('button', { name: 'Fechar' });
+
+/** Como o board: fechar desmonta o modal, dentro de um `AnimatePresence`. */
+function Unmounting() {
+  const [open, setOpen] = useState(true);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  return (
+    <AnimatePresence>
+      {open && (
+        <LargeModal
+          key="modal"
+          open
+          onOpenChange={setOpen}
+          label="Ambiente Lyra"
+          header="atlas"
+          closeRef={closeRef}
+        >
+          Corpo
+        </LargeModal>
+      )}
+    </AnimatePresence>
+  );
+}
 
 describe('LargeModal', () => {
   it('é um diálogo nomeado pelo label e expõe data-status', async () => {
@@ -192,5 +216,39 @@ describe('LargeModal', () => {
     expect(screen.getByRole('button', { name: 'Copiar' })).toHaveFocus();
     await user.tab();
     expect(close()).toHaveFocus();
+  });
+
+  it('entra a partir de invisível', async () => {
+    render(<Unmounting />);
+
+    // A animação já pode ter andado um quadro quando o teste lê.
+    expect(Number(screen.getByRole('dialog').style.opacity)).toBeLessThan(0.5);
+    await waitFor(() => expect(screen.getByRole('dialog')).toHaveStyle({ opacity: '1' }));
+  });
+
+  it('desmontado dentro de um AnimatePresence, sai antes de sumir, sem receber ponteiro', async () => {
+    const user = userEvent.setup();
+    render(<Unmounting />);
+    const dialog = screen.getByRole('dialog');
+    const scrim = document.querySelector('[data-scrim]');
+    await waitFor(() => expect(dialog).toHaveStyle({ opacity: '1' }));
+
+    await user.click(close());
+
+    expect(dialog).toBeInTheDocument();
+    expect(dialog).toHaveStyle({ pointerEvents: 'none' });
+    expect(scrim).toHaveStyle({ pointerEvents: 'none' });
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+  });
+
+  it('com movimento reduzido nasce visível e some na hora', async () => {
+    setReducedMotion(true);
+    const user = userEvent.setup();
+    render(<Unmounting />);
+
+    expect(screen.getByRole('dialog').style.opacity).toBe('');
+    await user.click(close());
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

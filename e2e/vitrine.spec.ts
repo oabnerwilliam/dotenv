@@ -169,7 +169,8 @@ test('em 375px o modal largo ocupa a tela toda e o modal de ação cabe nela', a
   expect(await pageWidth(), 'sem rolagem horizontal').toBeLessThanOrEqual(375);
 
   const large = await openLargeModal(page);
-  expect(await large.boundingBox()).toEqual({ x: 0, y: 0, width: 375, height: 667 });
+  // O `poll` espera a entrada, que começa 24px abaixo.
+  await expect.poll(() => large.boundingBox()).toEqual({ x: 0, y: 0, width: 375, height: 667 });
   await page.keyboard.press('Escape');
   await expect(large).toBeHidden();
 
