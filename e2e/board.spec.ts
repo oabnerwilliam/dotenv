@@ -244,6 +244,33 @@ test('clique duplo no card abre uma vez só, e Esc fecha', async ({ page }) => {
   expect(await position()).toBe(onBoard);
 });
 
+test('o modal fica no meio e não muda de altura ao editar', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openBoard(page);
+  await card(page, 'Lyra').click();
+  const dialog = envModal(page, 'Lyra');
+  // 60px sobram em cima e embaixo: (900 - 780) / 2. O `poll` espera a entrada terminar.
+  const centered = { x: 100, y: 60, width: 1080, height: 780 };
+
+  await expect.poll(() => dialog.boundingBox()).toEqual(centered);
+  await button(page, 'Editar').click();
+  await expect(button(page, 'Salvar alterações')).toBeInViewport({ ratio: 1 });
+  expect(await dialog.boundingBox()).toEqual(centered);
+});
+
+// O ambiente mais cheio numa tela baixa: o topo e o rodapé ficam, o corpo rola.
+test('em tela baixa o modal cabe na janela', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 500 });
+  await openBoard(page);
+  await card(page, 'Hydra').click();
+  const dialog = envModal(page, 'Hydra');
+
+  await expect.poll(() => dialog.boundingBox()).toEqual({ x: 100, y: 40, width: 1080, height: 420 });
+  await button(page, 'Editar').click();
+  await expect(button(page, 'Fechar')).toBeInViewport({ ratio: 1 });
+  await expect(button(page, 'Salvar alterações')).toBeInViewport({ ratio: 1 });
+});
+
 test('link direto, fechar, foco no card', async ({ page }) => {
   await openBoard(page);
 

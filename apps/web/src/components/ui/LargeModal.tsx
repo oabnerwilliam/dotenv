@@ -74,7 +74,9 @@ export function LargeModal({
           // Sem texto de descrição: avisa o Radix para não procurar um.
           aria-describedby={undefined}
           data-status={status}
-          className="fixed inset-0 z-20 flex flex-col overflow-hidden bg-surface md:inset-x-6 md:top-10 md:bottom-auto md:mx-auto md:max-h-[calc(100dvh-5.5rem)] md:max-w-modal-lg md:rounded-lg md:border md:border-line-strong md:shadow-[0_24px_64px_rgb(0_0_0/.6)]"
+          // A partir de `md`, `inset` mais `m-auto` centraliza nos dois eixos, sem `transform`,
+          // que é da animação. A altura é fixa: trocar o conteúdo não move o topo.
+          className="fixed inset-0 z-20 flex flex-col overflow-hidden bg-surface md:inset-x-6 md:m-auto md:h-[min(780px,calc(100dvh-5rem))] md:max-w-modal-lg md:rounded-lg md:border md:border-line-strong md:shadow-[0_24px_64px_rgb(0_0_0/.6)]"
         >
           <Dialog.Title className="sr-only">{label}</Dialog.Title>
           <div
