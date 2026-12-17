@@ -192,6 +192,8 @@ test('abrir pelo teclado, fechar com Esc e voltar ao card', async ({ page }) => 
   await page.keyboard.press('Tab');
   await expect(button(page, 'Bloquear')).toBeFocused();
   await page.keyboard.press('Tab');
+  await expect(button(page, 'Copiar link do ambiente')).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(button(page, 'Fechar')).toBeFocused();
 
   await page.keyboard.press('Escape');

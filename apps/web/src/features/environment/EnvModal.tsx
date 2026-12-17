@@ -17,6 +17,7 @@ import { DivergenceNote } from '../board/ConsistencyLabel';
 import { TICKET_NOTICE_TITLE, TicketNoticeText } from '../board/TicketNotice';
 import { useProject } from '../projects/ProjectScope';
 import { DiscardDialog } from '../../components/ui/DiscardDialog';
+import { CopyLinkButton } from './CopyLinkButton';
 import { DetailsPanel } from './DetailsPanel';
 import { EditForm } from './EditForm';
 import { EnvActions } from './EnvActions';
@@ -164,6 +165,7 @@ export function EnvModal({
           </span>
         </p>
       }
+      headerActions={<CopyLinkButton path={`/p/${slug}/ambientes/${environment.slug}`} />}
       // O rodapé existe sempre, para a região viva; só aparece ao editar.
       footerHidden={!editing}
       footer={
