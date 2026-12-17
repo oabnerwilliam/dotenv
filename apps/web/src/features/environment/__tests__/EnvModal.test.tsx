@@ -359,7 +359,13 @@ describe('durante a saída', () => {
     await act(() => app.router.navigate('/p/atlas/ambientes/hydra'));
 
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
-    expect(screen.getByRole('dialog', { name: 'Ambiente Hydra' }).style.opacity).toBe('1');
+    const hydra = screen.getByRole('dialog', { name: 'Ambiente Hydra' });
+    expect(hydra.style.opacity).toBe('1');
+
+    // Só a entrada é pulada: ao fechar, sai animado como os outros.
+    await app.user.keyboard('{Escape}');
+    expect(hydra).toBeInTheDocument();
+    await noModal();
   });
 
   it('voltar com "Descartar alterações?" aberto tira o aviso na hora', async () => {
