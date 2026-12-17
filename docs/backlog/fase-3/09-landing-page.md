@@ -2,7 +2,7 @@
 
 **Estado:** em andamento · **Branch:** `feat/f3-09-landing-page` · **Depende de:** nada · **Spec:** [desenho](../../superpowers/specs/2026-12-17-env-landing-design.md), sobre a [especificação da landing](../../design/docs/Especificação%20—%20LANDING.md) · **Tela:** nova ([env-landing-D.html](../../design/screens/env-landing-D.html))
 
-> Execução na sessão principal (`superpowers:executing-plans`), com TDD, uma etapa por vez, mostrada no navegador antes da seguinte, e revisor no fim. **O usuário versiona:** os passos não fazem commit.
+> Execução na sessão principal (`superpowers:executing-plans`), com TDD, uma etapa por vez, e revisor no fim. Em 2026-12-17 o usuário pediu para seguir de forma autônoma até o merge, sem parar entre as etapas.
 
 Como visitante sem login, quero uma página que mostre o que o dotenv faz, para decidir se vale entrar.
 
@@ -32,7 +32,7 @@ Como visitante sem login, quero uma página que mostre o que o dotenv faz, para 
 
 **Foco da revisão**
 1. API fora do ar e sem sessão: a landing aparece inteira (tarefa 1).
-2. Abrir `/#palco` direto ou recarregar no meio da página: cai na seção certa e o palco mostra o estado do bloco que está no meio (tarefa 3).
+2. Abrir ou recarregar `/#palco`: cai na seção e o palco mostra o estado do bloco lido (tarefa 3). O navegador não restaura a posição neste app, porque o conteúdo chega depois.
 3. Rolar muito rápido, ida e volta: o palco não fica num estado diferente do texto visível (tarefa 3).
 4. Janela baixa (1280×600) e 375px: o palco não cobre o texto nem passa da tela (tarefa 3).
 5. Navegador sem `animation-timeline`: nenhum bloco some (tarefa 4).
@@ -74,11 +74,11 @@ Como visitante sem login, quero uma página que mostre o que o dotenv faz, para 
 
 **Arquivos:** criar `features/landing/{Stage,StageCard}.tsx`, `useActiveStep.ts`; mudar `data.ts`, `LandingPage.tsx`, `landing.css`.
 
-**Produz:** `useActiveStep(container: RefObject<HTMLElement | null>): number` (0 a 3, pelos `[data-step]`); `STAGE_STEPS` em `data.ts`, com `status`, `token`, `title`, `text`, `rows`, `warn?`, `people?`, `action?`.
+**Produz:** `useActiveStep(container, stage): number` (0 a 3, pelos `[data-step]`; `stage` é o palco, medido nas telas estreitas); `STAGE_STEPS` em `data.ts`, com `status`, `token`, `title`, `text`, `rows`, `warn?`, `people?`, `action?`.
 
-- [ ] **Testes que falham:** começa no estado 0, com o card "Reservar ambiente" como ilustração (não é botão); ao simular o observador no bloco 2, o card mostra "O batch ainda está em main, fora da branch da feature."; os quatro títulos são `h3` sob um `h2`; o painel é `aria-hidden`; sem `IntersectionObserver`, fica no 0. e2e: rolar até cada bloco troca o estado; a altura do painel não muda; `/#palco` direto; pulo até o fim e volta; 1280×600 e 375.
-- [ ] **Implementar.** Especificação §3 e linhas 246–255 e 335–365 do HTML. Um `IntersectionObserver` com `rootMargin: '-49% 0px -49% 0px'`. Troca do card com `AnimatePresence mode="popLayout"`, curta, dentro do painel de altura mínima fixa.
-- [ ] **Ver passar, medir a fluidez e mostrar.**
+- [x] **Testes que falham:** começa no estado 0, com o card "Reservar ambiente" como ilustração (não é botão); ao simular o observador no bloco 2, o card mostra "O batch ainda está em main, fora da branch da feature."; os quatro títulos são `h3` sob um `h2`; o painel é `aria-hidden`; sem `IntersectionObserver`, fica no 0. e2e: rolar até cada bloco troca o estado; a altura do painel não muda; `/#palco` direto; pulo até o fim e volta; 1280×600 e 375.
+- [x] **Implementar.** Especificação §3 e linhas 246–255 e 335–365 do HTML. Um `IntersectionObserver` com `rootMargin: '-49% 0px -49% 0px'` lado a lado (nas telas estreitas, o meio do espaço abaixo do palco). Troca do card com `AnimatePresence mode="popLayout"`, curta, dentro do painel de altura mínima fixa.
+- [x] **Ver passar e medir a fluidez.**
 
 ### Tarefa 4: hoje, três passos, recursos e dia a dia
 
@@ -86,9 +86,9 @@ Como visitante sem login, quero uma página que mostre o que o dotenv faz, para 
 
 **Produz:** a classe `.rv`, só dentro de `@supports (animation-timeline: view())`.
 
-- [ ] **Testes que falham:** um `h2` por seção, com os textos da especificação; o bento tem quatro blocos, sem "Busca"; "dia a dia" tem três colunas; nenhum chip ou botão ilustrativo recebe foco. e2e: em cada seção, com movimento reduzido, os blocos têm opacidade 1.
-- [ ] **Implementar.** Especificação §2, §4, §5 e §6; textos copiados do HTML (linhas 95–194 e 240–278) para `data.ts`. Grade do bento: 4+2 e 3+3; abaixo de 900px, tudo em uma coluna. `.rv`: `rise linear both`, `animation-range: entry 0% entry 55%`.
-- [ ] **Ver passar e mostrar.**
+- [x] **Testes que falham:** um `h2` por seção, com os textos da especificação; o bento tem quatro blocos, sem "Busca"; "dia a dia" tem três colunas; nenhum chip ou botão ilustrativo recebe foco. e2e: em cada seção, com movimento reduzido, os blocos têm opacidade 1.
+- [x] **Implementar.** Especificação §2, §4, §5 e §6; textos copiados do HTML (linhas 95–194 e 240–278) para `data.ts`. Grade do bento: 4+2 e 3+3; abaixo de 900px, tudo em uma coluna. `.rv`: `rise linear both`, `animation-range: entry 0% entry 55%`.
+- [x] **Ver passar.**
 
 ### Tarefa 5: chamada final, rodapé e fechamento
 

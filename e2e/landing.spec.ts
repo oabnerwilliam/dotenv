@@ -26,6 +26,8 @@ test('sem login, o "/" apresenta o app e leva ao login', async ({ page }) => {
 });
 
 test('a landing é acessível', async ({ page }) => {
+  // Sem movimento, todos os blocos estão à vista: o axe pula o que ainda não apareceu.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await expect(page.getByRole('heading', HEADLINE)).toBeVisible();
 
@@ -58,7 +60,10 @@ test('rolando, o topo fica parado e esmaece sob a cortina, e a barra acompanha',
   expect(
     await page.locator('.landing-hero').evaluate((hero) => hero.getBoundingClientRect().top),
   ).toBe(0);
-  expect(await progressScale(page)).toBeGreaterThan(0.3);
+  const scrolled = await page.evaluate(
+    () => window.scrollY / (document.documentElement.scrollHeight - innerHeight),
+  );
+  expect(await progressScale(page)).toBeCloseTo(scrolled, 2);
 
   await scrollTo(page, 100_000);
   await expect.poll(() => progressScale(page)).toBeCloseTo(1, 2);
@@ -96,7 +101,9 @@ test('em tela baixa, o topo aparece inteiro antes de ser coberto', async ({ page
   expect(missing).toBeGreaterThan(0);
   await scrollTo(page, missing);
 
-  await expect(page.getByText('Dados de exemplo.')).toBeInViewport({ ratio: 0.99 });
+  await expect(page.locator('.landing-hero').getByText('Dados de exemplo.')).toBeInViewport({
+    ratio: 0.99,
+  });
   expect(await opacityOfTop(page)).toBeGreaterThan(0.95);
   await page.screenshot({ path: 'test-results/homologacao/landing-375-board.png' });
 });
@@ -123,4 +130,142 @@ test('com movimento reduzido, rolar não esmaece o topo', async ({ page }) => {
 
   expect(await opacityOfTop(page)).toBe(1);
   await expect(page.locator('.landing-progress')).toHaveCount(0);
+});
+
+const opacity = (element: Element) => Number(getComputedStyle(element).opacity);
+
+test('os blocos das seções aparecem conforme entram na janela', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await expect(page.getByRole('heading', HEADLINE)).toBeVisible();
+  const blocks = page.locator('.rv');
+  const count = await blocks.count();
+  expect(count).toBeGreaterThan(10);
+  expect(await blocks.last().evaluate(opacity)).toBe(0);
+
+  for (let index = 0; index < count; index++) {
+    const block = blocks.nth(index);
+    await block.evaluate((element) =>
+      element.scrollIntoView({ block: 'center', behavior: 'instant' }),
+    );
+    await expect.poll(() => block.evaluate(opacity), `bloco ${index}`).toBe(1);
+  }
+});
+
+for (const width of [1440, 375]) {
+  test(`em ${width}px e com movimento reduzido, as seções já estão no estado final`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await expect(page.getByRole('heading', HEADLINE)).toBeVisible();
+
+    const opacities = await page
+      .locator('.rv')
+      .evaluateAll((elements) => elements.map((el) => Number(getComputedStyle(el).opacity)));
+    expect(new Set(opacities)).toEqual(new Set([1]));
+    await expect(page.locator('.landing-step').first()).toHaveCSS('transition-duration', '0s');
+    await expectNoHorizontalScroll(page, `${width}px`);
+    await page.screenshot({
+      path: `test-results/homologacao/landing-inteira-${width}.png`,
+      fullPage: true,
+    });
+  });
+}
+
+const STATES = ['livre', 'reservado', 'uso', 'bloqueado'];
+
+const panel = (page: Page) => page.locator('.landing-panel');
+const block = (page: Page, index: number) => page.locator(`[data-step="${index}"]`);
+
+/** Leva o título do bloco para onde ele é lido: o meio do espaço livre da janela. */
+async function read(page: Page, index: number) {
+  await block(page, index).evaluate((element) => {
+    const stage = document.querySelector<HTMLElement>('.landing-stage')!;
+    const narrow = matchMedia('(max-width: 900px)').matches;
+    const viewport = document.documentElement.clientHeight;
+    const covered = narrow ? parseFloat(getComputedStyle(stage).top) + stage.offsetHeight : 0;
+    const middle = (covered + viewport) / 2;
+    const box = element.getBoundingClientRect();
+    window.scrollTo({
+      top: window.scrollY + box.top + box.height / 2 - middle,
+      behavior: 'instant',
+    });
+  });
+}
+
+for (const { width, height } of [
+  { width: 1440, height: 900 },
+  { width: 1280, height: 720 },
+  { width: 1280, height: 600 },
+  { width: 768, height: 900 },
+  { width: 375, height: 667 },
+]) {
+  test(`o palco acompanha o texto lido, sem cobri-lo (${width}x${height})`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await expect(page.getByRole('heading', HEADLINE)).toBeVisible();
+    const heights = new Set<number>();
+
+    for (const [index, status] of STATES.entries()) {
+      await read(page, index);
+      await expect(panel(page)).toHaveAttribute('data-status', status);
+      // O painel está inteiro na janela, e o título lido está à vista, não por baixo dele.
+      await expect(panel(page)).toBeInViewport({ ratio: 0.99 });
+      await expect(block(page, index).getByRole('heading')).toBeInViewport({ ratio: 0.99 });
+      expect(
+        await block(page, index)
+          .getByRole('heading')
+          .evaluate((title) => {
+            const box = title.getBoundingClientRect();
+            return title.contains(
+              document.elementFromPoint(box.left + 8, box.top + box.height / 2),
+            );
+          }),
+      ).toBe(true);
+      heights.add(
+        await panel(page).evaluate((element) => Math.round((element as HTMLElement).offsetHeight)),
+      );
+      await page.screenshot({
+        path: `test-results/homologacao/landing-palco-${width}x${height}-${status}.png`,
+        // A captura mostra o estado já trocado, e não o meio da transição.
+        animations: 'disabled',
+      });
+    }
+
+    // Se o painel mudasse de altura, o centro dele pularia a cada troca.
+    if (width > 900) expect(heights.size).toBe(1);
+    await expectNoHorizontalScroll(page, `palco ${width}x${height}`);
+  });
+}
+
+test('um salto até o fim e de volta deixa o palco no estado do texto lido', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await expect(page.getByRole('heading', HEADLINE)).toBeVisible();
+
+  await scrollTo(page, 100_000);
+  await scrollTo(page, 0);
+  await read(page, 2);
+  await expect(panel(page)).toHaveAttribute('data-status', 'uso');
+  await scrollTo(page, 0);
+  await read(page, 0);
+  await expect(panel(page)).toHaveAttribute('data-status', 'livre');
+});
+
+test('abrir ou recarregar /#palco cai na seção, com o palco no estado do texto', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/#palco');
+  const title = page.getByRole('heading', { level: 2, name: 'Um ambiente, quatro estados.' });
+  await expect(title).toBeInViewport();
+
+  await read(page, 2);
+  await expect(panel(page)).toHaveAttribute('data-status', 'uso');
+  await page.reload();
+
+  await expect(title).toBeInViewport();
+  await expect(panel(page)).toHaveAttribute('data-status', 'livre');
 });

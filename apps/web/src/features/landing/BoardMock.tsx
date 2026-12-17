@@ -7,6 +7,7 @@ import { HERO_COLUMNS, type MockCard, type MockTone } from './data';
 const TONES: Record<MockTone, string> = {
   status: 'truncate font-semibold text-(--status)',
   mono: 'truncate font-mono text-fg-soft',
+  text: 'truncate',
   ok: 'truncate font-semibold text-livre',
   warn: 'truncate font-semibold text-bloqueado',
   block: 'leading-snug text-bloqueado',

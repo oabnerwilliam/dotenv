@@ -40,7 +40,8 @@ describe('landing: topo e primeira dobra', () => {
   it('o board de exemplo fica fora do leitor de tela e sem nada focável', async () => {
     await openLanding();
 
-    const note = screen.getByText('Dados de exemplo.');
+    const hero = document.querySelector<HTMLElement>('.landing-hero')!;
+    const note = within(hero).getByText('Dados de exemplo.');
     const mock = note.previousElementSibling;
 
     expect(mock).toHaveAttribute('aria-hidden', 'true');

@@ -53,6 +53,16 @@ Muda: `/` sem login deixa de redirecionar ao login (ajustar os testes de unidade
 - Pelo teclado, focar um link já coberto pela cortina leva a página de volta ao topo.
 - Com movimento reduzido, a cortina continua (é rolagem, não animação), sem esmaecer nem encolher, e a barra de progresso não aparece.
 
+## Palco
+
+Ajustes feitos na implementação:
+
+- O texto que não está sendo lido fica mais apagado pela **cor**, e não por `opacity: .5`, que deixava o contraste em cerca de 3,3:1.
+- O painel é compacto em telas estreitas (até 900px) e em janelas baixas; no celular deitado o palco não prende.
+- Em telas estreitas, a faixa de leitura do observador é o meio do espaço que sobra **embaixo** do palco, e não o meio da janela.
+- O brilho é um `radial-gradient` por estado, e só a opacidade muda; `filter: blur` e a troca de `background` redesenhariam a cada quadro.
+- Abrir `/#palco` rola até a seção depois que a landing carrega. Recarregar no meio de outra posição volta ao topo (ou à âncora): o navegador não restaura, porque o conteúdo chega depois.
+
 ## Conteúdo
 
 - **Busca ⌘K sai**, porque não existe no app. Os recursos ficam com quatro blocos: "Reservar, bloquear e liberar" (4 colunas) e "Histórico por dia" (2); "Serviços alinhados" e "Edição manual sem perda" (3 e 3). "Resto do dia a dia" fica com três colunas.
