@@ -33,6 +33,14 @@ const IGNORADAS = new Set(['node_modules', 'dist', 'generated', 'test-results'])
 // Os adaptadores (só em `apps/api/src`) podem citar as plataformas.
 const ADAPTADORES = 'apps/api/src/adapters';
 
+// A landing é texto público, como o README: diz quais plataformas o app conecta (decisão do usuário
+// em 2026-12-17). Vale só para ela e o desenho dela.
+const LANDING = [
+  'apps/web/src/features/landing',
+  'docs/design/docs/Especificação — LANDING.md',
+  'docs/design/screens/env-landing-D.html',
+];
+
 // Este próprio arquivo precisa citar as marcas para procurá-las.
 const ESTE_ARQUIVO = relative(RAIZ, fileURLToPath(import.meta.url))
   .split(sep)
@@ -43,7 +51,8 @@ function listar(pasta: string): string[] {
   for (const nome of readdirSync(pasta)) {
     if (IGNORADAS.has(nome)) continue;
     const caminho = join(pasta, nome);
-    if (relative(RAIZ, caminho).split(sep).join('/') === ADAPTADORES) continue;
+    const relativo = relative(RAIZ, caminho).split(sep).join('/');
+    if (relativo === ADAPTADORES || LANDING.includes(relativo)) continue;
     if (statSync(caminho).isDirectory()) {
       achados.push(...listar(caminho));
     } else if (EXTENSOES.has(extname(nome))) {

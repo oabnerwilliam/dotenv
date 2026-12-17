@@ -1,0 +1,27 @@
+/* O que da landing não cabe em classe utilitária. */
+.landing-hero {
+  background:
+    radial-gradient(
+      55% 55% at 78% 12%,
+      color-mix(in srgb, var(--accent) 11%, transparent),
+      transparent 70%
+    ),
+    var(--color-bg);
+}
+
+/* O board de exemplo é cortado à direita: a ideia é espiar o board. */
+.landing-peek {
+  mask-image: linear-gradient(90deg, #000 70%, transparent);
+}
+
+/* A sombra escurece o que a cortina está prestes a cobrir. */
+.landing-curtain {
+  background: linear-gradient(180deg, var(--color-surface-3), var(--color-bg) 700px);
+  box-shadow: 0 -48px 96px rgb(0 0 0 / 0.6);
+}
+
+/* O navegador desconta o `scroll-padding-top` da página das animações presas à rolagem: sem
+   esta folga, o topo começaria a esmaecer antes de prender. É a mesma conta do `index.css`. */
+.landing-marker {
+  margin-top: calc(var(--nav-height, 4rem) + 1rem);
+}

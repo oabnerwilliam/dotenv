@@ -134,8 +134,7 @@ test('sair de todas limpa o navegador', async ({ page }) => {
   expect(await sessionKeys(page)).toEqual([]);
 
   await page.goto('/');
-  await expect(page).toHaveURL('/login');
-  await expect(heading(page, 'Entrar no .env')).toBeVisible();
+  await expect(heading(page, 'Qual ambiente está livre agora?')).toBeVisible();
 });
 
 test('falha ao adicionar mostra o aviso, que fecha levando o foco ao título', async ({ page }) => {

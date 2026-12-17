@@ -8,6 +8,7 @@ import { type SettingsPageSlug, SETTINGS_PAGES } from '../features/settings/sett
 import { AuthCallbackPage } from '../pages/AuthCallbackPage';
 import { HomePage } from '../pages/HomePage';
 import { LoginPage } from '../pages/LoginPage';
+import { LandingGate } from './LandingGate';
 import { AppShell } from './layout/AppShell';
 import { lazyPage, PageChunk } from './layout/PageChunk';
 import { RequireMember, RequireState } from './RequireMember';
@@ -85,13 +86,15 @@ const devRoutes: RouteObject[] = Vitrine
 // A moldura das telas de membro, a mesma no início e nas demais: com a árvore idêntica, o React
 // a mantém montada ao ir de uma rota para outra (o foco e os modais abertos sobrevivem). O
 // adaptador do nuqs (estado na URL) usa os hooks do react-router: fica dentro do roteador.
-function MemberShell({ children }: { children: ReactNode }) {
+function MemberShell({ home = false, children }: { home?: boolean; children: ReactNode }) {
   return (
-    <RequireMember>
-      <NuqsAdapter>
-        <AppShell>{children}</AppShell>
-      </NuqsAdapter>
-    </RequireMember>
+    <LandingGate home={home}>
+      <RequireMember>
+        <NuqsAdapter>
+          <AppShell>{children}</AppShell>
+        </NuqsAdapter>
+      </RequireMember>
+    </LandingGate>
   );
 }
 
@@ -131,12 +134,11 @@ const SETTINGS_PANELS: Record<SettingsPageSlug, ReactNode> = {
 
 // Uma lista só: o app monta o roteador do navegador e os testes, um em memória.
 export const routes: RouteObject[] = [
-  // Rota à parte, sem filhas: se um dia virar página pública de apresentação, basta trocar o
-  // elemento, sem mexer nas outras.
+  // Rota à parte, sem filhas: é a apresentação para quem não entrou e o início de quem é membro.
   {
     path: '/',
     element: (
-      <MemberShell>
+      <MemberShell home>
         <HomePage />
       </MemberShell>
     ),
