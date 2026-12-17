@@ -1,6 +1,6 @@
 # 04 — Preparar a VPS e primeiro deploy
 
-**Estado:** em andamento (plano aprovado em 2026-12-13) · **Branch:** `chore/f3-04-vps-e-primeiro-deploy` · **Depende de:** 03 · **Spec:** [infra em VPS](../../superpowers/specs/2026-12-01-infra-vps-design.md), "Restrições" e "Desenho" item 8 · **Tela:** nenhuma
+**Estado:** concluída (2026-12-17) · **Branch:** `chore/f3-04-vps-e-primeiro-deploy` · **Depende de:** 03 · **Spec:** [infra em VPS](../../superpowers/specs/2026-12-01-infra-vps-design.md), "Restrições" e "Desenho" item 8 · **Tela:** nenhuma
 
 **É a primeira história que toca a produção real:** vale a regra "parar e perguntar" do `CLAUDE.md` (DNS, firewall, segredos e Google de produção são do usuário).
 
@@ -9,17 +9,26 @@ Como dono do app, quero o app no ar na minha VPS, com domínio e HTTPS, para con
 ## Critérios de aceite
 
 - [x] VPS com usuário sem root, SSH só por chave e sem senha, firewall liberando só 22, 80 e 443, e atualizações de segurança automáticas.
-- [ ] DNS: `seudominio.example`, `api.` e `auth.` apontam para a VPS por IPv4 (feito), sem registro AAAA (apagado no painel, ainda respondido pelo DNS em 2026-12-13).
-- [ ] O app atende em https nos três endereços, com certificados do Let's Encrypt, e `www.` redireciona para o domínio.
-- [ ] O `.env` de produção existe só na VPS, com segredos próprios, e há uma cópia fora dela. A validade da chave de serviço está anotada.
-- [ ] O app do Google está publicado (Audience), e o login funciona com uma conta que não é usuária de teste.
-- [ ] `node infra/producao/conferir-publico.mjs seudominio.example`, rodado de fora da VPS, passa em todos os itens. O CI roda os mesmos itens na montagem local.
-- [ ] Roteiro com duas contas no ar: login, convite, reserva, bloqueio, histórico e troca de conta.
-- [ ] Quem está logado continua logado depois de `down` e `up`, de recriar o `auth` com o app aberto e de reiniciar a VPS.
-- [ ] O IP que o login registra é o de quem acessa, e não o da rede do Docker.
-- [ ] `docs/operacao/vps.md` permite repetir a publicação do zero.
+- [x] DNS: `seudominio.example`, `api.` e `auth.` apontam para a VPS por IPv4, sem registro AAAA.
+- [x] O app atende em https nos três endereços, com certificados do Let's Encrypt, e `www.` redireciona para o domínio.
+- [x] O `.env` de produção existe só na VPS, com segredos próprios, e há uma cópia fora dela. A validade da chave de serviço está anotada.
+- [x] O app do Google está publicado (Audience), e o login funciona com uma conta que não é usuária de teste.
+- [x] `node infra/producao/conferir-publico.mjs seudominio.example`, rodado de fora da VPS, passa em todos os itens. O CI roda os mesmos itens na montagem local.
+- [x] Roteiro com duas contas no ar: login, convite, reserva, bloqueio, histórico e troca de conta.
+- [x] Quem está logado continua logado depois de `down` e `up`, de recriar o `auth` com o app aberto e de reiniciar a VPS.
+- [x] O IP que o login registra é o de quem acessa, e não o da rede do Docker.
+- [x] `docs/operacao/vps.md` permite repetir a publicação do zero.
 
 **Da [08](08-paginas-publicas.md) (2026-12-16):** o `.env` da VPS ganhou `CONTATO_NOME` e `CONTATO_EMAIL` (sem eles a imagem do front não é construída), e o GitHub precisa dos dois segredos antes do próximo Build. Antes de publicar o app do Google, preencher os links do Branding ([google-oauth.md](../../operacao/google-oauth.md), "Produção").
+
+## Resultado (2026-12-17)
+
+A publicação e as provas foram feitas à mão pelo usuário e registradas depois, ponto a ponto.
+
+- **Conferência de fora:** o Deploy roda o `conferir-publico.mjs` a partir do GitHub; os quatro primeiros terminaram com todos os itens `OK` (critérios 2, 3 e 6).
+- **Confirmado pelo usuário:** certificado do Let's Encrypt; `.env` só na VPS, com cópia fora e validade anotada; app do Google publicado e login de uma conta que não é de teste; roteiro com duas contas, com a conta não convidada recusada; continua logado depois de `down`/`up`, de recriar o `auth` e do reboot; o login registra o IP público de quem entra; o guia foi seguido sem desvios.
+- **Limite de requisições**, contado pelo código (não medido no navegador): uma aba parada no board faz 2 por minuto, mais 1 para quem vê os pedidos de entrada. Os 300 por minuto de cada IP comportam cerca de 100 abas paradas; o padrão fica.
+- **Google:** com os escopos básicos, contas fora da lista entram mesmo em "Testing". O guia dizia o contrário e foi corrigido. A verificação de marca (opcional) estava em andamento.
 
 ## Fora de escopo
 
@@ -117,18 +126,18 @@ Cada comando com o que faz e o resultado esperado, nesta ordem:
 
 - [x] Escrever o guia e conferir os comandos contra `producao-local.md` e o compose.
 - [x] Commit: `docs(fase 3): guia da publicação na VPS`.
-- [ ] Revisor; `pnpm gates`; PR `chore(fase 3): prepara a publicação na VPS`, com a linha de acessibilidade em `pendencias.md`; merge.
+- [x] Revisor; `pnpm gates`; PR `chore(fase 3): prepara a publicação na VPS`, com a linha de acessibilidade em `pendencias.md`; merge.
 
 ### Tarefa 4: primeiro deploy (usuário, com o guia)
 
-- [ ] Seguir os passos 3 a 8 do guia, um de cada vez, colando a saída **sem segredos** (nunca o conteúdo do `.env`).
-- [ ] Antes do primeiro `up`, a sessão confere o DNS (inclusive o AAAA já sumido dos resolvedores).
+- [x] Seguir os passos 3 a 8 do guia, um de cada vez, colando a saída **sem segredos** (nunca o conteúdo do `.env`).
+- [x] Antes do primeiro `up`, a sessão confere o DNS (inclusive o AAAA já sumido dos resolvedores). Conferido depois, pelo Deploy.
 
 ### Tarefa 5: provar no ar
 
-- [ ] `conferir-publico.mjs` contra o domínio real: tudo `OK`.
-- [ ] Roteiro com duas contas (usuário): login, convite, reserva, bloqueio, histórico, troca de conta, uma conta não convidada recusada.
-- [ ] Continua logado depois de: `down` e `up`; `up -d --force-recreate auth` com o app aberto; `sudo reboot` (tudo volta sozinho).
-- [ ] `logs auth` mostra o IP público de quem entrou. Se vier um `172.x`, parar: o limite por IP seria um só para todos.
-- [ ] Contar quantas requisições o board faz por minuto numa aba e dizer quantas abas cabem atrás do mesmo IP nas 300 por minuto; se for pouco para a equipe, ajustar `RATE_LIMIT_PER_MINUTE` no `.env`.
-- [ ] Atualizar a história, os índices e a spec com o resultado. PR `docs(fase 3): registra a publicação`.
+- [x] `conferir-publico.mjs` contra o domínio real: tudo `OK`.
+- [x] Roteiro com duas contas (usuário): login, convite, reserva, bloqueio, histórico, troca de conta, uma conta não convidada recusada.
+- [x] Continua logado depois de: `down` e `up`; `up -d --force-recreate auth` com o app aberto; `sudo reboot` (tudo volta sozinho).
+- [x] `logs auth` mostra o IP público de quem entrou. Se vier um `172.x`, parar: o limite por IP seria um só para todos.
+- [x] Contar quantas requisições o board faz por minuto numa aba e dizer quantas abas cabem atrás do mesmo IP nas 300 por minuto; se for pouco para a equipe, ajustar `RATE_LIMIT_PER_MINUTE` no `.env`.
+- [x] Atualizar a história, os índices e a spec com o resultado. PR `docs(fase 3): registra a publicação`.

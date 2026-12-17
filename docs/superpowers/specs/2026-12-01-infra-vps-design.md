@@ -1,6 +1,6 @@
 # Hospedagem em VPS com Docker: design
 
-Data: 2026-12-01. Estado: **em execução** (história 01 concluída; ver "Quando executar"). Desde 2026-12-11 as seis histórias estão registradas como esqueletos em [`docs/backlog/fase-3/`](../../backlog/fase-3/README.md) (**fase 3**).
+Data: 2026-12-01. Estado: **no ar** (histórias 01 a 06 e 08 concluídas em 2026-12-17; a 07, deploy sem queda, não tem prazo). Desde 2026-12-11 as seis histórias estão registradas como esqueletos em [`docs/backlog/fase-3/`](../../backlog/fase-3/README.md) (**fase 3**).
 
 ## Quando executar
 
