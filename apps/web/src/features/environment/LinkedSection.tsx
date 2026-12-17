@@ -2,18 +2,16 @@ import { BLOCK_REASON_LABEL, type EnvironmentView, type Origin } from '@env/shar
 import { GitBranch } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { NotInformed } from '../../components/ui/NotInformed';
-import { dataHora } from '../../lib/tempo';
-import { DrawerSection } from './DrawerSection';
+import { EnvSection } from './EnvSection';
 import { OriginTag } from './OriginTag';
 
 /** Uma linha de "Ligado a". Sem `value`, o dado não foi informado e não tem origem. */
 type Row = { label: string; value: ReactNode; origin: Origin };
 
-function rows(environment: EnvironmentView, now: Date): Row[] {
+function rows(environment: EnvironmentView): Row[] {
   const { ticket, services, mainServiceId, reservation, block } = environment;
   const reference = services.find(({ serviceId }) => serviceId === mainServiceId);
   const ticketOrigin = ticket?.origin ?? 'manual';
-  const when = (date: string) => dataHora(new Date(date), now);
   // Reserva e bloqueio só são feitos por pessoas, aqui no app.
   const manual = (label: string, value: ReactNode): Row => ({ label, value, origin: 'manual' });
 
@@ -50,28 +48,18 @@ function rows(environment: EnvironmentView, now: Date): Row[] {
     },
   ];
 
-  if (reservation) {
-    const until = reservation.expiresAt ? when(reservation.expiresAt) : 'liberar';
-    list.push(manual('Reserva', `${reservation.by.name} · até ${until}`));
-    if (reservation.note) list.push(manual('Nota da reserva', reservation.note));
-  }
-  if (block) {
-    list.push(
-      manual('Bloqueado por', block.by.name),
-      manual('Motivo', BLOCK_REASON_LABEL[block.reason]),
-      manual('Desde', when(block.createdAt)),
-      manual('Previsão', block.forecast && when(block.forecast)),
-    );
-  }
+  // Quem reservou ou bloqueou, e as datas, ficam em "Detalhes".
+  if (reservation?.note) list.push(manual('Nota da reserva', reservation.note));
+  if (block) list.push(manual('Motivo', BLOCK_REASON_LABEL[block.reason]));
   return list;
 }
 
 export function LinkedSection({ environment }: { environment: EnvironmentView }) {
   return (
-    <DrawerSection title="Ligado a">
+    <EnvSection title="Ligado a">
       {/* Abaixo de 768px, o rótulo fica acima do valor. */}
       <dl className="grid grid-cols-1 items-baseline gap-x-2 gap-y-1 md:grid-cols-[140px_minmax(0,1fr)] md:gap-y-4">
-        {rows(environment, new Date()).map(({ label, value, origin }) => (
+        {rows(environment).map(({ label, value, origin }) => (
           // `contents`: o par entra direto na grade do `dl`.
           <div key={label} className="group contents">
             <dt className="text-[13px] text-fg-muted">{label}:</dt>
@@ -87,6 +75,6 @@ export function LinkedSection({ environment }: { environment: EnvironmentView })
           </div>
         ))}
       </dl>
-    </DrawerSection>
+    </EnvSection>
   );
 }

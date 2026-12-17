@@ -195,7 +195,7 @@ export const routes: RouteObject[] = [
         path: '/p/:projeto',
         element: <ProjectScope />,
         children: [
-          // O board continua montado com o drawer do ambiente por cima: ele mesmo lê o
+          // O board continua montado com o modal do ambiente por cima: ele mesmo lê o
           // endereço, e as filhas não desenham nada.
           {
             element: <BoardPage />,

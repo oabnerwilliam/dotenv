@@ -1,31 +1,32 @@
-// O painel de um ambiente, por cima do board. Os dados vêm da consulta do board: quem decide
+// O modal de um ambiente, por cima do board. Os dados vêm da consulta do board: quem decide
 // quando abrir e para onde o foco volta é o `BoardPage`.
-import { canRelease, ENV_TYPE_LABEL, STATUS_LABEL, type EnvironmentView } from '@env/shared';
+import { canRelease, ENV_TYPE_LABEL, type EnvironmentView } from '@env/shared';
 import { Lock, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import { EnvName } from '../../components/env/EnvName';
 import { Button } from '../../components/ui/Button';
-import { Drawer } from '../../components/ui/Drawer';
+import { LargeModal } from '../../components/ui/LargeModal';
 import { Tag } from '../../components/ui/Tag';
 import { useMember } from '../../lib/auth';
-import { cn } from '../../lib/cn';
-import { dataHora } from '../../lib/tempo';
 import { useRescueFocus } from '../../lib/useRescueFocus';
 import { BlockModal } from '../actions/BlockModal';
 import { ReleaseModal } from '../actions/ReleaseModal';
 import { ReserveModal } from '../actions/ReserveModal';
-import { UnblockButton } from '../actions/UnblockButton';
 import { DivergenceNote } from '../board/ConsistencyLabel';
 import { TICKET_NOTICE_TITLE, TicketNoticeText } from '../board/TicketNotice';
+import { useProject } from '../projects/ProjectScope';
 import { DiscardDialog } from '../../components/ui/DiscardDialog';
+import { CopyLinkButton } from './CopyLinkButton';
+import { DetailsPanel } from './DetailsPanel';
 import { EditForm } from './EditForm';
+import { EnvActions } from './EnvActions';
 import { LinkedSection } from './LinkedSection';
-import { PeopleSection } from './PeopleSection';
 import { ServicesTable } from './ServicesTable';
+import { StatusBadge } from './StatusBadge';
 import { firstField, useEditSession } from './useEditSession';
 
-type EnvironmentDrawerProps = {
+type EnvModalProps = {
   environment: EnvironmentView;
   /** A faixa de falha ao atualizar: a do board fica atrás do scrim. */
   stale?: ReactNode;
@@ -35,7 +36,7 @@ type EnvironmentDrawerProps = {
   /** O formulário de editar está aberto (`?acao=editar`). */
   editing: boolean;
   onEditingChange: (editing: boolean) => void;
-  /** O modal aberto por cima do drawer (`?acao=reservar`, `liberar` ou `bloquear`). */
+  /** O modal aberto por cima deste (`?acao=reservar`, `liberar` ou `bloquear`). */
   action: 'reservar' | 'liberar' | 'bloquear' | null;
   onActionChange: (action: 'reservar' | 'liberar' | 'bloquear' | null) => void;
   /** O ambiente mudou enquanto a pessoa decidia (409 `STATE_CHANGED`). */
@@ -44,7 +45,7 @@ type EnvironmentDrawerProps = {
   onReload: () => Promise<EnvironmentView | undefined>;
 };
 
-export function EnvironmentDrawer({
+export function EnvModal({
   environment,
   stale,
   onClose,
@@ -55,9 +56,10 @@ export function EnvironmentDrawer({
   onActionChange,
   onChanged,
   onReload,
-}: EnvironmentDrawerProps) {
-  const { name, type, status, statusSince, block, consistency } = environment;
+}: EnvModalProps) {
+  const { name, type, status, block, consistency } = environment;
   const member = useMember();
+  const { slug } = useProject();
   // Livre reserva; reservado e em uso liberam, se a pessoa puder; todos menos o bloqueado
   // bloqueiam. Bloqueado só desbloqueia.
   const mayRelease = Boolean(
@@ -93,7 +95,7 @@ export function EnvironmentDrawer({
   const rescueRetry = useRescueFocus(() => closeButton.current);
   // Voltar no histórico não é imediato: um segundo Esc voltaria duas páginas.
   const closing = useRef(false);
-  // O endereço mudou e o drawer continua aqui (o histórico tinha este ambiente repetido): o
+  // O endereço mudou e o modal continua aqui (o histórico tinha este ambiente repetido): o
   // fechamento pedido já aconteceu, e o próximo Esc vale.
   const { key } = useLocation();
   useEffect(() => {
@@ -101,18 +103,15 @@ export function EnvironmentDrawer({
   }, [key]);
 
   const editButton = useRef<HTMLButtonElement>(null);
-  // Desbloquear faz o botão sumir: o foco vai ao "Editar", e não ao `body`.
-  const rescueAction = useRescueFocus(() => editButton.current);
   const edit = useEditSession({ environment, onEditingChange, onReload });
-  const saveButton = useRef<HTMLButtonElement>(null);
   // O aviso "Descartar alterações?" está aberto.
   const [asking, setAsking] = useState(false);
-  // "Descartar" fecha o drawer: o foco vai ao card, e o aviso não o disputa.
+  // "Descartar" fecha o modal: o foco vai ao card, e o aviso não o disputa.
   const discarding = useRef(false);
   if (!editing && asking) setAsking(false);
 
   // O formulário abriu ou fechou: o foco vai ao primeiro campo, ou ao "Editar". Na montagem não
-  // mexe (um link direto abre com o foco em "Fechar painel").
+  // mexe (um link direto abre com o foco em "Fechar").
   const wasEditing = useRef(editing);
   useEffect(() => {
     if (wasEditing.current === editing) return;
@@ -141,7 +140,7 @@ export function EnvironmentDrawer({
   }
 
   return (
-    <Drawer
+    <LargeModal
       open
       form={editing}
       onOpenChange={(open) => {
@@ -155,26 +154,26 @@ export function EnvironmentDrawer({
       closeRef={closeButton}
       focusOnClose={focusOnClose}
       header={
-        <>
-          <div className="flex max-w-full flex-wrap items-center gap-x-2.5 gap-y-2">
-            <EnvName name={name} size="lg" status={status} />
-            <Tag>{ENV_TYPE_LABEL[type]}</Tag>
-          </div>
-          <p className="text-sm text-fg-muted">
-            Status: <span className="font-semibold text-(--status)">{STATUS_LABEL[status]}</span> ·{' '}
-            {editing
-              ? 'editando informações'
-              : `desde ${dataHora(new Date(statusSince), new Date())}`}
-          </p>
-        </>
+        // Só texto: o caminho diz onde a pessoa está, sem navegar.
+        <p className="flex min-w-0 flex-wrap items-center gap-2 text-[13.5px] text-fg-muted wrap-anywhere">
+          <span className="font-mono">{slug}</span>
+          <span aria-hidden="true">›</span>
+          <span>Board</span>
+          <span aria-hidden="true">›</span>
+          <span className="text-fg">
+            <EnvName name={name} size="inline" />
+          </span>
+        </p>
       }
+      headerActions={<CopyLinkButton path={`/p/${slug}/ambientes/${environment.slug}`} />}
+      // O rodapé existe sempre, para a região viva; só aparece ao editar.
+      footerHidden={!editing}
       footer={
         <>
-          {editing ? (
+          {editing && (
             <>
               <Button
                 key="save"
-                ref={saveButton}
                 type="submit"
                 form={edit.formId}
                 variant="accent"
@@ -182,7 +181,7 @@ export function EnvironmentDrawer({
                 // `aria-disabled`, e não `disabled`: o botão não perde o foco durante o envio.
                 aria-disabled={edit.sending}
                 onClick={(event) => edit.sending && event.preventDefault()}
-                className="flex-auto max-md:basis-full"
+                className="max-md:basis-full"
               >
                 Salvar alterações
               </Button>
@@ -195,90 +194,98 @@ export function EnvironmentDrawer({
                 Cancelar
               </Button>
             </>
-          ) : (
-            <>
-              <div {...rescueAction} className="contents">
-                {status === 'livre' && (
-                  <Button
-                    key="reserve"
-                    variant="green"
-                    prompt
-                    onClick={() => onActionChange('reservar')}
-                    className="flex-auto max-md:basis-full"
-                  >
-                    Reservar
-                  </Button>
-                )}
-                {mayRelease && (
-                  <Button
-                    key="release"
-                    variant="green"
-                    prompt
-                    onClick={() => onActionChange('liberar')}
-                    className="flex-auto max-md:basis-full"
-                  >
-                    Liberar
-                  </Button>
-                )}
-                {status === 'bloqueado' && (
-                  <UnblockButton
-                    key="unblock"
-                    environment={environment}
-                    onChanged={onChanged}
-                    className="flex-auto max-md:basis-full"
-                  />
-                )}
-              </div>
-              <Button
-                key="edit"
-                ref={editButton}
-                variant="accent"
-                prompt
-                onClick={edit.begin}
-                className="flex-auto max-md:basis-full"
-              >
-                Editar
-              </Button>
-              {status !== 'bloqueado' && (
-                <Button
-                  key="block"
-                  variant="orange"
-                  onClick={() => onActionChange('bloquear')}
-                  className="flex-auto max-md:basis-full"
-                >
-                  <Lock aria-hidden="true" size={16} strokeWidth={1.8} />
-                  Bloquear
-                </Button>
-              )}
-            </>
           )}
           {/* Existe antes de ter texto, para o leitor de tela anunciar; vazia, não ocupa espaço. */}
-          <p
-            role="status"
-            className={cn('w-full text-[13.5px] text-fg-muted empty:-mt-2', !editing && 'sr-only')}
-          >
+          <p role="status" className="w-full text-[13.5px] text-fg-muted empty:-mt-2">
             {announcement}
           </p>
         </>
       }
     >
-      {/* `contents`: a caixa só observa o foco, sem entrar no layout. */}
-      <div {...rescueRetry} className="contents">
-        {stale}
+      {/*
+        Duas colunas a partir de 1024px. Abaixo disso, uma só, na ordem do HTML: nome, status,
+        ações, avisos, seções e, por fim, a lateral.
+      */}
+      <div className="grid grow grid-cols-1 content-start lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[auto_1fr]">
+        <div className="flex min-w-0 flex-wrap items-center gap-3 px-4 pt-5 md:px-7 md:pt-7 lg:col-start-1 lg:row-start-1">
+          <EnvName name={name} size="lg" status={status} />
+          <Tag>{ENV_TYPE_LABEL[type]}</Tag>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-3 md:px-7 lg:col-start-2 lg:row-start-1 lg:border-l lg:border-line lg:bg-surface-2 lg:px-5 lg:pt-7">
+          <StatusBadge status={status} />
+          {editing && <p className="text-sm text-fg-muted">editando informações</p>}
+        </div>
+        <div className="flex min-w-0 flex-col gap-7 px-4 pt-5 pb-7 md:px-7 lg:col-start-1 lg:row-start-2">
+          {/* `contents`: a caixa só observa o foco, sem entrar no layout. */}
+          <div {...rescueRetry} className="contents">
+            {stale}
+          </div>
+          {editing ? (
+            <EditForm
+              environment={environment}
+              form={edit.form}
+              formId={edit.formId}
+              onSubmit={edit.submit}
+              conflict={edit.conflict}
+              reloading={edit.reloading}
+              onReload={() => void edit.reload()}
+              failed={edit.failed}
+              timedOut={edit.timedOut}
+            />
+          ) : (
+            <>
+              <EnvActions
+                environment={environment}
+                mayRelease={mayRelease}
+                onActionChange={onActionChange}
+                onChanged={onChanged}
+                onEdit={edit.begin}
+                editButtonRef={editButton}
+              />
+              {status === 'bloqueado' && block && (
+                <Note icon={Lock} title="Ambiente bloqueado">
+                  <p>
+                    <span className="block text-fg">{block.description}</span> Não faça deploy neste
+                    ambiente até o desbloqueio.
+                  </p>
+                </Note>
+              )}
+              {consistency && consistency.divergentes.length > 0 && (
+                <Note icon={TriangleAlert} title="Serviços divergentes">
+                  <DivergenceNote environment={environment} full />
+                </Note>
+              )}
+              {environment.ticketNotice && (
+                <Note
+                  icon={TriangleAlert}
+                  title={TICKET_NOTICE_TITLE[environment.ticketNotice.kind]}
+                >
+                  <TicketNoticeText
+                    notice={environment.ticketNotice}
+                    ticketKey={environment.ticket?.key ?? null}
+                  />
+                </Note>
+              )}
+              <LinkedSection environment={environment} />
+              <ServicesTable environment={environment} onChanged={onChanged} />
+            </>
+          )}
+        </div>
+        <div className="flex min-w-0 flex-col gap-4 border-t border-line px-4 py-5 md:px-7 lg:col-start-2 lg:row-start-2 lg:border-t-0 lg:border-l lg:bg-surface-2 lg:p-5">
+          {editing ? (
+            <p className="text-[12.5px] leading-normal text-fg-muted">
+              O que você alterar fica marcado como <Tag>Manual</Tag>.
+            </p>
+          ) : (
+            <>
+              <DetailsPanel environment={environment} onChanged={onChanged} />
+              <p className="text-[12.5px] leading-normal text-fg-muted">
+                Campos editados à mão ficam marcados como Manual e os deploys não os sobrescrevem.
+              </p>
+            </>
+          )}
+        </div>
       </div>
-      {editing && (
-        <EditForm
-          environment={environment}
-          form={edit.form}
-          formId={edit.formId}
-          onSubmit={edit.submit}
-          conflict={edit.conflict}
-          reloading={edit.reloading}
-          onReload={() => void edit.reload()}
-          failed={edit.failed}
-          timedOut={edit.timedOut}
-        />
-      )}
       {asking && (
         <DiscardDialog
           discarding={discarding}
@@ -318,35 +325,7 @@ export function EnvironmentDrawer({
           onChanged={onChanged}
         />
       )}
-      {!editing && (
-        <>
-          {status === 'bloqueado' && block && (
-            <Note icon={Lock} title="Ambiente bloqueado">
-              <p>
-                <span className="block text-fg">{block.description}</span> Não faça deploy neste
-                ambiente até o desbloqueio.
-              </p>
-            </Note>
-          )}
-          {consistency && consistency.divergentes.length > 0 && (
-            <Note icon={TriangleAlert} title="Serviços divergentes">
-              <DivergenceNote environment={environment} full />
-            </Note>
-          )}
-          {environment.ticketNotice && (
-            <Note icon={TriangleAlert} title={TICKET_NOTICE_TITLE[environment.ticketNotice.kind]}>
-              <TicketNoticeText
-                notice={environment.ticketNotice}
-                ticketKey={environment.ticket?.key ?? null}
-              />
-            </Note>
-          )}
-          <LinkedSection environment={environment} />
-          <ServicesTable environment={environment} onChanged={onChanged} />
-          <PeopleSection environment={environment} onChanged={onChanged} />
-        </>
-      )}
-    </Drawer>
+    </LargeModal>
   );
 }
 

@@ -641,7 +641,7 @@ describe('SideNav', () => {
   it.each([
     ['aberto', false],
     ['recolhido', true],
-  ])('com o drawer aberto, Board continua como página atual (menu %s)', async (_case, collapse) => {
+  ])('com o modal aberto, Board continua como página atual (menu %s)', async (_case, collapse) => {
     boardBackend();
     const app = await openAsMember();
     if (collapse) {
@@ -653,7 +653,7 @@ describe('SideNav', () => {
     await app.user.click(await screen.findByRole('link', { name: 'Vega' }));
     await screen.findByRole('dialog', { name: 'Ambiente Vega' });
 
-    // Atrás do drawer, o menu fica escondido do leitor de tela.
+    // Atrás do modal, o menu fica escondido do leitor de tela.
     const link = (name: string) => screen.getByRole('link', { name, hidden: true });
     expect(current(link('Board'))).toBe('page');
     expect(current(link('Histórico'))).toBeNull();

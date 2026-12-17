@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from 'react';
 
-type DrawerSectionProps = {
+type EnvSectionProps = {
   title: string;
   /** Quando outro elemento precisa apontar para o título (`aria-labelledby`). */
   headingId?: string;
@@ -9,8 +9,8 @@ type DrawerSectionProps = {
   children: ReactNode;
 };
 
-/** Uma seção do corpo do drawer: título na cor do status, uma linha e o conteúdo. */
-export function DrawerSection({ title, headingId: given, summary, children }: DrawerSectionProps) {
+/** Uma seção do modal do ambiente: título na cor do status, uma linha e o conteúdo. */
+export function EnvSection({ title, headingId: given, summary, children }: EnvSectionProps) {
   const generatedId = useId();
   const headingId = given ?? generatedId;
 

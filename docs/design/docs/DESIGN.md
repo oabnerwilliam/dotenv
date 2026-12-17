@@ -8,7 +8,7 @@ Stack: React + Vite + Tailwind CSS v4. Tokens em `tokens.css` (copiar para `src/
 
 ## Princípios
 1. **Terminal, mas legível.** Estética de terminal (fundo escuro, mono em dados, `>` e `$`), sem sacrificar leitura. Interface em casing normal.
-2. **Cor = status.** Verde livre, azul reservado, vermelho em uso, laranja bloqueado. A cor do status aparece no card (borda tinteada), na coluna (borda tracejada e cabeçalho), no valor "Status" e nas seções do drawer. Nunca só cor: sempre texto junto.
+2. **Cor = status.** Verde livre, azul reservado, vermelho em uso, laranja bloqueado. A cor do status aparece no card (borda tinteada), na coluna (borda tracejada e cabeçalho), no valor "Status" e nas seções do modal do ambiente. Nunca só cor: sempre texto junto.
 3. **Dados em mono, interface em Inter.** Mono só para: nomes de ambiente, tickets, branches, serviços, PRs, status do ticket, ambientes no pipeline, contagens, atalhos, linha de comando, caminho do projeto, logo e o glifo `>` dos botões primários.
 4. **Casing.** Texto na caixa original; minúsculo só como estilo em dois lugares: cabeçalhos de coluna (`[livres]`, `[reservados]`, `[em uso]`, `[bloqueados]`) e tokens da linha de status (`2 livre`). Nunca transformar texto digitado por pessoas. Guardar sempre no caso original e aplicar `lowercase` por classe (nunca por `toLowerCase()` nos dados).
 5. **Hierarquia por peso, tamanho, cor e espaço.** Nunca só por caixa.
@@ -16,9 +16,9 @@ Stack: React + Vite + Tailwind CSS v4. Tokens em `tokens.css` (copiar para `src/
 
 ## Layout (decidido)
 - **Nav superior** em largura total (altura mín. 64px, borda inferior `line-subtle`, fundo `bg`), presa no topo (`sticky`): some ao rolar para baixo e volta ao rolar para cima (ver SCREENS.md > Casca). Da esquerda: botão de menu lateral, logo `.env_` (cursor piscando), seletor de projeto `~/projetos/[atlas ▾]`, busca (⌘K) à direita, avatar da pessoa (iniciais dela, redondo; o quadrado é da equipe, no menu lateral).
-- **Menu lateral** à esquerda, preso na altura da janela na tela larga (o miolo rola por dentro, o "Recolher" sempre à vista), recolhível: expandido 244px (redimensionável pela alça até 360px) (equipe, "Projetos", Atlas › Board / Histórico / Configurações, demais projetos, botão "Recolher") ou recolhido 68px (só ícones, rótulo em `aria-label` e `title`). Botão de alternar na nav (ícone de painel, `aria-expanded`, `aria-label="Alternar menu lateral"`). Persistir a escolha (localStorage). Padrão: expandido; recolhido quando um drawer está aberto em telas estreitas.
+- **Menu lateral** à esquerda, preso na altura da janela na tela larga (o miolo rola por dentro, o "Recolher" sempre à vista), recolhível: expandido 244px (redimensionável pela alça até 360px) (equipe, "Projetos", Atlas › Board / Histórico / Configurações, demais projetos, botão "Recolher") ou recolhido 68px (só ícones, rótulo em `aria-label` e `title`). Botão de alternar na nav (ícone de painel, `aria-expanded`, `aria-label="Alternar menu lateral"`). Persistir a escolha (localStorage). Padrão: expandido; recolhido quando um ambiente está aberto em telas estreitas.
 - **Conteúdo** centralizado com `max-w-[1320px] mx-auto`, padding `px-6 pt-5 pb-12`. Em monitor grande aparecem margens laterais (como em páginas de leitura); nav e menu lateral não centralizam.
-- **Drawer** à direita (largura 560px, máx. 100%), por cima de um scrim `rgba(5,6,8,.62)`; fecha por X, scrim ou Esc. **Modais** centralizados (540px) com scrim `.72`, a 96px do topo.
+- **Modal do ambiente** centralizado (até 1080px; tela cheia abaixo de 768px), a 40px do topo, com duas colunas a partir de 1024px. **Modais** de ação centralizados (540px), a 96px do topo. Todos com scrim `rgba(5,6,8,.72)`; fecham por X, scrim ou Esc.
 - Estrutura da página: `flex-wrap`; conteúdo com `flex: 999 1 560px; min-width: 0` para o menu empilhar em tela estreita. Tabelas largas em caixa com `overflow-x-auto`.
 - Efeitos: scanline sutil e linha de acento de 2px no topo (ambos opcionais por preferência; scanline `pointer-events: none`).
 
@@ -27,16 +27,16 @@ Stack: React + Vite + Tailwind CSS v4. Tokens em `tokens.css` (copiar para `src/
 /login
 /onboarding/equipe  →  /onboarding/codigo  →  /onboarding/tarefas  →  /p/atlas
 /p/:projeto                       board
-/p/:projeto/ambientes/:ambiente   board + drawer aberto (deep link)
+/p/:projeto/ambientes/:ambiente   board + modal do ambiente (deep link)
 /p/:projeto/historico
 /p/:projeto/configuracoes
 ```
-Reservar, Bloquear, Liberar e Editar são modais/estado sobre o drawer ou o board (podem ser sub-rotas `?acao=reservar`).
+Reservar, Bloquear, Liberar e Editar são modais/estado sobre o modal do ambiente ou o board (podem ser sub-rotas `?acao=reservar`).
 
 ## Bibliotecas recomendadas
-- **Radix UI** (ou Base UI) sem estilo + Tailwind: `Dialog` (drawer e modais), `Select`, `Switch`, `RadioGroup`, `Checkbox`/toggle, `Tooltip`, `Popover`. É o caminho para o select estilizado (ver COMPONENTS.md).
+- **Radix UI** (ou Base UI) sem estilo + Tailwind: `Dialog` (modais), `Select`, `Switch`, `RadioGroup`, `Checkbox`/toggle, `Tooltip`, `Popover`. É o caminho para o select estilizado (ver COMPONENTS.md).
 - `react-router`, `@tanstack/react-query` (sync com as plataformas conectadas), `cmdk` para o ⌘K, `lucide-react` para ícones (mapa em COMPONENTS.md).
-- Futuro design system: tokens → componentes primitivos (`Button`, `Field`, `Select`, `Tag`, `Chip`) → compostos (`EnvCard`, `Drawer`). Manter os primitivos sem regra de negócio.
+- Futuro design system: tokens → componentes primitivos (`Button`, `Field`, `Select`, `Tag`, `Chip`) → compostos (`EnvCard`, `LargeModal`). Manter os primitivos sem regra de negócio.
 
 ## Para o Claude Code (CLAUDE.md do projeto)
 ```md

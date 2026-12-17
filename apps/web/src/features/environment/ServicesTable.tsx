@@ -7,11 +7,13 @@ import { useRescueFocus } from '../../lib/useRescueFocus';
 import { RestoreButton } from '../actions/RestoreButton';
 import { ConsistencyLabel } from '../board/ConsistencyLabel';
 import { SettingsLink } from '../settings/SettingsLink';
-import { DrawerSection } from './DrawerSection';
+import { EnvSection } from './EnvSection';
 import { OriginTag } from './OriginTag';
 
 const HEADER = 'h-9 px-1.5 py-1.5 text-left font-normal first:pl-3 last:pr-2.5';
 const CELL = 'px-1.5 py-2.5 align-middle text-[13px] wrap-anywhere first:pl-3 last:pr-2.5';
+/** Abaixo de 1024px, o texto da situação fica só para o leitor de tela. */
+const STATE_TEXT = 'sr-only lg:not-sr-only';
 
 type ServicesTableProps = {
   environment: EnvironmentView;
@@ -19,7 +21,7 @@ type ServicesTableProps = {
   onChanged: () => void;
 };
 
-/** A seção "Serviços" do drawer: o resumo de consistência e uma linha por serviço. */
+/** A seção "Serviços" do modal: o resumo de consistência e uma linha por serviço. */
 export function ServicesTable({ environment, onChanged }: ServicesTableProps) {
   const { services, consistency } = environment;
   const now = new Date();
@@ -30,7 +32,7 @@ export function ServicesTable({ environment, onChanged }: ServicesTableProps) {
   });
 
   return (
-    <DrawerSection
+    <EnvSection
       title="Serviços"
       summary={consistency && <ConsistencyLabel consistency={consistency} full />}
     >
@@ -46,7 +48,8 @@ export function ServicesTable({ environment, onChanged }: ServicesTableProps) {
               <col className="w-[72px] md:w-24" />
               <col />
               <col className="w-[76px] md:w-[104px]" />
-              {consistency && <col className="w-[34px] md:w-10" />}
+              {/* A partir de 1024px cabe o texto da situação; antes, só o ícone. */}
+              {consistency && <col className="w-[34px] md:w-10 lg:w-[110px]" />}
             </colgroup>
             <thead className="bg-surface text-xs text-fg-muted">
               <tr>
@@ -61,7 +64,7 @@ export function ServicesTable({ environment, onChanged }: ServicesTableProps) {
                 </th>
                 {consistency && (
                   <th scope="col" className={HEADER}>
-                    <span className="sr-only">Consistência</span>
+                    <span className={STATE_TEXT}>Situação</span>
                   </th>
                 )}
               </tr>
@@ -82,7 +85,7 @@ export function ServicesTable({ environment, onChanged }: ServicesTableProps) {
           </table>
         </div>
       )}
-    </DrawerSection>
+    </EnvSection>
   );
 }
 
@@ -98,7 +101,7 @@ type RowProps = {
 
 function Row({ environment, onChanged, service, now, checked, diverges }: RowProps) {
   const { serviceId, name, branch, deployedAt, origin, detected } = service;
-  const state = diverges ? 'diverge' : 'alinhado';
+  const state = diverges ? 'Diverge' : 'Alinhado';
   const Icon = diverges ? TriangleAlert : Check;
 
   return (
@@ -154,14 +157,22 @@ function Row({ environment, onChanged, service, now, checked, diverges }: RowPro
       {checked && (
         <td className={CELL}>
           {branch ? (
-            <span title={state} className={diverges ? 'text-bloqueado' : 'text-livre'}>
-              <Icon aria-hidden="true" size={15} strokeWidth={1.8} />
-              <span className="sr-only">{state}</span>
+            <span
+              title={state}
+              className={cn(
+                'flex items-center gap-1.5',
+                diverges ? 'text-bloqueado' : 'text-livre',
+              )}
+            >
+              <Icon aria-hidden="true" size={15} strokeWidth={1.8} className="shrink-0" />
+              <span className={STATE_TEXT}>{state}</span>
             </span>
           ) : (
             <>
-              <span aria-hidden="true">—</span>
-              <span className="sr-only">sem branch</span>
+              <span aria-hidden="true" className="lg:hidden">
+                —
+              </span>
+              <span className={cn(STATE_TEXT, 'text-fg-muted')}>Sem branch</span>
             </>
           )}
         </td>

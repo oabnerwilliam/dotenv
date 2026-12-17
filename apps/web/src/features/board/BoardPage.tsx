@@ -15,7 +15,7 @@ import { Prompt } from '../../components/ui/Button';
 import { useRescueFocus } from '../../lib/useRescueFocus';
 import { acaoParser, destaqueParser } from '../../lib/urlState';
 import { STATE_CHANGED_NOTICE } from '../actions/useEnvironmentAction';
-import { EnvironmentDrawer } from '../environment/EnvironmentDrawer';
+import { EnvModal } from '../environment/EnvModal';
 import { useProject } from '../projects/ProjectScope';
 import { EnvironmentModal } from '../settings/EnvironmentModal';
 import { ENVIRONMENT_LIMIT_MESSAGE } from '../settings/environmentLimit';
@@ -31,7 +31,7 @@ import { BoardColumns, EnvColumn, revealColumn } from './EnvColumn';
 import { StatusLine } from './StatusLine';
 import { useBoard } from './useBoard';
 
-/** O endereço sem `?acao`: o formulário de um ambiente não vai para outro nem sobrevive ao drawer. */
+/** O endereço sem `?acao`: o formulário de um ambiente não vai para outro nem sobrevive ao modal. */
 function withoutAcao(search: string): string {
   const params = new URLSearchParams(search);
   params.delete('acao');
@@ -51,7 +51,7 @@ const inStatus = (environments: EnvironmentView[], status: EnvStatus) =>
   environments.filter((environment) => environment.status === status);
 
 /**
- * O board, em `/p/:projeto` e em `/p/:projeto/ambientes/:ambiente`, onde o drawer do ambiente
+ * O board, em `/p/:projeto` e em `/p/:projeto/ambientes/:ambiente`, onde o modal do ambiente
  * abre por cima.
  */
 export function BoardPage() {
@@ -86,7 +86,7 @@ export function BoardPage() {
   const { search, state } = useLocation();
   const navigate = useNavigate();
   const opened = data?.environments.find((environment) => environment.slug === ambiente);
-  // O formulário só abre com o drawer aberto.
+  // O formulário só abre com o modal aberto.
   const editing = Boolean(opened) && acao === 'editar';
   // Só depois de uma busca que deu certo: com o board em cache, o ambiente ainda pode chegar. Em
   // andamento, em pausa (`fetchStatus`) ou com falha, não dá para afirmar que ele não existe.
@@ -106,7 +106,7 @@ export function BoardPage() {
     void navigate({ pathname: `/p/${slug}`, search: withoutAcao(search) }, { replace: true });
   }, [missing, navigate, slug, search]);
 
-  function closeDrawer() {
+  function closeModal() {
     setChangedNotice('');
     // Aberto por um card, a entrada anterior é o board. Por link direto, não há para onde voltar
     // dentro do app.
@@ -223,13 +223,13 @@ export function BoardPage() {
         )}
         {changedNotice}
       </p>
-      {/* Fora da caixa que observa o foco: o que acontece no drawer é com ele. */}
+      {/* Fora da caixa que observa o foco: o que acontece no modal é com ele. */}
       {opened && (
-        <EnvironmentDrawer
+        <EnvModal
           key={opened.id}
           environment={opened}
           stale={board.isError && <BoardStale {...retry} />}
-          onClose={closeDrawer}
+          onClose={closeModal}
           editing={editing}
           // `replace`: abrir e fechar o formulário não enche o histórico.
           onEditingChange={(open) => void setAcao(open ? 'editar' : null, { history: 'replace' })}

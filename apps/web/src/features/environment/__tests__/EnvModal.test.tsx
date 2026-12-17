@@ -1,4 +1,4 @@
-// O drawer pelo app inteiro: abre pelo card ou pelo endereço, mostra o ambiente e devolve a
+// O modal do ambiente pelo app inteiro: abre pelo card ou pelo endereço, mostra o ambiente e devolve a
 // pessoa ao board.
 import type { EnvironmentView } from '@env/shared';
 import { focusManager, onlineManager } from '@tanstack/react-query';
@@ -30,9 +30,9 @@ const FAILURE = { code: 'INTERNAL', message: 'Erro interno.' };
 const title = () => screen.getByRole('heading', { level: 1, name: 'Board', hidden: true });
 const card = (name: string) => screen.getByRole('link', { name });
 const column = (name: string) => screen.getByRole('region', { name });
-const drawer = (name: string) => screen.findByRole('dialog', { name: `Ambiente ${name}` });
-const noDrawer = () => waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-const closeButton = () => screen.getByRole('button', { name: 'Fechar painel' });
+const modal = (name: string) => screen.findByRole('dialog', { name: `Ambiente ${name}` });
+const noModal = () => waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+const closeButton = () => screen.getByRole('button', { name: 'Fechar' });
 /** O evento que o navegador dispara ao voltar para a aba. */
 const focusTab = () => act(() => void window.dispatchEvent(new Event('visibilitychange')));
 /** A data como a tela a escreve, no fuso da máquina. */
@@ -54,11 +54,11 @@ async function openBoard(environments = BOARD_ENVIRONMENTS, path = '/p/atlas') {
   return { ...app, board };
 }
 
-/** Abre o ambiente pelo endereço e devolve o que há no painel. */
+/** Abre o ambiente pelo endereço e devolve o que há no modal. */
 async function openDirect(environment: EnvironmentView) {
   const board = boardBackend([environment]);
   const app = openAt(`/p/atlas/ambientes/${environment.slug}`);
-  const dialog = await drawer(environment.name);
+  const dialog = await modal(environment.name);
   const panel = within(dialog);
   const section = (name: string) => within(panel.getByRole('region', { name }));
   /** O `dd` do rótulo, em "Ligado a"; `null` se a linha não existe. */
@@ -68,7 +68,15 @@ async function openDirect(environment: EnvironmentView) {
     section('Ligado a')
       .getAllByRole('term')
       .map((term) => term.textContent);
-  return { ...app, board, dialog, panel, section, linked, labels };
+  /** O `dd` do rótulo, em "Detalhes"; `null` se a linha não existe. */
+  const detail = (label: string) =>
+    (section('Detalhes').queryByText(label, { selector: 'dt' })?.nextElementSibling ??
+      null) as HTMLElement;
+  const detailLabels = () =>
+    section('Detalhes')
+      .getAllByRole('term')
+      .map((term) => term.textContent);
+  return { ...app, board, dialog, panel, section, linked, labels, detail, detailLabels };
 }
 
 beforeEach(() => {
@@ -85,15 +93,15 @@ afterEach(() => {
   });
 });
 
-describe('abrir e fechar o drawer', () => {
-  it('link direto abre o drawer, com o board montado atrás e o foco em "Fechar painel"', async () => {
+describe('abrir e fechar o modal', () => {
+  it('link direto abre o modal, com o board montado atrás e o foco em "Fechar"', async () => {
     const app = await openDirect(BOARD_VEGA);
 
     expect(app.dialog).toHaveAttribute('data-status', 'livre');
     await waitFor(() => expect(closeButton()).toHaveFocus());
     expect(title()).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Vega', hidden: true })).toBeInTheDocument();
-    // O board e o drawer dividem a mesma consulta.
+    // O board e o modal dividem a mesma consulta.
     expect(app.board.slugs).toHaveLength(1);
   });
 
@@ -106,10 +114,10 @@ describe('abrir e fechar o drawer', () => {
 
     await app.user.click(card('Hydra'));
 
-    await drawer('Hydra');
+    await modal('Hydra');
     expect(app.address()).toBe('/p/atlas/ambientes/hydra');
     await close(app);
-    await noDrawer();
+    await noModal();
     expect(app.address()).toBe('/p/atlas');
     await waitFor(() => expect(card('Hydra')).toHaveFocus());
   });
@@ -122,10 +130,10 @@ describe('abrir e fechar o drawer', () => {
     await screen.findByRole('heading', { level: 1, name: 'Histórico' });
     await act(() => app.router.navigate('/p/atlas'));
     await app.user.click(await screen.findByRole('link', { name: 'Vega' }));
-    await drawer('Vega');
+    await modal('Vega');
 
     await app.user.keyboard('{Escape}');
-    await noDrawer();
+    await noModal();
     await act(() => app.router.navigate(-1));
 
     expect(app.address()).toBe('/p/atlas/historico');
@@ -136,10 +144,10 @@ describe('abrir e fechar o drawer', () => {
     const app = openAt('/p/atlas/historico');
     await screen.findByRole('heading', { level: 1, name: 'Histórico' });
     await act(() => app.router.navigate('/p/atlas/ambientes/vega'));
-    await drawer('Vega');
+    await modal('Vega');
 
     await app.user.keyboard('{Escape}');
-    await noDrawer();
+    await noModal();
     expect(app.address()).toBe('/p/atlas');
     // A entrada do ambiente foi substituída: voltar leva à página anterior.
     await act(() => app.router.navigate(-1));
@@ -152,7 +160,7 @@ describe('abrir e fechar o drawer', () => {
     await screen.findByRole('heading', { level: 1, name: 'Histórico' });
     await act(() => app.router.navigate('/p/atlas'));
     await app.user.click(await screen.findByRole('link', { name: 'Vega' }));
-    const dialog = await drawer('Vega');
+    const dialog = await modal('Vega');
     const navigate = vi.spyOn(app.router, 'navigate');
 
     act(() => {
@@ -160,13 +168,13 @@ describe('abrir e fechar o drawer', () => {
         dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       }
     });
-    await noDrawer();
+    await noModal();
 
     expect(navigate).toHaveBeenCalledTimes(1);
     expect(app.address()).toBe('/p/atlas');
   });
 
-  it('duas ativações antes de o drawer aparecer abrem uma vez só', async () => {
+  it('duas ativações antes de o modal aparecer abrem uma vez só', async () => {
     const app = await openBoard(BOARD_ENVIRONMENTS, '/p/atlas?destaque=livre');
     const link = card('Vega');
     const navigate = vi.spyOn(app.router, 'navigate');
@@ -177,12 +185,12 @@ describe('abrir e fechar o drawer', () => {
       await Promise.resolve();
       link.click();
     });
-    await drawer('Vega');
+    await modal('Vega');
     expect(navigate).toHaveBeenCalledTimes(1);
 
     await app.user.keyboard('{Escape}');
 
-    await noDrawer();
+    await noModal();
     expect(app.address()).toBe('/p/atlas?destaque=livre');
     await waitFor(() => expect(card('Vega')).toHaveFocus());
   });
@@ -192,37 +200,37 @@ describe('abrir e fechar o drawer', () => {
     for (let i = 0; i < 2; i += 1) {
       await act(() => app.router.navigate('/p/atlas/ambientes/vega', { state: FROM_CARD }));
     }
-    await drawer('Vega');
+    await modal('Vega');
 
-    // Volta à entrada igual: o drawer segue aberto, e precisa continuar atendendo.
+    // Volta à entrada igual: o modal segue aberto, e precisa continuar atendendo.
     await app.user.keyboard('{Escape}');
-    await drawer('Vega');
+    await modal('Vega');
     await app.user.keyboard('{Escape}');
 
-    await noDrawer();
+    await noModal();
     expect(app.address()).toBe('/p/atlas');
   });
 
   it('voltar do navegador fecha, e o foco volta ao card', async () => {
     const app = await openBoard();
     await app.user.click(card('Vega'));
-    await drawer('Vega');
+    await modal('Vega');
 
     await act(() => app.router.navigate(-1));
 
-    await noDrawer();
+    await noModal();
     await waitFor(() => expect(card('Vega')).toHaveFocus());
   });
 
   it('fechar mantém o destaque', async () => {
     const app = await openBoard(BOARD_ENVIRONMENTS, '/p/atlas?destaque=livre');
     await app.user.click(card('Vega'));
-    await drawer('Vega');
+    await modal('Vega');
     expect(app.address()).toBe('/p/atlas/ambientes/vega?destaque=livre');
 
     await app.user.keyboard('{Escape}');
 
-    await noDrawer();
+    await noModal();
     expect(app.address()).toBe('/p/atlas?destaque=livre');
     expect(screen.getByRole('button', { name: '1 Livre' })).toHaveAttribute('aria-pressed', 'true');
   });
@@ -230,25 +238,25 @@ describe('abrir e fechar o drawer', () => {
   it('link direto com destaque, fechar, mantém o destaque', async () => {
     boardBackend();
     const app = openAt('/p/atlas/ambientes/vega?destaque=livre');
-    await drawer('Vega');
+    await modal('Vega');
 
     await app.user.keyboard('{Escape}');
 
-    await noDrawer();
+    await noModal();
     expect(app.address()).toBe('/p/atlas?destaque=livre');
   });
 
-  it('fechar devolve o foco ao card que mudou de coluna com o drawer aberto', async () => {
+  it('fechar devolve o foco ao card que mudou de coluna com o modal aberto', async () => {
     const app = await openBoard();
     await app.user.click(card('Vega'));
-    await drawer('Vega');
+    await modal('Vega');
 
     app.board.set([BOARD_HOMOLOG, BOARD_HYDRA, BOARD_TEMP, { ...BOARD_VEGA, status: 'uso' }]);
     await focusTab();
     await waitFor(() => expect(screen.getByRole('dialog')).toHaveAttribute('data-status', 'uso'));
     await app.user.keyboard('{Escape}');
 
-    await noDrawer();
+    await noModal();
     await waitFor(() =>
       expect(within(column('Em uso')).getByRole('link', { name: 'Vega' })).toHaveFocus(),
     );
@@ -259,11 +267,11 @@ describe('abrir e fechar o drawer', () => {
 
     await app.user.click(closeButton());
 
-    await noDrawer();
+    await noModal();
     await waitFor(() => expect(card('Vega')).toHaveFocus());
   });
 
-  it('enquanto o board carrega, o drawer não abre', async () => {
+  it('enquanto o board carrega, o modal não abre', async () => {
     const board = boardBackend([BOARD_VEGA]);
     const release = board.hold();
     openAt('/p/atlas/ambientes/vega');
@@ -273,10 +281,10 @@ describe('abrir e fechar o drawer', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     release();
-    expect(await drawer('Vega')).toBeInTheDocument();
+    expect(await modal('Vega')).toBeInTheDocument();
   });
 
-  it('se o board falha, vale a falha dele; a nova tentativa abre o drawer', async () => {
+  it('se o board falha, vale a falha dele; a nova tentativa abre o modal', async () => {
     const board = boardBackend([BOARD_VEGA]);
     board.fail(500, FAILURE);
     const app = openAt('/p/atlas/ambientes/vega');
@@ -288,9 +296,9 @@ describe('abrir e fechar o drawer', () => {
     board.set([BOARD_VEGA]);
     await app.user.click(screen.getByRole('button', { name: 'Tentar de novo' }));
 
-    await drawer('Vega');
+    await modal('Vega');
     await app.user.keyboard('{Escape}');
-    await noDrawer();
+    await noModal();
     await waitFor(() => expect(card('Vega')).toHaveFocus());
   });
 });
@@ -332,9 +340,9 @@ describe('ambiente não encontrado', () => {
     await screen.findByRole('alert');
 
     await app.user.click(card('Vega'));
-    await drawer('Vega');
+    await modal('Vega');
     await app.user.keyboard('{Escape}');
-    await noDrawer();
+    await noModal();
 
     expect(notice()).not.toBeInTheDocument();
   });
@@ -363,13 +371,13 @@ describe('ambiente não encontrado', () => {
   it('ambiente que some numa atualização faz o mesmo', async () => {
     const app = await openBoard();
     await app.user.click(card('Vega'));
-    await drawer('Vega');
+    await modal('Vega');
 
     app.board.set([BOARD_HYDRA]);
     await focusTab();
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Ambiente não encontrado');
-    await noDrawer();
+    await noModal();
     expect(app.address()).toBe('/p/atlas');
     await waitFor(() => expect(title()).toHaveFocus());
   });
@@ -385,7 +393,7 @@ describe('ambiente não encontrado', () => {
     expect(notice()).not.toBeInTheDocument();
     release();
 
-    expect(await drawer('Hydra')).toBeInTheDocument();
+    expect(await modal('Hydra')).toBeInTheDocument();
   });
 
   /** O board em cache só com o Vega, e a pessoa em outra página. */
@@ -417,7 +425,7 @@ describe('ambiente não encontrado', () => {
     // Com a conexão de volta, o ambiente pedido abre.
     boardBackend([BOARD_VEGA, BOARD_HYDRA]);
     act(() => onlineManager.setOnline(true));
-    expect(await drawer('Hydra')).toBeInTheDocument();
+    expect(await modal('Hydra')).toBeInTheDocument();
   });
 
   it('busca em pausa (aba escondida entre tentativas) não vira "não encontrado"', async () => {
@@ -435,27 +443,78 @@ describe('ambiente não encontrado', () => {
 
     app.board.set([BOARD_VEGA, BOARD_HYDRA]);
     act(() => focusManager.setFocused(true));
-    expect(await drawer('Hydra')).toBeInTheDocument();
+    expect(await modal('Hydra')).toBeInTheDocument();
   });
 });
 
-describe('o conteúdo do drawer', () => {
-  it('mostra nome, tipo, status e desde quando', async () => {
+describe('o conteúdo do modal', () => {
+  it('mostra caminho, nome, tipo, status e desde quando', async () => {
     const app = await openDirect(BOARD_HYDRA);
 
-    expect(app.panel.getByText('Hydra', { selector: 'span.lowercase' })).toBeInTheDocument();
+    // O caminho no topo é só texto: projeto, página e ambiente.
+    const path = app.panel.getByText('atlas').closest('p')!;
+    expect(path).toHaveTextContent('atlas›Board›Hydra');
+    expect(within(path).queryByRole('link')).not.toBeInTheDocument();
+    // O nome aparece no caminho e no título.
+    expect(app.panel.getAllByText('Hydra', { selector: 'span.lowercase' })).toHaveLength(2);
     expect(app.panel.getByText('Externo')).toBeInTheDocument();
-    expect(app.panel.getByText('Em uso').closest('p')).toHaveTextContent(
-      `Status: Em uso · desde ${when(BOARD_HYDRA.statusSince)}`,
-    );
+    expect(app.panel.getByText('Em uso').closest('p')).toHaveTextContent('Status: Em uso');
+    expect(app.detail('Desde')).toHaveTextContent(when(BOARD_HYDRA.statusSince));
     expect(app.panel.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
       'Ligado a',
       'Serviços',
-      'Pessoas',
+      'Detalhes',
     ]);
   });
 
-  it('em uso: Ligado a, Serviços e Pessoas com a origem de cada dado', async () => {
+  const actionNames = () =>
+    screen
+      .getAllByRole('button', { name: /^(Reservar|Liberar|Desbloquear|Editar|Bloquear)$/ })
+      .map((button) => button.textContent!.replace('>', '').trim());
+
+  it.each([
+    ['livre', BOARD_VEGA, ['Reservar', 'Editar', 'Bloquear']],
+    ['em uso', BOARD_HYDRA, ['Liberar', 'Editar', 'Bloquear']],
+    ['reservado, por quem pode liberar', BOARD_TEMP, ['Liberar', 'Editar', 'Bloquear']],
+    ['bloqueado', BOARD_HOMOLOG, ['Desbloquear', 'Editar']],
+  ])('ações do ambiente %s, nesta ordem', async (_case, environment, expected) => {
+    await openDirect(environment);
+
+    await waitFor(() => expect(actionNames()).toEqual(expected));
+  });
+
+  it('o status não é clicável', async () => {
+    const app = await openDirect(BOARD_HYDRA);
+
+    const badge = app.panel.getByText('Em uso');
+    expect(badge.closest('button, a, [role="button"]')).toBeNull();
+  });
+
+  it('o link copiado é o endereço do ambiente, sem ?destaque', async () => {
+    boardBackend([BOARD_HYDRA]);
+    const app = openAt('/p/atlas/ambientes/hydra?destaque=uso');
+    await modal('Hydra');
+
+    await app.user.click(screen.getByRole('button', { name: 'Copiar link do ambiente' }));
+
+    expect(await navigator.clipboard.readText()).toBe(
+      `${window.location.origin}/p/atlas/ambientes/hydra`,
+    );
+  });
+
+  it('o botão focado some numa atualização: o foco vai a Editar', async () => {
+    const app = await openDirect(BOARD_VEGA);
+    const block = app.panel.getByRole('button', { name: 'Bloquear' });
+    act(() => block.focus());
+
+    app.board.set([{ ...BOARD_HOMOLOG, id: BOARD_VEGA.id, slug: 'vega', name: 'Vega' }]);
+    await focusTab();
+
+    await app.panel.findByRole('button', { name: 'Desbloquear' });
+    await waitFor(() => expect(app.panel.getByRole('button', { name: 'Editar' })).toHaveFocus());
+  });
+
+  it('em uso: Ligado a, Serviços e Detalhes com a origem de cada dado', async () => {
     const [ui, server, batch] = BOARD_HYDRA.services;
     const app = await openDirect({
       ...BOARD_HYDRA,
@@ -475,7 +534,7 @@ describe('o conteúdo do drawer', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((header) => header.textContent),
-    ).toEqual(['Serviço', 'Branch', 'Deploy', 'Consistência']);
+    ).toEqual(['Serviço', 'Branch', 'Deploy', 'Situação']);
     const row = (name: string) =>
       within(table).getByRole('rowheader', { name }).closest('tr') as HTMLElement;
     expect(row('ui')).toHaveTextContent('feat/AC-88-recorrencia');
@@ -485,9 +544,14 @@ describe('o conteúdo do drawer', () => {
     expect(time).toHaveTextContent('há 3 horas');
     expect(time).toHaveAttribute('title', when(ui!.deployedAt!));
 
-    const [dev, qa] = app.section('Pessoas').getAllByRole('listitem');
-    expect(dev).toHaveTextContent('DevCaio F.Código');
-    expect(qa).toHaveTextContent('QAMarina T.Manual');
+    expect(app.detailLabels()).toEqual(['Dev', 'QA', 'Desde', 'Último deploy']);
+    expect(app.detail('Dev')).toHaveTextContent('Caio F.Código');
+    expect(app.detail('QA')).toHaveTextContent('Marina T.Manual');
+    // As datas do app não têm origem.
+    expect(app.detail('Desde').textContent).toBe(when(BOARD_HYDRA.statusSince));
+    const deployed = app.detail('Último deploy').querySelector('time');
+    expect(app.detail('Último deploy').textContent).toBe('há 3 horas');
+    expect(deployed).toHaveAttribute('title', when(BOARD_HYDRA.lastDeployAt!));
   });
 
   it('o aviso de divergência nomeia o serviço e a linha é marcada', async () => {
@@ -502,12 +566,13 @@ describe('o conteúdo do drawer', () => {
 
     const batch = app.section('Serviços').getByRole('rowheader', { name: 'batch' }).closest('tr')!;
     expect(batch).toHaveClass('bg-bloqueado/7');
-    expect(within(batch).getByText('diverge')).toHaveClass('sr-only');
-    expect(within(batch).getByTitle('diverge')).toBeInTheDocument();
+    // Por extenso a partir de 1024px; antes disso, o texto fica só para o leitor de tela.
+    expect(within(batch).getByText('Diverge')).toHaveClass('sr-only', 'lg:not-sr-only');
+    expect(within(batch).getByTitle('Diverge')).toBeInTheDocument();
     const ui = app.section('Serviços').getByRole('rowheader', { name: 'ui' }).closest('tr')!;
     expect(ui).not.toHaveClass('bg-bloqueado/7');
-    expect(within(ui).getByText('alinhado')).toHaveClass('sr-only');
-    expect(within(ui).getByTitle('alinhado')).toBeInTheDocument();
+    expect(within(ui).getByText('Alinhado')).toHaveClass('sr-only', 'lg:not-sr-only');
+    expect(within(ui).getByTitle('Alinhado')).toBeInTheDocument();
   });
 
   it('aviso de deploy em outro ticket, depois do de divergência', async () => {
@@ -546,24 +611,27 @@ describe('o conteúdo do drawer', () => {
     );
   });
 
-  it('reservado: a reserva e a nota entram em "Ligado a", como manuais', async () => {
+  it('reservado: a nota fica em "Ligado a"; quem reservou e o prazo, em "Detalhes"', async () => {
     const app = await openDirect(BOARD_TEMP);
 
-    expect(app.labels()).toEqual([
-      'Ticket:',
-      'Status do ticket:',
-      'Branch:',
-      'Reserva:',
-      'Nota da reserva:',
-    ]);
-    expect(app.linked('Reserva')).toHaveTextContent(
-      `Sofia N. · até ${when(BOARD_TEMP.reservation!.expiresAt!)} Manual`,
-    );
+    expect(app.labels()).toEqual(['Ticket:', 'Status do ticket:', 'Branch:', 'Nota da reserva:']);
     expect(app.linked('Nota da reserva')).toHaveTextContent(
       'Validar os filtros antes da demonstração. Manual',
     );
     // Vazio não tem origem.
     expect(app.linked('Status do ticket').textContent).toBe('—Não informado');
+    expect(app.detailLabels()).toEqual([
+      'Dev',
+      'QA',
+      'Reservado por',
+      'Expira',
+      'Desde',
+      'Último deploy',
+    ]);
+    expect(app.detail('Reservado por')).toHaveTextContent('Sofia N.Manual');
+    expect(app.detail('Expira')).toHaveTextContent(
+      `${when(BOARD_TEMP.reservation!.expiresAt!)}Manual`,
+    );
     expect(app.panel.queryByText('Ambiente bloqueado')).not.toBeInTheDocument();
     expect(app.panel.queryByText('Serviços divergentes')).not.toBeInTheDocument();
   });
@@ -574,7 +642,7 @@ describe('o conteúdo do drawer', () => {
       reservation: { ...BOARD_TEMP.reservation!, expiresAt: null, note: null },
     });
 
-    expect(app.linked('Reserva')).toHaveTextContent('Sofia N. · até liberar Manual');
+    expect(app.detail('Expira')).toHaveTextContent('até liberarManual');
     expect(app.linked('Nota da reserva')).toBeNull();
   });
 
@@ -590,17 +658,24 @@ describe('o conteúdo do drawer', () => {
       'Ticket:',
       'Status do ticket:',
       'Branch:',
-      'Reserva:',
       'Nota da reserva:',
-      'Bloqueado por:',
       'Motivo:',
-      'Desde:',
-      'Previsão:',
     ]);
-    expect(app.linked('Bloqueado por')).toHaveTextContent('Bruno M. Manual');
     expect(app.linked('Motivo')).toHaveTextContent('Migração de banco Manual');
-    expect(app.linked('Desde')).toHaveTextContent(`${when(block!.createdAt)} Manual`);
-    expect(app.linked('Previsão')).toHaveTextContent(`${when(block!.forecast!)} Manual`);
+    expect(app.detailLabels()).toEqual([
+      'Dev',
+      'QA',
+      'Reservado por',
+      'Expira',
+      'Bloqueado por',
+      'Previsão',
+      'Desde',
+      'Último deploy',
+    ]);
+    expect(app.detail('Bloqueado por')).toHaveTextContent('Bruno M.Manual');
+    expect(app.detail('Previsão')).toHaveTextContent(`${when(block!.forecast!)}Manual`);
+    // O "desde" é o do status exibido: quando o ambiente foi bloqueado.
+    expect(app.detail('Desde').textContent).toBe(when(BOARD_HOMOLOG.statusSince));
   });
 
   it('bloqueio sem previsão mostra "—", sem origem', async () => {
@@ -609,10 +684,10 @@ describe('o conteúdo do drawer', () => {
       block: { ...BOARD_HOMOLOG.block!, forecast: null },
     });
 
-    expect(app.linked('Previsão').textContent).toBe('—Não informado');
+    expect(app.detail('Previsão').textContent).toBe('—Não informado');
   });
 
-  it('ticket, pessoas e branch vazios mostram "—"', async () => {
+  it('ticket, pessoas, branch e deploy vazios mostram "—"', async () => {
     const app = await openDirect({
       ...BOARD_VEGA,
       services: boardServices([null, null, null]),
@@ -627,26 +702,24 @@ describe('o conteúdo do drawer', () => {
     const row = app.section('Serviços').getByRole('rowheader', { name: 'ui' }).closest('tr')!;
     expect(within(row).getAllByText('Não informado')).toHaveLength(2);
     expect(within(row).queryByText('Manual')).not.toBeInTheDocument();
-    const people = app.section('Pessoas').getAllByRole('listitem');
-    expect(people.map((item) => item.textContent)).toEqual([
-      'Dev—Não informado',
-      'QA—Não informado',
-    ]);
+    for (const label of ['Dev', 'QA', 'Último deploy']) {
+      expect(app.detail(label).textContent).toBe('—Não informado');
+    }
   });
 
   it('serviço sem branch diz "sem branch" na coluna de consistência', async () => {
     const app = await openDirect(BOARD_HOMOLOG);
 
     const batch = app.section('Serviços').getByRole('rowheader', { name: 'batch' }).closest('tr')!;
-    expect(within(batch).getByText('sem branch')).toHaveClass('sr-only');
-    expect(within(batch).queryByText('alinhado')).not.toBeInTheDocument();
+    expect(within(batch).getByText('Sem branch')).toHaveClass('sr-only', 'lg:not-sr-only');
+    expect(within(batch).queryByText('Alinhado')).not.toBeInTheDocument();
   });
 
   it('validação desligada não gera aviso, resumo nem coluna', async () => {
     const app = await openDirect({ ...BOARD_HYDRA, consistency: null });
 
     expect(app.panel.queryByText('Serviços divergentes')).not.toBeInTheDocument();
-    expect(app.panel.queryByText(/diverge|alinhado|combina/)).not.toBeInTheDocument();
+    expect(app.panel.queryByText(/diverge|alinhado|combina/i)).not.toBeInTheDocument();
     expect(
       app
         .section('Serviços')
@@ -678,7 +751,7 @@ describe('o conteúdo do drawer', () => {
     await waitFor(() => expect(title).toHaveFocus());
   });
 
-  it('falha ao atualizar aparece dentro do drawer, e a nova tentativa leva o foco ao X', async () => {
+  it('falha ao atualizar aparece dentro do modal, e a nova tentativa leva o foco ao X', async () => {
     const app = await openDirect(BOARD_VEGA);
 
     app.board.fail(500, FAILURE);
@@ -725,7 +798,7 @@ describe('editar', () => {
     membersBackend();
     const app = await openBoard();
     await app.user.click(card(environment.name));
-    await drawer(environment.name);
+    await modal(environment.name);
     await app.user.click(editButton());
     await form(environment.name);
     return app;
@@ -740,6 +813,22 @@ describe('editar', () => {
     },
   );
 
+  it('editando, a lateral mostra o status e a nota, e Salvar fica fora do corpo', async () => {
+    await openForm();
+
+    const badge = screen.getByText('Status:', { selector: 'span.sr-only' }).closest('p');
+    expect(badge).toHaveTextContent('Status: Livre');
+    expect(screen.getByText('editando informações')).toBeInTheDocument();
+    const note = screen.getByText(/O que você alterar fica marcado como/);
+    const formElement = screen.getByRole('form');
+    expect(formElement).not.toContainElement(note);
+    expect(formElement).not.toContainElement(saveButton());
+    expect(screen.queryByRole('button', { name: 'Bloquear' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Ligado a' })).not.toBeInTheDocument();
+    // "Detalhes" mostraria o Dev e o QA antigos ao lado dos campos.
+    expect(screen.queryByRole('region', { name: 'Detalhes' })).not.toBeInTheDocument();
+  });
+
   it('"Editar" abre o formulário e grava ?acao=editar sem empilhar o histórico', async () => {
     const app = await openForm();
 
@@ -749,7 +838,7 @@ describe('editar', () => {
 
     // Sem alteração, o Esc fecha direto: o `?acao` ocupou a entrada do card, e não uma nova.
     await app.user.keyboard('{Escape}');
-    await noDrawer();
+    await noModal();
     expect(app.address()).toBe('/p/atlas');
   });
 
@@ -765,21 +854,21 @@ describe('editar', () => {
   it('?acao com valor desconhecido é ignorado', async () => {
     boardBackend([BOARD_VEGA]);
     const app = openAt('/p/atlas/ambientes/vega?acao=apagar');
-    await drawer('Vega');
+    await modal('Vega');
 
     noForm();
     expect(editButton()).toBeInTheDocument();
     expect(app.address()).toBe('/p/atlas/ambientes/vega?acao=apagar');
   });
 
-  it('fechar o drawer tira o acao do endereço, e o card seguinte abre sem formulário', async () => {
+  it('fechar o modal tira o acao do endereço, e o card seguinte abre sem formulário', async () => {
     const app = await openForm();
 
     await app.user.click(closeButton());
-    await noDrawer();
+    await noModal();
     expect(app.address()).toBe('/p/atlas');
     await app.user.click(card('Hydra'));
-    await drawer('Hydra');
+    await modal('Hydra');
 
     expect(app.address()).toBe('/p/atlas/ambientes/hydra');
     noForm();
@@ -793,7 +882,7 @@ describe('editar', () => {
 
     await app.user.keyboard('{Escape}');
 
-    await noDrawer();
+    await noModal();
     expect(app.address()).toBe('/p/atlas?destaque=livre');
   });
 
@@ -832,7 +921,7 @@ describe('editar', () => {
       await app.user.keyboard('{Escape}');
       await app.user.keyboard('{Escape}');
 
-      await noDrawer();
+      await noModal();
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     });
 
@@ -866,7 +955,7 @@ describe('editar', () => {
       expect(dev()).toHaveValue('Maria');
     });
 
-    it('"Descartar" fecha o drawer, perde o digitado e leva o foco ao card', async () => {
+    it('"Descartar" fecha o modal, perde o digitado e leva o foco ao card', async () => {
       const app = await openForm();
       await app.user.type(dev(), 'Maria');
       await app.user.keyboard('{Escape}');
@@ -874,12 +963,12 @@ describe('editar', () => {
 
       await app.user.click(screen.getByRole('button', { name: 'Descartar' }));
 
-      await noDrawer();
+      await noModal();
       expect(app.address()).toBe('/p/atlas');
       await waitFor(() => expect(card('Vega')).toHaveFocus());
       expect(app.board.edits).toHaveLength(0);
       await app.user.click(card('Vega'));
-      await drawer('Vega');
+      await modal('Vega');
       noForm();
       await app.user.click(editButton());
       await form('Vega');

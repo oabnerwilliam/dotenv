@@ -1,4 +1,4 @@
-// "Restaurar" o Dev no drawer: o Dev editado à mão volta ao responsável do ticket.
+// "Restaurar" o Dev no modal do ambiente: o Dev editado à mão volta ao responsável do ticket.
 import type { EnvironmentView, RestoreDevInput } from '@env/shared';
 import { act, screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
@@ -43,7 +43,7 @@ const restoreButton = () => screen.findByRole('button', { name: 'Restaurar o Dev
 
 afterEach(() => act(() => void 0));
 
-describe('Dev detectado no drawer', () => {
+describe('Dev detectado no modal do ambiente', () => {
   it('mostra o responsável do ticket quando o Dev manual difere dele', async () => {
     backend();
 

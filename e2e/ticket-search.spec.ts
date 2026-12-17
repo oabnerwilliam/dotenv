@@ -104,9 +104,9 @@ test('em 375px, só com o teclado: busca, escolhe, reserva com o ticket ligado',
   await page.keyboard.press('Enter');
   await expect(dialog).toBeHidden();
 
-  const drawer = page.getByRole('dialog', { name: 'Ambiente Vega' });
-  await expect(drawer.getByText('AC-1236').first()).toBeVisible();
-  await expect(drawer.getByText('Checkout: cupom de desconto no carrinho').first()).toBeVisible();
+  const envModal = page.getByRole('dialog', { name: 'Ambiente Vega' });
+  await expect(envModal.getByText('AC-1236').first()).toBeVisible();
+  await expect(envModal.getByText('Checkout: cupom de desconto no carrinho').first()).toBeVisible();
 });
 
 test('Esc fecha a lista e mantém o modal; Enter sem opção ativa envia o que foi digitado', async ({

@@ -1,6 +1,6 @@
 /**
  * Esc com o foco num combobox de lista (ou aviso) aberta fecha só ela (o próprio campo cuida disso): o
- * modal ou o drawer por baixo continua aberto. Para o `onEscapeKeyDown` do Radix, que ouve o Esc
+ * modal por baixo continua aberto. Para o `onEscapeKeyDown` do Radix, que ouve o Esc
  * no documento antes do campo.
  */
 export function keepOpenForPopup(event: KeyboardEvent): void {

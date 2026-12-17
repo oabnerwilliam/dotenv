@@ -247,7 +247,7 @@ describe('EnvCard', () => {
     );
   });
 
-  it('botão em actions não abre o drawer', async () => {
+  it('botão em actions não abre o modal', async () => {
     const onClick = vi.fn();
     const { card } = open(BOARD_VEGA, {
       actions: (

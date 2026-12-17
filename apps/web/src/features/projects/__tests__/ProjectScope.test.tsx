@@ -300,12 +300,10 @@ describe('projeto que some com a tela aberta', () => {
     await expectFocusOnTitle();
   });
 
-  it('com o drawer aberto, quando o board descobre que o projeto sumiu', async () => {
+  it('com o modal aberto, quando o board descobre que o projeto sumiu', async () => {
     const app = await openProject('/p/atlas/ambientes/vega');
     await screen.findByRole('dialog', { name: 'Ambiente Vega' });
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Fechar painel' })).toHaveFocus(),
-    );
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Fechar' })).toHaveFocus());
 
     app.projects.set([HYDRA]);
     app.board.fail(404, GONE);

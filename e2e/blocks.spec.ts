@@ -20,7 +20,8 @@ test.beforeEach(async () => {
 });
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
-const drawer = (page: Page, name: string) => page.getByRole('dialog', { name: `Ambiente ${name}` });
+const envModal = (page: Page, name: string) =>
+  page.getByRole('dialog', { name: `Ambiente ${name}` });
 const dialog = (page: Page, name: string) => page.getByRole('dialog', { name });
 
 /** Entra como dona, cria a equipe pela tela e abre o board com o Vega livre. */
@@ -43,7 +44,9 @@ test('reservar, bloquear e desbloquear: a reserva continua', async ({ page }) =>
   await dialog(page, 'Reservar Vega')
     .getByRole('button', { name: /Confirmar reserva/ })
     .click();
-  await expect(drawer(page, 'Vega').getByText('Reservado', { exact: true }).first()).toBeVisible();
+  await expect(
+    envModal(page, 'Vega').getByText('Status: Reservado', { exact: true }).first(),
+  ).toBeVisible();
 
   // Bloqueio com motivo e descrição.
   await button(page, 'Bloquear').click();
@@ -61,9 +64,9 @@ test('reservar, bloquear e desbloquear: a reserva continua', async ({ page }) =>
   await block.getByRole('button', { name: /Bloquear ambiente/ }).click();
   await expect(block).toBeHidden();
 
-  // Bloqueado: o drawer oferece só Desbloquear e Editar, e mostra o motivo.
-  const panel = drawer(page, 'Vega');
-  await expect(panel.getByText('Bloqueado', { exact: true }).first()).toBeVisible();
+  // Bloqueado: o modal oferece só Desbloquear e Editar, e mostra o motivo.
+  const panel = envModal(page, 'Vega');
+  await expect(panel.getByText('Status: Bloqueado', { exact: true }).first()).toBeVisible();
   await expect(panel.getByText('Build vermelho na main').first()).toBeVisible();
   await expect(panel.getByText('Deploy quebrado')).toBeVisible();
   await expect(button(page, 'Desbloquear')).toBeVisible();
@@ -73,7 +76,7 @@ test('reservar, bloquear e desbloquear: a reserva continua', async ({ page }) =>
 
   // Desbloqueia em um clique: continua reservado.
   await button(page, 'Desbloquear').click();
-  await expect(panel.getByText('Reservado', { exact: true }).first()).toBeVisible();
+  await expect(panel.getByText('Status: Reservado', { exact: true }).first()).toBeVisible();
   await expect(button(page, 'Liberar')).toBeVisible();
   await expect(button(page, 'Desbloquear')).toHaveCount(0);
   await expect(button(page, 'Editar')).toBeFocused();

@@ -351,7 +351,7 @@ describe('BoardPage', () => {
     await app.user.click(await screen.findByRole('radio', { name: 'Em uso' }));
     await app.user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Editar' })).toHaveFocus());
-    // O card já está na coluna nova, atrás do drawer.
+    // O card já está na coluna nova, atrás do modal.
     expect(
       within(screen.getByRole('region', { name: 'Em uso', hidden: true })).getByRole('link', {
         name: 'Vega',

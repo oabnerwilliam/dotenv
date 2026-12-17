@@ -1,4 +1,4 @@
-// O formulário de editar as informações do ambiente, dentro do drawer. Quem controla abrir,
+// O formulário de editar as informações do ambiente, dentro do modal. Quem controla abrir,
 // enviar e descartar é o `useEditSession`; aqui ficam só os campos e as faixas.
 import { STATUS_LABEL, type EditEnvironment, type EnvironmentView } from '@env/shared';
 import { Check, Info, RefreshCw } from 'lucide-react';
@@ -11,11 +11,10 @@ import { TicketField } from '../../components/env/TicketField';
 import { Banner } from '../../components/ui/Banner';
 import { Button } from '../../components/ui/Button';
 import { Field } from '../../components/ui/Field';
-import { Tag } from '../../components/ui/Tag';
 import { fromLocalInput, toLocalInput } from '../../lib/tempo';
 import { useMembers } from '../members/useMembers';
 import { useProjectConnections } from '../projects/useProjectConnections';
-import { DrawerSection } from './DrawerSection';
+import { EnvSection } from './EnvSection';
 import type { EditValues } from './editValues';
 
 /** Campos de dado: sem correção, maiúscula automática nem autocompletar. */
@@ -121,11 +120,7 @@ export function EditForm({
         </Banner>
       )}
 
-      <p className="rounded-lg border border-line-strong bg-accent/6 px-3.5 py-3 text-[13.5px] text-fg-soft">
-        O que você alterar fica marcado como <Tag>Manual</Tag>.
-      </p>
-
-      <DrawerSection title="Uso" headingId={usageId}>
+      <EnvSection title="Uso" headingId={usageId}>
         {covered && (
           <div className="flex gap-2.5 rounded-lg border border-line-strong bg-surface px-3.5 py-3 text-[13.5px] text-fg-soft">
             <Info
@@ -175,9 +170,9 @@ export function EditForm({
         <p id={usageHintId} className={HINT}>
           Passar para Livre não apaga ticket, Dev e QA. Apague os campos abaixo se quiser.
         </p>
-      </DrawerSection>
+      </EnvSection>
 
-      <DrawerSection title="Ticket">
+      <EnvSection title="Ticket">
         <div className="flex flex-wrap gap-4">
           <Controller
             control={control}
@@ -231,9 +226,9 @@ export function EditForm({
             {...register('ticket.status')}
           />
         )}
-      </DrawerSection>
+      </EnvSection>
 
-      <DrawerSection title="Pessoas">
+      <EnvSection title="Pessoas">
         <div className="flex flex-wrap gap-4">
           {(
             [
@@ -265,9 +260,9 @@ export function EditForm({
         <p id={peopleHintId} className={HINT}>
           Escolha um membro ou digite outro nome.
         </p>
-      </DrawerSection>
+      </EnvSection>
 
-      <DrawerSection
+      <EnvSection
         title="Serviços"
         summary={
           <span className="text-[13px] text-fg-muted">
@@ -335,7 +330,7 @@ export function EditForm({
             })}
           </>
         )}
-      </DrawerSection>
+      </EnvSection>
     </form>
   );
 }

@@ -1,4 +1,4 @@
-// Bloquear e desbloquear pelo app: do drawer até o board atualizado.
+// Bloquear e desbloquear pelo app: do modal do ambiente até o board atualizado.
 import type { BlockInput, EnvironmentView, UnblockInput } from '@env/shared';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
@@ -88,7 +88,7 @@ const buttons = () =>
       ['Reservar', 'Liberar', 'Bloquear', 'Desbloquear', 'Editar'].includes(name ?? ''),
     );
 
-describe('ações do drawer, por status', () => {
+describe('ações do modal do ambiente, por status', () => {
   it.each([
     ['livre', BOARD_VEGA, 'vega', ['Reservar', 'Editar', 'Bloquear']],
     ['reservado', BOARD_TEMP, 'temp', ['Liberar', 'Editar', 'Bloquear']],
@@ -126,7 +126,7 @@ describe('bloquear', () => {
       },
     ]);
     expect(app.router.state.location.search).toBe('');
-    // O drawer agora oferece desbloquear, não bloquear, e o aviso mostra a descrição.
+    // O modal agora oferece desbloquear, não bloquear, e o aviso mostra a descrição.
     expect(await screen.findByRole('button', { name: 'Desbloquear' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Bloquear' })).toBeNull();
     expect(screen.getAllByText('Build vermelho').length).toBeGreaterThan(0);

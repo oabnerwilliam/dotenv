@@ -36,7 +36,7 @@ const SECTIONS = [
 
 /** As seções, com a regra de qual está aberta no endereço atual. */
 function useSections() {
-  // O drawer de um ambiente é parte do board: o item continua marcado.
+  // O modal de um ambiente é parte do board: o item continua marcado.
   const onEnvironment = useMatch('/p/:projeto/ambientes/:ambiente') !== null;
   return SECTIONS.map((section) => ({ ...section, end: section.end && !onEnvironment }));
 }

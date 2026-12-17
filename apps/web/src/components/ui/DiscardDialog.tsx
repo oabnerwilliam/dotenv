@@ -1,5 +1,5 @@
 // "Descartar alterações?": o aviso de quem vai perder o que não salvou. Fica por cima de tudo
-// (inclusive do drawer). Usado ao fechar o formulário de edição do ambiente e ao sair das Regras.
+// (inclusive do modal do ambiente). Usado ao fechar o formulário de edição do ambiente e ao sair das Regras.
 import { Dialog } from 'radix-ui';
 import { useRef, type ReactNode } from 'react';
 import { Button } from './Button';

@@ -1,18 +1,9 @@
 import { Copy } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '../../components/ui/Button';
+import { copyText } from '../../lib/copyText';
 
 const FEEDBACK_MS = 4000;
-
-/** Copia para a área de transferência; `false` se o navegador não deixou (ex.: sem https). */
-async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 type CopyButtonProps = {
   text: string;

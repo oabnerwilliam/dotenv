@@ -13,7 +13,7 @@ Tamanhos: `md` (48px) e `sm` (44px), ambos com `px-[18px]`; `row` (44px, `px-3.5
 | `green` (reservar, liberar, desbloquear) | `livre` | `livre/8` | fundo `livre`, texto `bg` |
 | `orange` (bloquear) | `bloqueado` | `bloqueado/8` | fundo `bloqueado`, texto `bg` |
 | `ghost` (cancelar, secundário) | `line-strong`, texto `fg-soft` | transparente | `surface-hover-2` |
-Ações principais levam o glifo `>` em mono antes do rótulo (`> Reservar`); `Bloquear` leva o ícone `Lock`. Ícone-botão: 44×44, `rounded-md`, borda `line-strong`; também aceita `aria-disabled="true"`, com a aparência de desativado e sem hover (setas de ordenar). Em rodapé de drawer/modal os botões ficam em linha com `flex-1`, quebrando linha se faltar espaço. Botão secundário dentro de tabela: altura 44.
+Ações principais levam o glifo `>` em mono antes do rótulo (`> Reservar`); `Bloquear` leva o ícone `Lock`. Ícone-botão: 44×44, `rounded-md`, borda `line-strong`; também aceita `aria-disabled="true"`, com a aparência de desativado e sem hover (setas de ordenar). Em rodapé de modal os botões ficam em linha com `flex-1`, quebrando linha se faltar espaço. Botão secundário dentro de tabela: altura 44.
 
 Ícone à esquerda (prop `icon`, um ícone do `lucide-react`): 16, traço 1.8, `aria-hidden`, fora do nome do botão; `spinning` gira o ícone (`animate-spin motion-reduce:animate-none`) enquanto a ação anda. Usado por "Atualizar agora" das Leituras das conexões (`RefreshCw`), no lugar do glifo `>`.
 
@@ -75,7 +75,7 @@ Só primitivos e tokens existentes (`Button`, `IconButton`, `Field`, `Select`, `
 
 ## EnvName (nome do ambiente)
 Sempre minúsculo e mono, dentro de caixa escura (`bg-bg border rounded`), com prompt:
-- `lg` (título do drawer): `$ lyra`, `font-mono font-bold text-[26px]`, padding `8 16`, `rounded-md`, borda na cor do status a 40%; `$` em `fg-muted`.
+- `lg` (título do modal do ambiente): `$ lyra`, `font-mono font-bold text-[26px]`, padding `8 16`, `rounded-md`, borda na cor do status a 40%; `$` em `fg-muted`.
 - `md` (card, título de modal): `> lyra`, `font-mono font-semibold text-base`, padding `5 10`, `rounded-sm`, borda `line-strong`; `>` em `accent`.
 - `sm` (resumo dentro de modal): `font-mono font-semibold text-[13px]`, padding `3 8`.
 - `inline` (dentro de frases, histórico, tabela de configurações): só `font-mono font-semibold`, sem caixa. No histórico leva um ponto de 7px na cor do status à esquerda.
@@ -90,11 +90,11 @@ Não usar no menu lateral, em textos longos nem para nomes de pessoas. Receber `
 - Token da linha de status (`2 livre`): botão `h-11 px-3 rounded-sm border border-transparent font-mono text-[13px] font-medium lowercase text-(--status)` com ponto de 6px na cor; `aria-pressed`; hover `status/8`. Ativo: fundo `status/16`, borda `status/60` e `Check` 14 no lugar do ponto.
 
 ## Avatar de pessoa
-Quadrado `rounded-sm`, fundo `avatar`, borda `status/45`, iniciais `font-bold`. Tamanhos 30–32 (card), 44 (drawer). Decorativo (`aria-hidden`); o nome fica ao lado.
+Quadrado `rounded-sm`, fundo `avatar`, borda `status/45`, iniciais `font-bold`. Tamanhos 30–32 (card e modal do ambiente), 44. Decorativo (`aria-hidden`); o nome fica ao lado.
 
 ## EnvCard (ver `.env-card` em tokens.css)
 Estrutura, nesta ordem: cabeçalho (`EnvName md` + `Tag`), lista de campos `dl` (rótulo `fg-muted text-[13px]` 84px + valor `text-sm`), aviso opcional, ação ou pessoas.
-Campos: **Status**, **Ticket** (título em mono 700 + `·` + chave em mono `fg-soft`; escolha do usuário na história 11), **Branch** (ícone + mono, truncar com reticências), **Deploy** (relativo), **Serviços** (`ConsistencyLabel`). Quando cada um aparece: SCREENS.md > "Board e drawer (fase 1)".
+Campos: **Status**, **Ticket** (título em mono 700 + `·` + chave em mono `fg-soft`; escolha do usuário na história 11), **Branch** (ícone + mono, truncar com reticências), **Deploy** (relativo), **Serviços** (`ConsistencyLabel`). Quando cada um aparece: SCREENS.md > "Board e modal do ambiente (fase 1)".
 Depois dos campos:
 - divergência (qualquer status): frase `text-[13px] text-bloqueado wrap-anywhere` ("O serviço batch está em main e não combina com feat/PAY-88-pix."), serviços e branches em mono.
 - ticket das branches (`TicketNotice`, fase 2, história 19; qualquer status): frase no mesmo estilo da divergência, chaves em mono. "Serviço em outro ticket: PAY-91." ou "Serviços em tickets diferentes: PAY-88 e PAY-91." (até duas chaves, depois "mais n").
@@ -102,7 +102,7 @@ Depois dos campos:
 - pessoas (Dev, QA; qualquer status): lista com borda superior tracejada `status/45`, `Avatar` 32 com o status, papel 12px `fg-muted` sobre o nome 14px.
 - ações (prop `actions`, vazia até as histórias de ação): no fim, em `card-action` (no design, no livre, botão `green` de largura total `> Reservar ambiente`).
 
-Padding 16, gap 14. Cabeçalho com `flex-wrap`: nome longo ocupa a linha e a `Tag` desce. `dl` em `grid-cols-[84px_minmax(0,1fr)] gap-2`. **O card inteiro abre o drawer**: o nome (`h3`) é um `<a>` com a classe `card-link` (área esticada) e `min-h-11`, com o anel de foco padrão no próprio link; botões dentro levam `card-action`. Hover e foco-dentro mostram contorno claro. Rota: `/p/:projeto/ambientes/:ambiente`, mantendo `?destaque`.
+Padding 16, gap 14. Cabeçalho com `flex-wrap`: nome longo ocupa a linha e a `Tag` desce. `dl` em `grid-cols-[84px_minmax(0,1fr)] gap-2`. **O card inteiro abre o modal do ambiente**: o nome (`h3`) é um `<a>` com a classe `card-link` (área esticada) e `min-h-11`, com o anel de foco padrão no próprio link; botões dentro levam `card-action`. Hover e foco-dentro mostram contorno claro. Rota: `/p/:projeto/ambientes/:ambiente`, mantendo `?destaque`.
 
 ## ConsistencyLabel
 `inline-flex items-start gap-1.5 text-[13px]`: `Check` 15 e texto em `livre`, ou `TriangleAlert` 15 e texto em `bloqueado`; nomes de serviço em mono. Usado no card e no título da seção "Serviços" (textos em SCREENS.md).
@@ -122,31 +122,38 @@ Destaque (token pressionado), transição de 200ms:
 - escolhida: `border-solid border-(--status) shadow-[inset_0_0_0_1px_var(--status)]`, cabeçalho com borda inferior de 2px na cor;
 - demais: `opacity-88 border-line-subtle`. O 88% é o limite de contraste; não reduzir.
 
-## Drawer
-`Dialog` à direita (`focusOnClose` troca o destino do foco, como no `Modal`), `w-full max-w-[560px]`, fundo `surface-2`, borda esquerda `line-strong`, sombra `-24px 0 64px rgb(0 0 0/.5)`.
-- Cabeçalho: padding `20 20 16`, gradiente `status/8`, `EnvName lg`, `Tag`, botão X (44) à direita; nome e `Tag` em `flex flex-wrap gap-x-2.5 gap-y-2`; abaixo "Status: **Em uso** · desde 22/11, 14:20".
-- Corpo: focável (`tabIndex={0}`, `role="group"`, "Detalhes do ambiente", anel de foco para dentro), padding `24 20`, seções com gap 32. Cada seção: título `text-sm font-semibold text-[status]` + linha de 1px `status/35` + conteúdo; à direita do título pode haver um resumo (ex.: `✓ 4/4 alinhados`).
-- Rodapé: fundo `bg`, borda superior `line`, padding `16 20`, botões em linha.
-Seções (sempre as 3): **Ligado a**, **Serviços** e **Pessoas** (conteúdo em SCREENS.md > "Board e drawer (fase 1)"; PR fica para as integrações).
-- **Ligado a** (`LinkedSection`): `dl` em `grid-cols-[140px_minmax(0,1fr)] gap-x-2 gap-y-4` (abaixo de `md`, uma coluna, rótulo acima); valor 15px com a origem (`OriginTag`: `Tag` "Manual", "Código", "Tarefas" ou "Pipeline") ao lado.
-- **Serviços** (`ServicesTable`): `<table class="w-full table-fixed">` numa caixa `overflow-hidden rounded-md border border-line`; colunas 96 / resto / 104 / 40px (abaixo de `md`: 72 / resto / 76 / 34); cabeçalho 36px `bg-surface`, 12px `fg-muted`; linhas de no mínimo 52px; serviço mono 600 13px (`th scope="row"`); branch mono 13px `fg-soft`, inteira (`wrap-anywhere`), com a `OriginTag` embaixo; deploy 13px `fg-muted`; linha divergente com fundo `bloqueado/7`.
-- **Pessoas** (`PeopleSection`): `Avatar` 44 com o status, papel 13px `fg-muted`, nome 17px, `OriginTag` à direita; vazio, caixa 44 tracejada `line-strong`.
-- Avisos no topo: `rounded-md border border-bloqueado/32 bg-bloqueado/10 px-3.5 py-3 text-[13.5px]`, ícone laranja 18 (`Lock` no bloqueio, `TriangleAlert` na divergência) e título 14px 600 laranja.
+## Modal largo (`components/ui/LargeModal`)
+`Dialog` centralizado, `max-w-[1080px]` (token `--container-modal-lg`), a 40px do topo e 48px do rodapé da janela, fundo `surface`, borda `line-strong`, `rounded-lg`, sombra `0 24px 64px rgb(0 0 0/.6)`, scrim `.72`. Abaixo de `md`, tela cheia. Fica em `z-20`: os modais de ação (`z-30`) abrem por cima.
+- Topo (fixo): o que o dono mandar à esquerda, ações e o X "Fechar" (44), que recebe o foco na abertura. Gradiente `status/8`.
+- Corpo (rola): focável (`tabIndex={0}`, `role="group"`, "Detalhes do ambiente", anel de foco para dentro), a não ser quando é um formulário. As colunas são de quem usa.
+- Rodapé (fixo): fundo `bg`, borda superior `line`, padding `16 20`. Pode ficar montado só para o leitor de tela (`footerHidden`), para a região viva existir antes do texto.
 
-Sem ações, o drawer não tem rodapé. Desde a história 08 o rodapé existe com "Editar" (`d-foot`: igual ao rodapé acima, botão `accent` `> Editar` de largura toda). Ações do rodapé por status (histórias de ação; a spec §7 vale):
+## Modal do ambiente (`features/environment/EnvModal`)
+Telas `App-Ambiente*`. Textos, estados e foco em SCREENS.md > "Board e modal do ambiente (fase 1)".
+- **Topo:** caminho em texto (`slug` do projeto em mono `›` Board `›` `EnvName inline`), 13.5px `fg-muted`; `CopyLinkButton` ("Copiar link do ambiente", `Link` 18, com "Link copiado" em `role="status"`) e o X. Abaixo de `md`, o aviso vai para uma linha própria no topo, sem espremer o caminho (a tela aprovada o mostra ao lado; vale este texto).
+- **Duas colunas a partir de `lg`** (principal e lateral de 380px, fundo `surface-2`, borda esquerda `line`). Abaixo, uma só, nesta ordem: nome, status, ações, avisos, "Ligado a", "Serviços" e "Detalhes".
+- **Nome:** `EnvName lg` e a `Tag` do tipo.
+- **Status** (`StatusBadge`, no alto da lateral): caixa de 44px, `rounded-sm`, borda `status/60`, fundo `status/16`, ponto de 8px e o texto na cor. Só mostra, não é botão.
+- **Ações** (`EnvActions`), no alto da coluna principal; abaixo de `md`, um botão por linha:
+
 | status | ações |
 |---|---|
 | livre | Reservar (green), Editar (accent), Bloquear (orange) |
-| reservado | Liberar (green), Editar (accent), Bloquear |
+| reservado | Liberar (green, só quem pode), Editar (accent), Bloquear |
 | em uso | Liberar (green), Editar (accent), Bloquear |
 | bloqueado | Desbloquear (green), Editar (accent) |
-Avisos no topo do corpo quando houver: bloqueio (descrição), divergência de serviços e ticket das branches (`TicketNotice` completo: "Deploy em outro ticket" ou "Ticket não preenchido").
+
+- **Avisos**, abaixo das ações: `rounded-md border border-bloqueado/32 bg-bloqueado/10 px-3.5 py-3 text-[13.5px]`, ícone laranja 18 (`Lock` no bloqueio, `TriangleAlert` na divergência e no ticket das branches) e título 14px 600 laranja.
+- **Seções** (`EnvSection`): título `text-sm font-semibold text-[status]` + linha de 1px `status/35` + conteúdo; à direita do título pode haver um resumo (ex.: `✓ 4/4 alinhados`).
+  - **Ligado a** (`LinkedSection`): `dl` em `grid-cols-[140px_minmax(0,1fr)] gap-x-2 gap-y-4` (abaixo de `md`, uma coluna, rótulo acima); valor 15px com a origem (`OriginTag`: `Tag` "Manual", "Código", "Tarefas" ou "Pipeline") ao lado.
+  - **Serviços** (`ServicesTable`): `<table class="w-full table-fixed">` numa caixa `overflow-hidden rounded-md border border-line`; colunas 96 / resto / 104 / 110px (abaixo de `lg`, a última tem 40px; abaixo de `md`: 72 / resto / 76 / 34); cabeçalho 36px `bg-surface`, 12px `fg-muted`; linhas de no mínimo 52px; serviço mono 600 13px (`th scope="row"`); branch mono 13px `fg-soft`, inteira (`wrap-anywhere`), com a `OriginTag` embaixo; deploy 13px `fg-muted`; situação com ícone e, a partir de `lg`, "Alinhado", "Diverge" ou "Sem branch" (antes, o texto é só para o leitor de tela); linha divergente com fundo `bloqueado/7`.
+- **Detalhes** (`DetailsPanel`, na lateral): caixa `rounded-md border border-line bg-surface`, título 14px 600 e um `dl` de linhas de no mínimo 52px, rótulo de 96px 13px `fg-muted`, valor 14px; pessoas com `Avatar` 32; a `OriginTag` à direita. Abaixo da caixa, a nota 12.5px `fg-muted`.
 
 ## Formulário de edição do ambiente (`features/environment/EditForm`)
 Só primitivos e tokens existentes (`Field`, `Button`, `Banner`, `Tag`, `EnvName`, `Modal`). Textos, estados e foco em SCREENS.md > "Editar informações do ambiente".
 
-- O corpo do drawer vira `<form class="d-body flex flex-col gap-7">` (`gap-6` abaixo de `md`), sem `tabIndex`. Seções como as do detalhe (`d-sec`, título `text-[status]` + linha), `gap-4` dentro delas. Rodapé do drawer com "Salvar alterações" (`accent`, `type="submit"`, `form="..."`), "Cancelar" (`ghost`) e a linha `role="status"`; abaixo de `md`, um botão por linha.
-- Nota "Manual": `rounded-lg border border-line-strong bg-accent/6 px-3.5 py-3 text-[13.5px] text-fg-soft` com `Tag` "Manual" inline.
+- A coluna principal do modal vira um `<form class="flex flex-col gap-7">` (`gap-6` abaixo de `md`), e o corpo perde o `tabIndex`. Seções como as do detalhe (`EnvSection`), `gap-4` dentro delas. Rodapé do modal com "Salvar alterações" (`accent`, `type="submit"`, `form="..."`), "Cancelar" (`ghost`) e a linha `role="status"`; abaixo de `md`, um botão por linha.
+- Nota "Manual": na lateral, 12.5px `fg-muted` com `Tag` "Manual" inline; a lateral mostra só o status e ela.
 - Caixa informativa (aviso do uso por baixo): `flex gap-2.5 rounded-lg border border-line-strong bg-surface px-3.5 py-3 text-[13.5px] text-fg-soft`, `Info` 16 `fg-muted`, título em `strong text-fg`. É informação, não alerta: sem laranja e sem `role="alert"`.
 - **Chips de uso** (radio em chips, o mesmo padrão do prazo da reserva): `min-h-11 px-4 rounded-sm border border-line-strong`, `role="radiogroup"` com `aria-labelledby` do título e `aria-describedby` da dica. Marcado: `Check` 14 e a cor do status (`livre` em "Livre", `uso` em "Em uso") com fundo `status/12` e texto `font-semibold`. O `<input type="radio">` fica por cima do chip (`absolute -inset-px opacity-0`), para o alvo ter a altura do chip; o foco aparece no chip (`has-[:focus-visible]`).
 - **Campo** é o `Field` de sempre (rótulo 13/600, 48px, dica 12.5). Mono em chave, status do ticket, branch e data; Inter em título, Dev e QA. Erro: borda `uso`, `TriangleAlert` 14 e a mensagem (`role="alert"`, `wrap-anywhere`). Dica de uma frase única da seção (`f-help` = `text-[12.5px] text-fg-muted`).
@@ -155,7 +162,7 @@ Só primitivos e tokens existentes (`Field`, `Button`, `Banner`, `Tag`, `EnvName
 - **Bloco por serviço:** `<fieldset class="rounded-lg border border-line p-3.5 flex flex-col gap-3 min-w-0">` com `<legend>` mono 13/600 `wrap-anywhere`; dentro, linha `flex flex-wrap gap-4` com "Branch" (`flex-[1_1_220px]`) e "Deploy" (`flex-[0_1_180px]`, `basis-full` abaixo de `md`). A ligação do nome ao campo é a `legend`, por isso os rótulos "Branch" e "Deploy (horário local)" se repetem.
 - Linha "Chave"/"Título" do ticket: chave `flex-[0_1_180px]`, título `flex-[1_1_220px]`.
 - **Faixa do formulário** (`Banner` laranja, `role="alert"`): falha geral sem botão; conflito com "Recarregar" (`Button orange size="sm"`, `RefreshCw` 16, 44px). O título do conflito, "Outra pessoa alterou este ambiente", é a frase reaproveitável pela história 19.
-- **Aviso "Descartar alterações?"** (`components/ui/DiscardDialog`, sem X; usado também ao sair das Regras, navegação 02): `role="alertdialog"`, `max-w-[540px]`, título 20/600, uma frase (aqui com `EnvName inline`) e botões "Continuar editando" (`accent`, `> `, foco inicial) e "Descartar" (`orange`), `flex-auto`. Esc e scrim = "Continuar editando". Escurece o drawer com o mesmo scrim dos modais.
+- **Aviso "Descartar alterações?"** (`components/ui/DiscardDialog`, sem X; usado também ao sair das Regras, navegação 02): `role="alertdialog"`, `max-w-[540px]`, título 20/600, uma frase (aqui com `EnvName inline`) e botões "Continuar editando" (`accent`, `> `, foco inicial) e "Descartar" (`orange`), `flex-auto`. Esc e scrim = "Continuar editando". Escurece o modal do ambiente com o mesmo scrim dos modais.
 - Estado "enviando": botão com `aria-disabled="true"` e linha `role="status"` "Salvando o ambiente…" (regra geral de "Button" > Em envio).
 
 ## Modal
@@ -182,7 +189,7 @@ Nas Configurações as linhas empilham em vez de rolar (ver "Configurações do 
 Lista ordenada horizontal: caixa 32 com número mono (ou check verde se concluído), rótulo 14/600; ativo em `accent`, concluído em `livre`, pendente em `fg-muted`; linha de 1px entre etapas (`livre` se concluída). `aria-current="step"`.
 
 ## Busca global (⌘K)
-`cmdk` em dialog: grupos **Ambientes**, **Tickets**, **Branches**, **Pessoas**; item com `EnvName inline`/mono + contexto; ↑↓ navega, Enter abre (ambiente → drawer), Esc fecha. Campo na nav (44px, placeholder "Buscar ambiente, ticket ou branch…", `kbd` ⌘K em mono). Estilo igual ao Select aberto.
+`cmdk` em dialog: grupos **Ambientes**, **Tickets**, **Branches**, **Pessoas**; item com `EnvName inline`/mono + contexto; ↑↓ navega, Enter abre (ambiente → modal do ambiente), Esc fecha. Campo na nav (44px, placeholder "Buscar ambiente, ticket ou branch…", `kbd` ⌘K em mono). Estilo igual ao Select aberto.
 
 ## Menu lateral
 `<aside aria-label="Menu lateral">`, `bg-surface-3 border-line-subtle`; expandido `w-sidebar p-3 gap-4`, recolhido `w-sidebar-collapsed px-2.5 py-3 gap-3`. Abaixo de `md`: aberto com a largura toda e borda inferior; recolhido não é exibido.

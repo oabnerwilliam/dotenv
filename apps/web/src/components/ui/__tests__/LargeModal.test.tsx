@@ -1,62 +1,85 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createRef, useRef, useState } from 'react';
+import { createRef, useRef, useState, type ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { Drawer } from '../Drawer';
+import { LargeModal } from '../LargeModal';
 
-function Screen() {
+type Props = ComponentProps<typeof LargeModal>;
+
+/** O modal aberto por um botão, como o board abre o ambiente. */
+function Screen(props: Partial<Props>) {
   const [open, setOpen] = useState(false);
+  const closeRef = useRef<HTMLButtonElement>(null);
   return (
     <>
       <button type="button" onClick={() => setOpen(true)}>
         Ver Lyra
       </button>
-      <Drawer
+      <LargeModal
         open={open}
         onOpenChange={setOpen}
         label="Ambiente Lyra"
         status="uso"
-        header={<p>Em uso há 3 dias</p>}
-        footer={<button type="button">Editar</button>}
+        header={<p>atlas</p>}
+        headerActions={<button type="button">Copiar</button>}
+        footer={<button type="button">Salvar</button>}
+        closeRef={closeRef}
+        {...props}
       >
         <a href="#ticket">AC-1234</a>
-      </Drawer>
+      </LargeModal>
     </>
   );
 }
 
-async function openDrawer() {
+async function openModal(props: Partial<Props> = {}) {
   const user = userEvent.setup();
-  render(<Screen />);
+  render(<Screen {...props} />);
   await user.click(screen.getByRole('button', { name: 'Ver Lyra' }));
   return user;
 }
 
-function renderOpen() {
+function renderOpen(props: Partial<Props> = {}) {
   const onOpenChange = vi.fn();
   render(
-    <Drawer open onOpenChange={onOpenChange} label="Ambiente Vega" header="Cabeçalho">
-      Corpo
-    </Drawer>,
+    <LargeModal
+      open
+      onOpenChange={onOpenChange}
+      label="Ambiente Vega"
+      header="Cabeçalho"
+      closeRef={createRef<HTMLButtonElement>()}
+      {...props}
+    >
+      {props.children ?? 'Corpo'}
+    </LargeModal>,
   );
   return { user: userEvent.setup(), onOpenChange };
 }
 
-describe('Drawer', () => {
+const close = () => screen.getByRole('button', { name: 'Fechar' });
+
+describe('LargeModal', () => {
   it('é um diálogo nomeado pelo label e expõe data-status', async () => {
-    await openDrawer();
+    await openModal();
 
     const dialog = screen.getByRole('dialog', { name: 'Ambiente Lyra' });
     expect(dialog).toHaveAttribute('data-status', 'uso');
     expect(screen.getByRole('heading', { name: 'Ambiente Lyra' })).toHaveClass('sr-only');
-    expect(screen.getByText('Em uso há 3 dias')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Editar' })).toBeInTheDocument();
+    expect(screen.getByText('atlas')).toBeInTheDocument();
   });
 
   it('sem status não há data-status', () => {
     renderOpen();
 
     expect(screen.getByRole('dialog')).not.toHaveAttribute('data-status');
+  });
+
+  it('o foco inicial é o "Fechar", mesmo com ações antes dele', async () => {
+    const user = await openModal();
+
+    await waitFor(() => expect(close()).toHaveFocus());
+    await user.tab({ shift: true });
+    expect(screen.getByRole('button', { name: 'Copiar' })).toHaveFocus();
   });
 
   it('Esc fecha', async () => {
@@ -67,14 +90,12 @@ describe('Drawer', () => {
     expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
   });
 
-  it('Esc num combobox com a lista aberta não fecha o drawer', async () => {
-    const onOpenChange = vi.fn();
-    render(
-      <Drawer open onOpenChange={onOpenChange} label="Ambiente Vega" header="Cabeçalho">
+  it('Esc num combobox com a lista aberta não fecha o modal', async () => {
+    const { user, onOpenChange } = renderOpen({
+      children: (
         <input role="combobox" aria-label="Chave" aria-controls="lista" aria-expanded="true" />
-      </Drawer>,
-    );
-    const user = userEvent.setup();
+      ),
+    });
     await user.click(screen.getByRole('combobox', { name: 'Chave' }));
 
     await user.keyboard('{Escape}');
@@ -85,7 +106,7 @@ describe('Drawer', () => {
   it('o X fecha', async () => {
     const { user, onOpenChange } = renderOpen();
 
-    await user.click(screen.getByRole('button', { name: 'Fechar painel' }));
+    await user.click(close());
 
     expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
   });
@@ -102,7 +123,7 @@ describe('Drawer', () => {
   });
 
   it('o foco volta ao botão que abriu', async () => {
-    const user = await openDrawer();
+    const user = await openModal();
 
     await user.keyboard('{Escape}');
 
@@ -111,36 +132,14 @@ describe('Drawer', () => {
   });
 
   it('focusOnClose troca o destino do foco', async () => {
-    function Redirect() {
-      const [open, setOpen] = useState(false);
-      const other = useRef<HTMLButtonElement>(null);
-      return (
-        <>
-          <button type="button" onClick={() => setOpen(true)}>
-            Ver Lyra
-          </button>
-          <button type="button" ref={other}>
-            Card da Lyra
-          </button>
-          <Drawer
-            open={open}
-            onOpenChange={setOpen}
-            label="Ambiente Lyra"
-            header="Cabeçalho"
-            focusOnClose={() => other.current}
-          >
-            Corpo
-          </Drawer>
-        </>
-      );
-    }
-    const user = userEvent.setup();
-    render(<Redirect />);
-    await user.click(screen.getByRole('button', { name: 'Ver Lyra' }));
+    const card = document.createElement('button');
+    document.body.append(card);
+    const user = await openModal({ focusOnClose: () => card });
 
     await user.keyboard('{Escape}');
 
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Card da Lyra' })).toHaveFocus());
+    await waitFor(() => expect(card).toHaveFocus());
+    card.remove();
   });
 
   it('o corpo é um grupo focável, com o anel de foco para dentro', () => {
@@ -152,22 +151,35 @@ describe('Drawer', () => {
     expect(body).toHaveTextContent('Corpo');
   });
 
+  it('corpo de formulário não é parada do Tab', () => {
+    renderOpen({ form: true });
+
+    expect(screen.queryByRole('group')).not.toBeInTheDocument();
+  });
+
+  it('o rodapé fica fora do corpo que rola', () => {
+    renderOpen({ footer: <button type="button">Salvar</button> });
+
+    const body = screen.getByRole('group', { name: 'Detalhes do ambiente' });
+    expect(body).not.toContainElement(screen.getByRole('button', { name: 'Salvar' }));
+  });
+
+  it('rodapé escondido continua montado, só para o leitor de tela', () => {
+    renderOpen({ footer: <p role="status">Ambiente salvo.</p>, footerHidden: true });
+
+    expect(screen.getByRole('status').parentElement).toHaveClass('sr-only');
+  });
+
   it('closeRef aponta para o botão de fechar', () => {
     const closeRef = createRef<HTMLButtonElement>();
-    render(
-      <Drawer open onOpenChange={() => {}} label="Ambiente Vega" header="x" closeRef={closeRef}>
-        Corpo
-      </Drawer>,
-    );
+    renderOpen({ closeRef });
 
-    expect(closeRef.current).toBe(screen.getByRole('button', { name: 'Fechar painel' }));
+    expect(closeRef.current).toBe(close());
   });
 
   it('Tab fica preso dentro', async () => {
-    const user = await openDrawer();
-    const close = screen.getByRole('button', { name: 'Fechar painel' });
-    const edit = screen.getByRole('button', { name: 'Editar' });
-    await waitFor(() => expect(close).toHaveFocus());
+    const user = await openModal();
+    await waitFor(() => expect(close()).toHaveFocus());
 
     // O corpo é uma parada do Tab, para rolar pelo teclado.
     await user.tab();
@@ -175,10 +187,10 @@ describe('Drawer', () => {
     await user.tab();
     expect(screen.getByRole('link', { name: 'AC-1234' })).toHaveFocus();
     await user.tab();
-    expect(edit).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Salvar' })).toHaveFocus();
     await user.tab();
-    expect(close).toHaveFocus();
-    await user.tab({ shift: true });
-    expect(edit).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Copiar' })).toHaveFocus();
+    await user.tab();
+    expect(close()).toHaveFocus();
   });
 });

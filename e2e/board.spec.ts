@@ -1,4 +1,4 @@
-// O board e o drawer de ponta a ponta: navegador, web, API e banco de testes.
+// O board e o modal de ponta a ponta: navegador, web, API e banco de testes.
 import { expect, test, type Page } from '@playwright/test';
 import { expectAccessibleScreen } from './support/a11y';
 import { resetDb } from './support/db';
@@ -61,7 +61,8 @@ const button = (page: Page, name: string) => page.getByRole('button', { name, ex
 const textbox = (page: Page, name: string) => page.getByRole('textbox', { name });
 const column = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
 const card = (page: Page, name: string) => page.getByRole('link', { name, exact: true });
-const drawer = (page: Page, name: string) => page.getByRole('dialog', { name: `Ambiente ${name}` });
+const envModal = (page: Page, name: string) =>
+  page.getByRole('dialog', { name: `Ambiente ${name}` });
 // Os tokens aparecem em minúsculas só por estilo.
 const token = (page: Page, text: string) =>
   page.getByRole('button', { name: new RegExp(`^${text}$`, 'i') });
@@ -137,18 +138,18 @@ test('board mostra colunas, contagens, alinhados e divergência', async ({ page 
   );
 
   await card(page, 'Hydra').click();
-  const panel = drawer(page, 'Hydra');
+  const panel = envModal(page, 'Hydra');
   await expect(panel).toContainText('Serviços divergentes');
   await expect(panel.getByRole('table', { name: 'Serviços do ambiente' })).toBeVisible();
   await expect(panel.getByRole('row')).toHaveText([
     /Serviço.*Branch.*Deploy/,
-    /ui.*feat\/AC-88-recorrencia.*Manual.*há 3 horas.*alinhado/,
-    /server.*feat\/AC-88-recorrencia.*alinhado/,
-    /batch.*main.*diverge/,
+    /ui.*feat\/AC-88-recorrencia.*Manual.*há 3 horas.*Alinhado/,
+    /server.*feat\/AC-88-recorrencia.*Alinhado/,
+    /batch.*main.*Diverge/,
   ]);
 });
 
-test('destaque fica na URL e sobrevive a abrir e fechar o drawer', async ({ page }) => {
+test('destaque fica na URL e sobrevive a abrir e fechar o modal', async ({ page }) => {
   await openBoard(page);
 
   await token(page, '2 Em uso').click();
@@ -158,10 +159,10 @@ test('destaque fica na URL e sobrevive a abrir e fechar o drawer', async ({ page
 
   await card(page, 'Lyra').click();
   await expect(page).toHaveURL('/p/atlas/ambientes/lyra?destaque=uso');
-  await expect(drawer(page, 'Lyra')).toBeVisible();
+  await expect(envModal(page, 'Lyra')).toBeVisible();
   await page.keyboard.press('Escape');
 
-  await expect(drawer(page, 'Lyra')).toBeHidden();
+  await expect(envModal(page, 'Lyra')).toBeHidden();
   await expect(page).toHaveURL('/p/atlas?destaque=uso');
   await expect(token(page, '2 Em uso')).toHaveAttribute('aria-pressed', 'true');
   await page.reload();
@@ -178,10 +179,10 @@ test('abrir pelo teclado, fechar com Esc e voltar ao card', async ({ page }) => 
 
   await card(page, 'Lyra').focus();
   await page.keyboard.press('Enter');
-  await expect(drawer(page, 'Lyra')).toBeVisible();
-  await expect(button(page, 'Fechar painel')).toBeFocused();
-  // O corpo é uma parada do Tab, depois vêm "Liberar" (o Lyra está em uso), "Editar" e "Bloquear" do
-  // rodapé, e o foco não sai do painel.
+  await expect(envModal(page, 'Lyra')).toBeVisible();
+  await expect(button(page, 'Fechar')).toBeFocused();
+  // O corpo é uma parada do Tab, depois vêm "Liberar" (o Lyra está em uso), "Editar" e "Bloquear",
+  // no alto do corpo, e o foco não sai do modal.
   await page.keyboard.press('Tab');
   await expect(page.getByRole('group', { name: 'Detalhes do ambiente' })).toBeFocused();
   await page.keyboard.press('Tab');
@@ -191,19 +192,36 @@ test('abrir pelo teclado, fechar com Esc e voltar ao card', async ({ page }) => 
   await page.keyboard.press('Tab');
   await expect(button(page, 'Bloquear')).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(button(page, 'Fechar painel')).toBeFocused();
+  await expect(button(page, 'Copiar link do ambiente')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(button(page, 'Fechar')).toBeFocused();
 
   await page.keyboard.press('Escape');
-  await expect(drawer(page, 'Lyra')).toBeHidden();
+  await expect(envModal(page, 'Lyra')).toBeHidden();
   await expect(page).toHaveURL('/p/atlas');
   await expectKeepsFocus(page, card(page, 'Lyra'));
 
   // O histórico do navegador também abre e fecha.
   await page.goForward();
-  await expect(drawer(page, 'Lyra')).toBeVisible();
+  await expect(envModal(page, 'Lyra')).toBeVisible();
   await page.goBack();
-  await expect(drawer(page, 'Lyra')).toBeHidden();
+  await expect(envModal(page, 'Lyra')).toBeHidden();
   await expectKeepsFocus(page, card(page, 'Lyra'));
+});
+
+test('em 375px, o aviso do link copiado vai para uma linha própria', async ({ page }) => {
+  await openBoard(page);
+  await page.setViewportSize(PHONE);
+  await card(page, 'Lyra').click();
+  const dialog = envModal(page, 'Lyra');
+  await button(page, 'Copiar link do ambiente').click();
+
+  // Copiou ou não (depende da permissão do navegador): o aviso não espreme o caminho.
+  const notice = dialog.getByRole('status').filter({ hasText: /copi/i });
+  await expect(notice).toBeVisible();
+  const close = (await button(page, 'Fechar').boundingBox())!;
+  expect((await notice.boundingBox())!.y).toBeGreaterThanOrEqual(close.y + close.height);
+  await expectNoOverflow(page, '[role="dialog"]', 'topo com aviso');
 });
 
 test('clique duplo no card abre uma vez só, e Esc fecha', async ({ page }) => {
@@ -216,11 +234,11 @@ test('clique duplo no card abre uma vez só, e Esc fecha', async ({ page }) => {
   const onBoard = await position();
 
   await card(page, 'Lyra').dblclick();
-  await expect(drawer(page, 'Lyra')).toBeVisible();
+  await expect(envModal(page, 'Lyra')).toBeVisible();
   expect(await position()).toBe(onBoard + 1);
   await page.keyboard.press('Escape');
 
-  await expect(drawer(page, 'Lyra')).toBeHidden();
+  await expect(envModal(page, 'Lyra')).toBeHidden();
   await expect(page).toHaveURL('/p/atlas?destaque=uso');
   await expectKeepsFocus(page, card(page, 'Lyra'));
   expect(await position()).toBe(onBoard);
@@ -230,10 +248,10 @@ test('link direto, fechar, foco no card', async ({ page }) => {
   await openBoard(page);
 
   await page.goto('/p/atlas/ambientes/vega');
-  await expect(drawer(page, 'Vega')).toBeVisible();
-  await button(page, 'Fechar painel').click();
+  await expect(envModal(page, 'Vega')).toBeVisible();
+  await button(page, 'Fechar').click();
 
-  await expect(drawer(page, 'Vega')).toBeHidden();
+  await expect(envModal(page, 'Vega')).toBeHidden();
   await expect(page).toHaveURL('/p/atlas');
   await expectKeepsFocus(page, card(page, 'Vega'));
 
@@ -259,21 +277,21 @@ test('Atualizar mostra um ambiente inserido por fora', async ({ page }) => {
   await expect(button(page, 'Atualizar o board')).toBeFocused();
 });
 
-test('ambiente arquivado por fora com o drawer aberto volta ao board', async ({ page }) => {
+test('ambiente arquivado por fora com o modal aberto volta ao board', async ({ page }) => {
   await openBoard(page);
   await card(page, 'Vega').click();
-  await expect(drawer(page, 'Vega')).toBeVisible();
+  await expect(envModal(page, 'Vega')).toBeVisible();
 
   await archiveEnvironment('atlas', 'vega');
   await focusTab(page);
 
   await expect(page.getByRole('alert')).toContainText('Ambiente não encontrado');
-  await expect(drawer(page, 'Vega')).toBeHidden();
+  await expect(envModal(page, 'Vega')).toBeHidden();
   await expect(page).toHaveURL('/p/atlas');
   await expectKeepsFocus(page, heading(page, 'Board'));
 });
 
-test('falha de rede mantém os dados no board e no drawer, e "Tentar de novo" recupera', async ({
+test('falha de rede mantém os dados no board e no modal, e "Tentar de novo" recupera', async ({
   page,
 }) => {
   await openBoard(page);
@@ -291,7 +309,7 @@ test('falha de rede mantém os dados no board e no drawer, e "Tentar de novo" re
   await expect(refreshStatus(page)).toHaveText('');
 
   await card(page, 'Lyra').click();
-  const panel = drawer(page, 'Lyra');
+  const panel = envModal(page, 'Lyra');
   await expect(panel.getByRole('alert')).toContainText('Não foi possível atualizar o board');
   await expect(panel).toContainText('AC-1234');
 
@@ -299,7 +317,7 @@ test('falha de rede mantém os dados no board e no drawer, e "Tentar de novo" re
   await panel.getByRole('button', { name: 'Tentar de novo' }).click();
 
   await expect(panel.getByRole('alert')).toBeHidden();
-  await expectKeepsFocus(page, button(page, 'Fechar painel'));
+  await expectKeepsFocus(page, button(page, 'Fechar'));
 });
 
 test('trocar de projeto pelo seletor mantém o foco nele, e o projeto sumir leva ao título', async ({
@@ -316,11 +334,11 @@ test('trocar de projeto pelo seletor mantém o foco nele, e o projeto sumir leva
   await expectKeepsFocus(page, projectSelect(page));
 
   await card(page, 'Vega').click();
-  await expect(drawer(page, 'Vega')).toBeVisible();
+  await expect(envModal(page, 'Vega')).toBeVisible();
   await archiveProject('atlas');
   await focusTab(page);
 
-  await expect(drawer(page, 'Vega')).toBeHidden();
+  await expect(envModal(page, 'Vega')).toBeHidden();
   await expectKeepsFocus(page, heading(page, 'Projeto não encontrado'));
 });
 
@@ -339,7 +357,7 @@ async function expectScreen(page: Page, screen: string) {
   await page.setViewportSize(DESKTOP);
 }
 
-test('em 1280px e 375px, board (com e sem destaque), drawer, vazio e modal sem violações do axe, alvos de 44px e sem rolagem horizontal da página', async ({
+test('em 1280px e 375px, board (com e sem destaque), modal, vazio e modal sem violações do axe, alvos de 44px e sem rolagem horizontal da página', async ({
   page,
 }) => {
   test.slow();
@@ -375,14 +393,16 @@ test('em 1280px e 375px, board (com e sem destaque), drawer, vazio e modal sem v
 
   for (const name of ['Hydra', LONG_NAME]) {
     await card(page, name).click();
-    await expect(drawer(page, name)).toBeVisible();
-    await expectScreen(page, `drawer ${name}`);
+    await expect(envModal(page, name)).toBeVisible();
+    await expectScreen(page, `modal ${name}`);
     await page.setViewportSize(PHONE);
-    // O corpo do drawer tem rolagem própria: a medida da página não o alcança.
-    await expectNoOverflow(page, '[aria-label="Detalhes do ambiente"]', `drawer ${name}`);
+    // O corpo do modal tem rolagem própria: a medida da página não o alcança.
+    await expectNoOverflow(page, '[aria-label="Detalhes do ambiente"]', `modal ${name}`);
+    // O topo fica fora do corpo: o modal corta o que sobra, e a medida dele denuncia.
+    await expectNoOverflow(page, '[role="dialog"]', `topo ${name}`);
     await page.setViewportSize(DESKTOP);
     await page.keyboard.press('Escape');
-    await expect(drawer(page, name)).toBeHidden();
+    await expect(envModal(page, name)).toBeHidden();
   }
 
   await button(page, 'Novo ambiente (coluna Livres)').click();

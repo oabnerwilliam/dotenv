@@ -19,7 +19,7 @@ export function ProjectNotFound({ slug, vanished }: ProjectNotFoundProps) {
   const target = defaultProject(data ?? [], member?.defaultProjectSlug);
   const heading = useRef<HTMLHeadingElement>(null);
 
-  // Só quando o foco foi junto com a tela antiga (um card, um drawer, um modal): quem está na
+  // Só quando o foco foi junto com a tela antiga (um card, um modal): quem está na
   // nav ou no menu continua onde está.
   useEffect(() => {
     if (vanished && document.activeElement === document.body) heading.current?.focus();
