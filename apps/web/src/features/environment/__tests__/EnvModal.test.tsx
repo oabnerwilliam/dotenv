@@ -68,7 +68,15 @@ async function openDirect(environment: EnvironmentView) {
     section('Ligado a')
       .getAllByRole('term')
       .map((term) => term.textContent);
-  return { ...app, board, dialog, panel, section, linked, labels };
+  /** O `dd` do rótulo, em "Detalhes"; `null` se a linha não existe. */
+  const detail = (label: string) =>
+    (section('Detalhes').queryByText(label, { selector: 'dt' })?.nextElementSibling ??
+      null) as HTMLElement;
+  const detailLabels = () =>
+    section('Detalhes')
+      .getAllByRole('term')
+      .map((term) => term.textContent);
+  return { ...app, board, dialog, panel, section, linked, labels, detail, detailLabels };
 }
 
 beforeEach(() => {
@@ -451,11 +459,11 @@ describe('o conteúdo do modal', () => {
     expect(app.panel.getAllByText('Hydra', { selector: 'span.lowercase' })).toHaveLength(2);
     expect(app.panel.getByText('Externo')).toBeInTheDocument();
     expect(app.panel.getByText('Em uso').closest('p')).toHaveTextContent('Status: Em uso');
-    expect(app.panel.getByText(`desde ${when(BOARD_HYDRA.statusSince)}`)).toBeInTheDocument();
+    expect(app.detail('Desde')).toHaveTextContent(when(BOARD_HYDRA.statusSince));
     expect(app.panel.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
       'Ligado a',
       'Serviços',
-      'Pessoas',
+      'Detalhes',
     ]);
   });
 
@@ -494,7 +502,7 @@ describe('o conteúdo do modal', () => {
     await waitFor(() => expect(app.panel.getByRole('button', { name: 'Editar' })).toHaveFocus());
   });
 
-  it('em uso: Ligado a, Serviços e Pessoas com a origem de cada dado', async () => {
+  it('em uso: Ligado a, Serviços e Detalhes com a origem de cada dado', async () => {
     const [ui, server, batch] = BOARD_HYDRA.services;
     const app = await openDirect({
       ...BOARD_HYDRA,
@@ -524,9 +532,14 @@ describe('o conteúdo do modal', () => {
     expect(time).toHaveTextContent('há 3 horas');
     expect(time).toHaveAttribute('title', when(ui!.deployedAt!));
 
-    const [dev, qa] = app.section('Pessoas').getAllByRole('listitem');
-    expect(dev).toHaveTextContent('DevCaio F.Código');
-    expect(qa).toHaveTextContent('QAMarina T.Manual');
+    expect(app.detailLabels()).toEqual(['Dev', 'QA', 'Desde', 'Último deploy']);
+    expect(app.detail('Dev')).toHaveTextContent('Caio F.Código');
+    expect(app.detail('QA')).toHaveTextContent('Marina T.Manual');
+    // As datas do app não têm origem.
+    expect(app.detail('Desde').textContent).toBe(when(BOARD_HYDRA.statusSince));
+    const deployed = app.detail('Último deploy').querySelector('time');
+    expect(app.detail('Último deploy').textContent).toBe('há 3 horas');
+    expect(deployed).toHaveAttribute('title', when(BOARD_HYDRA.lastDeployAt!));
   });
 
   it('o aviso de divergência nomeia o serviço e a linha é marcada', async () => {
@@ -585,24 +598,27 @@ describe('o conteúdo do modal', () => {
     );
   });
 
-  it('reservado: a reserva e a nota entram em "Ligado a", como manuais', async () => {
+  it('reservado: a nota fica em "Ligado a"; quem reservou e o prazo, em "Detalhes"', async () => {
     const app = await openDirect(BOARD_TEMP);
 
-    expect(app.labels()).toEqual([
-      'Ticket:',
-      'Status do ticket:',
-      'Branch:',
-      'Reserva:',
-      'Nota da reserva:',
-    ]);
-    expect(app.linked('Reserva')).toHaveTextContent(
-      `Sofia N. · até ${when(BOARD_TEMP.reservation!.expiresAt!)} Manual`,
-    );
+    expect(app.labels()).toEqual(['Ticket:', 'Status do ticket:', 'Branch:', 'Nota da reserva:']);
     expect(app.linked('Nota da reserva')).toHaveTextContent(
       'Validar os filtros antes da demonstração. Manual',
     );
     // Vazio não tem origem.
     expect(app.linked('Status do ticket').textContent).toBe('—Não informado');
+    expect(app.detailLabels()).toEqual([
+      'Dev',
+      'QA',
+      'Reservado por',
+      'Expira',
+      'Desde',
+      'Último deploy',
+    ]);
+    expect(app.detail('Reservado por')).toHaveTextContent('Sofia N.Manual');
+    expect(app.detail('Expira')).toHaveTextContent(
+      `${when(BOARD_TEMP.reservation!.expiresAt!)}Manual`,
+    );
     expect(app.panel.queryByText('Ambiente bloqueado')).not.toBeInTheDocument();
     expect(app.panel.queryByText('Serviços divergentes')).not.toBeInTheDocument();
   });
@@ -613,7 +629,7 @@ describe('o conteúdo do modal', () => {
       reservation: { ...BOARD_TEMP.reservation!, expiresAt: null, note: null },
     });
 
-    expect(app.linked('Reserva')).toHaveTextContent('Sofia N. · até liberar Manual');
+    expect(app.detail('Expira')).toHaveTextContent('até liberarManual');
     expect(app.linked('Nota da reserva')).toBeNull();
   });
 
@@ -629,17 +645,24 @@ describe('o conteúdo do modal', () => {
       'Ticket:',
       'Status do ticket:',
       'Branch:',
-      'Reserva:',
       'Nota da reserva:',
-      'Bloqueado por:',
       'Motivo:',
-      'Desde:',
-      'Previsão:',
     ]);
-    expect(app.linked('Bloqueado por')).toHaveTextContent('Bruno M. Manual');
     expect(app.linked('Motivo')).toHaveTextContent('Migração de banco Manual');
-    expect(app.linked('Desde')).toHaveTextContent(`${when(block!.createdAt)} Manual`);
-    expect(app.linked('Previsão')).toHaveTextContent(`${when(block!.forecast!)} Manual`);
+    expect(app.detailLabels()).toEqual([
+      'Dev',
+      'QA',
+      'Reservado por',
+      'Expira',
+      'Bloqueado por',
+      'Previsão',
+      'Desde',
+      'Último deploy',
+    ]);
+    expect(app.detail('Bloqueado por')).toHaveTextContent('Bruno M.Manual');
+    expect(app.detail('Previsão')).toHaveTextContent(`${when(block!.forecast!)}Manual`);
+    // O "desde" é o do status exibido: quando o ambiente foi bloqueado.
+    expect(app.detail('Desde').textContent).toBe(when(BOARD_HOMOLOG.statusSince));
   });
 
   it('bloqueio sem previsão mostra "—", sem origem', async () => {
@@ -648,10 +671,10 @@ describe('o conteúdo do modal', () => {
       block: { ...BOARD_HOMOLOG.block!, forecast: null },
     });
 
-    expect(app.linked('Previsão').textContent).toBe('—Não informado');
+    expect(app.detail('Previsão').textContent).toBe('—Não informado');
   });
 
-  it('ticket, pessoas e branch vazios mostram "—"', async () => {
+  it('ticket, pessoas, branch e deploy vazios mostram "—"', async () => {
     const app = await openDirect({
       ...BOARD_VEGA,
       services: boardServices([null, null, null]),
@@ -666,11 +689,9 @@ describe('o conteúdo do modal', () => {
     const row = app.section('Serviços').getByRole('rowheader', { name: 'ui' }).closest('tr')!;
     expect(within(row).getAllByText('Não informado')).toHaveLength(2);
     expect(within(row).queryByText('Manual')).not.toBeInTheDocument();
-    const people = app.section('Pessoas').getAllByRole('listitem');
-    expect(people.map((item) => item.textContent)).toEqual([
-      'Dev—Não informado',
-      'QA—Não informado',
-    ]);
+    for (const label of ['Dev', 'QA', 'Último deploy']) {
+      expect(app.detail(label).textContent).toBe('—Não informado');
+    }
   });
 
   it('serviço sem branch diz "sem branch" na coluna de consistência', async () => {

@@ -9,7 +9,6 @@ import { Button } from '../../components/ui/Button';
 import { LargeModal } from '../../components/ui/LargeModal';
 import { Tag } from '../../components/ui/Tag';
 import { useMember } from '../../lib/auth';
-import { dataHora } from '../../lib/tempo';
 import { useRescueFocus } from '../../lib/useRescueFocus';
 import { BlockModal } from '../actions/BlockModal';
 import { ReleaseModal } from '../actions/ReleaseModal';
@@ -18,10 +17,10 @@ import { DivergenceNote } from '../board/ConsistencyLabel';
 import { TICKET_NOTICE_TITLE, TicketNoticeText } from '../board/TicketNotice';
 import { useProject } from '../projects/ProjectScope';
 import { DiscardDialog } from '../../components/ui/DiscardDialog';
+import { DetailsPanel } from './DetailsPanel';
 import { EditForm } from './EditForm';
 import { EnvActions } from './EnvActions';
 import { LinkedSection } from './LinkedSection';
-import { PeopleSection } from './PeopleSection';
 import { ServicesTable } from './ServicesTable';
 import { StatusBadge } from './StatusBadge';
 import { firstField, useEditSession } from './useEditSession';
@@ -57,7 +56,7 @@ export function EnvModal({
   onChanged,
   onReload,
 }: EnvModalProps) {
-  const { name, type, status, statusSince, block, consistency } = environment;
+  const { name, type, status, block, consistency } = environment;
   const member = useMember();
   const { slug } = useProject();
   // Livre reserva; reservado e em uso liberam, se a pessoa puder; todos menos o bloqueado
@@ -212,11 +211,7 @@ export function EnvModal({
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-3 md:px-7 lg:col-start-2 lg:row-start-1 lg:border-l lg:border-line lg:bg-surface-2 lg:px-5 lg:pt-7">
           <StatusBadge status={status} />
-          <p className="text-sm text-fg-muted">
-            {editing
-              ? 'editando informações'
-              : `desde ${dataHora(new Date(statusSince), new Date())}`}
-          </p>
+          {editing && <p className="text-sm text-fg-muted">editando informações</p>}
         </div>
         <div className="flex min-w-0 flex-col gap-7 px-4 pt-5 pb-7 md:px-7 lg:col-start-1 lg:row-start-2">
           {/* `contents`: a caixa só observa o foco, sem entrar no layout. */}
@@ -271,15 +266,21 @@ export function EnvModal({
               )}
               <LinkedSection environment={environment} />
               <ServicesTable environment={environment} onChanged={onChanged} />
-              <PeopleSection environment={environment} onChanged={onChanged} />
             </>
           )}
         </div>
         <div className="flex min-w-0 flex-col gap-4 border-t border-line px-4 py-5 md:px-7 lg:col-start-2 lg:row-start-2 lg:border-t-0 lg:border-l lg:bg-surface-2 lg:p-5">
-          {editing && (
+          {editing ? (
             <p className="text-[12.5px] leading-normal text-fg-muted">
               O que você alterar fica marcado como <Tag>Manual</Tag>.
             </p>
+          ) : (
+            <>
+              <DetailsPanel environment={environment} onChanged={onChanged} />
+              <p className="text-[12.5px] leading-normal text-fg-muted">
+                Campos editados à mão ficam marcados como Manual e os deploys não os sobrescrevem.
+              </p>
+            </>
           )}
         </div>
       </div>
