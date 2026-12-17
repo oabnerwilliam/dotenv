@@ -130,7 +130,7 @@ Destaque (token pressionado), transição de 200ms:
 
 ## Modal do ambiente (`features/environment/EnvModal`)
 Telas `App-Ambiente*`. Textos, estados e foco em SCREENS.md > "Board e modal do ambiente (fase 1)".
-- **Topo:** caminho em texto (`slug` do projeto em mono `›` Board `›` `EnvName inline`), 13.5px `fg-muted`; `CopyLinkButton` ("Copiar link do ambiente", `Link` 18, com "Link copiado" em `role="status"`) e o X.
+- **Topo:** caminho em texto (`slug` do projeto em mono `›` Board `›` `EnvName inline`), 13.5px `fg-muted`; `CopyLinkButton` ("Copiar link do ambiente", `Link` 18, com "Link copiado" em `role="status"`) e o X. Abaixo de `md`, o aviso vai para uma linha própria no topo, sem espremer o caminho (a tela aprovada o mostra ao lado; vale este texto).
 - **Duas colunas a partir de `lg`** (principal e lateral de 380px, fundo `surface-2`, borda esquerda `line`). Abaixo, uma só, nesta ordem: nome, status, ações, avisos, "Ligado a", "Serviços" e "Detalhes".
 - **Nome:** `EnvName lg` e a `Tag` do tipo.
 - **Status** (`StatusBadge`, no alto da lateral): caixa de 44px, `rounded-sm`, borda `status/60`, fundo `status/16`, ponto de 8px e o texto na cor. Só mostra, não é botão.
