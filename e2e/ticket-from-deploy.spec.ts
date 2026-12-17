@@ -1,5 +1,5 @@
 // Ticket pela branch deployada (fase 2, história 19): o aviso do pipeline numa branch com ticket
-// preenche o ticket vazio do ambiente; um deploy de outro ticket não o troca, e card e drawer
+// preenche o ticket vazio do ambiente; um deploy de outro ticket não o troca, e card e modal
 // avisam.
 import { expect, test, type Page } from '@playwright/test';
 import {
@@ -71,19 +71,19 @@ test('o deploy preenche o ticket vazio; outro ticket não o troca e vira aviso, 
   await expect(card(page)).toContainText('Serviço em outro ticket: ABC-13.');
   await card(page).screenshot({ path: 'test-results/homologacao/ticket-deploy-card.png' });
 
-  // Só teclado: o link do card abre o drawer.
+  // Só teclado: o link do card abre o modal.
   await card(page).getByRole('link', { name: 'lyra', exact: true }).focus();
   await page.keyboard.press('Enter');
-  const drawer = page.getByRole('dialog', { name: 'Ambiente lyra' });
-  await expect(drawer).toBeVisible();
-  await expect(drawer.getByText('Deploy em outro ticket').locator('..')).toContainText(
+  const envModal = page.getByRole('dialog', { name: 'Ambiente lyra' });
+  await expect(envModal).toBeVisible();
+  await expect(envModal.getByText('Deploy em outro ticket').locator('..')).toContainText(
     'Fora do ticket do ambiente (ABC-12): web em ABC-13. Para trocar o ticket, use Editar.',
   );
   // O ticket veio do aviso do pipeline: a origem diz isso.
-  const ticketRow = drawer.locator('dd').filter({ hasText: 'ABC-12' }).first();
+  const ticketRow = envModal.locator('dd').filter({ hasText: 'ABC-12' }).first();
   await expect(ticketRow).toContainText('Pipeline');
-  await expectAccessibleScreen(page, 'drawer com deploy em outro ticket');
-  await drawer.screenshot({ path: 'test-results/homologacao/ticket-deploy-drawer-desktop.png' });
+  await expectAccessibleScreen(page, 'modal com deploy em outro ticket');
+  await envModal.screenshot({ path: 'test-results/homologacao/ticket-deploy-modal-desktop.png' });
 
   // O histórico mostra o ticket preenchido pelo deploy, sem autor.
   await page.goto('/p/atlas/historico');
@@ -100,10 +100,10 @@ test('os avisos cabem em desktop e em 375px, com alvos de 44px', async ({ page }
     await expect(card(page)).toContainText('outro ticket');
     await expectNoHorizontalScroll(page, `card com aviso de ticket, ${name}`);
     await page.goto('/p/atlas/ambientes/lyra');
-    const drawer = page.getByRole('dialog', { name: 'Ambiente lyra' });
-    await expect(drawer.getByText('Deploy em outro ticket')).toBeVisible();
-    await expectNoHorizontalScroll(page, `drawer com aviso de ticket, ${name}`);
-    await expectTargetSizes(drawer, `drawer com aviso de ticket, ${name}`);
-    await drawer.screenshot({ path: `test-results/homologacao/ticket-deploy-drawer-${name}.png` });
+    const envModal = page.getByRole('dialog', { name: 'Ambiente lyra' });
+    await expect(envModal.getByText('Deploy em outro ticket')).toBeVisible();
+    await expectNoHorizontalScroll(page, `modal com aviso de ticket, ${name}`);
+    await expectTargetSizes(envModal, `modal com aviso de ticket, ${name}`);
+    await envModal.screenshot({ path: `test-results/homologacao/ticket-deploy-modal-${name}.png` });
   }
 });

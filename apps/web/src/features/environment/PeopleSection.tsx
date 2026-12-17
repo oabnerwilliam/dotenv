@@ -3,7 +3,7 @@ import { Avatar } from '../../components/ui/Avatar';
 import { NotInformed } from '../../components/ui/NotInformed';
 import { useRescueFocus } from '../../lib/useRescueFocus';
 import { RestoreDevButton } from '../actions/RestoreButton';
-import { DrawerSection } from './DrawerSection';
+import { EnvSection } from './EnvSection';
 import { OriginTag } from './OriginTag';
 
 type PeopleSectionProps = {
@@ -34,7 +34,7 @@ export function PeopleSection({ environment, onChanged }: PeopleSectionProps) {
   );
 
   return (
-    <DrawerSection title="Pessoas">
+    <EnvSection title="Pessoas">
       <ul className="flex flex-col gap-4" {...rescue}>
         {people.map(({ role, person }) => (
           <li key={role} className="flex flex-wrap items-center gap-x-3.5 gap-y-2">
@@ -71,6 +71,6 @@ export function PeopleSection({ environment, onChanged }: PeopleSectionProps) {
           </li>
         ))}
       </ul>
-    </DrawerSection>
+    </EnvSection>
   );
 }

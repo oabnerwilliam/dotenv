@@ -38,7 +38,7 @@ describe('TicketNoticeLine (card)', () => {
   });
 });
 
-describe('TicketNoticeText (drawer)', () => {
+describe('TicketNoticeText (modal)', () => {
   it('outro ticket: nomeia o ticket do ambiente como foi gravado e cada serviço', () => {
     expect(
       text(

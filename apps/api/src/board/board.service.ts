@@ -17,7 +17,7 @@ export class BoardService {
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
-  /** Todos os ambientes ativos do projeto, por nome, com o que o card e o drawer mostram. */
+  /** Todos os ambientes ativos do projeto, por nome, com o que o card e o modal mostram. */
   async get(teamId: string, projectSlug: string): Promise<Board> {
     const project = await this.projects.findOwned(teamId, projectSlug);
     const projectId = project.id;

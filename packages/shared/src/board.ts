@@ -72,7 +72,7 @@ const blockViewSchema = z.object({
   createdAt: dateTimeSchema,
 });
 
-// Um ambiente com tudo o que o card e o drawer mostram.
+// Um ambiente com tudo o que o card e o modal mostram.
 export const environmentViewSchema = z.object({
   id: z.string(),
   slug: z.string(),

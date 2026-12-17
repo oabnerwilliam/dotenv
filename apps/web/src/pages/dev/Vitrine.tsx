@@ -2,22 +2,24 @@
 // Não vai para o build de produção; o `scripts/check-bundle.mjs` confere isso.
 import { envStatusSchema, STATUS_LABEL, type EnvironmentView } from '@env/shared';
 import { ArrowUp, Lock, RefreshCw, Settings } from 'lucide-react';
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import { EnvName } from '../../components/env/EnvName';
 import { Avatar } from '../../components/ui/Avatar';
 import { Banner } from '../../components/ui/Banner';
 import { Button } from '../../components/ui/Button';
 import { ChipRadioGroup } from '../../components/ui/ChipRadioGroup';
-import { Drawer } from '../../components/ui/Drawer';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Field } from '../../components/ui/Field';
 import { IconButton } from '../../components/ui/IconButton';
+import { LargeModal } from '../../components/ui/LargeModal';
 import { Modal } from '../../components/ui/Modal';
 import { Select } from '../../components/ui/Select';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { Switch } from '../../components/ui/Switch';
 import { Tag } from '../../components/ui/Tag';
 import { EnvCard } from '../../features/board/EnvCard';
+import { EnvSection } from '../../features/environment/EnvSection';
+import { StatusBadge } from '../../features/environment/StatusBadge';
 import { TERMO_EQUIPE } from '../../lib/termos';
 
 const STATUSES = envStatusSchema.options;
@@ -489,73 +491,62 @@ function ReserveModal() {
   );
 }
 
-function DrawerSection({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-3.5">
-      <div className="flex items-center gap-3">
-        <h3 className="text-sm font-semibold text-(--status)">{title}</h3>
-        <span aria-hidden="true" className="h-px flex-1 bg-(--status)/35" />
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function EnvDrawer() {
+function EnvLargeModal() {
   const [open, setOpen] = useState(false);
+  const closeRef = useRef<HTMLButtonElement>(null);
 
   return (
     <>
       <Button variant="accent" prompt onClick={() => setOpen(true)}>
-        Abrir drawer
+        Abrir modal largo
       </Button>
-      <Drawer
+      <LargeModal
         open={open}
         onOpenChange={setOpen}
         label="Ambiente Lyra"
         status="uso"
+        closeRef={closeRef}
         header={
-          <>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <EnvName name="Lyra" size="lg" status="uso" />
-              <Tag>Interno</Tag>
-            </div>
-            <p className="text-sm text-fg-muted">
-              Status: <span className="font-semibold text-(--status)">{STATUS_LABEL.uso}</span> ·
-              desde há 3 dias
-            </p>
-          </>
+          <p className="text-[13.5px] text-fg-muted">
+            <span className="font-mono">atlas</span> <span aria-hidden="true">›</span> Board
+          </p>
         }
         footer={
           <>
-            <Button variant="accent" className="flex-1">
-              Editar
+            <Button variant="accent" prompt className="max-md:basis-full">
+              Salvar alterações
             </Button>
-            <Button variant="orange" className="flex-1">
-              <Lock {...icon} />
-              Bloquear
+            <Button variant="ghost" className="max-md:basis-full">
+              Cancelar
             </Button>
           </>
         }
       >
-        <DrawerSection title="Ligado a">
-          <dl className="grid grid-cols-[110px_minmax(0,1fr)] gap-x-2 gap-y-4 text-[15px]">
-            <dt className="text-[13px] text-fg-muted">Ticket:</dt>
-            <dd className="font-mono font-bold">AC-1234</dd>
-            <dt className="text-[13px] text-fg-muted">Branch:</dt>
-            <dd className="font-mono wrap-anywhere text-fg-soft">feat/AC-1234-checkout</dd>
-          </dl>
-        </DrawerSection>
-        <DrawerSection title="Pessoas">
-          <div className="flex items-center gap-3.5">
-            <Avatar name="Marina Teste Lima" status="uso" size={44} />
-            <div className="flex flex-col">
-              <span className="text-[13px] text-fg-muted">Dev</span>
-              <span className="text-[17px]">Marina Teste Lima</span>
-            </div>
+        <div className="flex flex-col gap-7 px-4 py-6 md:px-7">
+          <div className="flex flex-wrap items-center gap-3">
+            <EnvName name="Lyra" size="lg" status="uso" />
+            <Tag>Interno</Tag>
+            <StatusBadge status="uso" />
           </div>
-        </DrawerSection>
-      </Drawer>
+          <EnvSection title="Ligado a">
+            <dl className="grid grid-cols-[110px_minmax(0,1fr)] gap-x-2 gap-y-4 text-[15px]">
+              <dt className="text-[13px] text-fg-muted">Ticket:</dt>
+              <dd className="font-mono font-bold">AC-1234</dd>
+              <dt className="text-[13px] text-fg-muted">Branch:</dt>
+              <dd className="font-mono wrap-anywhere text-fg-soft">feat/AC-1234-checkout</dd>
+            </dl>
+          </EnvSection>
+          <EnvSection title="Pessoas">
+            <div className="flex items-center gap-3.5">
+              <Avatar name="Marina Teste Lima" status="uso" size={44} />
+              <div className="flex flex-col">
+                <span className="text-[13px] text-fg-muted">Dev</span>
+                <span className="text-[17px]">Marina Teste Lima</span>
+              </div>
+            </div>
+          </EnvSection>
+        </div>
+      </LargeModal>
     </>
   );
 }
@@ -641,10 +632,10 @@ export function Vitrine() {
   return (
     <main className="mx-auto flex max-w-content flex-col gap-10 px-4 py-6 sm:px-6">
       <h1 className="font-mono text-2xl font-semibold">Vitrine de componentes</h1>
-      <Section title="Modal e drawer">
+      <Section title="Modais">
         <Row>
           <ReserveModal />
-          <EnvDrawer />
+          <EnvLargeModal />
         </Row>
       </Section>
       <Buttons />

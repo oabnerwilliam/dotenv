@@ -25,11 +25,11 @@ async function openModal(page: Page) {
   return modal;
 }
 
-async function openDrawer(page: Page) {
-  await page.getByRole('button', { name: 'Abrir drawer' }).click();
-  const drawer = page.getByRole('dialog', { name: 'Ambiente Lyra' });
-  await expect(drawer).toBeVisible();
-  return drawer;
+async function openLargeModal(page: Page) {
+  await page.getByRole('button', { name: 'Abrir modal largo' }).click();
+  const modal = page.getByRole('dialog', { name: 'Ambiente Lyra' });
+  await expect(modal).toBeVisible();
+  return modal;
 }
 
 test('a vitrine não tem violações sérias de acessibilidade', async ({ page }) => {
@@ -55,8 +55,8 @@ test('a vitrine não tem violações sérias de acessibilidade', async ({ page }
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
 
-  await openDrawer(page);
-  expect(await seriousViolations(page), 'drawer aberto').toEqual([]);
+  await openLargeModal(page);
+  expect(await seriousViolations(page), 'modal largo aberto').toEqual([]);
 });
 
 test('todo alvo tem pelo menos 44px', async ({ page }) => {
@@ -74,7 +74,7 @@ test('todo alvo tem pelo menos 44px', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
 
-  await expectTargetSizes(await openDrawer(page), 'drawer aberto');
+  await expectTargetSizes(await openLargeModal(page), 'modal largo aberto');
 });
 
 /** Anda com Tab até o elemento receber o foco: só assim vale o `:focus-visible` do teclado. */
@@ -163,15 +163,15 @@ test('o select aberto fica abaixo do gatilho, com a mesma largura', async ({ pag
   await expect(modal).toBeVisible();
 });
 
-test('em 375px o drawer ocupa a largura toda e o modal cabe na tela', async ({ page }) => {
+test('em 375px o modal largo ocupa a tela toda e o modal de ação cabe nela', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   const pageWidth = () => page.evaluate(() => document.documentElement.scrollWidth);
   expect(await pageWidth(), 'sem rolagem horizontal').toBeLessThanOrEqual(375);
 
-  const drawer = await openDrawer(page);
-  expect(await drawer.boundingBox()).toEqual({ x: 0, y: 0, width: 375, height: 667 });
+  const large = await openLargeModal(page);
+  expect(await large.boundingBox()).toEqual({ x: 0, y: 0, width: 375, height: 667 });
   await page.keyboard.press('Escape');
-  await expect(drawer).toBeHidden();
+  await expect(large).toBeHidden();
 
   const modal = await openModal(page);
   const box = (await modal.boundingBox())!;

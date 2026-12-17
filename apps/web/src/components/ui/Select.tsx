@@ -147,7 +147,7 @@ export function Select({
               action?.onSelect();
             }}
             className={cn(
-              // `z-50` fica acima de drawer e modal.
+              // `z-50` fica acima dos modais.
               'z-50 max-h-(--radix-select-content-available-height) w-(--radix-select-trigger-width) overflow-hidden rounded-md border border-line-strong bg-surface p-1.5 text-fg shadow-[0_16px_40px_rgb(0_0_0/.55)]',
               // A lista do seletor compacto é estreita: nomes longos quebram em vez de sumir.
               compact && 'break-all',

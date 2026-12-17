@@ -1,4 +1,4 @@
-// O resumo e a frase de consistência de branches, no card e no drawer. A conta vem pronta da API
+// O resumo e a frase de consistência de branches, no card e no modal. A conta vem pronta da API
 // (`analisarBranches`); aqui só se escolhem as palavras.
 import type { EnvironmentView } from '@env/shared';
 import { Check, TriangleAlert } from 'lucide-react';
@@ -28,7 +28,7 @@ function names(list: string[], max: number) {
 
 type ConsistencyLabelProps = {
   consistency: Consistency;
-  /** Nomeia todos os divergentes (drawer). No card, a partir de três só o primeiro aparece. */
+  /** Nomeia todos os divergentes (modal). No card, a partir de três só o primeiro aparece. */
   full?: boolean;
 };
 
@@ -63,7 +63,7 @@ export function ConsistencyLabel({ consistency, full = false }: ConsistencyLabel
 
 type DivergenceNoteProps = {
   environment: EnvironmentView;
-  /** Nomeia todos os divergentes (drawer). No card, a partir de quatro entram três. */
+  /** Nomeia todos os divergentes (modal). No card, a partir de quatro entram três. */
   full?: boolean;
   className?: string;
 };

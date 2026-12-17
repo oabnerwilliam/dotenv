@@ -1,5 +1,5 @@
 // Tudo o que o formulário de edição precisa além dos campos: abrir, enviar, conflito, recarregar
-// e cancelar. Quem usa é o `EnvironmentDrawer`, que desenha o rodapé e o aviso de descarte.
+// e cancelar. Quem usa é o `EnvModal`, que desenha o rodapé e o aviso de descarte.
 import { editEnvironmentSchema, type EditEnvironment, type EnvironmentView } from '@env/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useId, useRef, useState, type FormEvent } from 'react';

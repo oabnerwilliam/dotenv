@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 
 /**
- * Devolve o foco a quem abriu a camada (modal ou drawer).
+ * Devolve o foco a quem abriu a camada (um modal).
  *
  * Sem `Dialog.Trigger`, o Radix cancela a restauração padrão e tenta focar um gatilho que não
  * existe. Aqui guardamos o elemento focado na abertura e o focamos de novo no fechamento.

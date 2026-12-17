@@ -64,8 +64,8 @@ test('o aviso preenche o serviço vazio; o manual mostra o detectado e restaura 
   await page.setViewportSize({ width: 1280, height: 720 });
   await setup(page);
   await page.goto('/p/atlas/ambientes/lyra');
-  const drawer = page.getByRole('dialog', { name: 'Ambiente lyra' });
-  await expect(drawer).toBeVisible();
+  const envModal = page.getByRole('dialog', { name: 'Ambiente lyra' });
+  await expect(envModal).toBeVisible();
 
   // `api` vazio: recebeu o deploy, com a origem "Pipeline".
   await expect(row(page, 'api')).toContainText('feat/ABC-12');
@@ -76,8 +76,8 @@ test('o aviso preenche o serviço vazio; o manual mostra o detectado e restaura 
   await expect(row(page, 'web')).toContainText('Manual');
   await expect(row(page, 'web')).toContainText('Detectado');
   await expect(row(page, 'web')).toContainText(DETECTED);
-  await expectAccessibleScreen(page, 'drawer com deploy detectado');
-  await drawer.screenshot({ path: 'test-results/homologacao/deploy-detectado-desktop.png' });
+  await expectAccessibleScreen(page, 'modal com deploy detectado');
+  await envModal.screenshot({ path: 'test-results/homologacao/deploy-detectado-desktop.png' });
 
   // Só teclado.
   const restore = page.getByRole('button', { name: 'Restaurar a branch de web' });
@@ -94,15 +94,15 @@ test('o aviso preenche o serviço vazio; o manual mostra o detectado e restaura 
   await expect(page.getByText(/Editado por Dona Acme/).first()).toBeVisible();
 });
 
-test('o drawer com o detectado cabe em desktop e em 375px, com alvos de 44px', async ({ page }) => {
+test('o modal com o detectado cabe em desktop e em 375px, com alvos de 44px', async ({ page }) => {
   await setup(page);
   for (const { name, size } of VIEWPORTS) {
     await page.setViewportSize(size);
     await page.goto('/p/atlas/ambientes/lyra');
-    const drawer = page.getByRole('dialog', { name: 'Ambiente lyra' });
+    const envModal = page.getByRole('dialog', { name: 'Ambiente lyra' });
     await expect(row(page, 'web')).toContainText('Detectado');
     await expectNoHorizontalScroll(page, `deploy detectado, ${name}`);
-    await expectTargetSizes(drawer, `deploy detectado, ${name}`);
-    await drawer.screenshot({ path: `test-results/homologacao/deploy-detectado-${name}.png` });
+    await expectTargetSizes(envModal, `deploy detectado, ${name}`);
+    await envModal.screenshot({ path: `test-results/homologacao/deploy-detectado-${name}.png` });
   }
 });

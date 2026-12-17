@@ -3,7 +3,7 @@ import { GitBranch } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { NotInformed } from '../../components/ui/NotInformed';
 import { dataHora } from '../../lib/tempo';
-import { DrawerSection } from './DrawerSection';
+import { EnvSection } from './EnvSection';
 import { OriginTag } from './OriginTag';
 
 /** Uma linha de "Ligado a". Sem `value`, o dado não foi informado e não tem origem. */
@@ -68,7 +68,7 @@ function rows(environment: EnvironmentView, now: Date): Row[] {
 
 export function LinkedSection({ environment }: { environment: EnvironmentView }) {
   return (
-    <DrawerSection title="Ligado a">
+    <EnvSection title="Ligado a">
       {/* Abaixo de 768px, o rótulo fica acima do valor. */}
       <dl className="grid grid-cols-1 items-baseline gap-x-2 gap-y-1 md:grid-cols-[140px_minmax(0,1fr)] md:gap-y-4">
         {rows(environment, new Date()).map(({ label, value, origin }) => (
@@ -87,6 +87,6 @@ export function LinkedSection({ environment }: { environment: EnvironmentView })
           </div>
         ))}
       </dl>
-    </DrawerSection>
+    </EnvSection>
   );
 }

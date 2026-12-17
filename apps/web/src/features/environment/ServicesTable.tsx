@@ -7,7 +7,7 @@ import { useRescueFocus } from '../../lib/useRescueFocus';
 import { RestoreButton } from '../actions/RestoreButton';
 import { ConsistencyLabel } from '../board/ConsistencyLabel';
 import { SettingsLink } from '../settings/SettingsLink';
-import { DrawerSection } from './DrawerSection';
+import { EnvSection } from './EnvSection';
 import { OriginTag } from './OriginTag';
 
 const HEADER = 'h-9 px-1.5 py-1.5 text-left font-normal first:pl-3 last:pr-2.5';
@@ -19,7 +19,7 @@ type ServicesTableProps = {
   onChanged: () => void;
 };
 
-/** A seção "Serviços" do drawer: o resumo de consistência e uma linha por serviço. */
+/** A seção "Serviços" do modal: o resumo de consistência e uma linha por serviço. */
 export function ServicesTable({ environment, onChanged }: ServicesTableProps) {
   const { services, consistency } = environment;
   const now = new Date();
@@ -30,7 +30,7 @@ export function ServicesTable({ environment, onChanged }: ServicesTableProps) {
   });
 
   return (
-    <DrawerSection
+    <EnvSection
       title="Serviços"
       summary={consistency && <ConsistencyLabel consistency={consistency} full />}
     >
@@ -82,7 +82,7 @@ export function ServicesTable({ environment, onChanged }: ServicesTableProps) {
           </table>
         </div>
       )}
-    </DrawerSection>
+    </EnvSection>
   );
 }
 

@@ -1,4 +1,4 @@
-// O aviso de ticket das branches (fase 2, história 19), no card e no drawer. A conta vem pronta da
+// O aviso de ticket das branches (fase 2, história 19), no card e no modal. A conta vem pronta da
 // API (`avisoDeTicket`): `other` quando algum serviço está numa branch de outro ticket, `several`
 // quando o ambiente está sem ticket e os serviços estão em tickets diferentes (por isso o deploy
 // não o preencheu). Aqui só se escolhem as palavras.
@@ -18,7 +18,7 @@ function sentence(items: ReactNode[], last = ' e ', separator = ', ') {
 /** Chave de ticket ou nome de serviço: dado em mono, como foi gravado. */
 const data = (value: string) => <span className="font-mono">{value}</span>;
 
-/** Título do aviso no drawer. */
+/** Título do aviso no modal. */
 export const TICKET_NOTICE_TITLE: Record<TicketNotice['kind'], string> = {
   other: 'Deploy em outro ticket',
   several: 'Ticket não preenchido',
@@ -48,7 +48,7 @@ type TextProps = {
   ticketKey: string | null;
 };
 
-/** O texto completo do drawer: cada ticket com os serviços que estão nele. */
+/** O texto completo do modal: cada ticket com os serviços que estão nele. */
 export function TicketNoticeText({ notice, ticketKey }: TextProps) {
   // "ui e server em PAY-88; batch em PAY-91"
   const groups = sentence(

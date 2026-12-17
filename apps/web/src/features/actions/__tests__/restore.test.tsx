@@ -1,4 +1,4 @@
-// "Restaurar" no drawer: o serviço editado à mão volta ao deploy detectado.
+// "Restaurar" no modal do ambiente: o serviço editado à mão volta ao deploy detectado.
 import type { EnvironmentView, RestoreServiceInput } from '@env/shared';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
@@ -108,7 +108,7 @@ afterEach(() => {
   act(() => void 0);
 });
 
-describe('deploy detectado no drawer', () => {
+describe('deploy detectado no modal do ambiente', () => {
   it('mostra o detectado só no serviço manual que diverge, com a fonte e a hora', async () => {
     restoreBackend();
     open();

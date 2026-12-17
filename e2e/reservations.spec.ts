@@ -1,4 +1,4 @@
-// Reservar pelo card e liberar pelo drawer, de ponta a ponta: navegador, web, API e banco de testes.
+// Reservar pelo card e liberar pelo modal, de ponta a ponta: navegador, web, API e banco de testes.
 import { expect, test, type Page } from '@playwright/test';
 import { expectAccessibleScreen } from './support/a11y';
 import { resetDb } from './support/db';
@@ -20,7 +20,8 @@ test.beforeEach(async () => {
 });
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
-const drawer = (page: Page, name: string) => page.getByRole('dialog', { name: `Ambiente ${name}` });
+const envModal = (page: Page, name: string) =>
+  page.getByRole('dialog', { name: `Ambiente ${name}` });
 const dialog = (page: Page, name: string) => page.getByRole('dialog', { name });
 
 /** Entra como dona, cria a equipe pela tela e abre o board com o Vega livre. */
@@ -35,7 +36,7 @@ async function openBoard(page: Page) {
   await page.goto('/p/atlas');
 }
 
-test('reserva pelo card e libera pelo drawer', async ({ page }) => {
+test('reserva pelo card e libera pelo modal', async ({ page }) => {
   await openBoard(page);
 
   await page.getByRole('link', { name: 'Reservar Vega', exact: true }).click();
@@ -48,10 +49,12 @@ test('reserva pelo card e libera pelo drawer', async ({ page }) => {
   await reserve.getByRole('button', { name: /Confirmar reserva/ }).click();
   await expect(reserve).toBeHidden();
 
-  // O drawer fica aberto, agora com a reserva e a ação de liberar.
-  await expect(drawer(page, 'Vega')).toBeVisible();
-  await expect(drawer(page, 'Vega').getByText('Reservado', { exact: true }).first()).toBeVisible();
-  await expect(drawer(page, 'Vega').getByText('AC-77').first()).toBeVisible();
+  // O modal fica aberto, agora com a reserva e a ação de liberar.
+  await expect(envModal(page, 'Vega')).toBeVisible();
+  await expect(
+    envModal(page, 'Vega').getByText('Reservado', { exact: true }).first(),
+  ).toBeVisible();
+  await expect(envModal(page, 'Vega').getByText('AC-77').first()).toBeVisible();
 
   await button(page, 'Liberar').click();
   const release = dialog(page, 'Liberar Vega');
@@ -59,7 +62,7 @@ test('reserva pelo card e libera pelo drawer', async ({ page }) => {
   await release.getByRole('button', { name: /Liberar ambiente/ }).click();
   await expect(release).toBeHidden();
 
-  await expect(drawer(page, 'Vega').getByText('Livre', { exact: true }).first()).toBeVisible();
+  await expect(envModal(page, 'Vega').getByText('Livre', { exact: true }).first()).toBeVisible();
   await expect(button(page, 'Reservar')).toBeVisible();
   await expect(button(page, 'Liberar')).toHaveCount(0);
 });

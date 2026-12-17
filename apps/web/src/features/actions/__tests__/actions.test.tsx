@@ -1,4 +1,4 @@
-// Reservar e liberar pelo app: do card ou do drawer até o board atualizado.
+// Reservar e liberar pelo app: do card ou do modal do ambiente até o board atualizado.
 import type { EnvironmentView, ReleaseInput, ReserveInput } from '@env/shared';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
@@ -124,7 +124,7 @@ describe('reservar', () => {
       },
     ]);
     expect(app.router.state.location.search).toBe('');
-    // O drawer agora oferece liberar, não reservar.
+    // O modal agora oferece liberar, não reservar.
     expect(await screen.findByRole('button', { name: 'Liberar' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Reservar' })).toBeNull();
   });
@@ -152,7 +152,7 @@ describe('reservar', () => {
     expect(screen.getByText('O ambiente mudou enquanto você decidia.')).toBeInTheDocument();
   });
 
-  it('o drawer só oferece Reservar em ambiente livre', async () => {
+  it('o modal do ambiente só oferece Reservar em ambiente livre', async () => {
     actionsBackend([BOARD_HYDRA]);
     openAt('/p/atlas/ambientes/hydra');
 

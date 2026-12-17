@@ -33,7 +33,8 @@ test.beforeEach(async () => {
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const card = (page: Page, name: string) => page.getByRole('link', { name, exact: true });
 const column = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
-const drawer = (page: Page, name: string) => page.getByRole('dialog', { name: `Ambiente ${name}` });
+const envModal = (page: Page, name: string) =>
+  page.getByRole('dialog', { name: `Ambiente ${name}` });
 const form = (page: Page, name: string) =>
   page.getByRole('form', { name: `Editar informações de ${name}` });
 const textbox = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true });
@@ -52,7 +53,7 @@ async function openEditForm(page: Page) {
   await seedProject(ATLAS);
   await page.goto('/p/atlas');
   await card(page, 'Lyra').click();
-  await expect(drawer(page, 'Lyra')).toBeVisible();
+  await expect(envModal(page, 'Lyra')).toBeVisible();
   await button(page, 'Editar').click();
   await expect(form(page, 'Lyra')).toBeVisible();
 }
@@ -60,7 +61,7 @@ async function openEditForm(page: Page) {
 // Outro ticket: a `main` seria neutra (a base não diverge) e não mostraria divergência.
 const OUTRA = 'feat/AC-9999-outra';
 
-test('editar a branch de um serviço mostra a divergência no card e no drawer, e grava o evento', async ({
+test('editar a branch de um serviço mostra a divergência no card e no modal, e grava o evento', async ({
   page,
 }) => {
   await openEditForm(page);
@@ -75,12 +76,12 @@ test('editar a branch de um serviço mostra a divergência no card e no drawer, 
   await expect(button(page, 'Editar')).toBeFocused();
   await expect(page.getByRole('status').filter({ hasText: 'Ambiente salvo.' })).toHaveCount(1);
   await expect(page).toHaveURL('/p/atlas/ambientes/lyra');
-  const panel = drawer(page, 'Lyra');
+  const panel = envModal(page, 'Lyra');
   await expect(panel).toContainText('3/4 · batch diverge');
   await expect(
     panel.getByRole('row', { name: /batch.*feat\/AC-9999-outra.*diverge/ }),
   ).toBeVisible();
-  // O card, atrás do drawer, já mudou também.
+  // O card, atrás do modal, já mudou também.
   await expect(page.getByRole('article', { name: 'Lyra', includeHidden: true })).toContainText(
     '3/4 · batch diverge',
   );
@@ -105,7 +106,7 @@ test('salvar o uso muda o card de coluna, e cancelar não grava nada', async ({ 
 
   await expect(form(page, 'Lyra')).toBeHidden();
   await expect(button(page, 'Editar')).toBeFocused();
-  await expect(drawer(page, 'Lyra')).toContainText('Nova tela de checkout');
+  await expect(envModal(page, 'Lyra')).toContainText('Nova tela de checkout');
   expect(await editedEvents('atlas', 'lyra')).toEqual([]);
 
   // Reabrir mostra o que está salvo, não o digitado.
@@ -115,10 +116,10 @@ test('salvar o uso muda o card de coluna, e cancelar não grava nada', async ({ 
   await page.getByRole('radio', { name: 'Livre' }).click();
   await button(page, 'Salvar alterações').click();
   await expect(form(page, 'Lyra')).toBeHidden();
-  await expect(drawer(page, 'Lyra')).toContainText('Status: Livre');
+  await expect(envModal(page, 'Lyra')).toContainText('Status: Livre');
   await page.keyboard.press('Escape');
 
-  await expect(drawer(page, 'Lyra')).toBeHidden();
+  await expect(envModal(page, 'Lyra')).toBeHidden();
   await expect(
     column(page, 'Livres').getByRole('link', { name: 'Lyra', exact: true }),
   ).toBeVisible();
@@ -126,6 +127,19 @@ test('salvar o uso muda o card de coluna, e cancelar não grava nada', async ({ 
     0,
   );
   expect(await editedEvents('atlas', 'lyra')).toHaveLength(1);
+});
+
+test('mudar a largura durante a edição não perde o digitado', async ({ page }) => {
+  await openEditForm(page);
+  const branch = service(page, 'batch').getByRole('textbox', { name: 'Branch' });
+  await branch.fill(OUTRA);
+
+  // Passa de duas colunas a uma, em tela cheia, e volta.
+  await page.setViewportSize({ width: 375, height: 667 });
+  await expect(branch).toHaveValue(OUTRA);
+  await expect(button(page, 'Salvar alterações')).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await expect(branch).toHaveValue(OUTRA);
 });
 
 test('com alteração, Esc pergunta antes de descartar', async ({ page }) => {
@@ -144,7 +158,7 @@ test('com alteração, Esc pergunta antes de descartar', async ({ page }) => {
 
   await page.keyboard.press('Escape');
   await alert.getByRole('button', { name: 'Descartar' }).click();
-  await expect(drawer(page, 'Lyra')).toBeHidden();
+  await expect(envModal(page, 'Lyra')).toBeHidden();
   await expect(page).toHaveURL('/p/atlas');
   await expect(card(page, 'Lyra')).toBeFocused();
   expect(await editedEvents('atlas', 'lyra')).toEqual([]);
@@ -174,7 +188,7 @@ test('outra pessoa salvou antes: o aviso aparece, o digitado fica e Recarregar t
   await person(page, 'QA').fill('Lia');
   await button(page, 'Salvar alterações').click();
   await expect(form(page, 'Lyra')).toBeHidden();
-  await expect(drawer(page, 'Lyra')).toContainText('Lia');
+  await expect(envModal(page, 'Lyra')).toContainText('Lia');
   expect(await editedEvents('atlas', 'lyra')).toHaveLength(1);
 });
 

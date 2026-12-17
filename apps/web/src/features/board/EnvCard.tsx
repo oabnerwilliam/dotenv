@@ -10,7 +10,7 @@ import { dataHora, tempoRelativo } from '../../lib/tempo';
 import { ConsistencyLabel, DivergenceNote } from './ConsistencyLabel';
 import { TicketNoticeLine } from './TicketNotice';
 
-/** Vai no `state` da navegação: fechar o drawer aberto por um card é voltar no histórico. */
+/** Vai no `state` da navegação: fechar o modal aberto por um card é voltar no histórico. */
 export const FROM_CARD = { fromCard: true };
 
 type EnvCardProps = {
@@ -47,7 +47,7 @@ export function EnvCard({ env, actions }: EnvCardProps) {
             to={{ pathname: `ambientes/${env.slug}`, search }}
             state={FROM_CARD}
             data-env={env.id}
-            // Segunda ativação antes de o drawer cobrir o card (clique duplo, Enter repetido): o
+            // Segunda ativação antes de o modal cobrir o card (clique duplo, Enter repetido): o
             // `Link` ainda compara com o endereço anterior e empilharia outra entrada igual. O
             // `window.location` já mudou.
             onClick={(event) => {

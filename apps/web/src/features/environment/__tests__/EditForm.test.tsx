@@ -1,4 +1,4 @@
-// O formulário de editar as informações do ambiente, pelo app inteiro: abrir o drawer, apertar
+// O formulário de editar as informações do ambiente, pelo app inteiro: abrir o modal, apertar
 // "Editar", preencher e salvar. A API é a de mentira de `test/board.ts`, que valida o corpo com o
 // schema de verdade e confere a `version`.
 import type { EnvironmentView } from '@env/shared';
@@ -28,7 +28,7 @@ afterEach(() => {
   });
 });
 
-const drawer = (name: string) => screen.findByRole('dialog', { name: `Ambiente ${name}` });
+const envModal = (name: string) => screen.findByRole('dialog', { name: `Ambiente ${name}` });
 const editButton = () => screen.getByRole('button', { name: 'Editar' });
 const saveButton = () => screen.getByRole('button', { name: 'Salvar alterações' });
 // Dev e QA têm lista de sugestões: para o leitor de tela são caixas de combinação.
@@ -38,7 +38,7 @@ const service = (name: string) => screen.getByRole('group', { name });
 const branch = (name: string) => within(service(name)).getByRole('textbox', { name: 'Branch' });
 const deploy = (name: string) => within(service(name)).getByLabelText('Deploy (horário local)');
 
-/** Abre o drawer do ambiente e o formulário de editar. */
+/** Abre o modal do ambiente e o formulário de editar. */
 async function openEdit(environment: EnvironmentView = BOARD_HYDRA, path?: string) {
   const board = boardBackend([environment]);
   membersBackend();
@@ -46,7 +46,7 @@ async function openEdit(environment: EnvironmentView = BOARD_HYDRA, path?: strin
   meAnswers(MEMBER);
   projectsBackend([ATLAS]);
   const app = renderApp(path ?? `/p/atlas/ambientes/${environment.slug}`);
-  const dialog = await drawer(environment.name);
+  const dialog = await envModal(environment.name);
   if (!path) await app.user.click(await within(dialog).findByRole('button', { name: 'Editar' }));
   await screen.findByRole('form', { name: `Editar informações de ${environment.name}` });
   const address = () => app.router.state.location.pathname + app.router.state.location.search;
@@ -190,11 +190,11 @@ describe('salvar', () => {
     expect(screen.queryByRole('form')).not.toBeInTheDocument();
     expect(await screen.findByText('Ambiente salvo.')).toBeInTheDocument();
     expect(
-      within(screen.getByRole('dialog')).getByText(/^Em uso$/, { selector: 'span' }),
-    ).toBeInTheDocument();
+      within(screen.getByRole('dialog')).getByText('Status:', { selector: 'span' }).closest('p'),
+    ).toHaveTextContent('Status: Em uso');
     expect(within(screen.getByRole('dialog')).getByText('AC-12')).toBeInTheDocument();
     expect(app.address()).toBe('/p/atlas/ambientes/vega');
-    // O card atrás do drawer mudou de coluna.
+    // O card atrás do modal mudou de coluna.
     const emUso = screen.getByRole('region', { name: 'Em uso', hidden: true });
     expect(within(emUso).getByRole('link', { name: 'Vega', hidden: true })).toBeInTheDocument();
   });
