@@ -43,7 +43,7 @@ Não tem tarefas, testes detalhados nem critérios de aceite fechados: isso entr
 | Fase 2 | 15 | 2 | 10 | 27 (a 18 não existe) |
 | Fase 3 | 7 | 0 | 1 | 8 |
 | Fase 4 | 3 | 0 | 0 | 3 (a 01 foi dividida em 01a, 01b e 01c) |
-| Manutenção | 9 | 3 | 3 | 15 |
+| Manutenção | 9 | 3 | 4 | 16 |
 | Navegação | 5 | 0 | 0 | 5 |
 
 Nenhuma história em desenvolvimento: o app está publicado na VPS (fase 3), e três testes do Deploy ficaram em [`pendencias.md`](pendencias.md). O que não está concluído espera a vez.
@@ -69,7 +69,7 @@ Ordem geral de prioridade entre as trilhas, definida pelo usuário em 2026-12-11
 Ainda não entraram na ordem de prioridade; entram quando o usuário decidir.
 
 - **Fase 2:** [23](fase-2/23-ligar-observacoes-guardadas.md) (a implementar), [27](fase-2/27-identidade-e-atribuir-a-mim.md) (a dependência da nav 04 já está cumprida), [22](fase-2/22-varias-branches-base.md), [13](fase-2/13-sync-na-interface.md) e os adaptadores [14](fase-2/14-adaptador-gitlab.md) a [17](fase-2/17-adaptador-taiga.md) (quando uma equipe pedir).
-- **Chore:** [06 Ajustes de interface](chore/06-ajustes-de-interface.md) (a planejar; tem mudança visual grande, que volta para o usuário aprovar) e [14 Limite por token de ingestão](chore/14-limite-por-token-de-ingestao.md) (a planejar).
+- **Chore:** [06 Ajustes de interface](chore/06-ajustes-de-interface.md) (a planejar; tem mudança visual grande, que volta para o usuário aprovar), [14 Limite por token de ingestão](chore/14-limite-por-token-de-ingestao.md) (a planejar) e [16 Modal do ambiente centralizado](chore/16-modal-centralizado.md) (a planejar).
 - **Fase 3** (em execução, à frente desta fila): a publicação em VPS com Docker, [seis histórias sequenciais](fase-3/README.md) ([spec da infra](../superpowers/specs/2026-12-01-infra-vps-design.md)).
 - **Fase 4:** [01 Entrar em uma equipe ou criar a sua](fase-4/01-entrar-ou-criar-equipe.md), dividida em [01a](fase-4/01a-isolamento-e-spec.md) e [01b](fase-4/01b-criar-equipe-aberta.md) (concluídas) e [01c](fase-4/01c-entrar-em-equipe.md) (concluídas).
 - **Pendências** sem história: [`pendencias.md`](pendencias.md).
@@ -156,7 +156,7 @@ Seis histórias **em sequência** (cada PR depende do anterior), mais a 07 (sem 
 
 **Concluídas (9):** 01 Portões locais recortados · 02 Limpeza de pendências · 03 Trecho do GitHub Actions usa a action `notify-deploy` · 04 Action v2 (só a base do .env) · 05 `safeFetch` cancelável e reserva pela hora do banco · 12 Deploy na branch base não marca o ambiente "em uso" ([PR #99](https://github.com/oabnerwilliam/dotenv/pull/99)) · 07 Redeploy é deploy novo; "mesmo deploy" só dentro da janela ([PR #101](https://github.com/oabnerwilliam/dotenv/pull/101)) · 13 Leitura de redeploy depois de um aviso do mesmo commit ([PR #103](https://github.com/oabnerwilliam/dotenv/pull/103)) · 15 Modal do ambiente no lugar do drawer ([PR #131](https://github.com/oabnerwilliam/dotenv/pull/131)).
 
-**Faltam (6):**
+**Faltam (7):**
 
 | # | Item | Tipo | Estado | Fila |
 |---|---|---|---|---|
@@ -166,6 +166,7 @@ Seis histórias **em sequência** (cada PR depende do anterior), mais a 07 (sem 
 | [10](chore/10-sem-resumo-com-um-servico.md) | Sem resumo "1/1 alinhado" quando o ambiente tem um só serviço | chore | a implementar | 7 |
 | [06](chore/06-ajustes-de-interface.md) | Ajustes de interface (tabela de deploys, dicas dos campos, cards compactos do board) | chore | a planejar | — |
 | [14](chore/14-limite-por-token-de-ingestao.md) | Limite por token de ingestão e poda do Histórico | chore | a planejar | — |
+| [16](chore/16-modal-centralizado.md) | Modal do ambiente centralizado na vertical | chore | a planejar | — |
 
 ---
 
