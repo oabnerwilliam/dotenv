@@ -43,7 +43,7 @@ Não tem tarefas, testes detalhados nem critérios de aceite fechados: isso entr
 | Fase 2 | 15 | 2 | 10 | 27 (a 18 não existe) |
 | Fase 3 | 7 | 0 | 1 | 8 |
 | Fase 4 | 3 | 0 | 0 | 3 (a 01 foi dividida em 01a, 01b e 01c) |
-| Manutenção | 8 | 4 | 3 | 15 |
+| Manutenção | 9 | 3 | 3 | 15 |
 | Navegação | 5 | 0 | 0 | 5 |
 
 Nenhuma história em desenvolvimento: o app está publicado na VPS (fase 3), e três testes do Deploy ficaram em [`pendencias.md`](pendencias.md). O que não está concluído espera a vez.
@@ -56,7 +56,7 @@ Ordem geral de prioridade entre as trilhas, definida pelo usuário em 2026-12-11
 
 | # | Trilha e história | Estado | O que tem pela frente |
 |---|---|---|---|
-| 1 | Fase 2 · [21 Botão "Usar" no drawer](fase-2/21-botao-usar.md) | a planejar | Planejar. Abre caminho para a 25. Admin pode usar no reservado? E o Dev e o QA dependem da 27 (identidade): decidir no planejamento. |
+| 1 | Fase 2 · [21 Botão "Usar" no modal do ambiente](fase-2/21-botao-usar.md) | a planejar | Planejar. Abre caminho para a 25. Admin pode usar no reservado? E o Dev e o QA dependem da 27 (identidade): decidir no planejamento. |
 | 2 | Chore · [08 Título e status do ticket junto da chave](chore/08-titulo-do-ticket-junto-da-chave.md) e [09 Consulta de tickets não apaga o pedido de nova leitura](chore/09-ticketsync-reset-no-meio.md) | 08 a planejar (rascunho) · 09 a implementar | Irmãs (o mesmo relato de 2026-12-10): decidir no planejamento se vão num PR só. A 09 tem plano; a 08 ainda é rascunho. |
 | 3 | Fase 2 · [25 Deploy em ambiente reservado vira aviso](fase-2/25-deploy-em-ambiente-reservado.md) | a planejar | Depois da 21 (usa a ação "Usar" no reservado). |
 | 4 | Fase 2 · [26 Liga/desliga das automações por projeto](fase-2/26-liga-desliga-das-automacoes.md) | a implementar | Plano aprovado em 2026-12-11: pode ir direto para a implementação. |
@@ -104,7 +104,7 @@ Ainda não entraram na ordem de prioridade; entram quando o usuário decidir.
 
 | # | História | Estado | Fila |
 |---|---|---|---|
-| [21](fase-2/21-botao-usar.md) | Botão "Usar" no drawer | a planejar | 1 |
+| [21](fase-2/21-botao-usar.md) | Botão "Usar" no modal do ambiente | a planejar | 1 |
 | [25](fase-2/25-deploy-em-ambiente-reservado.md) | Deploy em ambiente reservado vira aviso (depois da 21) | a planejar | 3 |
 | [26](fase-2/26-liga-desliga-das-automacoes.md) | Liga/desliga das automações por projeto | a implementar | 4 |
 | [28](fase-2/28-atualizar-board-roda-leituras.md) | "Atualizar o board" roda as leituras e a regra do merge (admin) | a planejar | 5 |
@@ -154,13 +154,12 @@ Seis histórias **em sequência** (cada PR depende do anterior), mais a 07 (sem 
 
 [Pasta](chore/)
 
-**Concluídas (8):** 01 Portões locais recortados · 02 Limpeza de pendências · 03 Trecho do GitHub Actions usa a action `notify-deploy` · 04 Action v2 (só a base do .env) · 05 `safeFetch` cancelável e reserva pela hora do banco · 12 Deploy na branch base não marca o ambiente "em uso" ([PR #99](https://github.com/oabnerwilliam/dotenv/pull/99)) · 07 Redeploy é deploy novo; "mesmo deploy" só dentro da janela ([PR #101](https://github.com/oabnerwilliam/dotenv/pull/101)) · 13 Leitura de redeploy depois de um aviso do mesmo commit ([PR #103](https://github.com/oabnerwilliam/dotenv/pull/103)).
+**Concluídas (9):** 01 Portões locais recortados · 02 Limpeza de pendências · 03 Trecho do GitHub Actions usa a action `notify-deploy` · 04 Action v2 (só a base do .env) · 05 `safeFetch` cancelável e reserva pela hora do banco · 12 Deploy na branch base não marca o ambiente "em uso" ([PR #99](https://github.com/oabnerwilliam/dotenv/pull/99)) · 07 Redeploy é deploy novo; "mesmo deploy" só dentro da janela ([PR #101](https://github.com/oabnerwilliam/dotenv/pull/101)) · 13 Leitura de redeploy depois de um aviso do mesmo commit ([PR #103](https://github.com/oabnerwilliam/dotenv/pull/103)) · 15 Modal do ambiente no lugar do drawer ([PR #131](https://github.com/oabnerwilliam/dotenv/pull/131)).
 
-**Faltam (7):**
+**Faltam (6):**
 
 | # | Item | Tipo | Estado | Fila |
 |---|---|---|---|---|
-| [15](chore/15-modal-do-ambiente.md) | Modal do ambiente no lugar do drawer (pedido em 2026-12-17, à frente da fila) | chore | a implementar | — |
 | [08](chore/08-titulo-do-ticket-junto-da-chave.md) | Título e status do ticket chegam junto da chave (irmã da 09) | chore | a planejar (rascunho) | 2 |
 | [09](chore/09-ticketsync-reset-no-meio.md) | A consulta de tickets não apaga o pedido de nova leitura (irmã da 08) | fix | a implementar | 2 |
 | [11](chore/11-paginacao-dos-deploys-recentes.md) | Paginação dos "Deploys recentes" (5 por página; na subpágina "Aviso do pipeline") | chore | a implementar | 6 |
