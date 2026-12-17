@@ -141,6 +141,14 @@ test('em janela muito baixa, o link focado pelo teclado fica à vista', async ({
 
   const link = page.locator('main').getByRole('link', { name: 'Começar', exact: true });
   await expect(link).toBeFocused();
+  // A rolagem é suave: afirmar antes de ela parar aprovaria um link que passou de raspão.
+  await page.waitForFunction(
+    () =>
+      new Promise<boolean>((done) => {
+        const before = window.scrollY;
+        setTimeout(() => done(window.scrollY === before), 300);
+      }),
+  );
   await expect(link).toBeInViewport({ ratio: 0.99 });
 });
 
@@ -348,4 +356,24 @@ test('só com o teclado se vai do topo ao rodapé, e dele a uma página aberta',
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL('/sobre');
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+// Abaixo disso o texto lido não caberia sob o palco: ele fica solto e rola junto.
+test('em celular baixo o palco não prende, e o texto do meio da janela é o aceso', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 600 });
+  await page.goto('/');
+  await expect(page.getByRole('heading', HEADLINE)).toBeVisible();
+  await expect(page.locator('.landing-stage')).toHaveCSS('position', 'static');
+
+  // O fim do bloco logo abaixo do meio: ele ainda é o lido, e o seguinte já ocupa o resto.
+  for (const index of [1, 2]) {
+    await block(page, index).evaluate((element) => {
+      const end = element.getBoundingClientRect().bottom;
+      const below = document.documentElement.clientHeight * 0.55;
+      window.scrollTo({ top: window.scrollY + end - below, behavior: 'instant' });
+    });
+    await expect(block(page, index)).toHaveAttribute('data-active', 'true');
+  }
 });

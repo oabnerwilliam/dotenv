@@ -62,7 +62,7 @@ Ajustes feitos na implementação:
 - Em telas estreitas, a faixa de leitura do observador é o meio do espaço que sobra **embaixo** do palco, e não o meio da janela.
 - O brilho é um `radial-gradient` por estado, e só a opacidade muda; `filter: blur` e a troca de `background` redesenhariam a cada quadro.
 - O painel tem a altura do estado mais alto (um card invisível reserva o espaço): sem isto, em cima dos textos ele os empurraria a cada troca.
-- Em celular baixo (até 900px de largura e 760px de altura) os quatro tokens saem e o card aperta, para o texto lido caber embaixo do palco.
+- Em celular baixo (até 900px de largura e 760px de altura) os quatro tokens saem e o card aperta, para o texto lido caber embaixo do palco. Abaixo de 640px de altura o palco não prende: rola junto com os textos.
 - Abrir `/#palco` rola até a seção depois que a landing carrega. Recarregar no meio de outra posição volta ao topo (ou à âncora): o navegador não restaura, porque o conteúdo chega depois.
 
 ## Conteúdo

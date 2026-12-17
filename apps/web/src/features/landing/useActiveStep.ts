@@ -4,11 +4,16 @@ import { useEffect, useState, type RefObject } from 'react';
 const NARROW = '(max-width: 900px)';
 
 /**
- * A faixa fina em que um bloco de texto passa a valer. Lado a lado, é o meio da janela; com o
- * palco por cima, é o meio do espaço que sobra embaixo dele, onde o texto está à vista.
+ * A faixa fina em que um bloco de texto passa a valer. Lado a lado, ou com o palco solto (janela
+ * baixa), é o meio da janela; com o palco preso por cima, é o meio do espaço que sobra embaixo
+ * dele, onde o texto está à vista.
  */
 function readingBand(stage: HTMLElement | null): string {
-  if (!stage || !window.matchMedia(NARROW).matches) return '-49% 0px -49% 0px';
+  const covering =
+    stage !== null &&
+    window.matchMedia(NARROW).matches &&
+    getComputedStyle(stage).position === 'sticky';
+  if (!covering) return '-49% 0px -49% 0px';
   const viewport = document.documentElement.clientHeight;
   const covered = (parseFloat(getComputedStyle(stage).top) || 0) + stage.offsetHeight;
   const middle = Math.round((Math.min(covered, viewport * 0.8) + viewport) / 2);
