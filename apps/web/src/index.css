@@ -53,6 +53,7 @@
   --container-content: 1320px; /* conteúdo central */
   --container-drawer: 560px;
   --container-modal: 540px;
+  --container-modal-lg: 1080px; /* modal do ambiente */
   --spacing-sidebar: 244px;
   --spacing-sidebar-collapsed: 68px;
 
