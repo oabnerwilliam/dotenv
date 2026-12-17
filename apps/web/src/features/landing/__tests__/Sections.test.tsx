@@ -87,3 +87,37 @@ describe('landing: as seções', () => {
     }
   });
 });
+
+describe('landing: chamada final e rodapé', () => {
+  it('a chamada final leva ao login', async () => {
+    await openLanding();
+
+    const cta = section('Pare de perguntar no canal.');
+
+    expect(cta).toHaveAttribute('id', 'comecar');
+    expect(within(cta).getByRole('link', { name: 'Começar agora' })).toHaveAttribute(
+      'href',
+      '/login',
+    );
+    expect(cta).toHaveTextContent('GitHub somente leitura. Token do Jira guardado criptografado.');
+  });
+
+  it('o rodapé liga para Sobre, Privacidade e Termos', async () => {
+    await openLanding();
+
+    const footer = screen.getByRole('contentinfo');
+    const links = within(within(footer).getByRole('navigation', { name: 'Informações' }));
+
+    expect(links.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/sobre',
+      '/privacidade',
+      '/termos',
+    ]);
+  });
+
+  it('a página tem um único título principal', async () => {
+    await openLanding();
+
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+});

@@ -163,6 +163,11 @@
 /* Movimento das classes daqui: a regra global de movimento reduzido perde para elas na
    especificidade, então só existem para quem não pediu menos movimento. */
 @media (prefers-reduced-motion: no-preference) {
+  /* Os atalhos do topo rolam até a seção, só nesta página. */
+  html:has(.landing-curtain) {
+    scroll-behavior: smooth;
+  }
+
   @media (min-width: 901px) {
     .landing-step {
       transition: transform 0.5s;

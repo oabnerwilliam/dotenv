@@ -2,8 +2,10 @@
 import { domAnimation, LazyMotion } from 'motion/react';
 import { useEffect } from 'react';
 import { Bento } from './Bento';
+import { FinalCta } from './FinalCta';
 import { Hero } from './Hero';
 import './landing.css';
+import { LandingFooter } from './LandingFooter';
 import { LandingNav } from './LandingNav';
 import { More } from './More';
 import { Problem } from './Problem';
@@ -17,7 +19,8 @@ export function LandingPage() {
   // a posição ao recarregar), a seção ainda não existe.
   useEffect(() => {
     const { hash } = window.location;
-    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+    // `instant`: a rolagem suave da landing é para os cliques, não para quem acaba de chegar.
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'instant' });
   }, []);
 
   useEffect(() => {
@@ -46,8 +49,10 @@ export function LandingPage() {
             <AccentLine />
             <Bento />
             <More />
+            <FinalCta />
           </div>
         </main>
+        <LandingFooter />
       </div>
     </LazyMotion>
   );

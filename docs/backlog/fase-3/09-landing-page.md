@@ -94,7 +94,7 @@ Como visitante sem login, quero uma página que mostre o que o dotenv faz, para 
 
 **Arquivos:** criar `features/landing/{FinalCta,LandingFooter}.tsx`; mudar `LandingPage.tsx`, `docs/design/docs/SCREENS.md`, este arquivo e os índices do backlog.
 
-- [ ] **Testes que falham:** "Começar agora" tem `href="/login"`; o rodapé tem o `nav` "Informações" (`PublicLinks`); a página tem um só `h1`. e2e: só com teclado, do topo ao rodapé; 1024 e 768 sem rolagem lateral; axe na página inteira.
-- [ ] **Implementar.** Especificação §7 e §8. Rolagem suave das âncoras só na landing, e só sem movimento reduzido.
-- [ ] **Registrar** a tela em `SCREENS.md`.
+- [x] **Testes que falham:** "Começar agora" tem `href="/login"`; o rodapé tem o `nav` "Informações" (`PublicLinks`); a página tem um só `h1`. e2e: só com teclado, do topo ao rodapé; 1024 e 768 sem rolagem lateral; axe na página inteira.
+- [x] **Implementar.** Especificação §7 e §8. Rolagem suave das âncoras só na landing, e só sem movimento reduzido.
+- [x] **Registrar** a tela em `SCREENS.md`.
 - [ ] **Fechar:** `pnpm gates --all`, medir a fluidez, conferir no navegador, revisor.

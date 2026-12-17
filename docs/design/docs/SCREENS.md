@@ -60,6 +60,20 @@ Na fase 1, os estados do board são os de "Board e modal do ambiente (fase 1)": 
 - **Busca ⌘K** (`App-Busca`): diálogo de 640px a 96px do topo; campo de 56px; grupos Ambientes, Tickets, Branches, Pessoas; item selecionado em `accent/10` com texto `accent`; rodapé com atalhos (↑↓ navegar, Enter abrir, Esc fechar). **Sem resultado** (`App-Busca-Vazia`): "Nada encontrado para “zzz”" e dica de como buscar.
 - **Menu da equipe** (`App-Menu-Equipe`; artboard da fase de integrações, anterior à navegação 04, que passou o avatar e o menu do topo à pessoa: ver "Menu do usuário"): ao clicar no avatar `AC` da nav abre um menu de 320px alinhado à direita (`role="menu"`, `aria-haspopup`, `aria-expanded`): cabeçalho com avatar, nome e `env.app/slug`; Membros (nº de pessoas), Conexões (status do código e das tarefas com ponto verde), Configurações da equipe; "Trocar de equipe" (lista com check na atual) e "Criar nova equipe"; dados do usuário (nome, e-mail) e Sair. Fecha com Esc, clique fora ou ao escolher um item; foco volta ao avatar.
 
+## Landing (fase 3)
+A página pública em `/`, para quem não entrou. Desenho: [env-landing-D.html](../screens/env-landing-D.html), com os ajustes em [2026-12-17-env-landing-design.md](../../superpowers/specs/2026-12-17-env-landing-design.md) (que vence o desenho quando divergirem).
+
+| Rota | Situação | Tela |
+|---|---|---|
+| `/` | sem sessão guardada no navegador | landing |
+| `/` | com sessão | como hoje: o projeto (ver "Casca e projetos (fase 1)") |
+
+- Ordem: barra (logo, atalhos das seções, "Começar"), topo com o board de exemplo, "Hoje" (`#hoje`), os quatro estados (`#palco`), três passos (`#como`), recursos (`#recursos`), "E o resto do dia a dia", chamada final (`#comecar`) e rodapé (links de Sobre, Privacidade e Termos).
+- "Começar" e "Começar agora" levam a `/login`.
+- Tudo o que é exemplo é desenho: sem foco, fora do leitor de tela quando repete um texto, e marcado como "Dados de exemplo.".
+- Atalhos das seções só a partir de 768px; o palco vai para cima dos textos até 900px.
+- Movimento: ver "Abordagens para o movimento" no desenho. Com movimento reduzido, tudo aparece no estado final.
+
 ## Acesso (fase 1)
 Todas as telas desta seção usam `AuthLayout` (logo no topo, sem nav, menu lateral ou seletor de projeto). As rotas de projeto e de membros usam a casca: ver "Casca e projetos (fase 1)".
 

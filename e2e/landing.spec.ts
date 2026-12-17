@@ -41,7 +41,9 @@ const progressScale = (page: Page) =>
   page
     .locator('.landing-progress')
     .evaluate((element) => new DOMMatrix(getComputedStyle(element).transform).a);
-const scrollTo = (page: Page, y: number) => page.evaluate((top) => window.scrollTo(0, top), y);
+// `instant`: na landing a rolagem das âncoras é suave, e o teste quer o ponto exato.
+const scrollTo = (page: Page, y: number) =>
+  page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
 
 test('rolando, o topo fica parado e esmaece sob a cortina, e a barra acompanha', async ({
   page,
@@ -114,10 +116,12 @@ test('pelo teclado, o foco não fica escondido atrás da cortina', async ({ page
   await expect(page.getByRole('heading', HEADLINE)).toBeVisible();
   await scrollTo(page, 800);
 
-  await page.locator('header').getByRole('link', { name: 'Começar' }).focus();
+  await page.locator('header').getByRole('link', { name: 'Começar', exact: true }).focus();
   await page.keyboard.press('Tab');
 
-  await expect(page.locator('main').getByRole('link', { name: 'Começar' })).toBeFocused();
+  await expect(
+    page.locator('main').getByRole('link', { name: 'Começar', exact: true }),
+  ).toBeFocused();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 });
 
@@ -268,4 +272,44 @@ test('abrir ou recarregar /#palco cai na seção, com o palco no estado do texto
 
   await expect(title).toBeInViewport();
   await expect(panel(page)).toHaveAttribute('data-status', 'livre');
+});
+
+const scrollBehavior = (page: Page) =>
+  page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior);
+
+test('as âncoras rolam suave só na landing, e só para quem não pediu menos movimento', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', HEADLINE)).toBeVisible();
+  expect(await scrollBehavior(page)).toBe('smooth');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await scrollBehavior(page)).toBe('auto');
+
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.getByRole('link', { name: 'Começar' }).first().click();
+  await expect(page).toHaveURL('/login');
+  expect(await scrollBehavior(page)).toBe('auto');
+});
+
+test('só com o teclado se vai do topo ao rodapé, e dele a uma página aberta', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await expect(page.getByRole('heading', HEADLINE)).toBeVisible();
+
+  const reached: string[] = [];
+  const footerLink = page.getByRole('link', { name: 'Sobre o dotenv' });
+  for (let presses = 0; presses < 20; presses++) {
+    await page.keyboard.press('Tab');
+    reached.push(await page.evaluate(() => document.activeElement?.textContent?.trim() ?? ''));
+    if (await footerLink.evaluate((link) => link === document.activeElement)) break;
+  }
+
+  await expect(footerLink).toBeFocused();
+  await expect(footerLink).toBeInViewport();
+  expect(reached).toContain('>Começar agora');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL('/sobre');
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 });
