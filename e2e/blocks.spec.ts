@@ -45,7 +45,7 @@ test('reservar, bloquear e desbloquear: a reserva continua', async ({ page }) =>
     .getByRole('button', { name: /Confirmar reserva/ })
     .click();
   await expect(
-    envModal(page, 'Vega').getByText('Reservado', { exact: true }).first(),
+    envModal(page, 'Vega').getByText('Status: Reservado', { exact: true }).first(),
   ).toBeVisible();
 
   // Bloqueio com motivo e descrição.
@@ -66,7 +66,7 @@ test('reservar, bloquear e desbloquear: a reserva continua', async ({ page }) =>
 
   // Bloqueado: o modal oferece só Desbloquear e Editar, e mostra o motivo.
   const panel = envModal(page, 'Vega');
-  await expect(panel.getByText('Bloqueado', { exact: true }).first()).toBeVisible();
+  await expect(panel.getByText('Status: Bloqueado', { exact: true }).first()).toBeVisible();
   await expect(panel.getByText('Build vermelho na main').first()).toBeVisible();
   await expect(panel.getByText('Deploy quebrado')).toBeVisible();
   await expect(button(page, 'Desbloquear')).toBeVisible();
@@ -76,7 +76,7 @@ test('reservar, bloquear e desbloquear: a reserva continua', async ({ page }) =>
 
   // Desbloqueia em um clique: continua reservado.
   await button(page, 'Desbloquear').click();
-  await expect(panel.getByText('Reservado', { exact: true }).first()).toBeVisible();
+  await expect(panel.getByText('Status: Reservado', { exact: true }).first()).toBeVisible();
   await expect(button(page, 'Liberar')).toBeVisible();
   await expect(button(page, 'Desbloquear')).toHaveCount(0);
   await expect(button(page, 'Editar')).toBeFocused();

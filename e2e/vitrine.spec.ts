@@ -19,7 +19,7 @@ async function openSelect(page: Page) {
 }
 
 async function openModal(page: Page) {
-  await page.getByRole('button', { name: 'Abrir modal' }).click();
+  await page.getByRole('button', { name: 'Abrir modal', exact: true }).click();
   const modal = page.getByRole('dialog', { name: 'Reservar Vega' });
   await expect(modal).toBeVisible();
   return modal;

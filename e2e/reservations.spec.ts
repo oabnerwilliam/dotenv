@@ -52,7 +52,7 @@ test('reserva pelo card e libera pelo modal', async ({ page }) => {
   // O modal fica aberto, agora com a reserva e a ação de liberar.
   await expect(envModal(page, 'Vega')).toBeVisible();
   await expect(
-    envModal(page, 'Vega').getByText('Reservado', { exact: true }).first(),
+    envModal(page, 'Vega').getByText('Status: Reservado', { exact: true }).first(),
   ).toBeVisible();
   await expect(envModal(page, 'Vega').getByText('AC-77').first()).toBeVisible();
 
@@ -62,7 +62,9 @@ test('reserva pelo card e libera pelo modal', async ({ page }) => {
   await release.getByRole('button', { name: /Liberar ambiente/ }).click();
   await expect(release).toBeHidden();
 
-  await expect(envModal(page, 'Vega').getByText('Livre', { exact: true }).first()).toBeVisible();
+  await expect(
+    envModal(page, 'Vega').getByText('Status: Livre', { exact: true }).first(),
+  ).toBeVisible();
   await expect(button(page, 'Reservar')).toBeVisible();
   await expect(button(page, 'Liberar')).toHaveCount(0);
 });
