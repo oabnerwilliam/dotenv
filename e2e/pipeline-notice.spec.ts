@@ -244,7 +244,9 @@ test('admin autoriza e remove um repositório, e o trecho sem segredo cita o pro
 
   // Remover pede confirmação; cancelar devolve o foco.
   const remove = button(page, 'Remover Acme/Atlas-API');
+  await expect(remove).toBeVisible();
   await remove.focus();
+  await expect(remove).toBeFocused();
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Remover o repositório?' });
   await expect(dialog).toBeVisible();
