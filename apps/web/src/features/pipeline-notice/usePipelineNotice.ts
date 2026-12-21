@@ -1,13 +1,16 @@
 // O aviso do pipeline do projeto: o estado do token, os últimos avisos e os trechos.
 import {
   deployReadingSchema,
+  ingestRepositorySchema,
   ingestTokenCreatedSchema,
+  type AddIngestRepository,
   pipelineNoticeViewSchema,
   type GenerateIngestToken,
   type IngestTokenCreated,
   type PipelineNoticeView,
 } from '@env/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { z } from 'zod';
 import { ApiError, apiFetch, isNotFound, SLOW_REQUEST_TIMEOUT_MS } from '../../lib/api';
 import { useSession } from '../../lib/auth';
 import { withBody } from '../../lib/mutations';
@@ -108,6 +111,71 @@ export function useRefreshReading() {
       if (isNotFound(error)) {
         void queryClient.invalidateQueries({ queryKey: queryKeys.projects(userId) });
       }
+    },
+  });
+}
+
+/** Autoriza um repositório a avisar o projeto. `done` roda quando a API aceita. */
+export function useAddRepository(done: () => void) {
+  const { userId, queryKey, path, queryClient } = useNoticeCache();
+  return useMutation({
+    mutationFn: (input: AddIngestRepository) =>
+      apiFetch(path + '/repositories', ingestRepositorySchema, withBody('POST', input)),
+    // Sem rede o envio deve falhar na hora, não ficar em pausa.
+    networkMode: 'always',
+    onSuccess: async (created) => {
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<PipelineNoticeView>(queryKey, (data) =>
+        data
+          ? {
+              ...data,
+              identity: {
+                ...data.identity,
+                repositories: [...data.identity.repositories, created],
+              },
+            }
+          : data,
+      );
+      done();
+      void queryClient.invalidateQueries({ queryKey });
+    },
+    onError: (error) => {
+      if (isNotFound(error)) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.projects(userId) });
+      }
+      // Repetido ou no limite: outro admin pode ter mexido na lista; a tela a refaz.
+      if (error instanceof ApiError && error.code === 'CONFLICT') {
+        void queryClient.invalidateQueries({ queryKey });
+      }
+    },
+  });
+}
+
+/** Retira a autorização de um repositório (vale na hora). `done` roda quando a API aceita. */
+export function useRemoveRepository(id: string, done: () => void) {
+  const { queryKey, path, queryClient } = useNoticeCache();
+  return useMutation({
+    mutationFn: () => apiFetch(`${path}/repositories/${id}`, z.undefined(), { method: 'DELETE' }),
+    networkMode: 'always',
+    onSuccess: async () => {
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<PipelineNoticeView>(queryKey, (data) =>
+        data
+          ? {
+              ...data,
+              identity: {
+                ...data.identity,
+                repositories: data.identity.repositories.filter((item) => item.id !== id),
+              },
+            }
+          : data,
+      );
+      done();
+      void queryClient.invalidateQueries({ queryKey });
+    },
+    onError: (error) => {
+      // Já não existe (outro admin removeu) ou o projeto sumiu: a tela se atualiza.
+      if (isNotFound(error)) void queryClient.invalidateQueries({ queryKey });
     },
   });
 }

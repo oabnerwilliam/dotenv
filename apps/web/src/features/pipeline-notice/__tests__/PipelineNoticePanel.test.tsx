@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ATLAS, projectsBackend } from '../../../test/projects';
 import {
   HAS_TOKEN,
+  IDENTITY_OFF,
   NEW_TOKEN,
   noticeBackend,
   NOTICE_URL,
@@ -283,6 +284,7 @@ describe('painel Aviso do pipeline', () => {
             observations: [],
             reading: { available: false, services: [] },
             snippets: [],
+            identity: IDENTITY_OFF,
           });
         }),
       );
@@ -305,6 +307,7 @@ describe('painel Aviso do pipeline', () => {
                 observations: [],
                 reading: { available: false, services: [] },
                 snippets: [],
+                identity: IDENTITY_OFF,
               }),
         ),
       );
