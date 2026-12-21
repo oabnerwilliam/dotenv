@@ -1,12 +1,13 @@
 import type { PrismaService } from '../../prisma/prisma.service';
+import { IngestAuthService } from '../ingest-auth.service';
 import { IngestService } from '../ingest.service';
 import { generateIngestToken } from '../ingest-token';
 import type { ObservationApplier } from '../observation-applier';
 
-// A corrida que o teste de integração não consegue montar: o token é trocado entre a conferência
-// e a gravação do aviso.
-describe('aviso com o token trocado no meio do caminho', () => {
-  it('recusa e desfaz a gravação: o token antigo não vale mais', async () => {
+// A corrida que o teste de integração não consegue montar: a credencial (o token ou o repositório
+// autorizado) deixa de valer entre a conferência e a gravação do aviso.
+describe('aviso com a credencial trocada no meio do caminho', () => {
+  it('recusa e desfaz a gravação: a credencial antiga não vale mais', async () => {
     const { token } = generateIngestToken();
     const writes: string[] = [];
     const tx = {
@@ -21,28 +22,27 @@ describe('aviso com o token trocado no meio do caminho', () => {
         findUnique: async () => ({ id: 'o1', environmentId: null, serviceId: null }),
         deleteMany: async () => undefined,
       },
-      // Nenhuma linha tem mais o hash do token usado: ele foi trocado.
-      ingestToken: { updateMany: async () => ({ count: 0 }) },
     };
     const prisma = {
-      ingestToken: {
-        findUnique: async () => ({
-          id: 't1',
-          teamId: 'team',
-          projectId: 'proj',
-          project: { archivedAt: null },
-        }),
-      },
       environment: { findMany: async () => [] },
       service: { findMany: async () => [] },
       // Como o Prisma: o erro lançado no meio desfaz tudo.
       $transaction: async (work: (client: typeof tx) => Promise<unknown>) => work(tx),
     } as unknown as PrismaService;
     const applier = { apply: async () => undefined } as unknown as ObservationApplier;
-    const service = new IngestService(prisma, applier, { now: () => new Date() });
+    // A credencial foi aceita, mas na gravação ela já não vale: o token foi trocado (nenhuma linha
+    // tem mais o hash usado) ou o repositório foi removido.
+    const auth = {
+      authenticate: async () => ({
+        teamId: 'team',
+        projectId: 'proj',
+        touch: async () => false,
+      }),
+    } as unknown as IngestAuthService;
+    const service = new IngestService(prisma, applier, auth, { now: () => new Date() });
 
     await expect(
-      service.receive(`Bearer ${token}`, { environment: 'a', service: 'b', branch: 'c' }),
+      service.receive(`Bearer ${token}`, undefined, { environment: 'a', service: 'b', branch: 'c' }),
     ).rejects.toMatchObject({ code: 'UNAUTHENTICATED' });
   });
 });
