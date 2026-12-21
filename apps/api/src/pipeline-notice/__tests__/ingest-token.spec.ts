@@ -1,5 +1,10 @@
 import { INGEST_TOKEN_PATTERN } from '@env/shared';
-import { generateIngestToken, hashIngestToken, readBearerToken } from '../ingest-token';
+import {
+  generateIngestToken,
+  hashIngestToken,
+  readBearerToken,
+  readCredential,
+} from '../ingest-token';
 
 describe('token de ingestão', () => {
   it('gera um token no formato combinado, com hash e prefixo', () => {
@@ -45,5 +50,41 @@ describe('ler o token do cabeçalho', () => {
     'Bearer sb_secret_qualquercoisa',
   ])('recusa %s', (header) => {
     expect(readBearerToken(header)).toBeNull();
+  });
+});
+
+describe('ler a credencial do cabeçalho', () => {
+  const { token } = generateIngestToken();
+  const jwt = 'eyJhbGciOiJSUzI1NiJ9.eyJpc3MiOiJhIn0.c2lnbmF0dXJh';
+
+  it('separa o token do projeto do JWT', () => {
+    expect(readCredential(`Bearer ${token}`)).toEqual({ kind: 'token', value: token });
+    expect(readCredential(`bearer ${jwt}`)).toEqual({ kind: 'jwt', value: jwt });
+  });
+
+  it.each([
+    ['ausente', undefined],
+    ['vazio', ''],
+    ['sem Bearer', jwt],
+    ['Bearer sem valor', 'Bearer '],
+    ['duas partes', 'Bearer a.b'],
+    ['quatro partes', 'Bearer a.b.c.d'],
+    ['parte vazia', 'Bearer a..c'],
+    ['caractere fora do base64url', 'Bearer a.b.c+d'],
+    ['dois espaços', `Bearer  ${jwt}`],
+    ['valor a mais', `Bearer ${jwt} extra`],
+    ['token no formato errado', 'Bearer envp_curto'],
+    ['chave de outro tipo', 'Bearer sb_secret_qualquercoisa'],
+  ])('recusa: %s', (_name, header) => {
+    expect(readCredential(header)).toBeNull();
+  });
+
+  it('recusa um cabeçalho de mais de 4096 caracteres antes de olhar o resto', () => {
+    const big = `Bearer ${'a'.repeat(2000)}.${'b'.repeat(2000)}.${'c'.repeat(200)}`;
+    expect(big.length).toBeGreaterThan(4096);
+    expect(readCredential(big)).toBeNull();
+    const fits = `Bearer ${'a'.repeat(2000)}.${'b'.repeat(2000)}.${'c'.repeat(80)}`;
+    expect(fits.length).toBeLessThanOrEqual(4096);
+    expect(readCredential(fits)?.kind).toBe('jwt');
   });
 });

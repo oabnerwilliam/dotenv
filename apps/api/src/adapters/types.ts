@@ -112,6 +112,26 @@ export const isTrackerProvider = (
   adapter: ProviderAdapter | undefined,
 ): adapter is TrackerProvider => !!adapter && 'searchTickets' in adapter;
 
+// Quem avisa um deploy pela identidade do job (sem token): o repositório de onde o job vem, como a
+// plataforma o afirma. `repositoryId` e `ownerId` são os números dela (não mudam se o repositório é
+// renomeado); `repository` é o nome `dono/nome` do momento.
+export interface PipelineIdentity {
+  provider: string;
+  repositoryId: string;
+  ownerId: string;
+  repository: string;
+}
+
+// Porta para provar a identidade de um pipeline. Cada plataforma tem a sua (emissor e chaves).
+export interface PipelineIdentityVerifier {
+  /** O emissor do JWT, para a API escolher o verificador certo antes de conferir a assinatura. */
+  readonly issuer: string;
+  /** `null` = o JWT não serve (assinatura, emissor, audiência, prazo, algoritmo ou claims ruins). Erro de rede propaga. */
+  verify(jwt: string, audience: string): Promise<PipelineIdentity | null>;
+  /** Valida e normaliza o texto digitado pelo admin; `null` se não for um repositório válido. */
+  parseRepository(input: string): { name: string; key: string } | null;
+}
+
 // O que a tela e a API sabem de uma plataforma, com ou sem adaptador pronto.
 export interface ProviderMeta {
   id: string;
@@ -131,4 +151,6 @@ export interface ProviderEntry {
   meta: ProviderMeta;
   // Ausente enquanto a plataforma só pode ser cadastrada: "Testar conexão" fica indisponível.
   adapter?: CodeProvider | TrackerProvider;
+  // Presente quando a plataforma sabe provar a identidade dos pipelines que roda.
+  identity?: PipelineIdentityVerifier;
 }

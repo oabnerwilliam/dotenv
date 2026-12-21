@@ -836,6 +836,25 @@ Painel novo no fim de Configurações, depois de "Regras". Só reusa tokens e co
 - **Foco:** ao gerar, o foco vai para a caixa do token novo; ao confirmar a troca, o modal fecha e o foco segue para ela também; ao cancelar, volta ao botão "Gerar de novo".
 - **375px:** tudo em coluna; endereço e token quebram linha; os trechos rolam na horizontal.
 
+### Repositórios autorizados (fase 4, história 02)
+
+Seção nova do painel, abaixo do token e antes de "Deploys recentes": o aviso **sem token**, pela identidade do job. Só reusa tokens e componentes existentes (`Tag`, `Button`, `ConfirmModal`, o campo de formulário, `CopyButton`). "Plataforma A" no lugar do nome real nos HTMLs.
+
+| Estado | Artboard | O que mostra |
+|---|---|---|
+| Com repositórios | `App-Config-Aviso` | Texto explicativo, "Identificador do projeto" (mono) com "Copiar identificador", a lista e o formulário "Repositório" |
+| Vazia | `App-Config-Aviso-Repositorios-Vazio` | "Nenhum repositório autorizado. Sem token, nenhum pipeline consegue avisar este projeto." e o formulário |
+| Erro no campo | `App-Config-Aviso-Repositorios-Erro` | Campo com `aria-invalid` e a mensagem da API ("Este repositório já está autorizado neste projeto.", formato inválido ou limite de 10) |
+| Remover | `App-Config-Aviso-Repositorios-Remover` | `ConfirmModal`: o repositório deixa de poder avisar na hora; pipelines passam a receber 401 |
+| Indisponível | `App-Config-Aviso-Repositorios-Indisponivel` | Só o texto: o administrador do servidor precisa definir o endereço público da API; sem lista nem formulário (e o trecho sem segredo não aparece) |
+| Membro | `App-Config-Aviso-Somente-Leitura` | Lista e identificador, sem formulário nem "Remover"; nota "Só administradores autorizam ou removem repositórios" |
+
+- **Linha da lista:** nome como o admin digitou (mono), a plataforma, uma `Tag` (**"Confirmado"** depois do primeiro aviso válido, **"Aguardando o primeiro aviso"** antes) e "usado há …" ou "ainda não usado"; admin vê "Remover" (laranja, 44px, com `aria-label` citando o repositório).
+- **Formulário:** campo "Repositório" com a dica "No formato dono/nome, por exemplo acme/atlas-api."; o seletor de plataforma só aparece quando há mais de uma. Erros do servidor aparecem no campo. O botão fica desativado enquanto envia (clique duplo envia uma vez).
+- **Trecho:** o seletor "Plataforma do pipeline" ganha "Plataforma A (sem segredo)", com `permissions: id-token: write` e o `project:` já preenchido.
+- **Foco:** cancelar o modal devolve o foco ao "Remover" que o abriu; remover leva o foco ao título da seção.
+- **375px:** tudo em coluna; o identificador quebra linha.
+
 ## Leituras das conexões (fase 2, histórias 07 e 24)
 
 Subpágina `…/leituras`. Desde a história 24 o painel (antes "Leitura do código") tem **duas abas**, **Código** (deploys, história 07) e **Tarefas** (tickets, história 24), com o `Tabs` (ver COMPONENTS.md). Só reusa tokens e componentes existentes (`Panel`, `Tabs`, `Button`, `Tag`, `Banner`, `Skeleton`, `RetryButton`). O `h1` da subpágina é "Leituras das conexões" e nomeia o card; a lista de abas se chama "Leituras".

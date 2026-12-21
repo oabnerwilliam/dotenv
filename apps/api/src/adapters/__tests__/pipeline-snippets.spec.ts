@@ -78,6 +78,52 @@ describe('trechos do aviso do pipeline', () => {
       expect(snippet.code).toContain(`'${odd}'`);
     }
   });
+
+  describe('trecho do GitHub Actions sem segredo', () => {
+    const PROJECT = '3f2b8c1e-5d4a-4e7b-9c6d-1a2b3c4d5e6f';
+    const withOidc = buildPipelineSnippets(ENDPOINT, BASE, { projectId: PROJECT });
+
+    it('sem a identidade a lista é a de sempre, byte a byte', () => {
+      expect(buildPipelineSnippets(ENDPOINT, BASE, undefined)).toEqual(snippets);
+      expect(snippets).toHaveLength(4);
+    });
+
+    it('com a identidade entra um trecho a mais, logo depois do GitHub Actions', () => {
+      expect(withOidc.map((snippet) => snippet.id)).toEqual([
+        'github_actions',
+        'github_actions_oidc',
+        'gitlab_ci',
+        'bitbucket_pipelines',
+        'azure_pipelines',
+      ]);
+      expect(withOidc.find((s) => s.id === 'github_actions_oidc')?.label).toBe(
+        'GitHub Actions (sem segredo)',
+      );
+      // Os outros quatro não mudam.
+      expect(withOidc.filter((s) => s.id !== 'github_actions_oidc')).toEqual(snippets);
+      for (const snippet of withOidc)
+        expect(pipelineSnippetSchema.safeParse(snippet).success).toBe(true);
+    });
+
+    it('pede a permissão do job, cita o projeto e a base, e não leva token nem curl', () => {
+      const code = byId(withOidc, 'github_actions_oidc');
+
+      expect(code).toContain('id-token: write');
+      expect(code).toContain('contents: read');
+      expect(code).toContain(`project: '${PROJECT}'`);
+      expect(code).toContain(`url: '${BASE}'`);
+      expect(code).toContain('notify-deploy@v2');
+      // A entrada `token` não existe neste trecho (o `id-token` da permissão não conta).
+      expect(code).not.toMatch(/^\s*token:/m);
+      expect(code).not.toContain('secrets.');
+      expect(code).not.toContain('curl');
+      expect(code).not.toContain('ENV_INGEST_TOKEN');
+    });
+
+    it('explica que permissions do job substitui os padrões', () => {
+      expect(byId(withOidc, 'github_actions_oidc')).toMatch(/substitui/);
+    });
+  });
 });
 
 describe('a base no YAML do GitHub Actions', () => {

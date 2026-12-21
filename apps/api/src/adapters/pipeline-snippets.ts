@@ -38,12 +38,46 @@ function curlLines(endpoint: string, branch: string, commit: string, indent: str
   return lines.map((line) => indent + line).join('\n');
 }
 
+// O trecho sem segredo do GitHub Actions: a action prova de qual repositório vem pela identidade do
+// job (OIDC), sem token. O projeto vai no `project:` porque o repositório pode estar autorizado em
+// mais de um projeto; é o identificador que o painel mostra.
+function githubActionsOidc(base: string, projectId: string): PipelineSnippet {
+  return {
+    id: 'github_actions_oidc',
+    label: 'GitHub Actions (sem segredo)',
+    language: 'yaml',
+    code: [
+      '# No job de deploy. Antes, autorize este repositório em "Repositórios autorizados", aqui no painel.',
+      '# `permissions` do job substitui os padrões: `id-token: write` deixa o job pedir a identidade',
+      '# e `contents: read` é o que o checkout precisa. Não vale em PR de fork.',
+      'permissions:',
+      '  id-token: write',
+      '  contents: read',
+      'steps:',
+      '  # ... os passos do deploy',
+      '  - name: Avisar o .env',
+      '    if: success()',
+      `    uses: ${GITHUB_ACTION}`,
+      '    with:',
+      `      url: ${yamlQuote(base)}`,
+      `      project: ${yamlQuote(projectId)}`,
+      `      environment: ${ENVIRONMENT}`,
+      `      service: ${SERVICE}`,
+    ].join('\n'),
+  };
+}
+
 /**
  * `endpoint` é o endereço completo do aviso (os trechos de `curl`); `base` é o mesmo endereço sem o
- * caminho (a action do GitHub Actions o acrescenta sozinha).
+ * caminho (a action do GitHub Actions o acrescenta sozinha). Com `oidc`, entra o trecho sem segredo
+ * (a API só o passa quando a identidade do job está disponível).
  */
-export function buildPipelineSnippets(endpoint: string, base: string): PipelineSnippet[] {
-  return [
+export function buildPipelineSnippets(
+  endpoint: string,
+  base: string,
+  oidc?: { projectId: string },
+): PipelineSnippet[] {
+  const snippets = [
     {
       id: 'github_actions',
       label: 'GitHub Actions',
@@ -106,4 +140,8 @@ export function buildPipelineSnippets(endpoint: string, base: string): PipelineS
       ].join('\n'),
     },
   ];
+  if (!oidc) return snippets;
+  // Logo depois do trecho do GitHub Actions com token.
+  const [github, ...rest] = snippets;
+  return github ? [github, githubActionsOidc(base, oidc.projectId), ...rest] : snippets;
 }

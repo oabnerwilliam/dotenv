@@ -10,6 +10,7 @@ import { SettingsPanel } from '../settings/SettingsPanel';
 import { PanelStates } from '../settings/SettingsStates';
 import { CopyButton } from './CopyButton';
 import { NoticeList } from './NoticeList';
+import { RepositoriesSection } from './RepositoriesSection';
 import { RegenerateModal } from './RegenerateModal';
 import { Snippets } from './Snippets';
 import { useGenerateToken, usePipelineNotice } from './usePipelineNotice';
@@ -49,7 +50,8 @@ function NoticeBody({
   const member = useMember();
   // Sem a sessão carregada (`member` vazio), não se afirma nada sobre o papel.
   const canGenerate = member?.role === 'admin';
-  const ids = { notices: useId(), snippets: useId() };
+  const ids = { notices: useId(), snippets: useId(), repositories: useId() };
+  const repositoriesHeading = useRef<HTMLHeadingElement>(null);
   // O valor do token novo, só enquanto esta tela estiver aberta.
   const [created, setCreated] = useState<IngestTokenCreated | null>(null);
   const [replacing, setReplacing] = useState(false);
@@ -136,6 +138,14 @@ function NoticeBody({
           Só administradores geram o token. Você pode ver o endereço, os avisos e os trechos.
         </p>
       ) : null}
+
+      <RepositoriesSection
+        identity={view.identity}
+        canEdit={canGenerate}
+        roleKnown={Boolean(member)}
+        headingId={ids.repositories}
+        headingRef={repositoriesHeading}
+      />
 
       <NoticeList observations={view.observations} headingId={ids.notices} />
       <Snippets snippets={view.snippets} headingId={ids.snippets} />

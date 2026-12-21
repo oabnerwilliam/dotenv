@@ -26,3 +26,20 @@ export function readBearerToken(header: string | undefined): string | null {
   const token = BEARER.exec(header ?? '')?.[1];
   return token && INGEST_TOKEN_PATTERN.test(token) ? token : null;
 }
+
+// Mais que isso num cabeçalho não é credencial: recusado antes de qualquer cálculo.
+const AUTHORIZATION_MAX = 4096;
+const BEARER_JWT = /^Bearer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/i;
+
+// O que o cabeçalho `Authorization` traz: o token do projeto (`envp_…`) ou o JWT da identidade
+// do job (três partes em base64url). A forma do valor basta para distinguir: um JWT tem pontos, o
+// token não.
+export type IngestCredential = { kind: 'token'; value: string } | { kind: 'jwt'; value: string };
+
+export function readCredential(header: string | undefined): IngestCredential | null {
+  if (!header || header.length > AUTHORIZATION_MAX) return null;
+  const token = readBearerToken(header);
+  if (token) return { kind: 'token', value: token };
+  const jwt = BEARER_JWT.exec(header)?.[1];
+  return jwt ? { kind: 'jwt', value: jwt } : null;
+}
