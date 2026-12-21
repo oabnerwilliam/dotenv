@@ -88,6 +88,8 @@ export class PipelineNoticeService {
       observations: observations.map(toObservation),
       reading,
       snippets: buildPipelineSnippets(endpoint, base),
+      // Provisório: a tarefa A5 monta a identidade de verdade.
+      identity: { available: false, projectId: project.id, providers: [], repositories: [] },
     };
   }
 

@@ -131,6 +131,7 @@ model Team {
   projects           Project[]
   connections        Connection[]
   ingestTokens       IngestToken[]
+  ingestRepositories IngestRepository[]
   deployObservations DeployObservation[]
 
   // Conta as equipes de uma pessoa para o limite de criação.
@@ -256,6 +257,7 @@ model Project {
   environments       Environment[]
   events             Event[]
   ingestToken        IngestToken?
+  ingestRepositories IngestRepository[]
   deployObservations DeployObservation[]
 
   @@unique([teamId, slug])
@@ -454,6 +456,30 @@ model IngestToken {
   project Project @relation(fields: [projectId], references: [id])
 
   @@map("ingest_tokens")
+}
+
+// Um repositório que o admin autorizou a avisar o projeto pela identidade do job (sem token). O
+// admin digita `name` (`dono/nome`); `nameKey` é o mesmo em minúsculas, para comparar. Os números
+// da plataforma (`externalId`, `ownerId`) são gravados no primeiro aviso válido e, dali em diante,
+// só eles valem: um repositório apagado e recriado com o mesmo nome não herda a confiança.
+model IngestRepository {
+  id         String    @id @default(uuid()) @db.Uuid
+  teamId     String    @map("team_id") @db.Uuid
+  projectId  String    @map("project_id") @db.Uuid
+  provider   String
+  name       String
+  nameKey    String    @map("name_key")
+  externalId String?   @map("external_id")
+  ownerId    String?   @map("owner_id")
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastUsedAt DateTime? @map("last_used_at") @db.Timestamptz(3)
+
+  team    Team    @relation(fields: [teamId], references: [id])
+  project Project @relation(fields: [projectId], references: [id])
+
+  @@unique([projectId, provider, nameKey])
+  @@index([projectId, provider, externalId])
+  @@map("ingest_repositories")
 }
 
 // Um aviso de deploy recebido. Guarda o que o pipeline mandou (ambiente e serviço como texto) e,
