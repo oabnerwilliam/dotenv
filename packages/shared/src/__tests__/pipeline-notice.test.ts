@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { ZodType } from 'zod';
 import {
+  addIngestRepositorySchema,
+  INGEST_REPOSITORIES_MAX,
+  INGEST_REPOSITORY_NAME_MAX,
+  PROJECT_ID_HEADER,
+  pipelineIdentitySchema,
   deployObservationSchema,
   deployReadingSchema,
   deployNoticeResultSchema,
@@ -143,8 +148,26 @@ describe('respostas', () => {
         ],
       },
       snippets: [{ id: 'a', label: 'Plataforma A', language: 'yaml', code: 'curl ...' }],
+      identity: {
+        available: true,
+        projectId: '3f2b8c1e-5d4a-4e7b-9c6d-1a2b3c4d5e6f',
+        providers: [{ id: 'a', label: 'Plataforma A' }],
+        repositories: [
+          {
+            id: 'r1',
+            provider: 'a',
+            providerLabel: 'Plataforma A',
+            name: 'Acme/Atlas-API',
+            createdAt: '2026-12-21T10:00:00.000Z',
+            lastUsedAt: null,
+            confirmed: false,
+          },
+        ],
+      },
     };
     expect(pipelineNoticeViewSchema.parse(view)).toEqual(view);
+    // Uma resposta sem `identity` (API antiga) não passa.
+    expect(pipelineNoticeViewSchema.safeParse({ ...view, identity: undefined }).success).toBe(false);
     expect(
       pipelineNoticeViewSchema.parse({
         ...view,
@@ -231,5 +254,49 @@ describe('respostas', () => {
     expect(generateIngestTokenSchema.parse({})).toEqual({ replace: false });
     expect(generateIngestTokenSchema.parse({ replace: true })).toEqual({ replace: true });
     expect(generateIngestTokenSchema.safeParse({ replace: 'sim' }).success).toBe(false);
+  });
+});
+
+describe('repositórios autorizados a avisar', () => {
+  it('apara o nome e guarda a caixa digitada', () => {
+    expect(addIngestRepositorySchema.parse({ provider: 'a', name: ' Acme/Atlas-API ' })).toEqual({
+      provider: 'a',
+      name: 'Acme/Atlas-API',
+    });
+  });
+
+  it('recusa nome vazio, grande demais e com caractere de controle, em português', () => {
+    expect(issuesOf(addIngestRepositorySchema, { provider: 'a', name: '   ' })).toEqual([
+      ['name', 'Informe o repositório.'],
+    ]);
+    expect(
+      issuesOf(addIngestRepositorySchema, {
+        provider: 'a',
+        name: 'a'.repeat(INGEST_REPOSITORY_NAME_MAX + 1),
+      }),
+    ).toEqual([['name', `O repositório pode ter no máximo ${INGEST_REPOSITORY_NAME_MAX} caracteres.`]]);
+    expect(issuesOf(addIngestRepositorySchema, { provider: 'a', name: 'acme/a\u0007pi' })).toEqual([
+      ['name', 'O repositório tem caracteres que não são permitidos.'],
+    ]);
+  });
+
+  it('exige a plataforma, com até 40 caracteres', () => {
+    expect(addIngestRepositorySchema.safeParse({ name: 'acme/api' }).success).toBe(false);
+    expect(addIngestRepositorySchema.safeParse({ provider: '', name: 'acme/api' }).success).toBe(
+      false,
+    );
+    expect(
+      addIngestRepositorySchema.safeParse({ provider: 'a'.repeat(41), name: 'acme/api' }).success,
+    ).toBe(false);
+  });
+
+  it('a identidade indisponível vem com as listas vazias', () => {
+    const identity = { available: false, projectId: 'p', providers: [], repositories: [] };
+    expect(pipelineIdentitySchema.parse(identity)).toEqual(identity);
+  });
+
+  it('os limites e o nome do cabeçalho são os combinados', () => {
+    expect(INGEST_REPOSITORIES_MAX).toBe(10);
+    expect(PROJECT_ID_HEADER).toBe('x-project-id');
   });
 });

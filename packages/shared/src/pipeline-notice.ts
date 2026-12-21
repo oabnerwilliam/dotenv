@@ -15,6 +15,12 @@ export const OBSERVATIONS_PER_SOURCE = 500;
 // Quantas a tela mostra.
 export const OBSERVATIONS_SHOWN = 20;
 
+// Repositórios que o admin autoriza a avisar o projeto pela identidade do job (sem token). O
+// cabeçalho diz a qual projeto o aviso se destina: o JWT diz o repositório, não o projeto.
+export const INGEST_REPOSITORIES_MAX = 10;
+export const INGEST_REPOSITORY_NAME_MAX = 200;
+export const PROJECT_ID_HEADER = 'x-project-id';
+
 // O prefixo identifica o token num repositório ou num log (e em varreduras de segredo); depois vêm
 // 32 bytes aleatórios em base64url, sem preenchimento.
 export const INGEST_TOKEN_PREFIX = 'envp_';
@@ -166,6 +172,38 @@ export const pipelineSnippetSchema = z.object({
 });
 export type PipelineSnippet = z.infer<typeof pipelineSnippetSchema>;
 
+// Pedido de autorizar um repositório a avisar o projeto. `name` é o texto que o admin digitou
+// (`dono/nome`); a plataforma confere o formato, e a caixa digitada é guardada para exibir.
+export const addIngestRepositorySchema = z.object({
+  provider: z.string().min(1).max(40),
+  name: requiredText('O repositório', 'Informe o repositório.', INGEST_REPOSITORY_NAME_MAX),
+});
+export type AddIngestRepository = z.infer<typeof addIngestRepositorySchema>;
+
+// Um repositório autorizado. `confirmed`: o primeiro aviso válido já gravou os números da
+// identidade (dali em diante só eles valem). Os números nunca saem da API.
+export const ingestRepositorySchema = z.object({
+  id: z.string(),
+  provider: z.string(),
+  providerLabel: z.string(),
+  name: z.string(),
+  createdAt: z.string(),
+  lastUsedAt: z.string().nullable(),
+  confirmed: z.boolean(),
+});
+export type IngestRepository = z.infer<typeof ingestRepositorySchema>;
+
+// A identidade do pipeline do projeto. `available` é falso sem o endereço público da API (a
+// audiência do JWT) ou sem nenhuma plataforma capaz de verificar; nesse caso as listas vêm vazias.
+export const pipelineIdentitySchema = z.object({
+  available: z.boolean(),
+  // O que o workflow cita no cabeçalho `X-Project-Id`.
+  projectId: z.string(),
+  providers: z.array(z.object({ id: z.string(), label: z.string() })),
+  repositories: z.array(ingestRepositorySchema),
+});
+export type PipelineIdentity = z.infer<typeof pipelineIdentitySchema>;
+
 // Resposta de `GET /projects/:project/pipeline-notice`.
 export const pipelineNoticeViewSchema = z.object({
   token: ingestTokenStateSchema,
@@ -174,5 +212,6 @@ export const pipelineNoticeViewSchema = z.object({
   observations: z.array(deployObservationSchema),
   reading: deployReadingSchema,
   snippets: z.array(pipelineSnippetSchema),
+  identity: pipelineIdentitySchema,
 });
 export type PipelineNoticeView = z.infer<typeof pipelineNoticeViewSchema>;
