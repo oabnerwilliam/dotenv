@@ -16,4 +16,5 @@ Como dono do app, quero que um token de ingestão vazado não consiga apagar o h
 
 - Limite de requisições por token, retenção por tempo e poda do Histórico: o que entra.
 - Rota inexistente (404) e corpo recusado (400 e 413) não contam no limite de requisições da API (herança da antiga 12 da fase 1).
+- O aviso por identidade do GitHub Actions ([fase 4 · 02](../fase-4/02-aviso-do-pipeline-por-oidc.md)) não tem token: o mesmo limite e a mesma retenção valem por repositório autorizado.
 - Limitar na borda exigiria uma imagem própria do Caddy com complemento (descartado na fase 3 · 03).

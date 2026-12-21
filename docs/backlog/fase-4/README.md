@@ -12,4 +12,10 @@ A [01](01-entrar-ou-criar-equipe.md) foi dividida em três histórias **em sequ�
 | [01b](01b-criar-equipe-aberta.md) | Tela de escolha e criar equipe aberta | concluída |
 | [01c](01c-entrar-em-equipe.md) | Entrar em uma equipe: convites, busca e pedido | concluída |
 
+Depois da 01, entrou uma história de outro tema, colocada aqui pelo usuário em 2026-12-21 porque a fase 2 já está cheia:
+
+| # | História | Estado |
+|---|---|---|
+| [02](02-aviso-do-pipeline-por-oidc.md) | Aviso do pipeline por identidade do GitHub Actions (OIDC), sem token ([ADR 0014](../../adr/0014-aviso-do-pipeline-por-oidc.md)) | a implementar |
+
 Ordem em relação às outras trilhas: ainda não definida (fora da fila de [próximas tarefas](../README.md#próximas-tarefas)).
