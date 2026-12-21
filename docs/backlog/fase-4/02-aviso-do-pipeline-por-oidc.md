@@ -81,7 +81,7 @@ Entradas que a spec não cita e que mais podem morder; cada uma tem o teste na t
 
 ## Plano
 
-**Ordem de entrega:** primeiro a **parte B** (`dotenv-actions`), com a v2.1.0 publicada; depois a **parte A** (este repositório). A action nova contra uma API antiga só recebe 401 e ninguém a usa antes de o painel mostrar o trecho; já o trecho não pode citar uma entrada que a action ainda não tem. Cada parte tem o seu PR (`feat(fase 4): …`; o da action segue o padrão dela, `feat: …`). O repositório `dotenv-actions` não está na allowlist do git-guard: se o guard bloquear, parar e avisar; o usuário comita e publica as tags.
+**Ordem de entrega:** primeiro a **parte B** (`dotenv-actions`), com a v2.1.0 publicada; depois a **parte A** (este repositório). A action nova contra uma API antiga só recebe 401 e ninguém a usa antes de o painel mostrar o trecho; já o trecho não pode citar uma entrada que a action ainda não tem. Cada parte tem o seu PR (`feat(fase 4): …`; o da action segue o padrão dela, `feat: …`). Os dois repositórios estão na allowlist do git-guard (conferida em 2026-12-21), então commit, push e PR seguem o fluxo normal nos dois; se o guard bloquear algo, parar e avisar. A publicação das tags da action é a exceção, por outro motivo (ver B4).
 
 ### Parte A — `dotenv` (API, web, docs)
 
@@ -229,7 +229,7 @@ A pendência de 2026-12-15 (a action não tenta de novo no 409, e o guia de oper
 
 - [ ] `.github/workflows/ci.yml`: novo job `oidc` com `permissions: { contents: read, id-token: write }`, que roda `uses: ./notify-deploy` **sem token**, com `project` de teste, contra o servidor falso, e confere que o `Authorization` recebido é um JWT cuja audiência é a base e cujo claim `repository` é `$GITHUB_REPOSITORY`. Prova de verdade que as variáveis do runner chegam a uma action composite. Fica fora de PR vindo de fork (`if: github.event.pull_request.head.repo.full_name == github.repository || github.event_name != 'pull_request'`).
 - [ ] `shellcheck`, testes e o job `oidc` verdes; PR `feat: autenticar pelo OIDC do GitHub, sem token (v2.1.0)`; merge com squash.
-- [ ] **Publicação (decisão e passo do usuário):** tag `v2.1.0` e mover a tag `v2` para ela. Só então a Parte A pode mostrar o trecho.
+- [ ] **Publicação (confirmar com o usuário antes):** tag `v2.1.0` e mover a tag `v2` para ela. Mover `v2` muda, na hora, o que roda em todo workflow que usa `@v2` e é difícil de desfazer, por isso pede o aval dele a cada vez (não é o git-guard). Só então a Parte A pode mostrar o trecho.
 
 ## Depois do merge (usuário)
 
