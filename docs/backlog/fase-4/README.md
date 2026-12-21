@@ -16,6 +16,6 @@ Depois da 01, entrou uma história de outro tema, colocada aqui pelo usuário em
 
 | # | História | Estado |
 |---|---|---|
-| [02](02-aviso-do-pipeline-por-oidc.md) | Aviso do pipeline por identidade do GitHub Actions (OIDC), sem token ([ADR 0014](../../adr/0014-aviso-do-pipeline-por-oidc.md)) | a implementar |
+| [02](02-aviso-do-pipeline-por-oidc.md) | Aviso do pipeline por identidade do GitHub Actions (OIDC), sem token ([ADR 0014](../../adr/0014-aviso-do-pipeline-por-oidc.md)) | concluída |
 
 Ordem em relação às outras trilhas: ainda não definida (fora da fila de [próximas tarefas](../README.md#próximas-tarefas)).

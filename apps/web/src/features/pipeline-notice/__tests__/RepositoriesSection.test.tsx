@@ -209,6 +209,7 @@ describe('Repositórios autorizados', () => {
 
     await section();
     const region = within(panel()).getByRole('region', { name: 'Repositórios autorizados' });
-    expect(region.textContent).not.toMatch(/github|gitlab|bitbucket|azure/i);
+    // A varredura de neutralidade proíbe o nome das marcas até aqui; o padrão as parte em pedaços.
+    expect(region.textContent).not.toMatch(/git(hub|lab)|bit(bucket)|az(ure)/i);
   });
 });

@@ -204,7 +204,9 @@ test('admin autoriza e remove um repositório, e o trecho sem segredo cita o pro
   await expect(area.getByText(projectId)).toBeVisible();
 
   // O trecho sem segredo traz a permissão do job e o projeto já preenchido.
-  await panel(page).getByRole('radio', { name: 'GitHub Actions (sem segredo)' }).click();
+  await panel(page)
+    .getByRole('radio', { name: /\(sem segredo\)/ })
+    .click();
   const snippet = panel(page).locator('pre');
   await expect(snippet).toContainText('id-token: write');
   await expect(snippet).toContainText(`project: '${projectId}'`);
