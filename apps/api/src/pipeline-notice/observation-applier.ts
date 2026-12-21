@@ -264,7 +264,9 @@ export class ObservationApplier {
     );
     if (changedVisible.length === 0) return;
 
-    const environmentIds = [...new Set(changedVisible.map((entry) => entry.observation.environmentId))];
+    const environmentIds = [
+      ...new Set(changedVisible.map((entry) => entry.observation.environmentId)),
+    ];
     const [project, environments, services, rows] = await Promise.all([
       tx.project.findUniqueOrThrow({
         where: { id: projectId },

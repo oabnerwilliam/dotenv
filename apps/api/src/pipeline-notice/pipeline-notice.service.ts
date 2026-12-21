@@ -8,6 +8,7 @@ import {
 } from '@env/shared';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { buildPipelineSnippets } from '../adapters/pipeline-snippets';
+import { ProviderRegistry } from '../adapters/registry';
 import { DeployReaderService } from '../deploy-reader/deploy-reader.service';
 import { assertStillAdmin } from '../auth/assert-still-admin';
 import type { Member as Actor } from '../auth/request';
@@ -18,6 +19,7 @@ import { ENV, type Env } from '../config/env';
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProjectsService } from '../projects/projects.service';
+import { REPOSITORY_FIELDS, toRepository } from './ingest-repositories.service';
 import { generateIngestToken } from './ingest-token';
 
 export const INGEST_PATH = '/ingest/deploys';
@@ -60,6 +62,7 @@ export class PipelineNoticeService {
     private readonly prisma: PrismaService,
     private readonly projects: ProjectsService,
     private readonly reader: DeployReaderService,
+    private readonly registry: ProviderRegistry,
     @Inject(ENV) private readonly env: Env,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
@@ -67,7 +70,7 @@ export class PipelineNoticeService {
   /** O estado do token, os últimos avisos e os trechos do projeto. Qualquer membro vê. */
   async get(teamId: string, slug: string, origin: RequestOrigin): Promise<PipelineNoticeView> {
     const project = await this.projects.findOwned(teamId, slug);
-    const [token, observations, reading] = await Promise.all([
+    const [token, observations, reading, repositories] = await Promise.all([
       this.prisma.ingestToken.findFirst({
         where: { projectId: project.id, teamId },
         select: TOKEN_FIELDS,
@@ -79,17 +82,35 @@ export class PipelineNoticeService {
         select: OBSERVATION_FIELDS,
       }),
       this.reader.view(teamId, project.id),
+      this.prisma.ingestRepository.findMany({
+        where: { projectId: project.id, teamId },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        select: REPOSITORY_FIELDS,
+      }),
     ]);
     const base = this.base(origin);
     const endpoint = base + INGEST_PATH;
+    // A identidade do job precisa de uma audiência: o endereço público da API. Sem ele (só em
+    // desenvolvimento) ou sem plataforma que a verifique, a seção fica indisponível e o trecho
+    // sem segredo não aparece.
+    const providers = this.registry.identityVerifiers();
+    const available = !!this.env.PUBLIC_API_URL && providers.length > 0;
     return {
       token: toState(token),
       endpoint,
       observations: observations.map(toObservation),
       reading,
-      snippets: buildPipelineSnippets(endpoint, base),
-      // Provisório: a tarefa A5 monta a identidade de verdade.
-      identity: { available: false, projectId: project.id, providers: [], repositories: [] },
+      snippets: buildPipelineSnippets(
+        endpoint,
+        base,
+        available ? { projectId: project.id } : undefined,
+      ),
+      identity: {
+        available,
+        projectId: project.id,
+        providers: available ? providers.map(({ id, label }) => ({ id, label })) : [],
+        repositories: available ? repositories.map((row) => toRepository(row, this.registry)) : [],
+      },
     };
   }
 

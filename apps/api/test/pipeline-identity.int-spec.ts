@@ -1,5 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { apiErrorSchema } from '@env/shared';
+import {
+  apiErrorSchema,
+  INGEST_REPOSITORIES_MAX,
+  ingestRepositorySchema,
+  pipelineNoticeViewSchema,
+} from '@env/shared';
 import type { INestApplication } from '@nestjs/common';
 import {
   base64url,
@@ -18,6 +23,7 @@ import { JWKS } from '../src/auth/token-verifier';
 import { generateIngestToken } from '../src/pipeline-notice/ingest-token';
 import { ObservationApplier } from '../src/pipeline-notice/observation-applier';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { ENV, type Env } from '../src/config/env';
 import { createApp } from './create-app';
 import { createIdentityStub, createTestAuth } from './support/auth';
 import { resetDb } from './support/reset-db';
@@ -108,6 +114,17 @@ describe('aviso do pipeline por identidade', () => {
     })
       .setProtectedHeader({ alg, kid: KEY_ID })
       .sign(key);
+  }
+
+  async function send(
+    person: { supabaseId: string },
+    method: 'get' | 'post' | 'delete',
+    path: string,
+    body?: object,
+  ) {
+    const token = await auth.signToken({ claims: { sub: person.supabaseId } });
+    const call = request(app.getHttpServer())[method](path).set('Authorization', `Bearer ${token}`);
+    return body ? call.send(body) : call;
   }
 
   function notify(authorization: string | null, projectId: string | null, body: unknown = NOTICE) {
@@ -402,6 +419,205 @@ describe('aviso do pipeline por identidade', () => {
       expect(withHeader.status).toBe(202);
       expect(await observations(project.id)).toHaveLength(2);
       expect(await observations(teams.b.project.id)).toHaveLength(0);
+    });
+  });
+
+  describe('painel: repositórios autorizados', () => {
+    const base = (slug: string) => `/projects/${slug}/pipeline-notice`;
+    const add = (person: { supabaseId: string }, slug: string, name: string, provider?: string) =>
+      send(person, 'post', `${base(slug)}/repositories`, {
+        provider: provider ?? providerId,
+        name,
+      });
+    const view = (person: { supabaseId: string }, slug: string) => send(person, 'get', base(slug));
+
+    it('o admin cadastra: 201, nome como digitado, ainda sem confirmação', async () => {
+      const response = await add(teams.a.admin, teams.a.project.slug, ' Acme/Atlas-API ');
+
+      expect(response.status).toBe(201);
+      expect(ingestRepositorySchema.parse(response.body)).toMatchObject({
+        provider: providerId,
+        name: 'Acme/Atlas-API',
+        confirmed: false,
+        lastUsedAt: null,
+      });
+      expect(response.body.providerLabel).toEqual(expect.any(String));
+      const row = await prisma.ingestRepository.findFirstOrThrow();
+      expect(row).toMatchObject({
+        teamId: teams.a.team.id,
+        projectId: teams.a.project.id,
+        nameKey: 'acme/atlas-api',
+        externalId: null,
+      });
+    });
+
+    it('o GET traz a identidade: identificador do projeto, plataformas e repositórios', async () => {
+      await add(teams.a.admin, teams.a.project.slug, 'Acme/Atlas-API');
+
+      const response = await view(teams.a.member, teams.a.project.slug);
+
+      expect(response.status).toBe(200);
+      const { identity: seen } = pipelineNoticeViewSchema.parse(response.body);
+      expect(seen.available).toBe(true);
+      expect(seen.projectId).toBe(teams.a.project.id);
+      expect(seen.providers).toEqual([{ id: providerId, label: expect.any(String) }]);
+      expect(seen.repositories.map((item) => item.name)).toEqual(['Acme/Atlas-API']);
+    });
+
+    it('com o trecho sem segredo, citando o projeto, quando disponível', async () => {
+      const response = await view(teams.a.member, teams.a.project.slug);
+      const { snippets } = pipelineNoticeViewSchema.parse(response.body);
+
+      const oidc = snippets.filter((snippet) => snippet.code.includes('id-token: write'));
+      expect(oidc).toHaveLength(1);
+      expect(oidc[0]?.code).toContain(`project: '${teams.a.project.id}'`);
+      expect(snippets).toHaveLength(5);
+    });
+
+    it('depois do primeiro aviso o repositório aparece confirmado e usado; os números nunca saem', async () => {
+      await add(teams.a.admin, teams.a.project.slug, 'Acme/Atlas-API');
+      await notifyAs(teams.a.project.id);
+
+      const response = await view(teams.a.admin, teams.a.project.slug);
+
+      const [item] = pipelineNoticeViewSchema.parse(response.body).identity.repositories;
+      expect(item).toMatchObject({ confirmed: true });
+      expect(item?.lastUsedAt).not.toBeNull();
+      expect(response.text).not.toContain('1296269');
+      expect(response.text).not.toContain('583231');
+      expect(response.text).not.toMatch(/externalId|ownerId/);
+    });
+
+    it('sem PUBLIC_API_URL a identidade fica indisponível: sem listas e sem o trecho', async () => {
+      await add(teams.a.admin, teams.a.project.slug, 'Acme/Atlas-API');
+      const env = app.get<Env>(ENV);
+      const previous = env.PUBLIC_API_URL;
+      env.PUBLIC_API_URL = undefined;
+      try {
+        const response = await view(teams.a.admin, teams.a.project.slug);
+
+        const body = pipelineNoticeViewSchema.parse(response.body);
+        expect(body.identity).toEqual({
+          available: false,
+          projectId: teams.a.project.id,
+          providers: [],
+          repositories: [],
+        });
+        expect(body.snippets).toHaveLength(4);
+      } finally {
+        env.PUBLIC_API_URL = previous;
+      }
+    });
+
+    it('membro não cadastra nem remove (403); admin de outra equipe não vê o projeto (404)', async () => {
+      const created = await add(teams.a.admin, teams.a.project.slug, 'Acme/Atlas-API');
+      const id = (created.body as { id: string }).id;
+
+      expect((await add(teams.a.member, teams.a.project.slug, 'Acme/Outro')).status).toBe(403);
+      expect(
+        (await send(teams.a.member, 'delete', `${base(teams.a.project.slug)}/repositories/${id}`))
+          .status,
+      ).toBe(403);
+      expect((await add(teams.b.admin, teams.a.project.slug, 'Acme/Outro')).status).toBe(404);
+      expect(
+        (await send(teams.b.admin, 'delete', `${base(teams.a.project.slug)}/repositories/${id}`))
+          .status,
+      ).toBe(404);
+      expect(await prisma.ingestRepository.count()).toBe(1);
+    });
+
+    it('repetido (outra caixa) e além do limite: 409 em português', async () => {
+      await add(teams.a.admin, teams.a.project.slug, 'Acme/Atlas-API');
+
+      const repeated = await add(teams.a.admin, teams.a.project.slug, 'ACME/atlas-api');
+
+      expect(repeated.status).toBe(409);
+      expect(apiErrorSchema.parse(repeated.body).code).toBe('CONFLICT');
+      expect(repeated.body.message).toMatch(/já está autorizado/);
+
+      for (let i = 1; i < INGEST_REPOSITORIES_MAX; i += 1) {
+        expect((await add(teams.a.admin, teams.a.project.slug, `Acme/Servico-${i}`)).status).toBe(
+          201,
+        );
+      }
+      const eleventh = await add(teams.a.admin, teams.a.project.slug, 'Acme/Servico-extra');
+      expect(eleventh.status).toBe(409);
+      expect(eleventh.body.message).toMatch(/10/);
+      expect(await prisma.ingestRepository.count()).toBe(INGEST_REPOSITORIES_MAX);
+    });
+
+    it('o limite é por projeto: outro projeto da equipe cadastra normalmente', async () => {
+      const other = await prisma.project.create({
+        data: { teamId: teams.a.team.id, name: 'Outro', slug: 'outro' },
+      });
+      for (let i = 0; i < INGEST_REPOSITORIES_MAX; i += 1) {
+        await authorize(teams.a.project, teams.a.team, `Acme/Servico-${i}`);
+      }
+
+      expect((await add(teams.a.admin, other.slug, 'Acme/Servico-0')).status).toBe(201);
+    });
+
+    it('plataforma desconhecida e nome inválido: 400 com o campo', async () => {
+      const unknown = await add(teams.a.admin, teams.a.project.slug, 'Acme/Atlas-API', 'inventada');
+      expect(unknown.status).toBe(400);
+      expect(apiErrorSchema.parse(unknown.body).fields).toHaveProperty('provider');
+
+      for (const name of ['atlas-api', 'a/b/c', '../x', 'Acme/ Atlas', '   ', 'a'.repeat(201)]) {
+        const invalid = await add(teams.a.admin, teams.a.project.slug, name);
+        expect(invalid.status).toBe(400);
+        expect(apiErrorSchema.parse(invalid.body).fields).toHaveProperty('name');
+      }
+      expect(await prisma.ingestRepository.count()).toBe(0);
+    });
+
+    it('remover vale na hora: o aviso seguinte é recusado', async () => {
+      const created = await add(teams.a.admin, teams.a.project.slug, 'Acme/Atlas-API');
+      expect((await notifyAs(teams.a.project.id)).status).toBe(202);
+
+      const removed = await send(
+        teams.a.admin,
+        'delete',
+        `${base(teams.a.project.slug)}/repositories/${(created.body as { id: string }).id}`,
+      );
+
+      expect(removed.status).toBe(204);
+      expectRefused(await notifyAs(teams.a.project.id, undefined, { ...NOTICE, branch: 'main' }));
+      expect(await prisma.ingestRepository.count()).toBe(0);
+    });
+
+    it('remover um id de outro projeto ou de outra equipe: 404 e nada some', async () => {
+      const other = await prisma.project.create({
+        data: { teamId: teams.a.team.id, name: 'Outro', slug: 'outro' },
+      });
+      const inOther = await authorize(other, teams.a.team, 'Acme/Outro');
+      const inTeamB = await authorize(teams.b.project, teams.b.team, 'Acme/Vega');
+
+      for (const id of [inOther.id, inTeamB.id, randomUUID(), 'nao-e-uuid']) {
+        const response = await send(
+          teams.a.admin,
+          'delete',
+          `${base(teams.a.project.slug)}/repositories/${id}`,
+        );
+        expect(response.status).toBe(404);
+      }
+      expect(await prisma.ingestRepository.count()).toBe(2);
+    });
+
+    it('um projeto arquivado: não encontrado', async () => {
+      await prisma.project.update({
+        where: { id: teams.a.project.id },
+        data: { archivedAt: new Date() },
+      });
+
+      expect((await add(teams.a.admin, teams.a.project.slug, 'Acme/Atlas-API')).status).toBe(404);
+    });
+
+    it('sem sessão: 401', async () => {
+      const response = await request(app.getHttpServer())
+        .post(`${base(teams.a.project.slug)}/repositories`)
+        .send({ provider: providerId, name: 'Acme/Atlas-API' });
+
+      expect(response.status).toBe(401);
     });
   });
 });
