@@ -283,7 +283,7 @@ test('o membro vê os repositórios e o identificador, sem poder editar', async 
   await openPanel(page);
   await page.getByRole('textbox', { name: 'Repositório' }).fill('Acme/Atlas-API');
   await button(page, 'Autorizar repositório').click();
-  await expect(repositories(page).getByText('Acme/Atlas-API')).toBeVisible();
+  await expect(repositories(page).getByText(/Acme\/Atlas-API/)).toBeVisible();
 
   // Convida a membro (papel padrão) e entra com ela.
   await openTeamPage(page, 'Membros');
@@ -294,7 +294,7 @@ test('o membro vê os repositórios e o identificador, sem poder editar', async 
 
   await openPanel(guest);
   const area = repositories(guest);
-  await expect(area.getByText('Acme/Atlas-API')).toBeVisible();
+  await expect(area.getByText(/Acme\/Atlas-API/)).toBeVisible();
   await expect(area.getByText(/Só administradores autorizam ou removem/)).toBeVisible();
   await expect(area.getByRole('textbox')).toHaveCount(0);
   await expect(area.getByRole('button', { name: /^Remover/ })).toHaveCount(0);

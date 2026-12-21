@@ -42,7 +42,11 @@ describe('aviso com a credencial trocada no meio do caminho', () => {
     const service = new IngestService(prisma, applier, auth, { now: () => new Date() });
 
     await expect(
-      service.receive(`Bearer ${token}`, undefined, { environment: 'a', service: 'b', branch: 'c' }),
+      service.receive(`Bearer ${token}`, undefined, {
+        environment: 'a',
+        service: 'b',
+        branch: 'c',
+      }),
     ).rejects.toMatchObject({ code: 'UNAUTHENTICATED' });
   });
 });

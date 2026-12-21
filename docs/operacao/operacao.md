@@ -79,6 +79,7 @@ Quem usa o GitHub Actions pode avisar sem guardar token: o job prova de qual rep
 - **A API precisa alcançar `token.actions.githubusercontent.com`** (saída https) para buscar as chaves públicas do GitHub. Sem isso, o aviso por identidade responde 500 (a action tenta de novo) e o aviso por token segue normal. As chaves ficam em cache em memória, por instância.
 - **`PUBLIC_API_URL` precisa estar definida** (em produção ela já é obrigatória): é a audiência do JWT. Sem ela, o painel mostra a seção como indisponível. Ela precisa ser igual à `url` que os workflows usam.
 - Só o GitHub Actions na nuvem (`github.com`) é aceito; GitHub Enterprise Server fica de fora.
+- Repositório **renomeado** continua valendo (vale o número). Repositório **transferido para outro dono** ou apagado e recriado com o mesmo nome recebe 401: remova-o no painel e autorize de novo.
 
 ## Abrir a criação de equipes
 

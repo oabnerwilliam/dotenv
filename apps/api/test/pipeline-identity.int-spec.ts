@@ -292,6 +292,25 @@ describe('aviso do pipeline por identidade', () => {
       expect(await observations(project.id)).toHaveLength(1);
     });
 
+    it('renomeado com o nome novo também cadastrado: o cadastro confirmado é o que recebe o aviso', async () => {
+      const { project, team } = teams.a;
+      const old = await authorize(project, team, 'Acme/Nome-Antigo', {
+        externalId: '1296269',
+        ownerId: '583231',
+      });
+      const fresh = await authorize(project, team, 'Acme/Nome-Novo');
+
+      const response = await notifyAs(project.id, { repository: 'acme/nome-novo' });
+
+      expect(response.status).toBe(202);
+      const rows = await prisma.ingestRepository.findMany({ orderBy: { createdAt: 'asc' } });
+      expect(rows.find((row) => row.id === old.id)?.lastUsedAt).not.toBeNull();
+      expect(rows.find((row) => row.id === fresh.id)).toMatchObject({
+        externalId: null,
+        lastUsedAt: null,
+      });
+    });
+
     it('um repositório já confirmado não aceita outro por ter o mesmo nome', async () => {
       const { project, team } = teams.a;
       await authorize(project, team, 'Acme/Atlas-API', { externalId: '999', ownerId: '583231' });

@@ -111,6 +111,9 @@ export class IngestAuthService {
           { externalId: null, nameKey: identity.repository.toLowerCase() },
         ],
       },
+      // Se o nome de um cadastro novo coincide com o de um já confirmado (repositório renomeado),
+      // o casamento pelo número vence: `nulls: 'last'` põe o confirmado na frente.
+      orderBy: { externalId: { sort: 'asc', nulls: 'last' } },
       select: { id: true },
     });
     if (!repository) throw unauthorized();

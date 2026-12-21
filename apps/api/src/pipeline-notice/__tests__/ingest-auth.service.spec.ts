@@ -24,10 +24,12 @@ async function jwtFrom(issuer: string | undefined): Promise<string> {
 
 function setup(options: { verify?: PipelineIdentityVerifier['verify']; publicUrl?: string } = {}) {
   const calls: string[] = [];
-  const record = <T>(name: string, value: T) => async () => {
-    calls.push(name);
-    return value;
-  };
+  const record =
+    <T>(name: string, value: T) =>
+    async () => {
+      calls.push(name);
+      return value;
+    };
   const prisma = {
     ingestToken: { findUnique: record('ingestToken.findUnique', null) },
     project: {

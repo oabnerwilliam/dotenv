@@ -4,7 +4,8 @@ import { Public } from '../auth/decorators';
 import { IngestService } from './ingest.service';
 
 // Rota sem sessão: quem autentica é o token de ingestão ou a identidade do job (com o projeto no
-// cabeçalho `X-Project-Id`), conferidos no serviço antes de olhar o corpo. O corpo chega cru e só é validado depois disso.
+// cabeçalho `X-Project-Id`), conferidos no serviço antes de olhar o corpo. O corpo chega cru e só
+// é validado depois disso.
 @Controller('ingest')
 export class IngestController {
   constructor(private readonly ingest: IngestService) {}
