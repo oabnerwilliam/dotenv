@@ -1,7 +1,8 @@
 import { NO_NAME, sanitizeName } from '@env/shared';
 import { Inject, Injectable } from '@nestjs/common';
-import { errors, jwtVerify, type JWTPayload, type JWTVerifyGetKey } from 'jose';
+import { jwtVerify, type JWTPayload, type JWTVerifyGetKey } from 'jose';
 import { z } from 'zod';
+import { isBadTokenError } from '../common/jwt-errors';
 import { ENV, type Env } from '../config/env';
 import { sessionExpired } from './session-expired';
 
@@ -11,20 +12,6 @@ export const JWKS = Symbol('JWKS');
 const NAME_MAX = 120;
 const URL_MAX = 2048;
 const EMAIL_MAX = 320;
-
-// Erros que significam "este token não serve". Qualquer outro (rede, prazo, resposta estranha ao
-// buscar as chaves) é problema nosso e vira 500: não pode deslogar quem tem um token bom.
-const BAD_TOKEN_ERRORS = [
-  errors.JWTExpired,
-  errors.JWTClaimValidationFailed,
-  errors.JWTInvalid,
-  errors.JWSInvalid,
-  errors.JWSSignatureVerificationFailed,
-  errors.JOSEAlgNotAllowed,
-  errors.JOSENotSupported,
-  errors.JWKSNoMatchingKey,
-  errors.JWKSMultipleMatchingKeys,
-];
 
 export interface VerifiedToken {
   /** Id da pessoa no Supabase Auth. É a única informação usada para decidir quem ela é. */
@@ -76,7 +63,7 @@ export class TokenVerifier {
       });
       return payload;
     } catch (error) {
-      if (BAD_TOKEN_ERRORS.some((type) => error instanceof type)) throw sessionExpired();
+      if (isBadTokenError(error)) throw sessionExpired();
       throw error;
     }
   }
