@@ -70,7 +70,15 @@ Todos ficam no `infra/producao/.env` da VPS, **com uma cópia fora dela** (geren
 
 O `notify-deploy` (a action que o CI dos projetos chama) responde **409 `CONFLICT`** quando outro processo do mesmo projeto está mexendo nos ambientes e a API não conseguiu a trava no prazo. Nada é gravado. **A resposta pede uma nova tentativa**: rode o passo de novo (re-run do job).
 
-A action usa `curl --retry 3`, que repete timeouts, 429 e 5xx, **mas não o 409**: por enquanto, quem a usa refaz o job à mão ([pendência registrada](../backlog/pendencias.md)).
+Desde a v2.1.0, a action **repete o aviso sozinha** quando recebe 409: até 3 tentativas, com 2 s de espera. O `curl --retry 3` continua cuidando de timeouts, 429 e 5xx. Se as três tentativas falharem, o passo falha (ou avisa, com `fail-on-error: 'false'`) e só então o job é refeito à mão.
+
+## O aviso do pipeline sem token (OIDC)
+
+Quem usa o GitHub Actions pode avisar sem guardar token: o job prova de qual repositório vem pela identidade que o GitHub assina ([ADR 0014](../adr/0014-aviso-do-pipeline-por-oidc.md)). Para isso funcionar na instalação:
+
+- **A API precisa alcançar `token.actions.githubusercontent.com`** (saída https) para buscar as chaves públicas do GitHub. Sem isso, o aviso por identidade responde 500 (a action tenta de novo) e o aviso por token segue normal. As chaves ficam em cache em memória, por instância.
+- **`PUBLIC_API_URL` precisa estar definida** (em produção ela já é obrigatória): é a audiência do JWT. Sem ela, o painel mostra a seção como indisponível. Ela precisa ser igual à `url` que os workflows usam.
+- Só o GitHub Actions na nuvem (`github.com`) é aceito; GitHub Enterprise Server fica de fora.
 
 ## Abrir a criação de equipes
 
