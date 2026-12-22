@@ -212,6 +212,24 @@ test('admin autoriza e remove um repositório, e o trecho sem segredo cita o pro
   await expect(snippet).toContainText(`project: '${projectId}'`);
   await expect(snippet).not.toContainText('ENV_INGEST_TOKEN');
 
+  // O exemplo mínimo (só ambiente e serviço) fica ao lado: sem url, project nem token, e dizendo
+  // quando vale.
+  await panel(page)
+    .getByRole('radio', { name: /\(mínimo\)/ })
+    .click();
+  await expect(snippet).toContainText('id-token: write');
+  await expect(snippet).toContainText('environment: NOME_DO_AMBIENTE');
+  await expect(snippet).toContainText('service: NOME_DO_SERVICO');
+  await expect(snippet).toContainText('Confirmado');
+  await expect(snippet).not.toContainText(projectId);
+  // Entradas da action só no começo da linha (o `id-token: write` da permissão não conta).
+  const minimal = (await snippet.textContent()) ?? '';
+  for (const entrada of ['url', 'project', 'token']) {
+    expect(minimal).not.toMatch(new RegExp(`^\\s*${entrada}:`, 'm'));
+  }
+  await expectAccessibleScreen(page, 'trecho mínimo, só ambiente e serviço');
+  await panel(page).screenshot({ path: 'test-results/homologacao/trecho-minimo.png' });
+
   // Só com teclado: preenche, envia e o item aparece, ainda sem confirmação.
   await area.getByRole('textbox', { name: 'Repositório' }).focus();
   await page.keyboard.type('Acme/Atlas-API');

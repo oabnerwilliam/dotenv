@@ -10,7 +10,7 @@ Pensado para **Ubuntu** (22.04 ou mais novo). Troque nos comandos:
 | `203.0.113.10` | IPv4 da VPS |
 | `deploy` | usuário sem root |
 
-**O domínio, o IP, os segredos e o `.env` nunca vão para o git** (o repositório é público). Ao pedir ajuda, cole saídas de comandos, nunca o conteúdo do `.env`.
+**O domínio, o IP, os segredos e o `.env` nunca vão para o git** (o repositório é público). Uma exceção consciente: o endereço público da API (`https://api.<domínio>`) fica embutido na action `notify-deploy`, que é um repositório público à parte ([ADR 0015](../adr/0015-action-com-endereco-embutido-e-projeto-opcional.md)); o domínio é o do site e já é público. Ao pedir ajuda, cole saídas de comandos, nunca o conteúdo do `.env`.
 
 > **O backup é preparado à parte, depois que o app está no ar** ([backup.md](backup.md)); numa VPS nova, a produção fica sem cópia até ele rodar e o ensaio de restauração dar certo. Depois de no ar, o dia a dia está em [operacao.md](operacao.md).
 

@@ -13,7 +13,8 @@ jobs:
   quality:
     name: Portões de qualidade
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # Leva ~15 min, e a variação do runner (a instalação do Chromium, o e2e) já passou dos 20.
+    timeout-minutes: 30
     env:
       # O corepack baixa o pnpm do `packageManager` sem pedir confirmação.
       COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'

@@ -5,7 +5,8 @@ import { CopyButton } from './CopyButton';
 
 /**
  * Os trechos prontos para colar no pipeline, um por plataforma. Os nomes e o texto vêm da API
- * (o front não conhece marcas). O trecho nunca leva o token: cita o segredo `ENV_INGEST_TOKEN`.
+ * (o front não conhece marcas). O trecho nunca leva o token: os que usam token citam o segredo
+ * `ENV_INGEST_TOKEN`, e os feitos para avisar sem token não citam segredo nenhum.
  */
 export function Snippets({
   snippets,
@@ -25,10 +26,10 @@ export function Snippets({
         Como configurar o pipeline
       </h3>
       <p className="text-sm leading-normal text-fg-soft">
-        Cadastre o token no pipeline como o segredo{' '}
-        <span className="font-mono">ENV_INGEST_TOKEN</span> e troque{' '}
-        <span className="font-mono">NOME_DO_AMBIENTE</span> e{' '}
-        <span className="font-mono">NOME_DO_SERVICO</span>. O trecho nunca leva o token.
+        Troque <span className="font-mono">NOME_DO_AMBIENTE</span> e{' '}
+        <span className="font-mono">NOME_DO_SERVICO</span>. Nos trechos que usam token, cadastre-o
+        no pipeline como o segredo <span className="font-mono">ENV_INGEST_TOKEN</span>: o trecho
+        nunca leva o token. Os trechos para avisar sem token não precisam de segredo.
       </p>
       <ChipRadioGroup
         label="Plataforma do pipeline"

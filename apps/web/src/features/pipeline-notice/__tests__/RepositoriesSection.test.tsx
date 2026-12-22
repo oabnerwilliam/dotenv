@@ -179,6 +179,17 @@ describe('Repositórios autorizados', () => {
     expect(area.getByText(/Só administradores autorizam ou removem/)).toBeInTheDocument();
   });
 
+  it('explica que, depois de Confirmado, o identificador do projeto pode sair do workflow', async () => {
+    noticeBackend({ identity: identityOn([REPOSITORY_USED]) });
+    await openPage('member');
+
+    const area = await section();
+    expect(
+      area.getByText(/Depois do primeiro aviso, quando o repositório aparece como Confirmado/),
+    ).toBeInTheDocument();
+    expect(area.getByText(/só neste projeto/)).toBeInTheDocument();
+  });
+
   it('indisponível: só o aviso, sem lista nem formulário', async () => {
     noticeBackend({ identity: IDENTITY_OFF });
     await openPage();
@@ -190,6 +201,7 @@ describe('Repositórios autorizados', () => {
     expect(area.queryByRole('textbox')).not.toBeInTheDocument();
     expect(area.queryByRole('list')).not.toBeInTheDocument();
     expect(area.queryByText(PROJECT_ID)).not.toBeInTheDocument();
+    expect(area.queryByText(/pode sair do workflow/)).not.toBeInTheDocument();
   });
 
   it('copia o identificador do projeto e avisa', async () => {

@@ -1,6 +1,6 @@
 # 03 — Action com o endereço do .env embutido e `project` opcional
 
-**Estado:** a implementar (plano aprovado em 2026-12-22) · **Branch:** `feat/f4-03-action-sem-url` (neste repositório) e `feat/url-embutida` (em `dotenv-actions`) · **Depende de:** fase 4: 02 · **Spec:** fase 2, §5.3 · **Tela:** alterada (painel "Aviso do pipeline": um trecho novo e uma frase) · **ADR:** [0015](../../adr/0015-action-com-endereco-embutido-e-projeto-opcional.md) · **Origem:** pedido do usuário, 2026-12-22
+**Estado:** concluída em 2026-12-22 (parte B: [dotenv-actions#3](https://github.com/oabnerwilliam/dotenv-actions/pull/3); parte A: [dotenv#139](https://github.com/oabnerwilliam/dotenv/pull/139); falta publicar a tag `v2.2.0` da action e mover a `v2`, com o aval do usuário) · **Branch:** `feat/f4-03-action-sem-url` (neste repositório) e `feat/url-embutida` (em `dotenv-actions`) · **Depende de:** fase 4: 02 · **Spec:** fase 2, §5.3 · **Tela:** alterada (painel "Aviso do pipeline": um trecho novo e uma frase) · **ADR:** [0015](../../adr/0015-action-com-endereco-embutido-e-projeto-opcional.md) · **Origem:** pedido do usuário, 2026-12-22
 
 Como pessoa que mantém o pipeline de uma empresa, quero avisar o .env passando só `environment` e `service`, para o workflow não repetir o endereço do .env nem o identificador do projeto.
 
@@ -32,14 +32,14 @@ As da [história 02](02-aviso-do-pipeline-por-oidc.md#restrições-do-projeto-va
 
 ## Critérios de aceite
 
-- [ ] Workflow com só `environment` e `service` (mais `permissions`) avisa o .env oficial quando o repositório já está confirmado em um único projeto: 202, observação no projeto certo.
-- [ ] Sem `project` e com o repositório só cadastrado (não confirmado): 401, nada gravado. Confirmado em dois projetos: 401. Repositório recriado (outro id): 401. Renomeado: 202.
-- [ ] Um cadastro de nome alheio, não confirmado, nunca captura nem bloqueia os avisos de um repositório confirmado em outro projeto.
-- [ ] Com `project` o comportamento é o de hoje; o token `envp_…` segue igual (a suíte atual passa sem edição).
-- [ ] `url` e `ENV_API_URL` continuam valendo e vencem o endereço embutido, nessa ordem.
-- [ ] O painel mostra "GitHub Actions (mínimo)" ao lado dos outros trechos quando o modo está disponível, com o comentário das duas condições; a seção de repositórios diz que, depois de "Confirmado", o `project` pode sair. Indisponível: nada disso aparece.
-- [ ] Nenhum segredo, JWT ou token no log; a varredura de neutralidade segue verde.
-- [ ] Os cinco portões verdes nos dois repositórios.
+- [x] Workflow com só `environment` e `service` (mais `permissions`) avisa o .env oficial quando o repositório já está confirmado em um único projeto: 202, observação no projeto certo.
+- [x] Sem `project` e com o repositório só cadastrado (não confirmado): 401, nada gravado. Confirmado em dois projetos: 401. Repositório recriado (outro id): 401. Renomeado: 202.
+- [x] Um cadastro de nome alheio, não confirmado, nunca captura nem bloqueia os avisos de um repositório confirmado em outro projeto.
+- [x] Com `project` o comportamento é o de hoje; o token `envp_…` segue igual (a suíte atual passa sem edição).
+- [x] `url` e `ENV_API_URL` continuam valendo e vencem o endereço embutido, nessa ordem.
+- [x] O painel mostra "GitHub Actions (mínimo)" ao lado dos outros trechos quando o modo está disponível, com o comentário das duas condições; a seção de repositórios diz que, depois de "Confirmado", o `project` pode sair. Indisponível: nada disso aparece.
+- [x] Nenhum segredo, JWT ou token no log; a varredura de neutralidade segue verde.
+- [x] Os cinco portões verdes nos dois repositórios.
 
 ## Fora de escopo
 
@@ -63,28 +63,28 @@ As da [história 02](02-aviso-do-pipeline-por-oidc.md#restrições-do-projeto-va
 
 `byIdentity` com `projectId` ausente (cabeçalho **ausente**, não malformado) procura `ingestRepository` com `provider`, `externalId`, `ownerId` iguais aos do JWT, de projeto não arquivado, selecionando `projectId` e `project.teamId`. Um projeto distinto: segue com o mesmo `touch` de hoje. Zero ou mais de um: `unauthorized()`.
 
-- [ ] Testes (falhando antes), cada linha um `it`: confirmado em um projeto, sem cabeçalho: 202 e observação no projeto certo; só cadastrado (sem números): 401; confirmado em dois projetos da mesma equipe e de equipes diferentes: 401; cadastro de nome alheio não confirmado em outra equipe, com o verdadeiro confirmado: 202 no verdadeiro, e o cadastro alheio segue sem números; projeto arquivado não conta; repositório recriado (outro id): 401; renomeado: 202; cabeçalho malformado: 401 sem consultar o banco; repositório removido entre a conferência e a gravação: 401 e nenhuma observação; com cabeçalho e com token: igual a hoje.
-- [ ] Implementar. Commit `feat(api): aviso por identidade sem o projeto, para repositório já confirmado`.
+- [x] Testes (falhando antes), cada linha um `it`: confirmado em um projeto, sem cabeçalho: 202 e observação no projeto certo; só cadastrado (sem números): 401; confirmado em dois projetos da mesma equipe e de equipes diferentes: 401; cadastro de nome alheio não confirmado em outra equipe, com o verdadeiro confirmado: 202 no verdadeiro, e o cadastro alheio segue sem números; projeto arquivado não conta; repositório recriado (outro id): 401; renomeado: 202; cabeçalho malformado: 401 sem consultar o banco; repositório removido entre a conferência e a gravação: 401 e nenhuma observação; com cabeçalho e com token: igual a hoje.
+- [x] Implementar. Commit `feat(api): aviso por identidade sem o projeto, para repositório já confirmado`.
 
 #### Tarefa A2 — Trecho "GitHub Actions (mínimo)"
 **Arquivos:** `apps/api/src/adapters/pipeline-snippets.ts`; teste `apps/api/src/adapters/__tests__/pipeline-snippets.spec.ts`; `pipeline-notice.service.ts` (só se a chamada mudar).
 
 Com `oidc`, depois do trecho "GitHub Actions (sem segredo)", entra `github_actions_oidc_minimo` ("GitHub Actions (mínimo)"): `permissions` (`id-token: write`, `contents: read`), a action `@v2` com **só** `environment` e `service`, e um comentário: vale quando o repositório está "Confirmado" na lista (o primeiro aviso leva `project`, como no trecho acima) e quando este é o .env que a action usa por padrão; senão, acrescente `url` e `project`.
 
-- [ ] Testes (falhando antes): sem `oidc`, a lista é a de hoje; com `oidc`, 6 trechos, o novo sem `url:`, `project:`, `token:`, `secrets.` nem `curl`, com `id-token: write`, `@v2`, `environment` e `service`.
-- [ ] Implementar. Commit `feat(api): trecho mínimo do GitHub Actions no painel`.
+- [x] Testes (falhando antes): sem `oidc`, a lista é a de hoje; com `oidc`, 6 trechos, o novo sem `url:`, `project:`, `token:`, `secrets.` nem `curl`, com `id-token: write`, `@v2`, `environment` e `service`.
+- [x] Implementar. Commit `feat(api): trecho mínimo do GitHub Actions no painel`.
 
 #### Tarefa A3 — Painel (web)
 **Arquivos:** `apps/web/src/features/pipeline-notice/RepositoriesSection.tsx` e o teste dele.
 
-- [ ] Teste (falhando antes): a seção traz uma frase dizendo que, depois de "Confirmado", o `project` pode sair do workflow; some com o modo indisponível. Nenhum texto de marca.
-- [ ] Implementar com os primitivos existentes. Commit `feat(web): explica o projeto opcional na seção de repositórios`.
+- [x] Teste (falhando antes): a seção traz uma frase dizendo que, depois de "Confirmado", o `project` pode sair do workflow; some com o modo indisponível. Nenhum texto de marca.
+- [x] Implementar com os primitivos existentes. Commit `feat(web): explica o projeto opcional na seção de repositórios`.
 
 #### Tarefa A4 — Ponta a ponta e fechamento
-- [ ] `e2e/pipeline-notice.spec.ts`: o trecho "GitHub Actions (mínimo)" aparece com o modo disponível, sem `project:` nem `url:`; o trecho completo segue com o `project`. Desktop e 375px, as três verificações de acessibilidade do projeto.
-- [ ] Docs: `docs/operacao/operacao.md` (o endereço oficial está na action; trocar de domínio pede nova versão dela); nota em `docs/operacao/vps.md` de que o domínio da API agora também aparece no repositório público da action; `.env.example` se algo mudar.
-- [ ] `pnpm gates --all` (`shared` não muda, mas a API é a base do e2e). Painel no navegador com Playwright, desktop e 375px, só teclado, tentando quebrar; capturas em `test-results/homologacao/`.
-- [ ] Revisor com a história e o diff; sugestões com destino; PR `feat(fase 4): action sem url e projeto opcional no aviso por OIDC`, comentário de pareceres, CI verde, squash; marcar concluída e atualizar os índices (README do backlog e `fase-4/README.md`).
+- [x] `e2e/pipeline-notice.spec.ts`: o trecho "GitHub Actions (mínimo)" aparece com o modo disponível, sem `project:` nem `url:`; o trecho completo segue com o `project`. Desktop e 375px, as três verificações de acessibilidade do projeto.
+- [x] Docs: `docs/operacao/operacao.md` (o endereço oficial está na action; trocar de domínio pede nova versão dela); nota em `docs/operacao/vps.md` de que o domínio da API agora também aparece no repositório público da action; `.env.example` se algo mudar.
+- [x] `pnpm gates --all` (`shared` não muda, mas a API é a base do e2e). Painel no navegador com Playwright, desktop e 375px, só teclado, tentando quebrar; capturas em `test-results/homologacao/`.
+- [x] Revisor com a história e o diff; sugestões com destino; PR `feat(fase 4): action sem url e projeto opcional no aviso por OIDC`, comentário de pareceres, CI verde, squash; marcar concluída e atualizar os índices (README do backlog e `fase-4/README.md`).
 
 ### Parte B — `dotenv-actions` (v2.2.0)
 
@@ -93,16 +93,16 @@ Com `oidc`, depois do trecho "GitHub Actions (sem segredo)", entra `github_actio
 
 - Ordem da base: `ENV_URL`, depois `ENV_API_URL`, depois o embutido (constante no topo do script). O erro "informe a entrada url" deixa de existir.
 - Modo sem segredo: `ENV_PROJECT` vazio é aceito e não envia `X-Project-Id`; preenchido, continua exigindo o formato de UUID. Num 401 com `ENV_PROJECT` vazio, a mensagem acrescenta a dica de informar o `project`.
-- [ ] Testes (falhando antes): `url` vence `ENV_API_URL`, que vence o embutido; o embutido é `https://` sem barra no fim e passa pela mesma validação de host; sem `project` no modo sem segredo: o servidor falso recebe o aviso **sem** `x-project-id`; com `project`: com o cabeçalho; `project` malformado: falha; 401 sem `project`: a mensagem traz a dica; modo token inalterado. O teste "sem url nem ENV_API_URL falha" muda: sem os dois, vale o embutido (nenhuma chamada sai da máquina: o teste só confere a precedência pela mensagem de erro de um embutido inválido ou por uma variável de teste, decidir na implementação).
-- [ ] `shellcheck` limpo. Commit `feat: endereço do .env embutido e project opcional`.
+- [x] Testes (falhando antes): `url` vence `ENV_API_URL`, que vence o embutido; o embutido é `https://` sem barra no fim e passa pela mesma validação de host; sem `project` no modo sem segredo: o servidor falso recebe o aviso **sem** `x-project-id`; com `project`: com o cabeçalho; `project` malformado: falha; 401 sem `project`: a mensagem traz a dica; modo token inalterado. O teste "sem url nem ENV_API_URL falha" muda: sem os dois, vale o embutido (nenhuma chamada sai da máquina: o teste só confere a precedência pela mensagem de erro de um embutido inválido ou por uma variável de teste, decidir na implementação).
+- [x] `shellcheck` limpo. Commit `feat: endereço do .env embutido e project opcional`.
 
 #### Tarefa B2 — `action.yml`, README e CI
-- [ ] `url` descreve o padrão; `project` passa a "opcional (veja o README)". README: o exemplo mínimo (`environment` e `service`), a ordem da base, a regra do primeiro aviso com `project`, o caso de dois projetos com o mesmo repositório e a tabela de entradas.
-- [ ] CI: o job `oidc` ganha um caso sem `project` e sem `url` (a base vem de `ENV_API_URL` do job, para falar com o servidor falso).
-- [ ] Commit `docs: exemplo mínimo e projeto opcional`.
+- [x] `url` descreve o padrão; `project` passa a "opcional (veja o README)". README: o exemplo mínimo (`environment` e `service`), a ordem da base, a regra do primeiro aviso com `project`, o caso de dois projetos com o mesmo repositório e a tabela de entradas.
+- [x] CI: o job `oidc` ganha um caso sem `project` e sem `url` (a base vem de `ENV_API_URL` do job, para falar com o servidor falso).
+- [x] Commit `docs: exemplo mínimo e projeto opcional`.
 
 #### Tarefa B3 — Entrega
-- [ ] `shellcheck`, testes e job `oidc` verdes; PR `feat: endereço do .env embutido e project opcional (v2.2.0)`; squash.
+- [x] `shellcheck`, testes e job `oidc` verdes; PR `feat: endereço do .env embutido e project opcional (v2.2.0)`; squash.
 - [ ] **Publicação (confirmar com o usuário antes):** tag `v2.2.0` e mover `v2`. A tag móvel muda, na hora, o que roda em todo workflow que usa `@v2`.
 
 ## Depois do merge (usuário)
@@ -115,3 +115,15 @@ Com `oidc`, depois do trecho "GitHub Actions (sem segredo)", entra `github_actio
 - O primeiro aviso de cada repositório precisa do `project`.
 - O mesmo repositório confirmado em dois projetos sempre exige `project`.
 - O domínio fica no repositório público da action; mudá-lo exige nova versão dela.
+
+## Resultado
+
+Feito como planejado, com estes desvios e acréscimos:
+
+- **Aviso no log ao cair no endereço embutido** (`::notice::`), e o risco entrou no ADR 0015: quem tem outro .env e esquece o `url` manda o token ao endereço oficial. O usuário aceitou o risco (2026-12-22) em vez de exigir `url` quando há token.
+- **Texto de apoio do seletor** (`Snippets.tsx`): dizia para cadastrar o segredo mesmo com um trecho sem token marcado; passou a valer para qualquer trecho, nas telas do design também.
+- **Consulta sem projeto:** o `take` deriva de `INGEST_REPOSITORIES_MAX + 1` e a deduplicação por projeto é no código (o `distinct` do Prisma é em memória e não combina com `take`).
+- **Testes:** a integração do caminho sem projeto falha sem a mudança (6 casos vermelhos) e passa com ela; o CI da action prova, com o GitHub de verdade, o aviso sem `project` e sem `url`.
+- **Local:** na rodada `--all`, API e `web` juntos estouraram timeouts por sobrecarga da máquina; rodando cada suíte sozinha, tudo passou (API 62 arquivos, `web` 1428 testes, e2e do painel).
+- **Pareceres:** o revisor aprovou as duas partes sem bloqueantes. Sugestões: 1 importante corrigida (texto do seletor); `take`, teste do dono diferente, nota no ADR 0014, comentário do controller e a nota do desarquivamento corrigidos; índice da consulta registrado em `pendencias.md`; a frase nova sem e2e descartada (coberta no teste do `web`).
+

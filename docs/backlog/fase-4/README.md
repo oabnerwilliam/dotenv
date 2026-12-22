@@ -17,6 +17,6 @@ Depois da 01, entrou uma história de outro tema, colocada aqui pelo usuário em
 | # | História | Estado |
 |---|---|---|
 | [02](02-aviso-do-pipeline-por-oidc.md) | Aviso do pipeline por identidade do GitHub Actions (OIDC), sem token ([ADR 0014](../../adr/0014-aviso-do-pipeline-por-oidc.md)) | concluída |
-| [03](03-action-com-endereco-embutido.md) | Action com o endereço do .env embutido e `project` opcional ([ADR 0015](../../adr/0015-action-com-endereco-embutido-e-projeto-opcional.md)) | a implementar |
+| [03](03-action-com-endereco-embutido.md) | Action com o endereço do .env embutido e `project` opcional ([ADR 0015](../../adr/0015-action-com-endereco-embutido-e-projeto-opcional.md)) | concluída |
 
 Ordem em relação às outras trilhas: ainda não definida (fora da fila de [próximas tarefas](../README.md#próximas-tarefas)).

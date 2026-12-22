@@ -26,6 +26,7 @@ Um cadastro por nome vale até o primeiro aviso (ADR 0014). Se o caminho sem pro
 
 ## Riscos e limites
 
+- **Quem tem outro .env e esquece o `url` manda a credencial ao endereço oficial.** Com token, sem `url` e sem `ENV_API_URL` (por exemplo, `ENV_API_URL: ${{ vars.X }}` com a variável indefinida), o token `envp_…` de um .env próprio vai ao `api.dotenv.tech`. Aceito pelo usuário em 2026-12-22: o caso principal é o .env oficial, e a action avisa no log (`::notice::`) e o README alerta. No modo sem segredo o dano é menor: o JWT tem a audiência do endereço oficial e não serve em outro lugar. Se isso incomodar, a saída é exigir `url` quando há token (o embutido valeria só sem segredo).
 - O mesmo repositório confirmado em dois projetos (da mesma empresa, por exemplo) exige `project` sempre: sem ele, 401. A action sugere isso na mensagem.
 - O domínio aparece no repositório público da action. Trocar de domínio exige uma nova versão da action; quem fixou por SHA ou não atualizou precisa passar `url` até lá.
 - Uma versão antiga da API recusa o aviso sem `project` (401). A API precisa estar no ar antes de alguém tirar o `project` do workflow.

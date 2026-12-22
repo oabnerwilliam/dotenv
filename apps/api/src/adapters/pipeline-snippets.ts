@@ -67,10 +67,43 @@ function githubActionsOidc(base: string, projectId: string): PipelineSnippet {
   };
 }
 
+// O exemplo mínimo do GitHub Actions (ADR 0015): só o ambiente e o serviço. A action traz o endereço
+// oficial do .env embutido, e a API dispensa o projeto de um repositório já confirmado, então o
+// workflow não leva `url` nem `project`. O comentário diz quando isso vale, porque fora dessas
+// condições o aviso é recusado (401).
+function githubActionsOidcMinimal(): PipelineSnippet {
+  return {
+    id: 'github_actions_oidc_minimo',
+    label: 'GitHub Actions (mínimo)',
+    language: 'yaml',
+    code: [
+      '# No job de deploy. Basta isto quando:',
+      '#  1. o repositório já aparece como "Confirmado" em "Repositórios autorizados", aqui no painel',
+      '#     (o primeiro aviso é o do trecho "sem segredo", acima, com o project), e só neste projeto; e',
+      '#  2. este é o .env oficial, que a action usa quando não há url.',
+      '# Para outro .env, ou se o repositório está em mais de um projeto, use o trecho acima, com url e',
+      '# project.',
+      '# `permissions` do job substitui os padrões: `id-token: write` deixa o job pedir a identidade',
+      '# e `contents: read` é o que o checkout precisa. Não vale em PR de fork.',
+      'permissions:',
+      '  id-token: write',
+      '  contents: read',
+      'steps:',
+      '  # ... os passos do deploy',
+      '  - name: Avisar o .env',
+      '    if: success()',
+      `    uses: ${GITHUB_ACTION}`,
+      '    with:',
+      `      environment: ${ENVIRONMENT}`,
+      `      service: ${SERVICE}`,
+    ].join('\n'),
+  };
+}
+
 /**
  * `endpoint` é o endereço completo do aviso (os trechos de `curl`); `base` é o mesmo endereço sem o
- * caminho (a action do GitHub Actions o acrescenta sozinha). Com `oidc`, entra o trecho sem segredo
- * (a API só o passa quando a identidade do job está disponível).
+ * caminho (a action do GitHub Actions o acrescenta sozinha). Com `oidc`, entram o trecho sem segredo
+ * e o exemplo mínimo (a API só o passa quando a identidade do job está disponível).
  */
 export function buildPipelineSnippets(
   endpoint: string,
@@ -143,5 +176,7 @@ export function buildPipelineSnippets(
   if (!oidc) return snippets;
   // Logo depois do trecho do GitHub Actions com token.
   const [github, ...rest] = snippets;
-  return github ? [github, githubActionsOidc(base, oidc.projectId), ...rest] : snippets;
+  return github
+    ? [github, githubActionsOidc(base, oidc.projectId), githubActionsOidcMinimal(), ...rest]
+    : snippets;
 }

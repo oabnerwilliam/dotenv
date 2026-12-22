@@ -1,7 +1,9 @@
+import { INGEST_REPOSITORIES_MAX } from '@env/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { decodeJwt } from 'jose';
 import { z } from 'zod';
 import { ProviderRegistry } from '../adapters/registry';
+import type { PipelineIdentity } from '../adapters/types';
 import { AppError } from '../common/app-error';
 import { ENV, type Env } from '../config/env';
 import type { Prisma } from '../generated/prisma/client';
@@ -75,15 +77,16 @@ export class IngestAuthService {
     };
   }
 
+  // Dois caminhos, conforme o aviso cite ou não o projeto (ADR 0014 e ADR 0015). O JWT só diz o
+  // repositório; o resto vem do cadastro.
   private async byIdentity(jwt: string, projectId: string | undefined): Promise<IngestCaller> {
-    // O JWT diz o repositório, não o projeto: o workflow cita o projeto, e só os repositórios
-    // cadastrados nele valem. Assim o cadastro de outra equipe nunca captura os avisos de quem usa
-    // o mesmo repositório.
-    const project = projectIdSchema.safeParse(projectId);
+    // O cabeçalho ausente é o caminho sem projeto. Presente, tem de ser um UUID: vazio ou malformado
+    // nunca cai no caminho sem projeto, para um erro de configuração não virar outra coisa.
+    const cited = projectId === undefined ? undefined : projectIdSchema.safeParse(projectId);
     // A audiência é o endereço público desta instalação: um JWT pedido para outro .env não vale
     // aqui. Nunca vem do cabeçalho `Host`, que quem chama controla.
     const audience = this.env.PUBLIC_API_URL;
-    if (!project.success || !audience) throw unauthorized();
+    if ((cited && !cited.success) || !audience) throw unauthorized();
 
     // O `iss` é lido sem verificar, só para escolher o verificador; quem confere é ele.
     const verifier = this.registry
@@ -95,8 +98,16 @@ export class IngestAuthService {
     const identity = await verifier.verify(jwt, audience);
     if (!identity) throw unauthorized();
 
+    return cited?.success
+      ? this.inProject(identity, cited.data)
+      : this.confirmedElsewhere(identity);
+  }
+
+  // Com o projeto citado: só valem os repositórios cadastrados nele, que o workflow escolheu. Assim
+  // o cadastro de outra equipe nunca captura os avisos de quem usa o mesmo repositório.
+  private async inProject(identity: PipelineIdentity, projectId: string): Promise<IngestCaller> {
     const found = await this.prisma.project.findUnique({
-      where: { id: project.data },
+      where: { id: projectId },
       select: { teamId: true, archivedAt: true },
     });
     if (!found || found.archivedAt) throw unauthorized();
@@ -104,7 +115,7 @@ export class IngestAuthService {
     // Antes do primeiro aviso vale o nome; depois, só o número do repositório (e do dono).
     const repository = await this.prisma.ingestRepository.findFirst({
       where: {
-        projectId: project.data,
+        projectId,
         provider: identity.provider,
         OR: [
           { externalId: identity.repositoryId, ownerId: identity.ownerId },
@@ -118,18 +129,53 @@ export class IngestAuthService {
     });
     if (!repository) throw unauthorized();
 
+    return this.repositoryCaller(found.teamId, projectId, repository.id, identity);
+  }
+
+  // Sem o projeto citado: só valem repositórios JÁ confirmados pelo número (o primeiro aviso, com o
+  // projeto, os confirma), em projetos ativos, e só se exatamente um projeto o tem. Cadastro só por
+  // nome nunca conta aqui: qualquer admin pode cadastrar o nome de um repositório alheio, e o
+  // primeiro aviso verdadeiro o "confirmaria" e passaria a mandar os avisos para o projeto dele.
+  // Zero ou mais de um projeto dá a mesma recusa de sempre, sem dizer qual.
+  private async confirmedElsewhere(identity: PipelineIdentity): Promise<IngestCaller> {
+    const matches = await this.prisma.ingestRepository.findMany({
+      where: {
+        provider: identity.provider,
+        externalId: identity.repositoryId,
+        ownerId: identity.ownerId,
+        project: { archivedAt: null },
+      },
+      select: { id: true, teamId: true, projectId: true },
+      // Cada projeto tem no máximo INGEST_REPOSITORIES_MAX cadastros, então uma janela de um a mais
+      // sempre traz uma linha de um segundo projeto, se houver. A deduplicação é aqui, no código: o
+      // `distinct` do Prisma é feito em memória e não combina bem com `take`, e errar aqui
+      // aceitaria um repositório que está em dois projetos.
+      take: INGEST_REPOSITORIES_MAX + 1,
+    });
+    const [only] = matches;
+    if (!only || matches.some((row) => row.projectId !== only.projectId)) throw unauthorized();
+
+    return this.repositoryCaller(only.teamId, only.projectId, only.id, identity);
+  }
+
+  private repositoryCaller(
+    teamId: string,
+    projectId: string,
+    repositoryRowId: string,
+    identity: PipelineIdentity,
+  ): IngestCaller {
     return {
-      teamId: found.teamId,
-      projectId: project.data,
+      teamId,
+      projectId,
       touch: async (tx, now) => {
         // O primeiro aviso válido grava os números; um repositório que já os tem não é tocado.
         await tx.ingestRepository.updateMany({
-          where: { id: repository.id, externalId: null },
+          where: { id: repositoryRowId, externalId: null },
           data: { externalId: identity.repositoryId, ownerId: identity.ownerId },
         });
         // Sem linha: o repositório foi removido, ou outro aviso o confirmou com outro número.
         const { count } = await tx.ingestRepository.updateMany({
-          where: { id: repository.id, externalId: identity.repositoryId },
+          where: { id: repositoryRowId, externalId: identity.repositoryId },
           data: { lastUsedAt: now },
         });
         return count > 0;
