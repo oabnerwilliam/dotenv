@@ -222,8 +222,10 @@ test('admin autoriza e remove um repositório, e o trecho sem segredo cita o pro
   await expect(snippet).toContainText('service: NOME_DO_SERVICO');
   await expect(snippet).toContainText('Confirmado');
   await expect(snippet).not.toContainText(projectId);
-  for (const entrada of ['url:', 'project:', 'token:']) {
-    await expect(snippet).not.toContainText(entrada);
+  // Entradas da action só no começo da linha (o `id-token: write` da permissão não conta).
+  const minimal = (await snippet.textContent()) ?? '';
+  for (const entrada of ['url', 'project', 'token']) {
+    expect(minimal).not.toMatch(new RegExp(`^\\s*${entrada}:`, 'm'));
   }
   await expectAccessibleScreen(page, 'trecho mínimo, só ambiente e serviço');
   await panel(page).screenshot({ path: 'test-results/homologacao/trecho-minimo.png' });
