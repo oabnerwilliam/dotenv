@@ -81,6 +81,11 @@ function Available({
         Avisos sem token: o pipeline prova de qual repositório vem. Vale o repositório inteiro, de
         qualquer branch.
       </p>
+      <p className="text-sm leading-normal text-fg-soft">
+        O primeiro aviso de cada repositório leva o identificador do projeto. Depois do primeiro
+        aviso, quando o repositório aparece como Confirmado, o identificador pode sair do workflow,
+        desde que o repositório esteja só neste projeto.
+      </p>
       <dl>
         <div className="grid min-h-[52px] items-center gap-1 border-t border-line-subtle py-2 md:grid-cols-[180px_minmax(0,1fr)] md:gap-3">
           <dt className="text-[13px] text-fg-muted">Identificador do projeto</dt>
