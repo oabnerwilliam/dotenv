@@ -649,9 +649,15 @@ describe('aviso do pipeline por identidade', () => {
       const { snippets } = pipelineNoticeViewSchema.parse(response.body);
 
       const oidc = snippets.filter((snippet) => snippet.code.includes('id-token: write'));
-      expect(oidc).toHaveLength(1);
+      expect(oidc.map((snippet) => snippet.id)).toEqual([
+        'github_actions_oidc',
+        'github_actions_oidc_minimo',
+      ]);
       expect(oidc[0]?.code).toContain(`project: '${teams.a.project.id}'`);
-      expect(snippets).toHaveLength(5);
+      // O exemplo mínimo (ADR 0015) não cita o projeto nem o endereço.
+      expect(oidc[1]?.code).not.toContain(teams.a.project.id);
+      expect(oidc[1]?.code).not.toMatch(/^\s*(url|project|token):/m);
+      expect(snippets).toHaveLength(6);
     });
 
     it('depois do primeiro aviso o repositório aparece confirmado e usado; os números nunca saem', async () => {

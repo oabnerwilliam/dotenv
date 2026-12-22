@@ -3,6 +3,7 @@ import { buildPipelineSnippets } from '../pipeline-snippets';
 
 const BASE = 'https://env.acme.example';
 const ENDPOINT = `${BASE}/ingest/deploys`;
+const PROJECT = '3f2b8c1e-5d4a-4e7b-9c6d-1a2b3c4d5e6f';
 
 const byId = (snippets: ReturnType<typeof buildPipelineSnippets>, id: string) =>
   snippets.find((snippet) => snippet.id === id)?.code ?? '';
@@ -80,7 +81,6 @@ describe('trechos do aviso do pipeline', () => {
   });
 
   describe('trecho do GitHub Actions sem segredo', () => {
-    const PROJECT = '3f2b8c1e-5d4a-4e7b-9c6d-1a2b3c4d5e6f';
     const withOidc = buildPipelineSnippets(ENDPOINT, BASE, { projectId: PROJECT });
 
     it('sem a identidade a lista é a de sempre, byte a byte', () => {
@@ -88,10 +88,11 @@ describe('trechos do aviso do pipeline', () => {
       expect(snippets).toHaveLength(4);
     });
 
-    it('com a identidade entra um trecho a mais, logo depois do GitHub Actions', () => {
+    it('com a identidade entram dois trechos a mais, logo depois do GitHub Actions', () => {
       expect(withOidc.map((snippet) => snippet.id)).toEqual([
         'github_actions',
         'github_actions_oidc',
+        'github_actions_oidc_minimo',
         'gitlab_ci',
         'bitbucket_pipelines',
         'azure_pipelines',
@@ -99,8 +100,11 @@ describe('trechos do aviso do pipeline', () => {
       expect(withOidc.find((s) => s.id === 'github_actions_oidc')?.label).toBe(
         'GitHub Actions (sem segredo)',
       );
+      expect(withOidc.find((s) => s.id === 'github_actions_oidc_minimo')?.label).toBe(
+        'GitHub Actions (mínimo)',
+      );
       // Os outros quatro não mudam.
-      expect(withOidc.filter((s) => s.id !== 'github_actions_oidc')).toEqual(snippets);
+      expect(withOidc.filter((s) => !s.id.startsWith('github_actions_oidc'))).toEqual(snippets);
       for (const snippet of withOidc)
         expect(pipelineSnippetSchema.safeParse(snippet).success).toBe(true);
     });
@@ -122,6 +126,46 @@ describe('trechos do aviso do pipeline', () => {
 
     it('explica que permissions do job substitui os padrões', () => {
       expect(byId(withOidc, 'github_actions_oidc')).toMatch(/substitui/);
+    });
+  });
+
+  // O exemplo mínimo (ADR 0015): só o ambiente e o serviço. Vale para o repositório já confirmado
+  // e para o .env oficial, e o próprio trecho diz isso.
+  describe('trecho mínimo do GitHub Actions', () => {
+    const code = () =>
+      byId(
+        buildPipelineSnippets(ENDPOINT, BASE, { projectId: PROJECT }),
+        'github_actions_oidc_minimo',
+      );
+
+    it('leva só a permissão, a action e o ambiente e o serviço, sem url, project, token nem curl', () => {
+      expect(code()).toContain('id-token: write');
+      expect(code()).toContain('contents: read');
+      expect(code()).toContain('notify-deploy@v2');
+      expect(code()).toContain('environment: NOME_DO_AMBIENTE');
+      expect(code()).toContain('service: NOME_DO_SERVICO');
+      expect(code()).not.toMatch(/^\s*(url|project|token):/m);
+      expect(code()).not.toContain(PROJECT);
+      expect(code()).not.toContain(BASE);
+      expect(code()).not.toContain('secrets.');
+      expect(code()).not.toContain('curl');
+    });
+
+    it('diz quando vale: repositório confirmado e o .env oficial da action', () => {
+      expect(code()).toMatch(/Confirmado/);
+      expect(code()).toMatch(/oficial/);
+      expect(code()).toMatch(/url/);
+      expect(code()).toMatch(/substitui/);
+    });
+
+    it('é um trecho válido para o contrato', () => {
+      expect(
+        pipelineSnippetSchema.safeParse(
+          buildPipelineSnippets(ENDPOINT, BASE, { projectId: PROJECT }).find(
+            (snippet) => snippet.id === 'github_actions_oidc_minimo',
+          ),
+        ).success,
+      ).toBe(true);
     });
   });
 });
