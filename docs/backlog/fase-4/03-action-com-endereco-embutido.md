@@ -1,6 +1,6 @@
 # 03 — Action com o endereço do .env embutido e `project` opcional
 
-**Estado:** concluída em 2026-12-22 (parte B: [dotenv-actions#3](https://github.com/oabnerwilliam/dotenv-actions/pull/3); parte A: [dotenv#139](https://github.com/oabnerwilliam/dotenv/pull/139); falta publicar a tag `v2.2.0` da action e mover a `v2`, com o aval do usuário) · **Branch:** `feat/f4-03-action-sem-url` (neste repositório) e `feat/url-embutida` (em `dotenv-actions`) · **Depende de:** fase 4: 02 · **Spec:** fase 2, §5.3 · **Tela:** alterada (painel "Aviso do pipeline": um trecho novo e uma frase) · **ADR:** [0015](../../adr/0015-action-com-endereco-embutido-e-projeto-opcional.md) · **Origem:** pedido do usuário, 2026-12-22
+**Estado:** concluída em 2026-12-22 (parte B: [dotenv-actions#3](https://github.com/oabnerwilliam/dotenv-actions/pull/3); parte A: [dotenv#139](https://github.com/oabnerwilliam/dotenv/pull/139); tag `v2.2.0` publicada e `v2` movida para ela em 2026-12-22, com o aval do usuário) · **Branch:** `feat/f4-03-action-sem-url` (neste repositório) e `feat/url-embutida` (em `dotenv-actions`) · **Depende de:** fase 4: 02 · **Spec:** fase 2, §5.3 · **Tela:** alterada (painel "Aviso do pipeline": um trecho novo e uma frase) · **ADR:** [0015](../../adr/0015-action-com-endereco-embutido-e-projeto-opcional.md) · **Origem:** pedido do usuário, 2026-12-22
 
 Como pessoa que mantém o pipeline de uma empresa, quero avisar o .env passando só `environment` e `service`, para o workflow não repetir o endereço do .env nem o identificador do projeto.
 
@@ -103,7 +103,7 @@ Com `oidc`, depois do trecho "GitHub Actions (sem segredo)", entra `github_actio
 
 #### Tarefa B3 — Entrega
 - [x] `shellcheck`, testes e job `oidc` verdes; PR `feat: endereço do .env embutido e project opcional (v2.2.0)`; squash.
-- [ ] **Publicação (confirmar com o usuário antes):** tag `v2.2.0` e mover `v2`. A tag móvel muda, na hora, o que roda em todo workflow que usa `@v2`.
+- [x] **Publicação (confirmar com o usuário antes):** tag `v2.2.0` e mover `v2`. A tag móvel muda, na hora, o que roda em todo workflow que usa `@v2`.
 
 ## Depois do merge (usuário)
 
