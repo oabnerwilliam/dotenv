@@ -649,9 +649,11 @@ describe('aviso do pipeline por identidade', () => {
       const { snippets } = pipelineNoticeViewSchema.parse(response.body);
 
       const oidc = snippets.filter((snippet) => snippet.code.includes('id-token: write'));
+      // O trecho com o projeto e, logo depois, o exemplo mínimo (os identificadores citam a marca,
+      // que só os adaptadores podem escrever).
       expect(oidc.map((snippet) => snippet.id)).toEqual([
-        'github_actions_oidc',
-        'github_actions_oidc_minimo',
+        expect.stringMatching(/_oidc$/),
+        expect.stringMatching(/_oidc_minimo$/),
       ]);
       expect(oidc[0]?.code).toContain(`project: '${teams.a.project.id}'`);
       // O exemplo mínimo (ADR 0015) não cita o projeto nem o endereço.

@@ -225,7 +225,7 @@ test('admin autoriza e remove um repositório, e o trecho sem segredo cita o pro
   for (const entrada of ['url:', 'project:', 'token:']) {
     await expect(snippet).not.toContainText(entrada);
   }
-  await expectAccessibleScreen(page, 'trecho mínimo do GitHub Actions');
+  await expectAccessibleScreen(page, 'trecho mínimo, só ambiente e serviço');
   await panel(page).screenshot({ path: 'test-results/homologacao/trecho-minimo.png' });
 
   // Só com teclado: preenche, envia e o item aparece, ainda sem confirmação.
