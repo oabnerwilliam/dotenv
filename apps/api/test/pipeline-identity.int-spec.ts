@@ -420,6 +420,167 @@ describe('aviso do pipeline por identidade', () => {
     });
   });
 
+  // Fase 4, história 03: sem o X-Project-Id, o aviso vale só para um repositório já confirmado pelo
+  // número, em exatamente um projeto ativo. Cadastro só por nome nunca conta (ADR 0015).
+  describe('POST /ingest/deploys com o JWT do job, sem o projeto', () => {
+    const confirmed = { externalId: '1296269', ownerId: '583231' };
+
+    it('repositório confirmado em um só projeto: 202, grava no projeto certo e marca o uso', async () => {
+      const { project, team } = teams.a;
+      const row = await authorize(project, team, 'Acme/Atlas-API', confirmed);
+
+      const response = await notifyAs(null);
+
+      expect(response.status).toBe(202);
+      const [saved] = await observations(project.id);
+      expect(saved).toMatchObject({ teamId: team.id, projectId: project.id, source: 'pipeline' });
+      const after = await prisma.ingestRepository.findUniqueOrThrow({ where: { id: row.id } });
+      expect(after.lastUsedAt).not.toBeNull();
+    });
+
+    it('só cadastrado, sem o primeiro aviso: 401, nada gravado e o cadastro segue sem números', async () => {
+      const { project, team } = teams.a;
+      await authorize(project, team);
+
+      expectRefused(await notifyAs(null));
+
+      expect(await prisma.deployObservation.count()).toBe(0);
+      const row = await prisma.ingestRepository.findFirstOrThrow();
+      expect(row).toMatchObject({ externalId: null, ownerId: null, lastUsedAt: null });
+    });
+
+    it('confirmado em dois projetos, da mesma equipe ou de equipes diferentes: 401 e nada gravado', async () => {
+      const { project, team } = teams.a;
+      const other = await prisma.project.create({
+        data: { teamId: team.id, name: 'Outro', slug: 'outro' },
+      });
+      await authorize(project, team, 'Acme/Atlas-API', confirmed);
+      await authorize(other, team, 'Acme/Atlas-API', confirmed);
+      expectRefused(await notifyAs(null));
+
+      await prisma.ingestRepository.deleteMany({ where: { projectId: other.id } });
+      await authorize(teams.b.project, teams.b.team, 'Acme/Atlas-API', confirmed);
+      expectRefused(await notifyAs(null));
+
+      expect(await prisma.deployObservation.count()).toBe(0);
+    });
+
+    it('com o projeto citado, o mesmo repositório confirmado em dois projetos continua valendo', async () => {
+      await authorize(teams.a.project, teams.a.team, 'Acme/Atlas-API', confirmed);
+      await authorize(teams.b.project, teams.b.team, 'Acme/Atlas-API', confirmed);
+
+      expect((await notifyAs(teams.b.project.id)).status).toBe(202);
+
+      expect(await observations(teams.a.project.id)).toHaveLength(0);
+      expect(await observations(teams.b.project.id)).toHaveLength(1);
+    });
+
+    it('cadastro de nome alheio, ainda sem confirmar, não captura nem bloqueia o repositório confirmado', async () => {
+      await authorize(teams.a.project, teams.a.team, 'Acme/Atlas-API', confirmed);
+      const squatter = await authorize(teams.b.project, teams.b.team, 'Acme/Atlas-API');
+
+      const response = await notifyAs(null);
+
+      expect(response.status).toBe(202);
+      expect(await observations(teams.a.project.id)).toHaveLength(1);
+      expect(await observations(teams.b.project.id)).toHaveLength(0);
+      const untouched = await prisma.ingestRepository.findUniqueOrThrow({
+        where: { id: squatter.id },
+      });
+      expect(untouched).toMatchObject({ externalId: null, ownerId: null, lastUsedAt: null });
+    });
+
+    it('cadastro de nome alheio sozinho, sem confirmar: o aviso sem projeto é recusado e não o confirma', async () => {
+      const squatter = await authorize(teams.b.project, teams.b.team, 'Acme/Atlas-API');
+
+      expectRefused(await notifyAs(null));
+
+      const untouched = await prisma.ingestRepository.findUniqueOrThrow({
+        where: { id: squatter.id },
+      });
+      expect(untouched.externalId).toBeNull();
+      expect(await prisma.deployObservation.count()).toBe(0);
+    });
+
+    it('projeto arquivado não conta: sozinho dá 401; com outro projeto ativo, vale o ativo', async () => {
+      const { project, team } = teams.a;
+      const archived = await prisma.project.create({
+        data: { teamId: team.id, name: 'Antigo', slug: 'antigo', archivedAt: new Date() },
+      });
+      await authorize(archived, team, 'Acme/Atlas-API', confirmed);
+      expectRefused(await notifyAs(null));
+
+      await authorize(project, team, 'Acme/Atlas-API', confirmed);
+      expect((await notifyAs(null)).status).toBe(202);
+
+      expect(await observations(archived.id)).toHaveLength(0);
+      expect(await observations(project.id)).toHaveLength(1);
+    });
+
+    it('repositório recriado (outro número) dá 401; renomeado (mesmo número) dá 202', async () => {
+      const { project, team } = teams.a;
+      await authorize(project, team, 'Acme/Atlas-API', { externalId: '999', ownerId: '583231' });
+      expectRefused(await notifyAs(null));
+      expectRefused(await notifyAs(null, { repository_owner_id: '1' }));
+
+      await prisma.ingestRepository.deleteMany();
+      await authorize(project, team, 'Acme/Nome-Antigo', confirmed);
+
+      expect((await notifyAs(null, { repository: 'acme/nome-novo' })).status).toBe(202);
+    });
+
+    it('cabeçalho citado que não é um UUID ou vem vazio não cai no caminho sem projeto', async () => {
+      await authorize(teams.a.project, teams.a.team, 'Acme/Atlas-API', confirmed);
+
+      expectRefused(await notifyAs('não-é-uuid'));
+      expectRefused(await notifyAs(''));
+
+      expect(await prisma.deployObservation.count()).toBe(0);
+    });
+
+    it('cabeçalho citando outro projeto, sem o repositório, continua recusado', async () => {
+      await authorize(teams.a.project, teams.a.team, 'Acme/Atlas-API', confirmed);
+
+      expectRefused(await notifyAs(teams.b.project.id));
+      expect(await prisma.deployObservation.count()).toBe(0);
+    });
+
+    it('JWT inválido sem projeto: 401 igual, sem consultar cadastros', async () => {
+      await authorize(teams.a.project, teams.a.team, 'Acme/Atlas-API', confirmed);
+
+      expectRefused(await notify(`Bearer ${await signJwt({}, { key: strangerKey })}`, null));
+      expectRefused(await notifyAs(null, { aud: 'https://outro-env.example' }));
+      expect(await prisma.deployObservation.count()).toBe(0);
+    });
+
+    it('as chaves da plataforma fora do ar: 500 e nada gravado', async () => {
+      await authorize(teams.a.project, teams.a.team, 'Acme/Atlas-API', confirmed);
+      const jwt = await signJwt();
+      keysDown = true;
+
+      expect((await notify(`Bearer ${jwt}`, null)).status).toBe(500);
+      expect(await prisma.deployObservation.count()).toBe(0);
+    });
+
+    it('repositório removido entre a conferência e a gravação: 401 e nenhuma observação', async () => {
+      await authorize(teams.a.project, teams.a.team, 'Acme/Atlas-API', confirmed);
+      const applier = app.get(ObservationApplier);
+      const original = applier.apply.bind(applier);
+      const spy = jest.spyOn(applier, 'apply').mockImplementationOnce(async (...args) => {
+        await prisma.ingestRepository.deleteMany();
+        return original(...args);
+      });
+
+      const response = await notifyAs(null);
+      const applied = spy.mock.calls.length;
+      spy.mockRestore();
+
+      expect(applied).toBe(1);
+      expectRefused(response);
+      expect(await prisma.deployObservation.count()).toBe(0);
+    });
+  });
+
   describe('POST /ingest/deploys com o token do projeto', () => {
     it('continua valendo, com ou sem X-Project-Id (o cabeçalho é ignorado)', async () => {
       const { project, team } = teams.a;

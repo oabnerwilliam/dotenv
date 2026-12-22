@@ -22,7 +22,15 @@ async function jwtFrom(issuer: string | undefined): Promise<string> {
     .sign(new TextEncoder().encode('segredo-de-teste-com-32-bytes-ou-mais!!'));
 }
 
-function setup(options: { verify?: PipelineIdentityVerifier['verify']; publicUrl?: string } = {}) {
+const CONFIRMED_ROW = { id: 'r1', teamId: 'team', projectId: 'proj-1' };
+
+function setup(
+  options: {
+    verify?: PipelineIdentityVerifier['verify'];
+    publicUrl?: string;
+    confirmed?: (typeof CONFIRMED_ROW)[];
+  } = {},
+) {
   const calls: string[] = [];
   const record =
     <T>(name: string, value: T) =>
@@ -36,6 +44,7 @@ function setup(options: { verify?: PipelineIdentityVerifier['verify']; publicUrl
       findUnique: record('project.findUnique', { teamId: 'team', archivedAt: null }),
     },
     ingestRepository: {
+      findMany: record('ingestRepository.findMany', options.confirmed ?? [CONFIRMED_ROW]),
       findFirst: record('ingestRepository.findFirst', {
         id: 'r1',
         teamId: 'team',
@@ -155,7 +164,7 @@ describe('IngestAuthService', () => {
       expect(calls).toEqual([]);
     });
 
-    it.each([undefined, '', 'abc', '3f2b8c1e-5d4a-4e7b-9c6d-1a2b3c4d5e6', `${PROJECT}x`])(
+    it.each(['', 'abc', '3f2b8c1e-5d4a-4e7b-9c6d-1a2b3c4d5e6', `${PROJECT}x`])(
       'cabeçalho de projeto %j que não é um UUID: recusa sem consultar o banco',
       async (projectId) => {
         const verify = jest.fn(async () => IDENTITY);
@@ -274,6 +283,123 @@ describe('IngestAuthService', () => {
       expect(updateMany).toHaveBeenNthCalledWith(2, {
         where: { id: 'r1', externalId: '10' },
         data: { lastUsedAt: now },
+      });
+    });
+
+    describe('sem o cabeçalho do projeto', () => {
+      it('procura só repositórios confirmados pelo número, em projetos ativos, e não consulta o projeto nem o nome', async () => {
+        const { service, calls, prisma } = setup();
+        const findMany = jest.fn(async () => [CONFIRMED_ROW]);
+        (prisma.ingestRepository as unknown as { findMany: unknown }).findMany = findMany;
+        const jwt = await jwtFrom(ISSUER);
+
+        const caller = await service.authenticate(`Bearer ${jwt}`, undefined);
+
+        expect(caller).toMatchObject({ teamId: 'team', projectId: 'proj-1' });
+        expect(findMany).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: {
+              provider: 'a',
+              externalId: '10',
+              ownerId: '20',
+              project: { archivedAt: null },
+            },
+            take: 20,
+          }),
+        );
+        expect(calls).toEqual([]);
+      });
+
+      it('nenhum projeto ou mais de um: recusa', async () => {
+        const jwt = await jwtFrom(ISSUER);
+        const none = setup({ confirmed: [] });
+        const two = setup({
+          confirmed: [CONFIRMED_ROW, { id: 'r2', teamId: 'team-b', projectId: 'proj-2' }],
+        });
+
+        for (const { service } of [none, two]) {
+          await expect(service.authenticate(`Bearer ${jwt}`, undefined)).rejects.toMatchObject(
+            unauthorized,
+          );
+        }
+      });
+
+      it('dois cadastros do mesmo número no mesmo projeto não tornam o aviso ambíguo', async () => {
+        const { service } = setup({
+          confirmed: [CONFIRMED_ROW, { ...CONFIRMED_ROW, id: 'r2' }],
+        });
+
+        const caller = await service.authenticate(`Bearer ${await jwtFrom(ISSUER)}`, undefined);
+
+        expect(caller).toMatchObject({ projectId: 'proj-1' });
+      });
+
+      it('dois cadastros no mesmo projeto e um terceiro em outro: continua ambíguo', async () => {
+        const { service } = setup({
+          confirmed: [
+            CONFIRMED_ROW,
+            { ...CONFIRMED_ROW, id: 'r2' },
+            { id: 'r3', teamId: 'team-b', projectId: 'proj-2' },
+          ],
+        });
+
+        await expect(
+          service.authenticate(`Bearer ${await jwtFrom(ISSUER)}`, undefined),
+        ).rejects.toMatchObject(unauthorized);
+      });
+
+      it('com o cabeçalho, nada muda: a busca é dentro do projeto citado', async () => {
+        const { service, prisma } = setup();
+        const findMany = jest.fn(async () => [CONFIRMED_ROW]);
+        (prisma.ingestRepository as unknown as { findMany: unknown }).findMany = findMany;
+        const jwt = await jwtFrom(ISSUER);
+
+        await service.authenticate(`Bearer ${jwt}`, PROJECT);
+
+        expect(findMany).not.toHaveBeenCalled();
+      });
+
+      it('o touch é o mesmo: confere o número e marca o uso', async () => {
+        const { service } = setup();
+        const jwt = await jwtFrom(ISSUER);
+        const caller = await service.authenticate(`Bearer ${jwt}`, undefined);
+        const updateMany = jest.fn(async () => ({ count: 1 }));
+        const now = new Date();
+
+        const ok = await caller.touch({ ingestRepository: { updateMany } } as never, now);
+
+        expect(ok).toBe(true);
+        expect(updateMany).toHaveBeenLastCalledWith({
+          where: { id: 'r1', externalId: '10' },
+          data: { lastUsedAt: now },
+        });
+        await expect(
+          caller.touch(
+            { ingestRepository: { updateMany: async () => ({ count: 0 }) } } as never,
+            now,
+          ),
+        ).resolves.toBe(false);
+      });
+
+      it('erro de rede do verificador propaga (500)', async () => {
+        const { service } = setup({
+          verify: async () => {
+            throw new Error('chaves fora do ar');
+          },
+        });
+
+        await expect(
+          service.authenticate(`Bearer ${await jwtFrom(ISSUER)}`, undefined),
+        ).rejects.toThrow('chaves fora do ar');
+      });
+
+      it('sem PUBLIC_API_URL não há audiência: recusa sem consultar o banco', async () => {
+        const { service, calls } = setup({ publicUrl: '' });
+
+        await expect(
+          service.authenticate(`Bearer ${await jwtFrom(ISSUER)}`, undefined),
+        ).rejects.toMatchObject(unauthorized);
+        expect(calls).toEqual([]);
       });
     });
 
