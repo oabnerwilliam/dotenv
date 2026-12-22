@@ -852,6 +852,14 @@ Seção nova do painel, abaixo do token e antes de "Deploys recentes": o aviso *
 - **Linha da lista:** nome como o admin digitou (mono), a plataforma, uma `Tag` (**"Confirmado"** depois do primeiro aviso válido, **"Aguardando o primeiro aviso"** antes) e "usado há …" ou "ainda não usado"; admin vê "Remover" (laranja, 44px, com `aria-label` citando o repositório).
 - **Formulário:** campo "Repositório" com a dica "No formato dono/nome, por exemplo acme/atlas-api."; o seletor de plataforma só aparece quando há mais de uma. Erros do servidor aparecem no campo. O botão fica desativado enquanto envia (clique duplo envia uma vez).
 - **Trecho:** o seletor "Plataforma do pipeline" ganha "Plataforma A (sem segredo)", com `permissions: id-token: write` e o `project:` já preenchido.
+
+#### Trecho mínimo e o projeto opcional (fase 4, história 03)
+
+A seção ganha uma frase abaixo do texto explicativo: o primeiro aviso de cada repositório leva o identificador do projeto; depois de "Confirmado", ele pode sair do workflow, se o repositório está só neste projeto. O seletor de plataforma ganha **"Plataforma A (mínimo)"**, logo depois de "(sem segredo)": só `permissions`, a action e `environment` e `service`, com um comentário que diz quando vale (repositório "Confirmado", só neste projeto, e o .env oficial da action; senão, o trecho "sem segredo", com `url` e `project`). Só aparece com o modo sem token disponível (junto de "sem segredo").
+
+| Estado | Artboard | O que mostra |
+|---|---|---|
+| Trecho mínimo | `App-Config-Aviso-Trecho-Minimo` | O seletor com "Plataforma A (mínimo)" marcado e o trecho |
 - **Foco:** cancelar o modal devolve o foco ao "Remover" que o abriu; remover leva o foco ao título da seção.
 - **375px:** tudo em coluna; o identificador quebra linha.
 
