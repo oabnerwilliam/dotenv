@@ -1,3 +1,4 @@
+import { INGEST_REPOSITORIES_MAX } from '@env/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { decodeJwt } from 'jose';
 import { z } from 'zod';
@@ -145,10 +146,11 @@ export class IngestAuthService {
         project: { archivedAt: null },
       },
       select: { id: true, teamId: true, projectId: true },
-      // Um teto só por segurança: o legítimo são poucos projetos. A deduplicação é aqui, no código:
-      // o `distinct` do Prisma é feito em memória e não combina bem com `take`, e errar aqui
+      // Cada projeto tem no máximo INGEST_REPOSITORIES_MAX cadastros, então uma janela de um a mais
+      // sempre traz uma linha de um segundo projeto, se houver. A deduplicação é aqui, no código: o
+      // `distinct` do Prisma é feito em memória e não combina bem com `take`, e errar aqui
       // aceitaria um repositório que está em dois projetos.
-      take: 20,
+      take: INGEST_REPOSITORIES_MAX + 1,
     });
     const [only] = matches;
     if (!only || matches.some((row) => row.projectId !== only.projectId)) throw unauthorized();

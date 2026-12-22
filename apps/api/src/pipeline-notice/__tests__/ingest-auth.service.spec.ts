@@ -1,3 +1,4 @@
+import { INGEST_REPOSITORIES_MAX } from '@env/shared';
 import { SignJWT } from 'jose';
 import type { PipelineIdentity, PipelineIdentityVerifier } from '../../adapters/types';
 import { ProviderRegistry } from '../../adapters/registry';
@@ -304,7 +305,7 @@ describe('IngestAuthService', () => {
               ownerId: '20',
               project: { archivedAt: null },
             },
-            take: 20,
+            take: INGEST_REPOSITORIES_MAX + 1,
           }),
         );
         expect(calls).toEqual([]);
@@ -351,12 +352,17 @@ describe('IngestAuthService', () => {
       it('com o cabeçalho, nada muda: a busca é dentro do projeto citado', async () => {
         const { service, prisma } = setup();
         const findMany = jest.fn(async () => [CONFIRMED_ROW]);
+        const findFirst = jest.fn(async () => ({ id: 'r1' }));
         (prisma.ingestRepository as unknown as { findMany: unknown }).findMany = findMany;
+        (prisma.ingestRepository as unknown as { findFirst: unknown }).findFirst = findFirst;
         const jwt = await jwtFrom(ISSUER);
 
         await service.authenticate(`Bearer ${jwt}`, PROJECT);
 
         expect(findMany).not.toHaveBeenCalled();
+        expect(findFirst).toHaveBeenCalledWith(
+          expect.objectContaining({ where: expect.objectContaining({ projectId: PROJECT }) }),
+        );
       });
 
       it('o touch é o mesmo: confere o número e marca o uso', async () => {

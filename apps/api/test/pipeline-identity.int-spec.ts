@@ -529,6 +529,16 @@ describe('aviso do pipeline por identidade', () => {
       expect((await notifyAs(null, { repository: 'acme/nome-novo' })).status).toBe(202);
     });
 
+    it('mesmo número de repositório, mas outro dono (transferido): 401, sem projeto', async () => {
+      await authorize(teams.a.project, teams.a.team, 'Acme/Atlas-API', {
+        externalId: '1296269',
+        ownerId: '999',
+      });
+
+      expectRefused(await notifyAs(null));
+      expect(await prisma.deployObservation.count()).toBe(0);
+    });
+
     it('cabeçalho citado que não é um UUID ou vem vazio não cai no caminho sem projeto', async () => {
       await authorize(teams.a.project, teams.a.team, 'Acme/Atlas-API', confirmed);
 

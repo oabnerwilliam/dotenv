@@ -252,6 +252,19 @@ describe('painel Aviso do pipeline', () => {
       expect(area.getByLabelText('Trecho para Plataforma B')).toHaveAttribute('tabindex', '0');
     });
 
+    it('o texto de apoio vale para qualquer trecho: o segredo é só dos trechos que usam token', async () => {
+      noticeBackend({ token: HAS_TOKEN });
+      await openPage();
+
+      const area = within(panel());
+      const help = await area.findByText(/Nos trechos que usam token/);
+      expect(help).toHaveTextContent('ENV_INGEST_TOKEN');
+      expect(help).toHaveTextContent('NOME_DO_AMBIENTE');
+      expect(help).toHaveTextContent('o trecho nunca leva o token');
+      // Os trechos feitos para avisar sem token não mandam criar segredo nenhum.
+      expect(help).toHaveTextContent(/sem token não precisam de segredo/);
+    });
+
     it('"Copiar trecho" copia o trecho mostrado e avisa', async () => {
       noticeBackend({ token: HAS_TOKEN });
       const { user } = await openPage();
