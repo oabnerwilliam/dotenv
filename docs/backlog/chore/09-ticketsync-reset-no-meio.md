@@ -18,9 +18,11 @@ Corrigir só a corrida, sem coluna nova nem migração. A consulta imediata do t
 
 ## O que muda
 
-- `read` devolve, junto do motivo da falha, se **entrou ticket novo no meio da consulta**: no `save`, dentro da trava do projeto, algum ambiente tem chave que não estava na lista consultada (`keys`).
-- `readOne` grava `ticketsTriedAt: null` nesse caso, em vez de `now`. A reserva do projeto (`ticketsClaimUntil`) é liberada do mesmo jeito. Na volta seguinte do agendador o projeto é lido de novo, com a chave nova.
+- No `save`, dentro da trava do projeto, a consulta vê se **entrou ticket novo no meio**: algum ambiente tem chave que não estava na lista consultada (`keys`).
+- A tentativa passa a ser gravada **na mesma transação, ainda com a trava** (revisto no planejamento de 2026-12-23): `ticketsTriedAt: null` se entrou chave nova, `now` se não, mais o erro e a liberação da reserva. Gravando depois, como hoje, um deploy entre o `save` e a gravação ainda teria o pedido apagado.
+- O `updateMany` de `readOne` continua para os caminhos que não chegam ao `save` (falha ao abrir a conexão, nenhuma chave); depois de um `save` ele não acha mais a reserva e não faz nada.
 - Chave que a plataforma recusou (falha ou 404) **não** conta como "entrou no meio": ela estava em `keys`. Sem isso, uma plataforma que falha seria consultada em laço a cada 30 s.
+- Vale para os três lugares que preenchem ticket: aviso do pipeline, leitura do código e "Usar".
 
 ## Por que não vira laço
 
@@ -37,7 +39,9 @@ Integração da API, em `apps/api/test/ticket-sync.int-spec.ts`:
 
 ## Limite conhecido
 
-O atraso que sobra é o do agendador (até 30 s) mais o da tela (até 30 s). Quem o elimina é a [história 08](08-titulo-do-ticket-junto-da-chave.md).
+O atraso que sobra é o do agendador (até 30 s) mais o da tela (até 30 s). Quem o reduz é a [história 08](08-titulo-do-ticket-junto-da-chave.md).
+
+A mesma corrida existe na troca da conexão de tarefas (`project-connections.service.ts` zera `ticketsTriedAt`): uma consulta em andamento grava `now` por cima, e a conexão nova espera o intervalo. Fica fora deste PR e está em [`pendencias.md`](../pendencias.md).
 
 ## Critérios de aceite
 
@@ -48,5 +52,5 @@ O atraso que sobra é o do agendador (até 30 s) mais o da tela (até 30 s). Que
 ## Plano de implementação
 
 1. Testes de integração falhando em `apps/api/test/ticket-sync.int-spec.ts`.
-2. `read` e `save` devolvem se entrou chave nova; `readOne` grava `null` ou `now`; testes passando.
-3. `pnpm gates`, revisor, PR `fix(fase 2): consulta de tickets não apaga o pedido de nova leitura`.
+2. `save` recebe a reserva, as chaves consultadas e o motivo da falha, e grava a tentativa com a trava; testes passando.
+3. Entra no mesmo PR da [08](08-titulo-do-ticket-junto-da-chave.md), como primeiro commit (decisão de 2026-12-23).
