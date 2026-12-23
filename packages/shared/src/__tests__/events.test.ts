@@ -10,6 +10,7 @@ describe('eventos', () => {
       'edited',
       'reserved',
       'released',
+      'used',
       'expired',
       'blocked',
       'unblocked',

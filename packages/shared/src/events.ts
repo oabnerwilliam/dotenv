@@ -11,6 +11,7 @@ export const eventTypeSchema = z.enum([
   'edited',
   'reserved',
   'released',
+  'used',
   'expired',
   'blocked',
   'unblocked',
@@ -53,6 +54,8 @@ export const eventDataSchema = z.discriminatedUnion('type', [
     kind: z.enum(['reservation', 'usage']),
     note: z.string().nullable(),
   }),
+  // `kind`: o ambiente estava livre ou reservado (e a reserva acabou com o uso).
+  z.object({ type: z.literal('used'), kind: z.enum(['free', 'reservation']) }),
   // Quem tinha reservado, já que a expiração não tem autor.
   z.object({ type: z.literal('expired'), reservedById: z.string(), reservedByName: z.string() }),
   // O motivo é o da lista; a descrição é o texto que a pessoa escreveu.
