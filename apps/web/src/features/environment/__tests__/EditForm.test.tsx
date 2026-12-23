@@ -1,7 +1,7 @@
 // O formulário de editar as informações do ambiente, pelo app inteiro: abrir o modal, apertar
 // "Editar", preencher e salvar. A API é a de mentira de `test/board.ts`, que valida o corpo com o
 // schema de verdade e confere a `version`.
-import type { EnvironmentView } from '@env/shared';
+import { USE_NEEDS_DEV, type EnvironmentView } from '@env/shared';
 import { focusManager, onlineManager } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -165,6 +165,8 @@ describe('salvar', () => {
     const app = await openEdit(BOARD_VEGA);
 
     await app.user.click(screen.getByRole('radio', { name: 'Em uso' }));
+    // Livre para em uso exige Dev.
+    await app.user.type(field('Dev'), 'Maria');
     await app.user.type(field('Chave'), 'AC-12');
     await app.user.type(field('Título'), 'Filtros novos');
     await app.user.clear(branch('ui'));
@@ -176,7 +178,7 @@ describe('salvar', () => {
       version: 1,
       usage: 'in_use',
       ticket: { key: 'AC-12', title: 'Filtros novos', status: null, linked: false },
-      devName: null,
+      devName: 'Maria',
       qaName: null,
       services: [
         { serviceId: SERVICE_UI, branch: 'feat/AC-12', deployedAt: '2026-11-27T12:00:00.000Z' },
@@ -347,6 +349,54 @@ describe('erros', () => {
     expect(field('Chave')).toHaveAttribute('aria-invalid', 'true');
     expect(field('Chave')).toHaveFocus();
     expect(field('Chave')).toHaveValue('AC-1');
+  });
+
+  it('passar para "em uso" sem Dev: o erro aparece no campo do Dev, sem chamar a API', async () => {
+    const app = await openEdit(BOARD_VEGA);
+    await app.user.click(screen.getByRole('radio', { name: 'Em uso' }));
+
+    await app.user.click(saveButton());
+
+    expect(await screen.findByText(USE_NEEDS_DEV)).toBeInTheDocument();
+    expect(field('Dev')).toHaveAttribute('aria-invalid', 'true');
+    expect(field('Dev')).toHaveFocus();
+    expect(app.board.edits).toHaveLength(0);
+  });
+
+  it('já em uso sem Dev: editar outro campo não pede o Dev', async () => {
+    const app = await openEdit({ ...BOARD_HYDRA, dev: null });
+    await app.user.type(field('QA'), 'Marina');
+
+    await app.user.click(saveButton());
+
+    await waitFor(() => expect(app.board.edits).toHaveLength(1));
+    expect(screen.queryByText(USE_NEEDS_DEV)).not.toBeInTheDocument();
+  });
+
+  it('o Dev preenchido deixa passar para "em uso"', async () => {
+    const app = await openEdit(BOARD_VEGA);
+    await app.user.click(screen.getByRole('radio', { name: 'Em uso' }));
+    await app.user.type(field('Dev'), 'Maria');
+
+    await app.user.click(saveButton());
+
+    await waitFor(() => expect(app.board.edits).toHaveLength(1));
+    expect(app.board.edits[0]).toMatchObject({ usage: 'in_use', devName: 'Maria' });
+  });
+
+  it('passar para "em uso" sem Dev, mas a API recusa (o ambiente mudou por fora): o erro aparece no campo do Dev', async () => {
+    const app = await openEdit(BOARD_VEGA);
+    app.board.failEdit({
+      status: 400,
+      body: { code: 'VALIDATION', message: USE_NEEDS_DEV, fields: { devName: USE_NEEDS_DEV } },
+    });
+    await app.user.click(screen.getByRole('radio', { name: 'Em uso' }));
+
+    await app.user.click(saveButton());
+
+    expect(await screen.findByText(USE_NEEDS_DEV)).toBeInTheDocument();
+    expect(field('Dev')).toHaveAttribute('aria-invalid', 'true');
+    expect(field('Dev')).toHaveFocus();
   });
 
   it('o erro do cliente aparece no campo sem chamar a API', async () => {

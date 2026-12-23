@@ -349,6 +349,8 @@ describe('BoardPage', () => {
     await app.user.click(card('Vega'));
     await app.user.click(await screen.findByRole('button', { name: 'Editar' }));
     await app.user.click(await screen.findByRole('radio', { name: 'Em uso' }));
+    // Livre para em uso exige Dev (história 21).
+    await app.user.type(screen.getByRole('combobox', { name: 'Dev' }), 'Maria');
     await app.user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Editar' })).toHaveFocus());
     // O card já está na coluna nova, atrás do modal.

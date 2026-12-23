@@ -1,6 +1,6 @@
 // O modal de um ambiente, por cima do board. Os dados vêm da consulta do board: quem decide
 // quando abrir e para onde o foco volta é o `BoardPage`.
-import { canRelease, ENV_TYPE_LABEL, type EnvironmentView } from '@env/shared';
+import { canRelease, canUse, ENV_TYPE_LABEL, type EnvironmentView } from '@env/shared';
 import { Lock, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { useIsPresent } from 'motion/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -64,10 +64,13 @@ export function EnvModal({
   const { name, type, status, block, consistency } = environment;
   const member = useMember();
   const { slug } = useProject();
-  // Livre reserva; reservado e em uso liberam, se a pessoa puder; todos menos o bloqueado
-  // bloqueiam. Bloqueado só desbloqueia.
+  // Livre reserva; livre e reservado marcam "em uso" e reservado e em uso liberam, se a pessoa
+  // puder; todos menos o bloqueado bloqueiam. Bloqueado só desbloqueia.
   const mayRelease = Boolean(
     member && canRelease(environment, { userId: member.user.id, role: member.role }),
+  );
+  const mayUse = Boolean(
+    member && canUse(environment, { userId: member.user.id, role: member.role }),
   );
 
   // O modal da ação só abre se a ação vale agora. Um link direto (`?acao=liberar`) de quem não
@@ -250,6 +253,7 @@ export function EnvModal({
               <EnvActions
                 environment={environment}
                 mayRelease={mayRelease}
+                mayUse={mayUse}
                 onActionChange={onActionChange}
                 onChanged={onChanged}
                 onEdit={edit.begin}

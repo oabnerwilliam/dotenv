@@ -1,4 +1,4 @@
-// Reservar, liberar, bloquear, desbloquear e restaurar um serviço: o pedido à API e o que a tela faz com a resposta. No sucesso, o
+// Reservar, liberar, usar, bloquear, desbloquear e restaurar um serviço: o pedido à API e o que a tela faz com a resposta. No sucesso, o
 // ambiente novo entra no cache do board e o board é pedido de novo (a palavra final). Se o
 // ambiente mudou enquanto a pessoa decidia (`STATE_CHANGED`), o board é atualizado e a tela
 // avisa; repetir o pedido não adianta.
@@ -12,6 +12,7 @@ import {
   type ReserveInput,
   type RestoreDevInput,
   type RestoreServiceInput,
+  type UseInput,
 } from '@env/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError, apiFetch } from '../../lib/api';
@@ -30,7 +31,13 @@ type Callbacks = {
 function useEnvironmentAction<Input extends object>(
   environment: Pick<EnvironmentView, 'slug'>,
   action:
-    'reservation' | 'release' | 'block' | 'unblock' | `services/${string}/restore` | 'dev/restore',
+    | 'reservation'
+    | 'release'
+    | 'use'
+    | 'block'
+    | 'unblock'
+    | `services/${string}/restore`
+    | 'dev/restore',
   { onDone, onChanged }: Callbacks,
 ) {
   const { userId } = useSession();
@@ -72,6 +79,9 @@ export const useReserve = (environment: Pick<EnvironmentView, 'slug'>, callbacks
 
 export const useRelease = (environment: Pick<EnvironmentView, 'slug'>, callbacks: Callbacks) =>
   useEnvironmentAction<ReleaseInput>(environment, 'release', callbacks);
+
+export const useUse = (environment: Pick<EnvironmentView, 'slug'>, callbacks: Callbacks) =>
+  useEnvironmentAction<UseInput>(environment, 'use', callbacks);
 
 export const useBlock = (environment: Pick<EnvironmentView, 'slug'>, callbacks: Callbacks) =>
   useEnvironmentAction<BlockInput>(environment, 'block', callbacks);
