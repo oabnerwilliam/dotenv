@@ -111,6 +111,13 @@ describe('eventText', () => {
     expect(mono(container)).toEqual(['AC-9', 'ui', 'feat/AC-9-frete', 'api', 'ui']);
   });
 
+  it('aviso de deploy dispensado, com quem dispensou', () => {
+    const container = text(view({ type: 'deploy_notice_dismissed' }, { name: 'Ana' }));
+
+    expect(container.textContent).toBe('Aviso de deploy dispensado por Ana');
+    expect(bold(container)).toEqual(['Aviso de deploy dispensado']);
+  });
+
   it('editado sem mudanças listadas é só o verbo', () => {
     expect(text(view({ type: 'edited', changes: [] })).textContent).toBe('Editado por Sofia Nunes');
   });

@@ -57,4 +57,5 @@ export const EVENT_TYPE_LABEL: Record<EventType, string> = {
   expired: 'Expiração',
   blocked: 'Bloqueio',
   unblocked: 'Desbloqueio',
+  deploy_notice_dismissed: 'Aviso dispensado',
 };

@@ -132,5 +132,12 @@ export function eventText(event: EventView): ReactNode {
           {by}
         </>
       );
+    case 'deploy_notice_dismissed':
+      return (
+        <>
+          <Verb>Aviso de deploy dispensado</Verb>
+          {by}
+        </>
+      );
   }
 }

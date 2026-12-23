@@ -110,6 +110,7 @@ enum EventType {
   expired
   blocked
   unblocked
+  deploy_notice_dismissed
 
   @@map("event_type")
 }
@@ -374,6 +375,8 @@ model Reservation {
   endedAt       DateTime?             @map("ended_at") @db.Timestamptz(3)
   endedById     String?               @map("ended_by_id") @db.Uuid
   endReason     ReservationEndReason? @map("end_reason")
+  /// A hora do deploy que a pessoa viu ao dispensar o aviso ("Foi engano").
+  deployNoticeDismissedAt DateTime? @map("deploy_notice_dismissed_at") @db.Timestamptz(3)
 
   environment Environment @relation(fields: [environmentId], references: [id])
   user        User        @relation("ReservationUser", fields: [userId], references: [id])

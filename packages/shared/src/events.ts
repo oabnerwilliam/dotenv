@@ -15,6 +15,7 @@ export const eventTypeSchema = z.enum([
   'expired',
   'blocked',
   'unblocked',
+  'deploy_notice_dismissed',
 ]);
 
 // Uma mudança feita na edição de um ambiente. `service` (o nome) só vem em `branch` e
@@ -61,6 +62,8 @@ export const eventDataSchema = z.discriminatedUnion('type', [
   // O motivo é o da lista; a descrição é o texto que a pessoa escreveu.
   z.object({ type: z.literal('blocked'), reason: blockReasonSchema, description: z.string() }),
   z.object({ type: z.literal('unblocked') }),
+  // "Foi engano": o aviso de deploy em ambiente reservado foi dispensado.
+  z.object({ type: z.literal('deploy_notice_dismissed') }),
 ]);
 
 export type Change = z.infer<typeof changeSchema>;

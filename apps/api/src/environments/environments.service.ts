@@ -1,6 +1,8 @@
 import {
   type BlockInput,
   type Change,
+  DISMISS_FORBIDDEN,
+  type DismissDeployNoticeInput,
   createTicketExtractor,
   canRelease,
   canUse,
@@ -544,6 +546,46 @@ export class EnvironmentsService {
         actorId: actor.userId,
         data: { type: 'used', kind: reservation ? 'reservation' : 'free' },
         occurredAt: now,
+      });
+      return (await this.loadView(tx, projectId, project, slug)).view;
+    });
+  }
+
+  /**
+   * "Foi engano": dispensa o aviso de deploy em ambiente reservado. Guarda a hora do deploy que a
+   * pessoa viu, para um mais novo trazer o aviso de volta. Quem pode é quem pode usar. Nenhum dado
+   * do ambiente muda, então a `version` também não.
+   */
+  async dismissDeployNotice(
+    actor: Actor,
+    projectSlug: string,
+    slug: string,
+    input: DismissDeployNoticeInput,
+  ): Promise<EnvironmentView> {
+    assertSlug(slug);
+
+    return this.write(actor.teamId, projectSlug, async (tx, projectId, project) => {
+      const { view } = await this.loadView(tx, projectId, project, slug);
+      const { reservation, reservedDeployAt } = view;
+
+      // Sem aviso já cobre o que não está reservado (`reservedDeployAt` é `null`).
+      if (!reservation || !reservedDeployAt) throw stateChanged();
+      if (input.expectedReservationId !== reservation.id) throw stateChanged();
+      if (Date.parse(input.deployAt) !== Date.parse(reservedDeployAt)) throw stateChanged();
+      if (!canUse(view, actor)) throw new AppError('FORBIDDEN', DISMISS_FORBIDDEN);
+
+      const { count } = await tx.reservation.updateMany({
+        where: { id: reservation.id, endedAt: null },
+        data: { deployNoticeDismissedAt: new Date(reservedDeployAt) },
+      });
+      if (count === 0) throw stateChanged();
+
+      await this.events.record(tx, {
+        projectId,
+        environmentId: view.id,
+        actorId: actor.userId,
+        data: { type: 'deploy_notice_dismissed' },
+        occurredAt: this.clock.now(),
       });
       return (await this.loadView(tx, projectId, project, slug)).view;
     });
