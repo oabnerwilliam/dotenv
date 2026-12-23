@@ -4,6 +4,13 @@
 
 Como admin de um projeto, quero ligar ou desligar as automações que preenchem o ambiente sozinhas, para a equipe que prefere controlar algo à mão não ter que desfazer o que o sistema fez.
 
+## Antes de implementar (2026-12-23)
+
+Duas histórias passaram à frente e mudam o que este plano supõe:
+
+- **[29](29-regras-em-secoes.md):** a página Regras vira três seções, cada uma com o seu salvar. "Automações" entra como uma **quarta seção**, entre "Liberação automática" e "Branches e reserva", com botão próprio ("Salvar automações"), e não no formulário e no "Salvar" únicos da decisão 1. Ajustar a tarefa 6.
+- **[25](25-deploy-em-ambiente-reservado.md):** o deploy já não preenche o ticket com reserva aberta, e a passagem de reservado para "em uso" preenche. Decidir se o interruptor "ticket pela branch" vale nessa passagem (proposta: vale) e ajustar os testes da tarefa 4.
+
 ## Decisões
 
 Do esqueleto (2026-12-11):
