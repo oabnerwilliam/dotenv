@@ -1,6 +1,6 @@
 # Backlog — visão geral
 
-**Atualizado em:** 2026-12-22 (fase 2, história 21) · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
+**Atualizado em:** 2026-12-23 (plano das chores 08 e 09) · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
 
 ## Como as pastas se chamam
 
@@ -43,7 +43,7 @@ Não tem tarefas, testes detalhados nem critérios de aceite fechados: isso entr
 | Fase 2 | 16 | 2 | 9 | 27 (a 18 não existe) |
 | Fase 3 | 8 | 0 | 1 | 9 |
 | Fase 4 | 5 | 0 | 0 | 5 (a 01 foi dividida em 01a, 01b e 01c) |
-| Manutenção | 10 | 3 | 5 | 18 |
+| Manutenção | 10 | 4 | 4 | 18 |
 | Navegação | 5 | 0 | 0 | 5 |
 
 Nada em desenvolvimento. A landing page ([09 da fase 3](fase-3/09-landing-page.md)) saiu no [PR #134](https://github.com/oabnerwilliam/dotenv/pull/134). O app está publicado na VPS (fase 3), e três testes do Deploy ficaram em [`pendencias.md`](pendencias.md). O restante espera a vez.
@@ -52,11 +52,11 @@ Nada em desenvolvimento. A landing page ([09 da fase 3](fase-3/09-landing-page.m
 
 ## Próximas tarefas
 
-Ordem geral de prioridade entre as trilhas, definida pelo usuário em 2026-12-11. **Pausada em 2026-12-12:** a [fase 3](fase-3/README.md) vem primeiro. Com a 04 e a 05 concluídas em 2026-12-17, falta o usuário dizer quando a fila volta. Quando a fila voltar, pega sempre a **primeira linha não concluída**; ao concluir uma, ela sai daqui (e ganha o merge no arquivo da história).
+Ordem geral de prioridade entre as trilhas, definida pelo usuário em 2026-12-11. **Pausada em 2026-12-12:** a [fase 3](fase-3/README.md) vem primeiro. A fila voltou em 2026-12-23. Pega sempre a **primeira linha não concluída**; ao concluir uma, ela sai daqui (e ganha o merge no arquivo da história).
 
 | # | Trilha e história | Estado | O que tem pela frente |
 |---|---|---|---|
-| 1 | Chore · [08 Título e status do ticket junto da chave](chore/08-titulo-do-ticket-junto-da-chave.md) e [09 Consulta de tickets não apaga o pedido de nova leitura](chore/09-ticketsync-reset-no-meio.md) | 08 a planejar (rascunho) · 09 a implementar | Irmãs (o mesmo relato de 2026-12-10): decidir no planejamento se vão num PR só. A 09 tem plano; a 08 ainda é rascunho. |
+| 1 | Chore · [08 Título e status do ticket junto da chave](chore/08-titulo-do-ticket-junto-da-chave.md) e [09 Consulta de tickets não apaga o pedido de nova leitura](chore/09-ticketsync-reset-no-meio.md) | a implementar | Irmãs (o mesmo relato de 2026-12-10): um PR só, com o plano na 08 (2026-12-23). |
 | 2 | Fase 2 · [25 Deploy em ambiente reservado vira aviso](fase-2/25-deploy-em-ambiente-reservado.md) | a planejar | A 21 (ação "Usar") já foi entregue: o aviso chama a mesma rota `POST …/use`, e a exceção do Dev no reservado é desta história. |
 | 3 | Fase 2 · [26 Liga/desliga das automações por projeto](fase-2/26-liga-desliga-das-automacoes.md) | a implementar | Plano aprovado em 2026-12-11: pode ir direto para a implementação. |
 | 4 | Fase 2 · [28 "Atualizar o board" roda as leituras](fase-2/28-atualizar-board-roda-leituras.md) | a planejar | Planejar. Dependências (07, 11, 12, 24) todas concluídas. |
@@ -162,7 +162,7 @@ Seis histórias **em sequência** (cada PR depende do anterior), mais a 07 (sem 
 
 | # | Item | Tipo | Estado | Fila |
 |---|---|---|---|---|
-| [08](chore/08-titulo-do-ticket-junto-da-chave.md) | Título e status do ticket chegam junto da chave (irmã da 09) | chore | a planejar (rascunho) | 1 |
+| [08](chore/08-titulo-do-ticket-junto-da-chave.md) | Título e status do ticket chegam junto da chave (irmã da 09) | chore | a implementar | 1 |
 | [09](chore/09-ticketsync-reset-no-meio.md) | A consulta de tickets não apaga o pedido de nova leitura (irmã da 08) | fix | a implementar | 1 |
 | [11](chore/11-paginacao-dos-deploys-recentes.md) | Paginação dos "Deploys recentes" (5 por página; na subpágina "Aviso do pipeline") | chore | a implementar | 5 |
 | [10](chore/10-sem-resumo-com-um-servico.md) | Sem resumo "1/1 alinhado" quando o ambiente tem um só serviço | chore | a implementar | 6 |
