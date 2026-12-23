@@ -14,6 +14,7 @@ describe('eventos', () => {
       'expired',
       'blocked',
       'unblocked',
+      'deploy_notice_dismissed',
     ]);
   });
 
