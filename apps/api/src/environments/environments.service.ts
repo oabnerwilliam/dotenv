@@ -517,6 +517,10 @@ export class EnvironmentsService {
       // O responsável só vale se o Dev segue vazio e o ticket ainda é o que foi perguntado.
       const dev =
         !view.dev && assignee && assignee.key === (view.ticket?.key ?? key) ? assignee.name : null;
+      // Só o ticket que segue o gerenciador tem responsável "detectado". Num ticket digitado à mão o
+      // nome entra como manual: ninguém o atualizaria depois.
+      const ticketOrigin = key ? (followsTracker ? 'tracker' : 'manual') : view.ticket?.origin;
+      const following = ticketOrigin === 'tracker';
       await tx.environment.update({
         where: { id: view.id },
         data: {
@@ -524,8 +528,14 @@ export class EnvironmentsService {
           usageSince: now,
           usageOrigin: 'manual',
           version: { increment: 1 },
-          ...(key ? { ticketKey: key, ticketOrigin: followsTracker ? 'tracker' : 'manual' } : {}),
-          ...(dev ? { devName: dev, devDetected: dev, devOrigin: 'tracker' } : {}),
+          ...(key ? { ticketKey: key, ticketOrigin } : {}),
+          ...(dev
+            ? {
+                devName: dev,
+                devDetected: following ? dev : null,
+                devOrigin: following ? 'tracker' : 'manual',
+              }
+            : {}),
         },
       });
       // Com o gerenciador ligado, a consulta periódica traz o título e o status logo.
@@ -543,7 +553,7 @@ export class EnvironmentsService {
         },
         occurredAt: now,
       });
-      // Como o Dev que vem da consulta periódica. 1 ms depois, para o Histórico mostrar o uso
+      // A origem do evento diz de onde veio o nome: do gerenciador. 1 ms depois, para o Histórico mostrar o uso
       // antes.
       if (dev) {
         await this.events.record(tx, {

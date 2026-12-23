@@ -11,6 +11,10 @@ import { ProviderRegistry } from '../src/adapters/registry';
 import { JWKS } from '../src/auth/token-verifier';
 import { CLOCK } from '../src/common/clock';
 import { BASE_URL_RESOLVER } from '../src/connections/connections.service';
+import {
+  OBSERVATION_FIELDS,
+  ObservationApplier,
+} from '../src/pipeline-notice/observation-applier';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { createApp } from './create-app';
 import { apiClient } from './support/api-client';
@@ -411,6 +415,82 @@ describe('deploy em ambiente reservado', () => {
       expect((await reservation()).endReason).toBe('expired');
       expect(await board()).toMatchObject({ status: 'uso', ticket: { key: 'ACME-2' } });
       expect((await board()).status).toBe('uso');
+    });
+
+    // O serviço só guarda o último deploy: o de depois do prazo não pode apagar o que foi feito
+    // durante a reserva antes de o vencimento olhar.
+    it.each([
+      ['de feature', 'feat/ACME-3-cep'],
+      ['da base', 'main'],
+    ])(
+      'vence sem ninguém abrir e chega um deploy %s no mesmo serviço: "em uso" com os dados',
+      async (_, branch) => {
+        await reservedNoTicket();
+        clockNow = LATER;
+        await deploy();
+        clockNow = AFTER;
+
+        await deploy('2026-12-23T16:30:00.000Z', branch);
+
+        expect(await board()).toMatchObject({
+          status: 'uso',
+          statusSince: EXPIRES.toISOString(),
+          ticket: { key: 'ACME-2' },
+          dev: { name: 'Ana' },
+          qa: { name: 'Bia' },
+        });
+        expect((await service()).branch).toBe(branch);
+        expect((await expiredEvent()).data).toMatchObject({
+          outcome: 'in_use',
+          ticketKey: 'ACME-2',
+        });
+      },
+    );
+
+    it('na mesma rodada, o deploy de antes do prazo conta mesmo com um de depois', async () => {
+      await reservedNoTicket();
+      clockNow = AFTER;
+      const { id: serviceId } = await prisma.service.findFirstOrThrow();
+      const observations = await prisma.deployObservation.createManyAndReturn({
+        data: [
+          ['feat/ACME-2-frete', '2026-12-23T15:00:00.000Z'],
+          ['main', '2026-12-23T16:30:00.000Z'],
+        ].map(([branch, deployedAt]) => ({
+          teamId: teams.a.team.id,
+          projectId: teams.a.project.id,
+          environmentId: environment.id,
+          serviceId,
+          environmentName: 'Atlas',
+          serviceName: 'web',
+          branch: branch!,
+          deployedAt: new Date(deployedAt!),
+          source: 'code' as const,
+          dedupeKey: `teste:${deployedAt}`,
+        })),
+        select: OBSERVATION_FIELDS,
+      });
+
+      await prisma.$transaction((tx) =>
+        app.get(ObservationApplier).apply(tx, teams.a.project.id, observations, AFTER),
+      );
+
+      expect(await board()).toMatchObject({
+        status: 'uso',
+        ticket: { key: 'ACME-2' },
+        dev: { name: 'Ana' },
+      });
+    });
+
+    it('a base por cima da feature, no mesmo serviço e antes do prazo, tira o aviso', async () => {
+      await reservedNoTicket();
+      clockNow = LATER;
+      await deploy();
+
+      await deploy(NEWER, 'main');
+
+      expect((await board()).reservedDeployAt).toBeNull();
+      clockNow = AFTER;
+      expect(await board()).toMatchObject({ status: 'livre', dev: null });
     });
 
     it('deploy antes do vencimento, aplicado depois do prazo: "em uso" com os dados', async () => {

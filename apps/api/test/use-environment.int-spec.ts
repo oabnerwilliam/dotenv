@@ -163,14 +163,17 @@ describe('usar o ambiente', () => {
         data: { environmentId: environment.id, serviceId: service.id, branch: name },
       });
     };
-    const useReserved = async (ticketKey: string | null = 'ACME-1') => {
+    // `linked`: o ticket escolhido na busca, que segue o gerenciador; digitado à mão, não segue.
+    const useReserved = async (ticketKey: string | null = 'ACME-1', linked = false) => {
       const response = await send(teams.a.member, 'post', path('reservation'), {
         duration: 'D1',
         ticketKey,
         ticketTitle: null,
+        ticketLinked: linked,
         note: null,
       });
       const before = environmentViewSchema.parse(response.body);
+      fakeTickets.reads = [];
       // Um instante depois, para o Histórico ordenar a reserva antes do uso.
       clockNow = LATER;
       return ok(await use({ expectedReservationId: before.reservation?.id, version: before.version }));
@@ -180,7 +183,7 @@ describe('usar o ambiente', () => {
       await connect();
       assigned('ACME-1', 'Carla');
 
-      const view = await useReserved();
+      const view = await useReserved('ACME-1', true);
 
       expect(view).toMatchObject({
         status: 'uso',
@@ -199,6 +202,25 @@ describe('usar o ambiente', () => {
         },
       ]);
       expect(fakeTickets.reads).toEqual(['ACME-1']);
+    });
+
+    // Um Dev "tarefas" num ticket que não segue o gerenciador nunca seria atualizado.
+    it('ticket digitado à mão: o responsável vira o Dev, marcado como manual', async () => {
+      await connect();
+      assigned('ACME-1', 'Carla');
+
+      const view = await useReserved();
+
+      expect(view).toMatchObject({
+        ticket: { key: 'ACME-1', origin: 'manual' },
+        dev: { name: 'Carla', origin: 'manual' },
+        devDetected: null,
+      });
+      expect((await events()).at(-1)).toMatchObject({
+        type: 'edited',
+        origin: 'tracker',
+        data: { changes: [{ field: 'dev', from: null, to: 'Carla' }] },
+      });
     });
 
     it('o ticket vem das branches: entra no evento de uso, e o responsável também', async () => {

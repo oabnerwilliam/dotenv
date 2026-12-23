@@ -1,4 +1,4 @@
-import { deployDuringReservation } from '@env/shared';
+import { aplicarObservacao, deployDuringReservation, type DeploySource } from '@env/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { ProviderRegistry } from '../adapters/registry';
 import { CLOCK, type Clock } from '../common/clock';
@@ -15,6 +15,16 @@ export interface ExpirationScope {
   projectId: string;
   /** Só este ambiente; sem ele, todos os ativos do projeto. */
   environmentId?: string;
+}
+
+/** Um deploy da rodada que está sendo aplicada, ainda não gravado nos serviços. */
+export interface IncomingDeploy {
+  environmentId: string;
+  serviceId: string;
+  branch: string;
+  commit: string | null;
+  deployedAt: Date;
+  source: DeploySource;
 }
 
 // Não há tarefa agendada: quem lê ou altera um ambiente, ou aplica um deploy, chama a expiração
@@ -49,9 +59,17 @@ export class ExpirationService {
    * O mesmo, dentro da transação de quem chama, que já travou o projeto: uma ação confere o
    * ambiente de novo antes de decidir, porque a reserva pode ter vencido desde a leitura, e um
    * deploy não marca "em uso" um ambiente que a expiração apagaria depois.
+   *
+   * Quem aplica deploys chama antes de gravá-los nos serviços e passa a rodada em `incoming`, na
+   * ordem em que aconteceram. Cada serviço guarda só o último deploy: um de depois do prazo não pode
+   * apagar o que foi feito durante a reserva antes de o vencimento olhar.
    */
-  async expireDueIn(tx: Prisma.TransactionClient, scope: ExpirationScope): Promise<void> {
-    for (const due of await this.findDue(tx, scope)) await this.expire(tx, due);
+  async expireDueIn(
+    tx: Prisma.TransactionClient,
+    scope: ExpirationScope,
+    incoming: readonly IncomingDeploy[] = [],
+  ): Promise<void> {
+    for (const due of await this.findDue(tx, scope)) await this.expire(tx, due, incoming);
   }
 
   private findDue(client: Prisma.TransactionClient | PrismaService, scope: ExpirationScope) {
@@ -80,6 +98,7 @@ export class ExpirationService {
   private async expire(
     tx: Prisma.TransactionClient,
     due: Awaited<ReturnType<ExpirationService['findDue']>>[number],
+    incoming: readonly IncomingDeploy[] = [],
   ): Promise<void> {
     const expiresAt = due.expiresAt;
     if (!expiresAt) return;
@@ -95,11 +114,15 @@ export class ExpirationService {
     if (!ended) return;
 
     const { projectId } = due.environment;
-    const ticketKey = await this.settle(tx, projectId, due.environmentId, {
-      reservedAt: ended.createdAt,
-      dismissedAt: ended.deployNoticeDismissedAt,
-      expiresAt,
-    });
+    const ticketKey = await this.settle(
+      tx,
+      projectId,
+      due.environmentId,
+      { reservedAt: ended.createdAt, dismissedAt: ended.deployNoticeDismissedAt, expiresAt },
+      incoming.filter(
+        (deploy) => deploy.environmentId === due.environmentId && deploy.deployedAt < expiresAt,
+      ),
+    );
     await this.events.record(tx, {
       projectId,
       environmentId: due.environmentId,
@@ -123,6 +146,7 @@ export class ExpirationService {
     projectId: string,
     environmentId: string,
     window: { reservedAt: Date; dismissedAt: Date | null; expiresAt: Date },
+    before: readonly IncomingDeploy[],
   ): Promise<string | null | undefined> {
     const environment = await tx.environment.findUniqueOrThrow({
       where: { id: environmentId },
@@ -145,9 +169,15 @@ export class ExpirationService {
     });
     const { project } = environment;
     const rows = new Map(environment.services.map((row) => [row.serviceId, row]));
+    // Os serviços como estavam no vencimento: o gravado, mais os deploys da rodada anteriores a ele.
     const services = project.services.map(({ id, name, baseBranch }) => {
-      const { branch, detected } = toDeployState(rows.get(id));
-      return { name, baseBranch, branch, detected };
+      let state = toDeployState(rows.get(id));
+      for (const deploy of before) {
+        if (deploy.serviceId !== id) continue;
+        const observed = { ...deploy, deployedAt: deploy.deployedAt.toISOString() };
+        state = aplicarObservacao(state, observed, name).state;
+      }
+      return { name, baseBranch, branch: state.branch, detected: state.detected };
     });
 
     const deploy = deployDuringReservation(services, window);

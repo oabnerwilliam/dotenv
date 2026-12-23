@@ -17,7 +17,7 @@ Hoje, um deploy num ambiente reservado atualiza branches e datas (certo), não m
 5. **Vencimento com aviso sem resposta:** o ambiente fica **"em uso"**, com ticket, Dev e QA mantidos. Sem deploy, ou com o aviso dispensado e sem deploy novo, o vencimento segue como hoje.
 6. "Liberar" à mão continua igual (livre, limpa tudo).
 7. **Ticket na passagem de reservado para "em uso"** (aviso, "Usar" ou vencimento): preenchido pelas branches atuais, se o ambiente não tem um (`ticketParaPreencher`).
-8. **Dev na passagem de reservado para "em uso":** "em uso exige Dev" é afrouxada. Com o Dev vazio, o responsável do ticket é buscado no gerenciador e vira o Dev (origem tarefas). Sem resposta, passa **sem Dev**.
+8. **Dev na passagem de reservado para "em uso":** "em uso exige Dev" é afrouxada. Com o Dev vazio, o responsável do ticket é buscado no gerenciador e vira o Dev (origem tarefas). Sem resposta, passa **sem Dev**. Na implementação (usuário, 2026-12-23): se o ticket não segue o gerenciador (digitado à mão), o responsável entra como Dev **manual**, porque ninguém o atualizaria.
 9. **O aviso só aparece quando o status exibido é reservado.** Bloqueado com reserva por baixo não mostra o aviso.
 
 ### No planejamento (usuário, 2026-12-23)
