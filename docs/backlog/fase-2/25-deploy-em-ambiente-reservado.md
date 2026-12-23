@@ -24,6 +24,8 @@ Hoje, um deploy num ambiente reservado atualiza branches e datas (certo), não m
 
 ## A ver no planejamento
 
+- **Depois da 21 (concluída):** o "Usar" existe (`EnvironmentsService.use()`, `POST …/use`) e **exige Dev também no reservado**. A exceção da decisão 8 muda `use()` (buscar o responsável na hora; passar sem Dev) e a mensagem `USE_NEEDS_DEV`. O botão e o evento `used` (`kind`: `free` ou `reservation`) já estão prontos; o aviso "Está em uso" chama a mesma rota.
+
 - **Detecção sem campo novo:** o aviso aparece quando algum serviço tem detectado com `deployedAt` posterior a `max(início da reserva, dispensa do aviso)`. Só a dispensa precisa ser guardada (coluna na reserva).
 - **Busca do responsável na hora:** fora da transação (como `ticketToSave` faz no Reservar, para não segurar a trava do projeto), com prazo curto; falha ou demora não impede a passagem. No **vencimento**, que acontece ao ler o ambiente, provavelmente não buscar na hora (deixaria a leitura lenta): passar sem Dev e zerar `ticketsTriedAt` para a consulta trazer o Dev logo. Confirmar.
 - **Desbloquear** um ambiente com reserva e deploy durante ela: o aviso aparece nessa hora (o status exibido volta a reservado).

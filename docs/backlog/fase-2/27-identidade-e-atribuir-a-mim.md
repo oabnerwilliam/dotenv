@@ -11,7 +11,7 @@ Como pessoa da equipe, quero que o .env saiba qual sou eu no gerenciador de tare
 - Cada membro liga a **sua conta do gerenciador** (Jira) e **da plataforma de código** (GitHub), escolhendo a si mesmo numa lista buscada com o token da conexão do projeto. **Sem login próprio** nas plataformas (OAuth por pessoa fica fora, como na spec da fase 2).
 - **"Atribuir a mim"** no Dev e no QA: preenche com a identidade do membro e casa com o responsável do gerenciador, sem depender de o nome escrito bater. O Dev deixa de ser só texto (modelo muda).
 - Habilita, em outras histórias:
-  - **Dev e QA no "Usar" de ambiente reservado** ([21](21-botao-usar.md), decisão de 2026-12-11). Se a 21 vier antes, ela sai só com quem reservou, e esta história acrescenta o Dev e o QA.
+  - **Dev e QA no "Usar" de ambiente reservado** ([21](21-botao-usar.md), decisão de 2026-12-11). A 21 saiu só com quem reservou e o admin (`canUse` em `packages/shared/src/use-environment.ts`); esta história acrescenta o Dev e o QA.
   - Saber o **autor de um deploy** (o GitHub informa quem criou o deployment), por exemplo para dizer no aviso da [25](25-deploy-em-ambiente-reservado.md) quem fez o deploy no ambiente reservado.
   - Filtro **"meus ambientes"** no board.
 

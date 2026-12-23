@@ -29,7 +29,7 @@ As histórias sem plano têm só um **esqueleto de planejamento** (ver o [README
 | [17 Adaptador Taiga](17-adaptador-taiga.md) | a planejar |
 | 19 Ticket pela branch deployada (antes da 12) | concluída |
 | [20 Dev pelo ticket e combobox de Dev e QA](20-dev-pelo-ticket.md) | concluída |
-| [21 Botão "Usar" no modal do ambiente (com a regra "em uso exige Dev")](21-botao-usar.md) | a planejar |
+| [21 Botão "Usar" no modal do ambiente (com a regra "em uso exige Dev")](21-botao-usar.md) | concluída |
 | [22 Várias branches base por serviço](22-varias-branches-base.md) | a planejar |
 | [23 Ligar deploys guardados a ambientes e serviços novos](23-ligar-observacoes-guardadas.md) | a implementar |
 | [24 Leituras das conexões (código e tarefas, em abas)](24-leituras-das-conexoes.md) | concluída |
@@ -38,6 +38,6 @@ As histórias sem plano têm só um **esqueleto de planejamento** (ver o [README
 | [27 Identidade do membro nas plataformas e "atribuir a mim"](27-identidade-e-atribuir-a-mim.md) | a planejar |
 | [28 "Atualizar o board" roda as leituras e a regra do merge](28-atualizar-board-roda-leituras.md) | a planejar |
 
-**Ordem de execução:** a fila de próximas tarefas, que junta a fase 2, a navegação e as chores, está no [README do backlog](../README.md#próximas-tarefas). Desta fase, entram nela a 21, 25, 26 e 28 (nessa ordem); 13 a 17, 22, 23 e 27 ficam fora da fila por enquanto.
+**Ordem de execução:** a fila de próximas tarefas, que junta a fase 2, a navegação e as chores, está no [README do backlog](../README.md#próximas-tarefas). Desta fase, entram nela a 25, 26 e 28 (nessa ordem; a 21 foi entregue em 2026-12-22); 13 a 17, 22, 23 e 27 ficam fora da fila por enquanto.
 
 A 18 deixou de existir: virou a 23 em 2026-12-09. A divisão e a ordem de execução estão no [roteiro](../../superpowers/plans/2026-12-04-env-fase2.md), seção "Divisão do restante".
