@@ -106,6 +106,7 @@ enum EventType {
   edited
   reserved
   released
+  used
   expired
   blocked
   unblocked
@@ -382,10 +383,11 @@ model Reservation {
   @@map("reservations")
 }
 
-// Como a reserva acabou: liberada por alguém ou vencida.
+// Como a reserva acabou: liberada por alguém, vencida ou encerrada pelo "Usar".
 enum ReservationEndReason {
   released
   expired
+  used
 
   @@map("reservation_end_reason")
 }

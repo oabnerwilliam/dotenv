@@ -3,6 +3,7 @@ import {
   type Change,
   createTicketExtractor,
   canRelease,
+  canUse,
   type EditEnvironment,
   ENVIRONMENT_LIMIT,
   type Environment,
@@ -12,6 +13,7 @@ import {
   type Origin,
   diffEnvironment,
   expiresAtFor,
+  needsDevToUse,
   type ReleaseInput,
   type ReserveInput,
   type RestoreDevInput,
@@ -20,7 +22,12 @@ import {
   restaurarDetectado,
   restaurarDev,
   slugSchema,
+  ticketParaPreencher,
+  ticketsDasBranches,
   type UnblockInput,
+  type UseInput,
+  USE_FORBIDDEN,
+  USE_NEEDS_DEV,
 } from '@env/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { z } from 'zod';
@@ -237,6 +244,10 @@ export class EnvironmentsService {
       };
       const before = toView(environment, viewProject, now);
       const resolved = resolveDeploys(before, sent, now);
+      // "Em uso exige Dev": só na passagem de livre para em uso (quem já estava em uso sem Dev salva).
+      if (needsDevToUse(before.usage, resolved.usage, resolved.devName)) {
+        throw new AppError('VALIDATION', USE_NEEDS_DEV, { devName: USE_NEEDS_DEV });
+      }
       const changes = diffEnvironment(before, resolved);
       // Ligar ou desligar o mesmo ticket muda só a origem: grava, mas não é uma mudança visível.
       const originChanged = environment.ticketOrigin !== ticket.origin;
@@ -452,6 +463,86 @@ export class EnvironmentsService {
         environmentId: view.id,
         actorId: actor.userId,
         data: { type: 'released', kind: reservation ? 'reservation' : 'usage', note: input.note },
+        occurredAt: now,
+      });
+      return (await this.loadView(tx, projectId, project, slug)).view;
+    });
+  }
+
+  /**
+   * Marca o ambiente "em uso" (livre ou reservado). A pessoa diz qual reserva e qual versão viu:
+   * se algo mudou desde então, recebe `STATE_CHANGED`. Num ambiente reservado, a reserva acaba no
+   * mesmo passo e ticket, Dev e QA ficam. Sem Dev, a ação é recusada (regra "em uso exige Dev").
+   * Se o ambiente não tem ticket, ele vem das branches, sem consulta à plataforma na hora.
+   */
+  async use(
+    actor: Actor,
+    projectSlug: string,
+    slug: string,
+    input: UseInput,
+  ): Promise<EnvironmentView> {
+    assertSlug(slug);
+    // Antes da transação: não segura a trava do projeto.
+    const owned = await this.projects.findOwned(actor.teamId, projectSlug);
+    const followsTracker = await this.tickets.followsTracker(actor.teamId, owned.trackerConnectionId);
+
+    return this.write(actor.teamId, projectSlug, async (tx, projectId, project) => {
+      const { view } = await this.loadView(tx, projectId, project, slug);
+      const reservation = view.reservation;
+
+      // Bloqueado e já em uso não têm o que usar; o 409 vem antes de qualquer outra conferência.
+      if (view.status === 'bloqueado' || view.status === 'uso') throw stateChanged();
+      if (input.version !== view.version) throw stateChanged();
+      if (input.expectedReservationId !== (reservation?.id ?? null)) throw stateChanged();
+      if (!canUse(view, actor)) throw new AppError('FORBIDDEN', USE_FORBIDDEN);
+      if (needsDevToUse('free', 'in_use', view.dev?.name)) {
+        throw new AppError('VALIDATION', USE_NEEDS_DEV, { devName: USE_NEEDS_DEV });
+      }
+
+      const now = this.clock.now();
+      if (reservation) {
+        const { count } = await tx.reservation.updateMany({
+          where: { id: reservation.id, endedAt: null },
+          data: { endedAt: now, endedById: actor.userId, endReason: 'used' },
+        });
+        if (count === 0) throw stateChanged();
+      }
+
+      // O ticket das branches só entra com o ambiente sem ticket (regra da história 19).
+      const key = ticketParaPreencher(
+        {
+          key: view.ticket?.key ?? null,
+          title: view.ticket?.title ?? null,
+          status: view.ticket?.status ?? null,
+        },
+        ticketsDasBranches(
+          view.services.map((service) => ({
+            nome: service.name,
+            branch: service.branch,
+            branchBase: service.baseBranch,
+          })),
+          createTicketExtractor(project.ticketRegex),
+        ),
+      );
+      await tx.environment.update({
+        where: { id: view.id },
+        data: {
+          usage: 'in_use',
+          usageSince: now,
+          usageOrigin: 'manual',
+          version: { increment: 1 },
+          ...(key ? { ticketKey: key, ticketOrigin: followsTracker ? 'tracker' : 'manual' } : {}),
+        },
+      });
+      // Com o gerenciador ligado, a consulta periódica traz o título e o status logo.
+      if (key && followsTracker) {
+        await tx.project.update({ where: { id: projectId }, data: { ticketsTriedAt: null } });
+      }
+      await this.events.record(tx, {
+        projectId,
+        environmentId: view.id,
+        actorId: actor.userId,
+        data: { type: 'used', kind: reservation ? 'reservation' : 'free' },
         occurredAt: now,
       });
       return (await this.loadView(tx, projectId, project, slug)).view;

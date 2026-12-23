@@ -100,6 +100,11 @@ export class TicketsService {
     }
   }
 
+  /** A conexão de tarefas do projeto existe e a plataforma dela lê tickets? */
+  async followsTracker(teamId: string, trackerConnectionId: string | null): Promise<boolean> {
+    return (await this.readableConnection(teamId, trackerConnectionId)) !== null;
+  }
+
   // A conexão de tarefas do projeto, se a plataforma dela busca e lê tickets.
   private async readableConnection(
     teamId: string,

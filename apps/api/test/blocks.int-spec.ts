@@ -258,7 +258,8 @@ describe('bloquear e desbloquear', () => {
         version: view.version,
         usage: 'in_use',
         ticket: { key: 'ACME-2', title: null, status: null },
-        devName: null,
+        // Livre para em uso exige Dev (história 21).
+        devName: 'Dev Acme',
         qaName: null,
         services: [],
       });

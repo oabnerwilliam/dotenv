@@ -19,6 +19,8 @@ import {
   restoreServiceSchema,
   type UnblockInput,
   unblockSchema,
+  type UseInput,
+  useSchema,
 } from '@env/shared';
 import { Body, Controller, Get, HttpCode, Param, Patch, Post } from '@nestjs/common';
 import { CurrentMember } from '../auth/decorators';
@@ -98,6 +100,18 @@ export class EnvironmentsController {
     @Body(new ZodValidationPipe(releaseSchema)) body: ReleaseInput,
   ): Promise<EnvironmentView> {
     return this.environments.release(member, project, env, body);
+  }
+
+  // "Usar": livre ou reservado vira "em uso"; 200 e o ambiente como ficou.
+  @HttpCode(200)
+  @Post(':env/use')
+  use(
+    @CurrentMember() member: Member,
+    @Param('project') project: string,
+    @Param('env') env: string,
+    @Body(new ZodValidationPipe(useSchema)) body: UseInput,
+  ): Promise<EnvironmentView> {
+    return this.environments.use(member, project, env, body);
   }
 
   // Cria um bloqueio: 201 e o ambiente como ficou.
