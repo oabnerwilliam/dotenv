@@ -39,7 +39,6 @@ describe('deploy em ambiente reservado', () => {
   let clockNow = NOW;
   let token: string;
   let environment: { id: string; slug: string };
-  let web: { id: string };
 
   beforeAll(async () => {
     auth = await createTestAuth(process.env.SUPABASE_URL as string);
@@ -64,7 +63,7 @@ describe('deploy em ambiente reservado', () => {
     environment = await prisma.environment.create({
       data: { projectId: teams.a.project.id, name: 'Atlas', slug: 'atlas', type: 'internal' },
     });
-    web = await prisma.service.create({
+    await prisma.service.create({
       data: { projectId: teams.a.project.id, name: 'web', order: 0, baseBranch: 'main' },
     });
     const response = await send(teams.a.admin, 'post', `${project()}/pipeline-notice/token`, {

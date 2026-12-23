@@ -41,4 +41,8 @@ export const dismissDeployNoticeSchema = z.object({
 
 export type DismissDeployNoticeInput = z.infer<typeof dismissDeployNoticeSchema>;
 
+/** O texto do aviso, no card do board e no modal do ambiente. */
+export const RESERVED_DEPLOY_NOTICE =
+  'Houve um deploy neste ambiente reservado. Foi engano ou ele está em uso?';
+
 export const DISMISS_FORBIDDEN = 'Só quem reservou ou um admin pode dispensar este aviso.';

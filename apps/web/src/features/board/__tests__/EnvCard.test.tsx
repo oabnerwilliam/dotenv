@@ -1,4 +1,4 @@
-import type { EnvironmentView } from '@env/shared';
+import { type EnvironmentView, RESERVED_DEPLOY_NOTICE } from '@env/shared';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
@@ -97,6 +97,19 @@ describe('EnvCard', () => {
     expect(people).toHaveTextContent('Dev');
     expect(people).toHaveTextContent('Sofia N.');
     expect(people).not.toHaveTextContent('QA');
+  });
+
+  it('com deploy sem resposta: mostra o aviso, sem botão', () => {
+    const { card } = open({ ...BOARD_TEMP, reservedDeployAt: '2026-11-29T10:30:00.000Z' });
+
+    expect(card.getByText(RESERVED_DEPLOY_NOTICE)).toBeInTheDocument();
+    expect(card.queryByRole('button')).toBeNull();
+  });
+
+  it('sem deploy sem resposta, o card não avisa', () => {
+    const { card } = open(BOARD_TEMP);
+
+    expect(card.queryByText(RESERVED_DEPLOY_NOTICE)).toBeNull();
   });
 
   it('em uso: sem o tempo no status, com Dev e QA', () => {

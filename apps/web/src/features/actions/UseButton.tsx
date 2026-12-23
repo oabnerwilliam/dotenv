@@ -1,5 +1,5 @@
 import type { EnvironmentView } from '@env/shared';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Button } from '../../components/ui/Button';
 import { ApiError } from '../../lib/api';
 import { displayError, isGone } from '../../lib/mutations';
@@ -10,13 +10,20 @@ type UseButtonProps = {
   /** O ambiente mudou enquanto a pessoa decidia. */
   onChanged: () => void;
   className?: string;
+  /** O texto do botão, quando quem o usa faz uma pergunta que ele responde. */
+  children?: ReactNode;
 };
 
 /**
  * "Usar" é um clique, sem modal: nada se perde (ticket, Dev e QA ficam). Vale para ambiente livre
  * ou reservado; num reservado a reserva acaba no mesmo passo.
  */
-export function UseButton({ environment, onChanged, className }: UseButtonProps) {
+export function UseButton({
+  environment,
+  onChanged,
+  className,
+  children = 'Usar',
+}: UseButtonProps) {
   // Uma referência, e não a situação da mutação: vale já no segundo clique, antes de a tela
   // mudar. Só a falha libera: no sucesso a resposta troca o ambiente no cache e o botão some.
   const locked = useRef(false);
@@ -51,7 +58,7 @@ export function UseButton({ environment, onChanged, className }: UseButtonProps)
         }}
         className={className}
       >
-        Usar
+        {children}
       </Button>
       {failure && (
         <p role="alert" className="w-full text-[13.5px] text-uso">

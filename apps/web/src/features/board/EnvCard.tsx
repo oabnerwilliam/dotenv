@@ -1,5 +1,10 @@
-import { ENV_TYPE_LABEL, STATUS_LABEL, type EnvironmentView } from '@env/shared';
-import { GitBranch } from 'lucide-react';
+import {
+  ENV_TYPE_LABEL,
+  RESERVED_DEPLOY_NOTICE,
+  STATUS_LABEL,
+  type EnvironmentView,
+} from '@env/shared';
+import { GitBranch, TriangleAlert } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import { EnvName } from '../../components/env/EnvName';
@@ -60,6 +65,19 @@ export function EnvCard({ env, actions }: EnvCardProps) {
         </h3>
         <Tag>{ENV_TYPE_LABEL[env.type]}</Tag>
       </div>
+
+      {/* Sem botões: o clique no card abre o modal, onde se responde. */}
+      {env.reservedDeployAt && (
+        <p className="flex items-start gap-2 rounded-sm border border-bloqueado/32 bg-bloqueado/10 px-3 py-2.5 text-[13px] leading-normal">
+          <TriangleAlert
+            aria-hidden="true"
+            size={16}
+            strokeWidth={1.8}
+            className="mt-px shrink-0 text-bloqueado"
+          />
+          <span className="min-w-0">{RESERVED_DEPLOY_NOTICE}</span>
+        </p>
+      )}
 
       <dl className="grid grid-cols-[84px_minmax(0,1fr)] items-baseline gap-2">
         <Field label="Status">
