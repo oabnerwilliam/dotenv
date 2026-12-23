@@ -118,6 +118,15 @@ describe('eventText', () => {
     expect(bold(container)).toEqual(['Aviso de deploy dispensado']);
   });
 
+  it('em uso com o ticket das branches: cita a chave', () => {
+    const container = text(
+      view({ type: 'used', kind: 'reservation', ticketKey: 'ACME-2' }, { name: 'Ana' }),
+    );
+
+    expect(container.textContent).toBe('Marcado em uso por Ana · reserva encerrada · ACME-2');
+    expect(mono(container)).toEqual(['ACME-2']);
+  });
+
   it('reserva expirada que ficou em uso: diz como ficou e o ticket das branches', () => {
     const data = { type: 'expired', reservedById: 'u1', reservedByName: 'Ana' } as const;
 

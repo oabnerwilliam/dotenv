@@ -18,6 +18,13 @@ const READ_TIMEOUT_MS = 5_000;
 export const TICKET_KEY_MAX = 40;
 export const TICKET_TITLE_MAX = 200;
 export const TICKET_STATUS_MAX = 40;
+// O Dev tem o mesmo limite da edição (`devName` em `@env/shared`).
+const DEV_MAX = 80;
+
+/** O responsável do ticket como o campo Dev o guarda; `null` sem responsável. */
+export function assigneeName(assignee: string | null | undefined): string | null {
+  return assignee ? platformText(assignee, DEV_MAX) || null : null;
+}
 
 const FAILURE_MESSAGE: Record<ProviderError['reason'], string> = {
   ok: 'Não foi possível buscar os tickets.',
@@ -29,7 +36,7 @@ const FAILURE_MESSAGE: Record<ProviderError['reason'], string> = {
 
 /** Resultado de ler um ticket ao salvar. */
 export type TicketLookup =
-  | { found: TrackerTicket }
+  | { found: TrackerTicket; assignee: string | null }
   // A plataforma respondeu: este ticket não existe ou o token não o enxerga.
   | { found: null }
   // Não deu para perguntar: o projeto não tem conexão de tarefas com leitura (`no_tracker`) ou a
@@ -93,7 +100,8 @@ export class TicketsService {
         connectionId,
       );
       const ticket = await withTimeout(adapter.getTicket(connection, key), READ_TIMEOUT_MS);
-      return { found: ticket ? toTrackerTicket(ticket) : null };
+      const found = ticket ? toTrackerTicket(ticket) : null;
+      return found ? { found, assignee: assigneeName(ticket?.assignee) } : { found: null };
     } catch (error) {
       this.logger.warn(`Falha ao ler um ticket da conexão ${connectionId}: ${describe(error)}`);
       return { unavailable: 'failed' };

@@ -13,8 +13,7 @@ import { EventsService } from '../events/events.service';
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProjectsService } from '../projects/projects.service';
-import { platformText } from './ticket-text';
-import { toTrackerTicket } from './tickets.service';
+import { assigneeName, toTrackerTicket } from './tickets.service';
 
 const MINUTE_MS = 60_000;
 // Quanto a reserva de um projeto dura: se a instância cair no meio da consulta, outra assume depois.
@@ -55,9 +54,6 @@ type Answers = Map<
   string,
   { title: string | null; status: string; assignee: string | null } | null
 >;
-
-// O Dev tem o mesmo limite da edição (`devName` em `@env/shared`).
-const DEV_MAX = 80;
 
 // Relê, de tempos em tempos, os tickets que seguem o gerenciador (origem `tracker`) nos ambientes
 // ativos e atualiza título, status e o Dev (o responsável do ticket). Nunca mexe em ticket manual, uso, reserva ou bloqueio. O log
@@ -246,9 +242,7 @@ export class TicketSyncService {
               ? {
                   title: ticket.title || null,
                   status: ticket.status,
-                  assignee: result.value?.assignee
-                    ? platformText(result.value.assignee, DEV_MAX) || null
-                    : null,
+                  assignee: assigneeName(result.value?.assignee),
                 }
               : null,
           );

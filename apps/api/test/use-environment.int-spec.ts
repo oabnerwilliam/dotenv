@@ -1,15 +1,20 @@
 import { apiErrorSchema, type EnvironmentView, environmentViewSchema } from '@env/shared';
 import type { INestApplication } from '@nestjs/common';
+import { ProviderRegistry } from '../src/adapters/registry';
 import { JWKS } from '../src/auth/token-verifier';
 import { CLOCK } from '../src/common/clock';
+import { BASE_URL_RESOLVER } from '../src/connections/connections.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { createApp } from './create-app';
 import { apiClient } from './support/api-client';
 import { createTestAuth } from './support/auth';
+import { fakeProviders, fakeTicket, fakeTickets } from './support/fake-providers';
 import { resetDb } from './support/reset-db';
+import { connectTracker } from './support/tracker';
 import { createTwoTeams } from './support/two-teams';
 
 const NOW = new Date('2026-12-22T12:00:00.000Z');
+const LATER = new Date('2026-12-22T13:00:00.000Z');
 
 type Teams = Awaited<ReturnType<typeof createTwoTeams>>;
 type Person = Teams['a']['member'];
@@ -29,13 +34,18 @@ describe('usar o ambiente', () => {
         .overrideProvider(JWKS)
         .useValue(auth.jwks)
         .overrideProvider(CLOCK)
-        .useValue({ now: () => clockNow }),
+        .useValue({ now: () => clockNow })
+        .overrideProvider(ProviderRegistry)
+        .useValue(new ProviderRegistry(fakeProviders))
+        .overrideProvider(BASE_URL_RESOLVER)
+        .useValue(async () => ['203.0.113.10']),
     );
     prisma = app.get(PrismaService);
   });
 
   beforeEach(async () => {
     clockNow = NOW;
+    fakeTickets.reset();
     await resetDb(prisma);
     teams = await createTwoTeams(prisma);
     environment = await prisma.environment.create({
@@ -140,16 +150,124 @@ describe('usar o ambiente', () => {
     });
   });
 
-  it('reservado sem Dev: 400 e a reserva continua aberta', async () => {
-    const before = await reserved();
+  describe('reservado sem Dev', () => {
+    const connect = () => connectTracker(send, teams.a.admin, teams.a.project.slug);
+    const assigned = (key: string, assignee: string | null) => {
+      fakeTickets.byKey = { [key]: { ...fakeTicket(key, 'Frete'), assignee } };
+    };
+    const branch = async (name: string) => {
+      const service = await prisma.service.create({
+        data: { projectId: teams.a.project.id, name: 'web', order: 0, baseBranch: 'main' },
+      });
+      await prisma.environmentService.create({
+        data: { environmentId: environment.id, serviceId: service.id, branch: name },
+      });
+    };
+    const useReserved = async (ticketKey: string | null = 'ACME-1') => {
+      const response = await send(teams.a.member, 'post', path('reservation'), {
+        duration: 'D1',
+        ticketKey,
+        ticketTitle: null,
+        note: null,
+      });
+      const before = environmentViewSchema.parse(response.body);
+      // Um instante depois, para o Histórico ordenar a reserva antes do uso.
+      clockNow = LATER;
+      return ok(await use({ expectedReservationId: before.reservation?.id, version: before.version }));
+    };
 
-    expectError(
-      await use({ expectedReservationId: before.reservation?.id, version: before.version }),
-      400,
-      'VALIDATION',
-    );
-    expect(await prisma.reservation.count({ where: { endedAt: null } })).toBe(1);
-    expect((await row()).usage).toBe('free');
+    it('o responsável do ticket vira o Dev, com origem tarefas e o evento dele', async () => {
+      await connect();
+      assigned('ACME-1', 'Carla');
+
+      const view = await useReserved();
+
+      expect(view).toMatchObject({
+        status: 'uso',
+        reservation: null,
+        dev: { name: 'Carla', origin: 'tracker' },
+        devDetected: 'Carla',
+      });
+      expect((await events()).slice(-2)).toMatchObject([
+        { type: 'used', actorId: teams.a.member.id, data: { kind: 'reservation' } },
+        {
+          type: 'edited',
+          actorId: null,
+          origin: 'tracker',
+          occurredAt: new Date(LATER.getTime() + 1),
+          data: { changes: [{ field: 'dev', from: null, to: 'Carla' }] },
+        },
+      ]);
+      expect(fakeTickets.reads).toEqual(['ACME-1']);
+    });
+
+    it('o ticket vem das branches: entra no evento de uso, e o responsável também', async () => {
+      await connect();
+      await branch('feat/ACME-7-frete');
+      assigned('ACME-7', 'Carla');
+
+      const view = await useReserved(null);
+
+      expect(view).toMatchObject({
+        ticket: { key: 'ACME-7', origin: 'tracker' },
+        dev: { name: 'Carla', origin: 'tracker' },
+      });
+      expect((await events()).find((event) => event.type === 'used')?.data).toEqual({
+        kind: 'reservation',
+        ticketKey: 'ACME-7',
+      });
+    });
+
+    it.each([
+      ['sem responsável', async () => assigned('ACME-1', null)],
+      ['com o ticket inexistente', async () => {}],
+      ['com a plataforma fora do ar', async () => void (fakeTickets.down = true)],
+    ])('%s: entra em uso sem Dev', async (_, arrange) => {
+      await connect();
+      await arrange();
+
+      const view = await useReserved();
+
+      expect(view).toMatchObject({ status: 'uso', reservation: null, dev: null });
+      expect((await events()).map((event) => event.type)).toEqual(['reserved', 'used']);
+    });
+
+    it('sem conexão de tarefas: entra em uso sem Dev', async () => {
+      assigned('ACME-1', 'Carla');
+
+      expect(await useReserved()).toMatchObject({ status: 'uso', dev: null });
+      expect(fakeTickets.reads).toEqual([]);
+    });
+
+    it('sem ticket e com a branch sem chave: entra em uso sem Dev e sem perguntar', async () => {
+      await connect();
+      await branch('feat/frete');
+
+      expect(await useReserved(null)).toMatchObject({ status: 'uso', ticket: null, dev: null });
+      expect(fakeTickets.reads).toEqual([]);
+    });
+
+    it('com o Dev já preenchido, a plataforma não é chamada', async () => {
+      await connect();
+      await setDev('Ana');
+      assigned('ACME-1', 'Carla');
+
+      expect(await useReserved()).toMatchObject({ dev: { name: 'Ana', origin: 'manual' } });
+      expect(fakeTickets.reads).toEqual([]);
+    });
+
+    it('quem não pode usar leva 403 sem a plataforma ser consultada', async () => {
+      await connect();
+      assigned('ACME-1', 'Carla');
+      const before = await reserved(teams.a.admin);
+
+      expectError(
+        await use({ expectedReservationId: before.reservation?.id, version: before.version }),
+        403,
+        'FORBIDDEN',
+      );
+      expect(fakeTickets.reads).toEqual([]);
+    });
   });
 
   it('reservado por outra pessoa: o membro leva 403 e o admin pode', async () => {

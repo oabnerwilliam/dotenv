@@ -108,6 +108,12 @@ export function eventText(event: EventView): ReactNode {
           <Verb>Marcado em uso</Verb>
           {by}
           {data.kind === 'reservation' && ' · reserva encerrada'}
+          {data.ticketKey && (
+            <>
+              {' · '}
+              <Mono>{data.ticketKey}</Mono>
+            </>
+          )}
         </>
       );
     case 'expired':
