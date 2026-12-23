@@ -1,6 +1,6 @@
 # 25 — Deploy em ambiente reservado vira aviso
 
-**Estado:** a implementar (plano aprovado em 2026-12-23) · **Branch:** `feat/f2-25-deploy-em-ambiente-reservado` · **Depende de:** 21 (ação "Usar", concluída), chore 07 (concluída) · **Spec:** fase 1, §7 ("Expiração" e "Usar"); fase 2, §8 ("Status automático") · **Tela:** alterada (card do board e modal do ambiente) · **Decidido em 2026-12-11** (plano em 2026-12-23)
+**Estado:** concluída (2026-12-23; plano aprovado no mesmo dia) · **Branch:** `feat/f2-25-deploy-em-ambiente-reservado` · **Depende de:** 21 (ação "Usar", concluída), chore 07 (concluída) · **Spec:** fase 1, §7 ("Expiração" e "Usar"); fase 2, §8 ("Status automático") · **Tela:** alterada (card do board e modal do ambiente) · **Decidido em 2026-12-11** (plano em 2026-12-23)
 
 Como pessoa da equipe, quero que um deploy num ambiente reservado não mude o ambiente por conta própria, mas me avise, para eu dizer se foi engano ou se o ambiente já está em uso, sem digitar tudo de novo.
 
@@ -86,9 +86,9 @@ export const dismissDeployNoticeSchema; // { expectedReservationId: guid, deploy
 export const DISMISS_FORBIDDEN = 'Só quem reservou ou um admin pode dispensar este aviso.';
 ```
 
-- [ ] Testes (falhando): deploy de feature depois de `reservedAt` → devolve data e origem; antes ou no mesmo instante → `null`; branch igual à base → `null`; feature em `ui` e base em `server` → devolve o de `ui`; dois de feature → o mais novo; `dismissedAt` igual ao deploy → `null`, deploy depois dele → devolve; deploy no `expiresAt` ou depois → `null`; `expiresAt: null` não limita; sem `detected` → `null`.
-- [ ] Implementar, rodar `pnpm --filter @env/shared test reserved-deploy` (PASS).
-- [ ] Commit: `feat(shared): regra do deploy em ambiente reservado`
+- [x] Testes (falhando): deploy de feature depois de `reservedAt` → devolve data e origem; antes ou no mesmo instante → `null`; branch igual à base → `null`; feature em `ui` e base em `server` → devolve o de `ui`; dois de feature → o mais novo; `dismissedAt` igual ao deploy → `null`, deploy depois dele → devolve; deploy no `expiresAt` ou depois → `null`; `expiresAt: null` não limita; sem `detected` → `null`.
+- [x] Implementar, rodar `pnpm --filter @env/shared test reserved-deploy` (PASS).
+- [x] Commit: `feat(shared): regra do deploy em ambiente reservado`
 
 ### Tarefa 2 — Aviso na leitura e "Foi engano"
 
@@ -101,10 +101,10 @@ export const DISMISS_FORBIDDEN = 'Só quem reservou ou um admin pode dispensar e
 
 **Contrato:** `reservedDeployAt` = `deployDuringReservation(...)?.deployedAt` só com status exibido `reservado`; senão `null`. `dismissDeployNotice`, dentro de `write`, nesta ordem: status diferente de `reservado`, sem aviso, outra reserva ou `deployAt` diferente do atual → `STATE_CHANGED`; `!canUse` → `FORBIDDEN` (`DISMISS_FORBIDDEN`); grava `deployNoticeDismissedAt = deployAt` e o evento, sem subir a `version`.
 
-- [ ] Testes (falhando): deploy em reservado → `reservedDeployAt` com a data, status `reservado`; deploy anterior à reserva → `null`; dispensa por quem reservou e por admin → `null` + evento com autor; deploy novo → volta; outro membro → 403 e nada muda; `deployAt` velho → 409 `STATE_CHANGED`; bloqueado → `null` e, desbloqueado, volta; ambiente de outra equipe → 404.
-- [ ] `eventText.test.tsx`: `deploy_notice_dismissed` → "Aviso de deploy dispensado por Ana".
-- [ ] Implementar; `pnpm db:migrate` local; testes em PASS; `pnpm typecheck`.
-- [ ] Commit: `feat(api): aviso de deploy em ambiente reservado e dispensa`
+- [x] Testes (falhando): deploy em reservado → `reservedDeployAt` com a data, status `reservado`; deploy anterior à reserva → `null`; dispensa por quem reservou e por admin → `null` + evento com autor; deploy novo → volta; outro membro → 403 e nada muda; `deployAt` velho → 409 `STATE_CHANGED`; bloqueado → `null` e, desbloqueado, volta; ambiente de outra equipe → 404.
+- [x] `eventText.test.tsx`: `deploy_notice_dismissed` → "Aviso de deploy dispensado por Ana".
+- [x] Implementar; `pnpm db:migrate` local; testes em PASS; `pnpm typecheck`.
+- [x] Commit: `feat(api): aviso de deploy em ambiente reservado e dispensa`
 
 ### Tarefa 3 — Ticket e vencimento
 
@@ -130,14 +130,14 @@ export function ticketFromBranches(
 
 **Regras:**
 - `fillTickets` ignora ambiente com reserva aberta (`reservations: { none: { endedAt: null } }`), bloqueado ou não.
-- `ObservationApplier.apply` chama `expiration.expireDueIn(tx, { projectId })` **depois de gravar os serviços e antes de `markInUse`**: o vencimento enxerga os deploys desta rodada anteriores ao prazo, e os posteriores acham o ambiente já livre.
+- `ObservationApplier.apply` chama `expiration.expireDueIn(tx, { projectId }, rodada)` **antes de gravar os serviços**: o vencimento aplica por cima do gravado só os deploys da rodada anteriores ao prazo. (Corrigido na revisão: chamado depois de gravar, um deploy posterior ao prazo apagava o que foi feito durante a reserva, porque cada serviço guarda só o último.)
 - `ExpirationService.expire`: com `deployDuringReservation` (janela da reserva) → `usage: 'in_use'`, `usageSince: expiresAt`, `usageOrigin` do deploy, `version + 1`, ticket das branches se vazio (origem `tracker` com o gerenciador ligado, senão a do deploy; zera `ticketsTriedAt`), Dev e QA intocados. Senão, `releasedColumns` como hoje. O evento `expired` leva `outcome` e `ticketKey`.
 - `expireDue` passa a travar o projeto (`lockProject`) em cada transação.
 
-- [ ] Testes (falhando): deploy em reservado → branches e datas mudam, `ticket` continua `null`; vencimento com aviso pendente → "em uso", ticket das branches, Dev e QA mantidos, evento `outcome: 'in_use'`; dispensado sem deploy novo, sem deploy, ou só deploy da base → livre e limpo (`outcome: 'free'`); ticket já informado não é trocado; gerenciador ligado → origem `tracker` e `ticketsTriedAt` nulo; bloqueado → `usage: 'in_use'` por baixo; **deploy depois do vencimento com a reserva ainda aberta no banco → "em uso" e continua assim na leitura seguinte**; deploy antes do vencimento, aplicado depois do prazo → "em uso".
-- [ ] `eventText.test.tsx`: `expired` com `outcome: 'in_use'` e ticket → "Reserva expirada · era de Ana · ambiente ficou em uso · ACME-2"; sem os campos, o texto de hoje.
-- [ ] Implementar; rodar `reserved-deploy`, `expiration`, `deploy-reader`, `pipeline-notice`, `history` e `board-perf` (PASS).
-- [ ] Commit: `feat(api): reserva vencida com deploy sem resposta fica em uso`
+- [x] Testes (falhando): deploy em reservado → branches e datas mudam, `ticket` continua `null`; vencimento com aviso pendente → "em uso", ticket das branches, Dev e QA mantidos, evento `outcome: 'in_use'`; dispensado sem deploy novo, sem deploy, ou só deploy da base → livre e limpo (`outcome: 'free'`); ticket já informado não é trocado; gerenciador ligado → origem `tracker` e `ticketsTriedAt` nulo; bloqueado → `usage: 'in_use'` por baixo; **deploy depois do vencimento com a reserva ainda aberta no banco → "em uso" e continua assim na leitura seguinte**; deploy antes do vencimento, aplicado depois do prazo → "em uso".
+- [x] `eventText.test.tsx`: `expired` com `outcome: 'in_use'` e ticket → "Reserva expirada · era de Ana · ambiente ficou em uso · ACME-2"; sem os campos, o texto de hoje.
+- [x] Implementar; rodar `reserved-deploy`, `expiration`, `deploy-reader`, `pipeline-notice`, `history` e `board-perf` (PASS).
+- [x] Commit: `feat(api): reserva vencida com deploy sem resposta fica em uso`
 
 ### Tarefa 4 — "Usar" num reservado sem Dev
 
@@ -147,10 +147,10 @@ export function ticketFromBranches(
 - `TicketLookup` encontrado passa a ser `{ found: TrackerTicket; assignee: string | null }`. A limpeza do nome (`platformText`, limite 80) vira uma função exportada de `tickets.service.ts`, usada também pela consulta periódica.
 - `use()`: se há reserva aberta e o Dev está vazio, **antes da transação** descobre a chave (a gravada, senão `ticketFromBranches`) e faz `lookup`. Dentro dela, o "exige Dev" vale só sem reserva; o responsável entra (`devName`, `devDetected`, `devOrigin: 'tracker'`) se a chave ainda é a mesma e o Dev segue vazio. Grava `used` com `ticketKey` quando preenchido e, com Dev novo, `edited` (origem `tracker`, 1 ms depois).
 
-- [ ] Testes (falhando): reservado sem Dev, com responsável → 200, Dev com origem `tracker`, os dois eventos; sem responsável, plataforma falhando, sem conexão e branch sem ticket → 200 sem Dev; Dev já preenchido → a plataforma não é chamada; ticket das branches → `used.ticketKey`; **livre sem Dev continua 400**. O teste atual de recusa no reservado sem Dev passa a esperar 200.
-- [ ] `eventText.test.tsx`: `used` com ticket → "Marcado em uso por Ana · reserva encerrada · ACME-2".
-- [ ] Implementar; rodar `use-environment`, `ticket-sync`, `ticket-link`, `tickets` (PASS).
-- [ ] Commit: `feat(api): usar ambiente reservado sem Dev busca o responsável`
+- [x] Testes (falhando): reservado sem Dev, com responsável → 200, Dev com origem `tracker`, os dois eventos; sem responsável, plataforma falhando, sem conexão e branch sem ticket → 200 sem Dev; Dev já preenchido → a plataforma não é chamada; ticket das branches → `used.ticketKey`; **livre sem Dev continua 400**. O teste atual de recusa no reservado sem Dev passa a esperar 200.
+- [x] `eventText.test.tsx`: `used` com ticket → "Marcado em uso por Ana · reserva encerrada · ACME-2".
+- [x] Implementar; rodar `use-environment`, `ticket-sync`, `ticket-link`, `tickets` (PASS).
+- [x] Commit: `feat(api): usar ambiente reservado sem Dev busca o responsável`
 
 ### Tarefa 5 — Card e modal
 
@@ -161,15 +161,15 @@ export function ticketFromBranches(
 
 **Comportamento:** card com `reservedDeployAt` mostra o texto com o ícone, sem botão. No modal, o aviso é o primeiro depois das ações, com o título "Deploy em ambiente reservado"; botões só para `canUse`. "Está em uso" é o `UseButton` (`variant="red"`); "Foi engano" é `ghost`, com envio em `aria-disabled`, sem clique duplo, e falha em `role="alert"` ("Não foi possível dispensar o aviso: …"). Quando o aviso some com o foco nele, o foco vai ao "Fechar" (`useRescueFocus`).
 
-- [ ] Testes (falhando): card mostra e esconde; modal com botões para quem reservou e para admin, sem botões para outro membro; "Está em uso" chama `…/use`; "Foi engano" envia `{ expectedReservationId, deployAt }`, o aviso some e o foco vai ao "Fechar"; clique duplo → um pedido; erro aparece; 409 atualiza o board.
-- [ ] Implementar; rodar os testes do web da área (PASS).
-- [ ] Commit: `feat(web): aviso de deploy em ambiente reservado no card e no modal`
+- [x] Testes (falhando): card mostra e esconde; modal com botões para quem reservou e para admin, sem botões para outro membro; "Está em uso" chama `…/use`; "Foi engano" envia `{ expectedReservationId, deployAt }`, o aviso some e o foco vai ao "Fechar"; clique duplo → um pedido; erro aparece; 409 atualiza o board.
+- [x] Implementar; rodar os testes do web da área (PASS).
+- [x] Commit: `feat(web): aviso de deploy em ambiente reservado no card e no modal`
 
 ### Tarefa 6 — Design, spec, e2e e backlog
 
-- [ ] Tela `docs/design/screens/App-Ambiente-Reservado-Deploy.html` (aviso, enviando, erro, foco; desktop e 375px) e o card em `App-Board-Variacoes.html`; `SCREENS.md` e `COMPONENTS.md`.
-- [ ] `e2e/reservations.spec.ts`: reservar → aviso de deploy (como em `deploy-apply.spec.ts`) → card e modal avisam → "Foi engano" → novo deploy → "Está em uso" → "em uso", com o Histórico certo.
-- [ ] Spec fase 1 §7 ("Expiração" pode deixar em uso; "Usar" no reservado não exige Dev; eventos) e fase 2 §8 (reservado: sem ticket pela branch, com aviso). Nota na história 19 (exceção do reservado) e na [26](26-liga-desliga-das-automacoes.md): a 25 também preenche o ticket na passagem para "em uso"; ver se o interruptor "ticket pela branch" vale ali.
-- [ ] Atualizar os índices do backlog.
-- [ ] `pnpm gates --all` (há migração); conferir no navegador (desktop e 375px, só teclado), com capturas em `test-results/homologacao/`.
-- [ ] Commit: `docs(fase 2): aviso de deploy em reservado na spec, no design e no backlog`
+- [x] Tela `docs/design/screens/App-Ambiente-Reservado-Deploy.html` (aviso, enviando, erro, foco; desktop e 375px) e o card em `App-Board-Variacoes.html`; `SCREENS.md` e `COMPONENTS.md`.
+- [x] `e2e/reservations.spec.ts`: reservar → aviso de deploy (como em `deploy-apply.spec.ts`) → card e modal avisam → "Foi engano" → novo deploy → "Está em uso" → "em uso", com o Histórico certo.
+- [x] Spec fase 1 §7 ("Expiração" pode deixar em uso; "Usar" no reservado não exige Dev; eventos) e fase 2 §8 (reservado: sem ticket pela branch, com aviso). Nota na história 19 (exceção do reservado) e na [26](26-liga-desliga-das-automacoes.md): a 25 também preenche o ticket na passagem para "em uso"; ver se o interruptor "ticket pela branch" vale ali.
+- [x] Atualizar os índices do backlog.
+- [x] `pnpm gates --all` (há migração); conferir no navegador (desktop e 375px, só teclado), com capturas em `test-results/homologacao/`.
+- [x] Commit: `docs(fase 2): aviso de deploy em reservado na spec, no design e no backlog`

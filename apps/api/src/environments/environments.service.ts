@@ -553,8 +553,8 @@ export class EnvironmentsService {
         },
         occurredAt: now,
       });
-      // A origem do evento diz de onde veio o nome: do gerenciador. 1 ms depois, para o Histórico mostrar o uso
-      // antes.
+      // A origem do evento diz de onde veio o nome: do gerenciador. 1 ms depois, para o Histórico
+      // mostrar o uso antes.
       if (dev) {
         await this.events.record(tx, {
           projectId,
