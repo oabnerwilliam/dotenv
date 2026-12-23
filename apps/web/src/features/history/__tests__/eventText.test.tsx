@@ -118,6 +118,22 @@ describe('eventText', () => {
     expect(bold(container)).toEqual(['Aviso de deploy dispensado']);
   });
 
+  it('reserva expirada que ficou em uso: diz como ficou e o ticket das branches', () => {
+    const data = { type: 'expired', reservedById: 'u1', reservedByName: 'Ana' } as const;
+
+    const container = text(view({ ...data, outcome: 'in_use', ticketKey: 'ACME-2' }, null));
+    expect(container.textContent).toBe(
+      'Reserva expirada · era de Ana · ambiente ficou em uso · ACME-2',
+    );
+    expect(mono(container)).toEqual(['ACME-2']);
+
+    // Eventos antigos e os que voltaram a livre: o texto de sempre.
+    expect(text(view({ ...data, outcome: 'free' }, null)).textContent).toBe(
+      'Reserva expirada · era de Ana',
+    );
+    expect(text(view(data, null)).textContent).toBe('Reserva expirada · era de Ana');
+  });
+
   it('editado sem mudanças listadas é só o verbo', () => {
     expect(text(view({ type: 'edited', changes: [] })).textContent).toBe('Editado por Sofia Nunes');
   });

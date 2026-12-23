@@ -7,19 +7,26 @@ import {
 } from '@env/shared';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
+import { ProviderRegistry } from '../src/adapters/registry';
 import { JWKS } from '../src/auth/token-verifier';
 import { CLOCK } from '../src/common/clock';
+import { BASE_URL_RESOLVER } from '../src/connections/connections.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { createApp } from './create-app';
 import { apiClient } from './support/api-client';
 import { createTestAuth } from './support/auth';
+import { fakeProviders } from './support/fake-providers';
 import { resetDb } from './support/reset-db';
+import { connectTracker } from './support/tracker';
 import { createTwoTeams } from './support/two-teams';
 
 const NOW = new Date('2026-12-23T12:00:00.000Z');
 const LATER = new Date('2026-12-23T13:00:00.000Z');
 const DEPLOY = '2026-12-23T12:30:00.000Z';
 const NEWER = '2026-12-23T12:45:00.000Z';
+// A reserva de 4 horas feita em `NOW` vence aqui.
+const EXPIRES = new Date('2026-12-23T16:00:00.000Z');
+const AFTER = new Date('2026-12-23T17:00:00.000Z');
 
 type Teams = Awaited<ReturnType<typeof createTwoTeams>>;
 type Person = Teams['a']['member'];
@@ -41,7 +48,11 @@ describe('deploy em ambiente reservado', () => {
         .overrideProvider(JWKS)
         .useValue(auth.jwks)
         .overrideProvider(CLOCK)
-        .useValue({ now: () => clockNow }),
+        .useValue({ now: () => clockNow })
+        .overrideProvider(ProviderRegistry)
+        .useValue(new ProviderRegistry(fakeProviders))
+        .overrideProvider(BASE_URL_RESOLVER)
+        .useValue(async () => ['203.0.113.10']),
     );
     prisma = app.get(PrismaService);
   });
@@ -259,6 +270,162 @@ describe('deploy em ambiente reservado', () => {
         { type: 'deploy_notice_dismissed', actor: { name: teams.a.member.name } },
       ]);
       expect((await events()).map((event) => event.type)).toContain('deploy_notice_dismissed');
+    });
+  });
+
+  describe('ticket e vencimento', () => {
+    const service = () =>
+      prisma.environmentService.findFirstOrThrow({ where: { environmentId: environment.id } });
+    const reservation = () => prisma.reservation.findFirstOrThrow();
+    const expiredEvent = () => prisma.event.findFirstOrThrow({ where: { type: 'expired' } });
+    const setPeople = () =>
+      prisma.environment.update({
+        where: { id: environment.id },
+        data: { devName: 'Ana', qaName: 'Bia' },
+      });
+
+    /** Reservado por 4 horas sem ticket, com Dev e QA. */
+    async function reservedNoTicket() {
+      const view = await reserve(null, 'H4');
+      await setPeople();
+      return view;
+    }
+
+    it('o deploy em reservado muda branch e data, e não preenche o ticket', async () => {
+      await reserve(null);
+      clockNow = LATER;
+      await deploy();
+
+      expect(await service()).toMatchObject({
+        branch: 'feat/ACME-2-frete',
+        deployedAt: new Date(DEPLOY),
+      });
+      expect(await board()).toMatchObject({ status: 'reservado', ticket: null });
+    });
+
+    it('bloqueado com reserva por baixo também não recebe o ticket pela branch', async () => {
+      await reserve(null);
+      await send(teams.a.member, 'post', path('block'), {
+        reason: 'db_migration',
+        description: 'Migração em andamento',
+        forecast: null,
+      });
+      clockNow = LATER;
+      await deploy();
+
+      expect((await row()).ticketKey).toBeNull();
+    });
+
+    it('vence com aviso sem resposta: fica "em uso", com ticket das branches, Dev e QA', async () => {
+      await reservedNoTicket();
+      clockNow = LATER;
+      await deploy();
+      const { version } = await row();
+      clockNow = AFTER;
+
+      expect(await board()).toMatchObject({
+        status: 'uso',
+        statusSince: EXPIRES.toISOString(),
+        ticket: { key: 'ACME-2', origin: 'pipeline' },
+        dev: { name: 'Ana' },
+        qa: { name: 'Bia' },
+        reservation: null,
+        reservedDeployAt: null,
+        version: version + 1,
+      });
+      expect(await row()).toMatchObject({ usage: 'in_use', usageOrigin: 'pipeline' });
+      expect(await reservation()).toMatchObject({ endedAt: EXPIRES, endReason: 'expired' });
+      expect(await expiredEvent()).toMatchObject({
+        occurredAt: EXPIRES,
+        data: { outcome: 'in_use', ticketKey: 'ACME-2' },
+      });
+    });
+
+    it('o ticket já informado não é trocado, e o evento não o cita', async () => {
+      await reserve('ACME-1', 'H4');
+      clockNow = LATER;
+      await deploy();
+      clockNow = AFTER;
+
+      expect((await board()).ticket).toMatchObject({ key: 'ACME-1' });
+      expect((await expiredEvent()).data).toMatchObject({ outcome: 'in_use' });
+      expect((await expiredEvent()).data).not.toHaveProperty('ticketKey');
+    });
+
+    it.each([
+      ['sem deploy', async () => {}],
+      ['só com deploy da base', async () => deploy(DEPLOY, 'main')],
+      [
+        'com o aviso dispensado e sem deploy novo',
+        async (reservationId: string) => {
+          await deploy();
+          await dismiss({ expectedReservationId: reservationId, deployAt: DEPLOY });
+        },
+      ],
+    ])('vence %s: volta a livre e limpa', async (_, arrange) => {
+      const view = await reserve('ACME-1', 'H4');
+      await setPeople();
+      clockNow = LATER;
+      await arrange(view.reservation!.id);
+      clockNow = AFTER;
+
+      expect(await board()).toMatchObject({ status: 'livre', ticket: null, dev: null, qa: null });
+      expect((await expiredEvent()).data).toMatchObject({ outcome: 'free' });
+    });
+
+    it('com o gerenciador ligado, o ticket preenchido o segue e é consultado já', async () => {
+      await connectTracker(send, teams.a.admin, teams.a.project.slug);
+      await reservedNoTicket();
+      clockNow = LATER;
+      await deploy();
+      await prisma.project.update({
+        where: { id: teams.a.project.id },
+        data: { ticketsTriedAt: LATER },
+      });
+      clockNow = AFTER;
+
+      expect((await board()).ticket).toMatchObject({ key: 'ACME-2', origin: 'tracker' });
+      const saved = await prisma.project.findUniqueOrThrow({ where: { id: teams.a.project.id } });
+      expect(saved.ticketsTriedAt).toBeNull();
+    });
+
+    it('vence bloqueado: fica "em uso" por baixo do bloqueio', async () => {
+      await reservedNoTicket();
+      clockNow = LATER;
+      await deploy();
+      await send(teams.a.member, 'post', path('block'), {
+        reason: 'db_migration',
+        description: 'Migração em andamento',
+        forecast: null,
+      });
+      clockNow = AFTER;
+
+      expect(await board()).toMatchObject({ status: 'bloqueado', usage: 'in_use' });
+      expect((await row()).devName).toBe('Ana');
+    });
+
+    it('deploy depois do vencimento, com a reserva ainda aberta no banco: "em uso" e continua assim', async () => {
+      await reserve('ACME-1', 'H4');
+      clockNow = AFTER;
+      await deploy('2026-12-23T16:30:00.000Z');
+
+      expect((await reservation()).endReason).toBe('expired');
+      expect(await board()).toMatchObject({ status: 'uso', ticket: { key: 'ACME-2' } });
+      expect((await board()).status).toBe('uso');
+    });
+
+    it('deploy antes do vencimento, aplicado depois do prazo: "em uso" com os dados', async () => {
+      await reservedNoTicket();
+      clockNow = AFTER;
+      await deploy('2026-12-23T15:00:00.000Z');
+
+      expect(await board()).toMatchObject({
+        status: 'uso',
+        statusSince: EXPIRES.toISOString(),
+        ticket: { key: 'ACME-2' },
+        dev: { name: 'Ana' },
+        qa: { name: 'Bia' },
+      });
     });
   });
 });

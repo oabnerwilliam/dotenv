@@ -115,6 +115,13 @@ export function eventText(event: EventView): ReactNode {
         <>
           <Verb>Reserva expirada</Verb>
           {` · era de ${data.reservedByName}`}
+          {data.outcome === 'in_use' && ' · ambiente ficou em uso'}
+          {data.ticketKey && (
+            <>
+              {' · '}
+              <Mono>{data.ticketKey}</Mono>
+            </>
+          )}
         </>
       );
     case 'blocked':

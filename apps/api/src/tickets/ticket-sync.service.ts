@@ -305,7 +305,7 @@ export class TicketSyncService {
   ): Promise<void> {
     if ((await heldEnvironmentIds(tx, [environmentId], now)).has(environmentId)) return;
     // A condição repete "em uso" e o ticket: a gravação nunca passa por cima de uma edição que
-    // chegou antes (a expiração de reservas grava sem a trava do projeto).
+    // chegou antes.
     const { count } = await tx.environment.updateMany({
       where: { id: environmentId, projectId, usage: 'in_use', ticketKey, ticketOrigin: 'tracker' },
       data: releasedColumns(now),
@@ -390,8 +390,8 @@ export class TicketSyncService {
             version: { increment: 1 },
           },
         });
-        // A expiração de reservas grava sem a trava do projeto: se ela mudou o ambiente no meio,
-        // nada foi gravado aqui, e não há o que registrar.
+        // A versão repetida na condição: se o ambiente mudou no meio, nada foi gravado aqui, e
+        // não há o que registrar.
         // Só o detectado mudou: a tela o mostra, mas não houve edição a registrar.
         if (count === 0 || changes.length === 0) continue;
         await this.events.record(tx, {

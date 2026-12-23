@@ -108,7 +108,11 @@ describe('expiração de reservas', () => {
       actorId: null,
       occurredAt: EXPIRES,
       dedupeKey: `expire:${reservationId}`,
-      data: { reservedById: teams.a.member.id, reservedByName: teams.a.member.name },
+      data: {
+        reservedById: teams.a.member.id,
+        reservedByName: teams.a.member.name,
+        outcome: 'free',
+      },
     });
   });
 

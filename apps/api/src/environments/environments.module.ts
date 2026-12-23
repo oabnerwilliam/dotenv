@@ -3,13 +3,13 @@ import { EventsModule } from '../events/events.module';
 import { ProjectsModule } from '../projects/projects.module';
 import { TicketsModule } from '../tickets/tickets.module';
 import { EnvironmentsController } from './environments.controller';
-import { ExpirationService } from './expiration.service';
+import { ExpirationModule } from './expiration.module';
 import { EnvironmentsService } from './environments.service';
 
 @Module({
-  imports: [ProjectsModule, EventsModule, TicketsModule],
+  imports: [ProjectsModule, EventsModule, TicketsModule, ExpirationModule],
   controllers: [EnvironmentsController],
-  providers: [EnvironmentsService, ExpirationService],
-  exports: [EnvironmentsService, ExpirationService],
+  providers: [EnvironmentsService],
+  exports: [EnvironmentsService, ExpirationModule],
 })
 export class EnvironmentsModule {}
