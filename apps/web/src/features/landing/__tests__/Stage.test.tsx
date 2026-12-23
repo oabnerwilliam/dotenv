@@ -70,6 +70,8 @@ describe('landing: o palco dos quatro estados', () => {
 
     expect(panel()).toHaveAttribute('data-status', 'livre');
     expect(card()).toHaveTextContent('Reservar ambiente');
+    // A mesma cor do botão do app: a do status para onde o ambiente vai.
+    expect(within(card()).getByText('Reservar ambiente')).toHaveClass('text-reservado');
     expect(panel().querySelector('a, button, [tabindex]')).toBeNull();
   });
 

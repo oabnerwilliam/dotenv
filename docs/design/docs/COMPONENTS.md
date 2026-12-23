@@ -10,10 +10,12 @@ Tamanhos: `md` (48px) e `sm` (44px), ambos com `px-[18px]`; `row` (44px, `px-3.5
 | variante | borda/texto | fundo | hover |
 |---|---|---|---|
 | `accent` (primária) | `accent` | transparente | `bg-accent/12` |
-| `green` (reservar, liberar, desbloquear) | `livre` | `livre/8` | fundo `livre`, texto `bg` |
+| `blue` (reservar) | `reservado` | `reservado/8` | fundo `reservado`, texto `bg` |
+| `red` (usar) | `uso` | `uso/8` | fundo `uso`, texto `bg` |
+| `green` (liberar, desbloquear) | `livre` | `livre/8` | fundo `livre`, texto `bg` |
 | `orange` (bloquear) | `bloqueado` | `bloqueado/8` | fundo `bloqueado`, texto `bg` |
 | `ghost` (cancelar, secundário) | `line-strong`, texto `fg-soft` | transparente | `surface-hover-2` |
-Ações principais levam o glifo `>` em mono antes do rótulo (`> Reservar`); `Bloquear` leva o ícone `Lock`. Ícone-botão: 44×44, `rounded-md`, borda `line-strong`; também aceita `aria-disabled="true"`, com a aparência de desativado e sem hover (setas de ordenar). Em rodapé de modal os botões ficam em linha com `flex-1`, quebrando linha se faltar espaço. Botão secundário dentro de tabela: altura 44.
+A ação que muda o status do ambiente usa a cor do status de destino (reservar azul, usar vermelho, liberar verde, bloquear laranja); desbloquear fica verde, porque o ambiente volta ao status que tinha. Nos modais dessas ações, a confirmação de reservar e a de liberar usam a primária (`accent`); a de bloquear usa `orange`. Ações principais levam o glifo `>` em mono antes do rótulo (`> Reservar`); `Bloquear` leva o ícone `Lock`. Ícone-botão: 44×44, `rounded-md`, borda `line-strong`; também aceita `aria-disabled="true"`, com a aparência de desativado e sem hover (setas de ordenar). Em rodapé de modal os botões ficam em linha com `flex-1`, quebrando linha se faltar espaço. Botão secundário dentro de tabela: altura 44.
 
 Ícone à esquerda (prop `icon`, um ícone do `lucide-react`): 16, traço 1.8, `aria-hidden`, fora do nome do botão; `spinning` gira o ícone (`animate-spin motion-reduce:animate-none`) enquanto a ação anda. Usado por "Atualizar agora" das Leituras das conexões (`RefreshCw`), no lugar do glifo `>`.
 
@@ -100,7 +102,7 @@ Depois dos campos:
 - ticket das branches (`TicketNotice`, fase 2, história 19; qualquer status): frase no mesmo estilo da divergência, chaves em mono. "Serviço em outro ticket: PAY-91." ou "Serviços em tickets diferentes: PAY-88 e PAY-91." (até duas chaves, depois "mais n").
 - bloqueado: caixa `rounded-sm border border-bloqueado/32 bg-bloqueado/10 px-3 py-2.5 text-[13px]` com "!" em laranja e a **descrição**.
 - pessoas (Dev, QA; qualquer status): lista com borda superior tracejada `status/45`, `Avatar` 32 com o status, papel 12px `fg-muted` sobre o nome 14px.
-- ações (prop `actions`, vazia até as histórias de ação): no fim, em `card-action` (no design, no livre, botão `green` de largura total `> Reservar ambiente`).
+- ações (prop `actions`, vazia até as histórias de ação): no fim, em `card-action` (no design, no livre, botão `blue` de largura total `> Reservar ambiente`).
 
 Padding 16, gap 14. Cabeçalho com `flex-wrap`: nome longo ocupa a linha e a `Tag` desce. `dl` em `grid-cols-[84px_minmax(0,1fr)] gap-2`. **O card inteiro abre o modal do ambiente**: o nome (`h3`) é um `<a>` com a classe `card-link` (área esticada) e `min-h-11`, com o anel de foco padrão no próprio link; botões dentro levam `card-action`. Hover e foco-dentro mostram contorno claro. Rota: `/p/:projeto/ambientes/:ambiente`, mantendo `?destaque`.
 
@@ -139,8 +141,8 @@ Telas `App-Ambiente*`. Textos, estados e foco em SCREENS.md > "Board e modal do 
 
 | status | ações |
 |---|---|
-| livre | Reservar (green), Editar (accent), Bloquear (orange) |
-| reservado | Liberar (green, só quem pode), Editar (accent), Bloquear |
+| livre | Reservar (blue), Usar (red), Editar (accent), Bloquear (orange) |
+| reservado | Usar (red, só quem pode), Liberar (green, só quem pode), Editar (accent), Bloquear |
 | em uso | Liberar (green), Editar (accent), Bloquear |
 | bloqueado | Desbloquear (green), Editar (accent) |
 

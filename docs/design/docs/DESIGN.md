@@ -8,7 +8,7 @@ Stack: React + Vite + Tailwind CSS v4. Tokens em `tokens.css` (copiar para `src/
 
 ## Princípios
 1. **Terminal, mas legível.** Estética de terminal (fundo escuro, mono em dados, `>` e `$`), sem sacrificar leitura. Interface em casing normal.
-2. **Cor = status.** Verde livre, azul reservado, vermelho em uso, laranja bloqueado. A cor do status aparece no card (borda tinteada), na coluna (borda tracejada e cabeçalho), no valor "Status" e nas seções do modal do ambiente. Nunca só cor: sempre texto junto.
+2. **Cor = status.** Verde livre, azul reservado, vermelho em uso, laranja bloqueado. A cor do status aparece no card (borda tinteada), na coluna (borda tracejada e cabeçalho), no valor "Status" e nas seções do modal do ambiente. O botão que muda o status usa a cor do status de destino ("Desbloquear" é a exceção: fica verde). Nunca só cor: sempre texto junto.
 3. **Dados em mono, interface em Inter.** Mono só para: nomes de ambiente, tickets, branches, serviços, PRs, status do ticket, ambientes no pipeline, contagens, atalhos, linha de comando, caminho do projeto, logo e o glifo `>` dos botões primários.
 4. **Casing.** Texto na caixa original; minúsculo só como estilo em dois lugares: cabeçalhos de coluna (`[livres]`, `[reservados]`, `[em uso]`, `[bloqueados]`) e tokens da linha de status (`2 livre`). Nunca transformar texto digitado por pessoas. Guardar sempre no caso original e aplicar `lowercase` por classe (nunca por `toLowerCase()` nos dados).
 5. **Hierarquia por peso, tamanho, cor e espaço.** Nunca só por caixa.

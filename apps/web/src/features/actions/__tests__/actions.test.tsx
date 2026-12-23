@@ -152,6 +152,16 @@ describe('reservar', () => {
     expect(screen.getByText('O ambiente mudou enquanto você decidia.')).toBeInTheDocument();
   });
 
+  it('o "Reservar" do card tem a cor de reservado', async () => {
+    actionsBackend([BOARD_VEGA]);
+    openAt('/p/atlas');
+
+    expect(await screen.findByRole('link', { name: 'Reservar Vega' })).toHaveClass(
+      'border-reservado',
+      'text-reservado',
+    );
+  });
+
   it('o modal do ambiente só oferece Reservar em ambiente livre', async () => {
     actionsBackend([BOARD_HYDRA]);
     openAt('/p/atlas/ambientes/hydra');

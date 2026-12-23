@@ -86,7 +86,7 @@ Estado inicial: `step = 0`. Os blocos são contíguos (sem vão), então sempre 
 **Conteúdo do palco** (muda com `step`; tudo derivado de um array tipado em `data.ts`):
 - Linha de 4 tokens (`livre`, `reservado`, `em uso`, `bloqueado`). O do estado atual fica com fundo `status/16`, borda `status/60`, texto `fg`. `transition: background .5s, border-color .5s`. Não são botões.
 - Um único card `quasar` com `data-status` mudando. Borda tinteada com `transition: border-color .5s`. Linhas: Status, Ticket, Branch, Deploy, Serviços.
-- Extras por estado: livre → botão `> Reservar ambiente` (verde, largura total); reservado → bloco Dev/QA; em uso → aviso laranja "O batch ainda está em main, fora da branch da feature." + Dev/QA e serviços `! 3/4 · batch diverge`; bloqueado → caixa de aviso `! Migração de banco em andamento`.
+- Extras por estado: livre → botão `> Reservar ambiente` (azul, a cor de reservado; largura total); reservado → bloco Dev/QA; em uso → aviso laranja "O batch ainda está em main, fora da branch da feature." + Dev/QA e serviços `! 3/4 · batch diverge`; bloqueado → caixa de aviso `! Migração de banco em andamento`.
 - Brilho de fundo: círculo de 440px, `blur(90px)`, `opacity .2`, na cor do status, com `transition: background .6s`. Borda tracejada do painel também acompanha a cor.
 - Legenda "Dados de exemplo." abaixo.
 

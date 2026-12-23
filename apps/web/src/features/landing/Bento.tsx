@@ -51,7 +51,7 @@ export function Bento() {
                 ))}
               </div>
               <div className="flex flex-wrap gap-3">
-                <span className={cn(ACTION, 'border-livre bg-livre/8 text-livre')}>
+                <span className={cn(ACTION, 'border-reservado bg-reservado/8 text-reservado')}>
                   <b className="font-mono">&gt;</b>
                   Reservar
                 </span>

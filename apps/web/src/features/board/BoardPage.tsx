@@ -207,7 +207,7 @@ export function BoardPage() {
                               }}
                               state={FROM_CARD}
                               aria-label={`Reservar ${env.name}`}
-                              className={buttonClass({ variant: 'green', size: 'sm' })}
+                              className={buttonClass({ variant: 'blue', size: 'sm' })}
                             >
                               <Prompt />
                               Reservar

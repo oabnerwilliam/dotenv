@@ -39,7 +39,7 @@ export function EnvActions({
       {status === 'livre' && (
         <Button
           key="reserve"
-          variant="green"
+          variant="blue"
           prompt
           onClick={() => onActionChange('reservar')}
           className="max-md:basis-full"

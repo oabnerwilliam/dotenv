@@ -81,8 +81,14 @@ function Buttons() {
         <Button variant="accent" prompt>
           Salvar alterações
         </Button>
-        <Button variant="green" prompt>
+        <Button variant="blue" prompt>
           Reservar
+        </Button>
+        <Button variant="red" prompt>
+          Usar
+        </Button>
+        <Button variant="green" prompt>
+          Liberar
         </Button>
         <Button variant="orange">
           <Lock {...icon} />
@@ -108,7 +114,7 @@ function Buttons() {
         <Button variant="accent" prompt disabled>
           Salvar alterações
         </Button>
-        <Button variant="green" prompt disabled>
+        <Button variant="blue" prompt disabled>
           Reservar
         </Button>
         <Button variant="orange" disabled>
@@ -440,7 +446,7 @@ function ReserveModal() {
 
   return (
     <>
-      <Button variant="green" prompt onClick={() => setOpen(true)}>
+      <Button variant="accent" prompt onClick={() => setOpen(true)}>
         Abrir modal
       </Button>
       <Modal
@@ -453,7 +459,7 @@ function ReserveModal() {
         }
         footer={
           <>
-            <Button variant="green" prompt className="flex-1" onClick={() => setOpen(false)}>
+            <Button variant="accent" prompt className="flex-1" onClick={() => setOpen(false)}>
               Confirmar reserva
             </Button>
             <Button variant="ghost" onClick={() => setOpen(false)}>

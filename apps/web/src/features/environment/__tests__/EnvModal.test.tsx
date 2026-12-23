@@ -598,6 +598,23 @@ describe('o conteúdo do modal', () => {
     await waitFor(() => expect(actionNames()).toEqual(expected));
   });
 
+  // A cor do botão é a do status para onde o ambiente vai.
+  it.each([
+    ['livre', BOARD_VEGA, { Reservar: 'reservado', Usar: 'uso', Bloquear: 'bloqueado' }],
+    ['reservado', BOARD_TEMP, { Usar: 'uso', Liberar: 'livre', Bloquear: 'bloqueado' }],
+    ['em uso', BOARD_HYDRA, { Liberar: 'livre', Bloquear: 'bloqueado' }],
+    ['bloqueado', BOARD_HOMOLOG, { Desbloquear: 'livre' }],
+  ])('no ambiente %s, cada ação tem a cor do status de destino', async (_case, env, colors) => {
+    const app = await openDirect(env);
+
+    for (const [name, status] of Object.entries(colors)) {
+      expect(await app.panel.findByRole('button', { name })).toHaveClass(
+        `border-${status}`,
+        `text-${status}`,
+      );
+    }
+  });
+
   it('o status não é clicável', async () => {
     const app = await openDirect(BOARD_HYDRA);
 

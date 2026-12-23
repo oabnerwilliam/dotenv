@@ -92,10 +92,16 @@ const background = (locator: Locator) =>
 test('hover e foco dos botões', async ({ page }) => {
   const group = page.getByRole('group', { name: 'Botões padrão' });
   const accent = group.getByRole('button', { name: 'Salvar alterações' });
-  const green = group.getByRole('button', { name: 'Reservar' });
+  const blue = group.getByRole('button', { name: 'Reservar' });
+  const red = group.getByRole('button', { name: 'Usar' });
+  const green = group.getByRole('button', { name: 'Liberar' });
   const orange = group.getByRole('button', { name: 'Bloquear' });
   const ghost = group.getByRole('button', { name: 'Cancelar' });
 
+  await blue.hover();
+  await expect(blue).toHaveCSS('background-color', 'rgb(96, 165, 250)');
+  await red.hover();
+  await expect(red).toHaveCSS('background-color', 'rgb(248, 113, 113)');
   await green.hover();
   await expect(green).toHaveCSS('background-color', 'rgb(74, 222, 128)');
   await orange.hover();
