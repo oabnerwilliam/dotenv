@@ -65,6 +65,14 @@ describe('landing: as seções', () => {
     expect(features).not.toHaveTextContent('Busca');
   });
 
+  it('o "Reservar" desenhado em "recursos" tem a cor de reservado', async () => {
+    await openLanding();
+
+    const features = section('Do primeiro olhar à reserva, sem sair do board.');
+
+    expect(within(features).getByText('Reservar')).toHaveClass('text-reservado');
+  });
+
   it('"resto do dia a dia" tem três colunas', async () => {
     await openLanding();
 

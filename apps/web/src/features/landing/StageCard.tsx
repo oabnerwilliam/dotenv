@@ -48,7 +48,7 @@ export function StageCard({ step }: { step: StageStep }) {
         </div>
       )}
       {action && (
-        <span className="inline-flex min-h-12 items-center justify-center gap-2 rounded-sm border border-livre bg-livre/8 text-sm font-semibold text-livre">
+        <span className="inline-flex min-h-12 items-center justify-center gap-2 rounded-sm border border-reservado bg-reservado/8 text-sm font-semibold text-reservado">
           <b className="font-mono">&gt;</b>
           {action}
         </span>

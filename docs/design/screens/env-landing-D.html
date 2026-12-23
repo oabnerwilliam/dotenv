@@ -152,7 +152,7 @@ body{margin:0;background:var(--bg);color:var(--fg);font-family:Inter,system-ui,s
 <div class="bt rv s4">
 <div><h3>Reservar, bloquear e liberar</h3><p style="margin:10px 0 0;max-width:520px;font-size:15px;line-height:1.6;color:var(--fs)">Reserve com prazo e nota, bloqueie com motivo e previsão, libere quando terminar. Reservas expiram sozinhas.</p></div>
 <div style="display:flex;gap:10px;flex-wrap:wrap"><span class="rc">4 horas</span><span class="rc" style="border-color:var(--livre);background:color-mix(in srgb,var(--livre) 12%,transparent);color:var(--livre)">1 dia</span><span class="rc">3 dias</span><span class="rc">Até liberar</span></div>
-<div style="display:flex;gap:12px;flex-wrap:wrap"><span class="mb"><b class="mono" aria-hidden="true">&gt;</b> Reservar</span><span class="mb" style="--c:var(--blq)">Bloquear</span><span class="mb" style="--c:var(--fs);background:transparent;border-color:var(--ls)">Liberar</span></div>
+<div style="display:flex;gap:12px;flex-wrap:wrap"><span class="mb" style="--c:var(--res)"><b class="mono" aria-hidden="true">&gt;</b> Reservar</span><span class="mb" style="--c:var(--blq)">Bloquear</span><span class="mb" style="--c:var(--fs);background:transparent;border-color:var(--ls)">Liberar</span></div>
 </div>
 <div class="bt rv s2">
 <h3>Busca ⌘K</h3>
@@ -354,7 +354,7 @@ function renderStage(step) {
     (cur.people ? `<div style="border-top:1px dashed color-mix(in srgb,${cur.c} 45%,transparent);padding-top:14px;display:flex;gap:24px;flex-wrap:wrap;font-size:13px">
       <div style="display:flex;gap:10px;align-items:center"><span class="av">MF</span><span><span style="color:var(--fm)">Dev</span><br>Marina F.</span></div>
       <div style="display:flex;gap:10px;align-items:center"><span class="av">RS</span><span><span style="color:var(--fm)">QA</span><br>Rafael S.</span></div></div>` : '') +
-    (cur.btn ? `<span class="mb"><b class="mono" aria-hidden="true">&gt;</b> Reservar ambiente</span>` : '');
+    (cur.btn ? `<span class="mb" style="--c:var(--res)"><b class="mono" aria-hidden="true">&gt;</b> Reservar ambiente</span>` : '');
 }
 renderStage(0);
 if ('IntersectionObserver' in window) {

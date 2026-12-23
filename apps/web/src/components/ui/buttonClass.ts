@@ -8,6 +8,8 @@ const VARIANTS = {
     'border-accent bg-transparent text-accent not-disabled:not-aria-disabled:hover:bg-accent/12',
   green:
     'border-livre bg-livre/8 text-livre not-disabled:not-aria-disabled:hover:bg-livre not-disabled:not-aria-disabled:hover:text-bg',
+  blue: 'border-reservado bg-reservado/8 text-reservado not-disabled:not-aria-disabled:hover:bg-reservado not-disabled:not-aria-disabled:hover:text-bg',
+  red: 'border-uso bg-uso/8 text-uso not-disabled:not-aria-disabled:hover:bg-uso not-disabled:not-aria-disabled:hover:text-bg',
   orange:
     'border-bloqueado bg-bloqueado/8 text-bloqueado not-disabled:not-aria-disabled:hover:bg-bloqueado not-disabled:not-aria-disabled:hover:text-bg',
   ghost:

@@ -29,7 +29,7 @@ export function UseButton({ environment, onChanged, className }: UseButtonProps)
   return (
     <>
       <Button
-        variant="green"
+        variant="red"
         prompt
         // `aria-disabled`, e não `disabled`: o botão não perde o foco durante o envio.
         aria-disabled={use.isPending}
