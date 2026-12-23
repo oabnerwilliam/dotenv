@@ -9,7 +9,7 @@ Como admin de um projeto, quero ligar ou desligar as automações que preenchem 
 Duas histórias passaram à frente e mudam o que este plano supõe:
 
 - **[29](29-regras-em-secoes.md):** a página Regras vira três seções, cada uma com o seu salvar. "Automações" entra como uma **quarta seção**, entre "Liberação automática" e "Branches e reserva", com botão próprio ("Salvar automações"), e não no formulário e no "Salvar" únicos da decisão 1. Ajustar a tarefa 6.
-- **[25](25-deploy-em-ambiente-reservado.md):** o deploy já não preenche o ticket com reserva aberta, e a passagem de reservado para "em uso" preenche. Decidir se o interruptor "ticket pela branch" vale nessa passagem (proposta: vale) e ajustar os testes da tarefa 4.
+- **[25](25-deploy-em-ambiente-reservado.md):** o deploy já não preenche o ticket com reserva aberta, e a passagem de reservado para "em uso" preenche, tanto no "Usar" quanto no vencimento com deploy sem resposta. Decidir se o interruptor "ticket pela branch" vale nessa passagem (proposta: vale; o ponto é `ticketFromBranches`, em `environments/branch-ticket.ts`) e se "Dev acompanha o responsável" vale na busca do responsável feita pelo "Usar" (`assigneeForUse`, em `environments.service.ts`). Ajustar os testes da tarefa 4: o caso "deploy em ambiente reservado ainda preenche" já não existe, e `fillTickets` já ignora ambientes com reserva aberta.
 
 ## Decisões
 
@@ -38,7 +38,7 @@ No planejamento (usuário, 2026-12-11):
 
 ## Como está hoje
 
-- `ObservationApplier.apply` (`apps/api/src/pipeline-notice/observation-applier.ts`) chama `markInUse` e depois `fillTickets`, sempre. `fillTickets` não olha o status: preenche em ambiente livre (deploy antigo), reservado, bloqueado ou em uso.
+- `ObservationApplier.apply` (`apps/api/src/pipeline-notice/observation-applier.ts`) chama `markInUse` e depois `fillTickets`, sempre. `fillTickets` ignora ambientes com reserva aberta (25) e não olha o resto do status: preenche em ambiente livre (deploy antigo), bloqueado ou em uso.
 - `TicketSyncService.save` (`apps/api/src/tickets/ticket-sync.service.ts`) chama `aplicarResponsavel` para todo ambiente ligado ao gerenciador.
 - `aplicarResponsavel`, `devDetectadoDiverge` e `restaurarDev` em `packages/shared/src/dev-detected.ts`; `deployMarcaEmUso` em `auto-rules.ts`; `ticketParaPreencher` em `ticket-from-deploy.ts`.
 - Regras: colunas do `Project` (`schema.prisma`), `rulesSchema` / `rulesResponseSchema` (`packages/shared/src/settings.ts`), `RulesController` (GET para todos, PUT `@AdminOnly`), `RulesService` (`RESPONSE_FIELDS`, `rulesVersion`). Na tela, `RulesPanel.tsx` (formulário, `fieldset disabled` para membro) e `ReleaseRulesFields.tsx` (o bloco "Liberação automática", modelo do bloco novo).
@@ -135,7 +135,7 @@ export function deployPreencheTicket(status: EnvStatus): boolean;
 - [ ] **Passo 1: testes que falham:**
   - `autoMarkInUse` desligado: deploy em ambiente livre muda branch e data, o ambiente continua livre, sem mudança de uso no evento.
   - `autoFillTicket` desligado: deploy em ambiente em uso sem ticket muda a branch e não preenche o ticket; `ticketsTriedAt` não é zerado.
-  - Ligado: deploy antigo (anterior a `usageSince`) em ambiente livre não preenche o ticket; deploy em ambiente reservado ainda preenche (a 25 muda isso); deploy em livre com `autoMarkInUse` ligado passa a "em uso" e preenche, como hoje.
+  - Ligado: deploy antigo (anterior a `usageSince`) em ambiente livre não preenche o ticket; deploy em ambiente reservado continua sem preencher (25); deploy em livre com `autoMarkInUse` ligado passa a "em uso" e preenche, como hoje.
   - `autoMarkInUse` desligado e `autoFillTicket` ligado: ambiente livre não recebe ticket.
 - [ ] **Passo 2:** ver falhar; **Passo 3:** implementar; **Passo 4:** rodar os testes de integração da API que tocam deploy e ticket e ver passar.
 - [ ] **Passo 5:** commit `feat(api): deploy respeita as automações do projeto`.

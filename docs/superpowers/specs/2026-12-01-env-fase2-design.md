@@ -171,6 +171,7 @@ Continua a ordem da Fase 1: bloqueio aberto → bloqueado; reserva ativa → res
 ### Status automático **(proposta)**
 - Um deploy observado de branch **fora da base do serviço**, num ambiente **livre**, passa o `uso` para "em uso", com origem da integração e evento no histórico. Deploy na base só atualiza branch e data: é o ambiente voltando ao neutro, não alguém usando (chore 12 da fase 2).
 - Se o ambiente está **reservado** ou **bloqueado**, o deploy só atualiza branches e datas; não muda o status.
+- Com **reserva aberta**, o deploy também não preenche o ticket pela branch. O reservado mostra um aviso, que quem reservou ou um admin responde com "Está em uso" ou "Foi engano"; sem resposta, a reserva vencida deixa o ambiente "em uso" (história 25; fase 1, §7). Sob bloqueio não há aviso nem ticket pela branch enquanto houver reserva por baixo; o aviso aparece ao desbloquear.
 - Se o ambiente está "em uso" por edição **manual**, o deploy atualiza branches e datas; o `uso` manual permanece.
 
 ### Status do ticket: os nomes de cada plataforma
