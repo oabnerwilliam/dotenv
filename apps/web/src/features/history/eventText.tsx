@@ -102,6 +102,14 @@ export function eventText(event: EventView): ReactNode {
           {data.note && ` · ${data.note}`}
         </>
       );
+    case 'used':
+      return (
+        <>
+          <Verb>Marcado em uso</Verb>
+          {by}
+          {data.kind === 'reservation' && ' · reserva encerrada'}
+        </>
+      );
     case 'expired':
       return (
         <>

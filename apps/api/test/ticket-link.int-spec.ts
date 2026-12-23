@@ -72,7 +72,8 @@ describe('ticket ligado ao gerenciador', () => {
       version,
       usage: 'in_use',
       ticket: { key: null, title: null, status: null, ...ticket },
-      devName: null,
+      // Livre para em uso exige Dev (história 21); estes testes são sobre o ticket.
+      devName: 'Dev Acme',
       qaName: null,
       services: [],
     });
@@ -151,6 +152,56 @@ describe('ticket ligado ao gerenciador', () => {
       expect(res.status).toBe(201);
       expect(await ticketOf()).toMatchObject({ ticketTitle: 'Digitado', ticketOrigin: 'manual' });
       expect(fakeTickets.reads).toEqual([]);
+    });
+  });
+
+  describe('usar', () => {
+    const use = async () => {
+      const { version } = await row();
+      return send(teams.a.member, 'post', path('use'), { expectedReservationId: null, version });
+    };
+
+    // Um ambiente livre com Dev e uma branch que aponta para um ticket.
+    async function withBranch() {
+      await prisma.environment.update({ where: { id: environment.id }, data: { devName: 'Ana' } });
+      const service = await prisma.service.create({
+        data: { projectId: teams.a.project.id, name: 'web', order: 0, baseBranch: 'main' },
+      });
+      await prisma.environmentService.create({
+        data: { environmentId: environment.id, serviceId: service.id, branch: 'feat/TAREFA-1-x' },
+      });
+    }
+
+    it('com o gerenciador ligado, o ticket das branches segue o gerenciador e a consulta é pedida já', async () => {
+      await connect();
+      await withBranch();
+      await prisma.project.update({
+        where: { id: teams.a.project.id },
+        data: { ticketsTriedAt: new Date('2026-12-22T11:00:00.000Z') },
+      });
+      fakeTickets.reads = [];
+
+      const res = await use();
+
+      expect(res.status).toBe(200);
+      expect(await ticketOf()).toMatchObject({ ticketKey: 'TAREFA-1', ticketOrigin: 'tracker' });
+      // Só a chave: título e status vêm da consulta periódica, não de uma leitura na hora.
+      expect(fakeTickets.reads).toEqual([]);
+      const project = await prisma.project.findUniqueOrThrow({ where: { id: teams.a.project.id } });
+      expect(project.ticketsTriedAt).toBeNull();
+    });
+
+    it('sem gerenciador, o ticket das branches fica manual e a consulta não é mexida', async () => {
+      await withBranch();
+      const tried = new Date('2026-12-22T11:00:00.000Z');
+      await prisma.project.update({ where: { id: teams.a.project.id }, data: { ticketsTriedAt: tried } });
+
+      const res = await use();
+
+      expect(res.status).toBe(200);
+      expect(await ticketOf()).toMatchObject({ ticketKey: 'TAREFA-1', ticketOrigin: 'manual' });
+      const project = await prisma.project.findUniqueOrThrow({ where: { id: teams.a.project.id } });
+      expect(project.ticketsTriedAt).toEqual(tried);
     });
   });
 

@@ -1,9 +1,15 @@
 // Tudo o que o formulário de edição precisa além dos campos: abrir, enviar, conflito, recarregar
 // e cancelar. Quem usa é o `EnvModal`, que desenha o rodapé e o aviso de descarte.
-import { editEnvironmentSchema, type EditEnvironment, type EnvironmentView } from '@env/shared';
+import {
+  editEnvironmentSchema,
+  type EditEnvironment,
+  type EnvironmentView,
+  needsDevToUse,
+  USE_NEEDS_DEV,
+} from '@env/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useId, useRef, useState, type FormEvent } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, type Resolver } from 'react-hook-form';
 import { ApiError, WRITE_TIMEOUT_MESSAGE } from '../../lib/api';
 import { applyApiErrors } from '../../lib/forms';
 import { displayError } from '../../lib/mutations';
@@ -28,8 +34,22 @@ export function useEditSession({ environment, onEditingChange, onReload }: EditS
   const formId = useId();
   // Os `defaultValues` valem para a montagem; ao abrir o formulário de novo, `reset` os troca
   // pelos dados salvos. Uma atualização do board com o formulário aberto não os toca.
+  const schemaResolver = zodResolver(editEnvironmentSchema);
+  // O que o schema não sabe, porque depende do ambiente salvo: "em uso exige Dev" na passagem de
+  // livre para em uso. A API repete a conferência (`needsDevToUse`); aqui o erro vem antes do envio.
+  const resolver: Resolver<EditValues, unknown, EditEnvironment> = async (values, context, options) => {
+    const result = await schemaResolver(values, context, options);
+    if (Object.keys(result.errors).length > 0) return result;
+    if (needsDevToUse(environment.usage, result.values.usage, result.values.devName)) {
+      return {
+        values: {},
+        errors: { devName: { type: 'validate', message: USE_NEEDS_DEV } },
+      };
+    }
+    return result;
+  };
   const form = useForm<EditValues, unknown, EditEnvironment>({
-    resolver: zodResolver(editEnvironmentSchema),
+    resolver,
     defaultValues: toEditValues(environment),
   });
   const save = useSaveEnvironment(environment);

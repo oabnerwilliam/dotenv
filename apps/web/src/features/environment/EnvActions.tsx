@@ -1,15 +1,17 @@
-// As ações do ambiente, no alto do modal. Livre reserva; reservado e em uso liberam, se a pessoa
-// puder; todos menos o bloqueado bloqueiam. Bloqueado desbloqueia. "Editar" vale sempre.
+// As ações do ambiente, no alto do modal. Livre reserva; livre e reservado marcam "em uso", se a
+// pessoa puder; reservado e em uso liberam, se a pessoa puder; todos menos o bloqueado bloqueiam. Bloqueado desbloqueia. "Editar" vale sempre.
 import type { EnvironmentView } from '@env/shared';
 import { Lock } from 'lucide-react';
 import type { RefObject } from 'react';
 import { Button } from '../../components/ui/Button';
 import { useRescueFocus } from '../../lib/useRescueFocus';
 import { UnblockButton } from '../actions/UnblockButton';
+import { UseButton } from '../actions/UseButton';
 
 type EnvActionsProps = {
   environment: EnvironmentView;
   mayRelease: boolean;
+  mayUse: boolean;
   onActionChange: (action: 'reservar' | 'liberar' | 'bloquear') => void;
   /** O ambiente mudou enquanto a pessoa decidia. */
   onChanged: () => void;
@@ -20,6 +22,7 @@ type EnvActionsProps = {
 export function EnvActions({
   environment,
   mayRelease,
+  mayUse,
   onActionChange,
   onChanged,
   onEdit,
@@ -43,6 +46,14 @@ export function EnvActions({
         >
           Reservar
         </Button>
+      )}
+      {mayUse && (
+        <UseButton
+          key="use"
+          environment={environment}
+          onChanged={onChanged}
+          className="max-md:basis-full"
+        />
       )}
       {mayRelease && (
         <Button

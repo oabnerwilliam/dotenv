@@ -53,6 +53,15 @@ describe('eventText', () => {
     );
   });
 
+  it('em uso, de um ambiente livre ou de uma reserva', () => {
+    expect(text(view({ type: 'used', kind: 'free' })).textContent).toBe(
+      'Marcado em uso por Sofia Nunes',
+    );
+    expect(text(view({ type: 'used', kind: 'reservation' })).textContent).toBe(
+      'Marcado em uso por Sofia Nunes · reserva encerrada',
+    );
+  });
+
   it('expirado não tem autor: diz de quem era a reserva', () => {
     const container = text(
       view({ type: 'expired', reservedById: 'u1', reservedByName: 'Bruno Melo' }, null),

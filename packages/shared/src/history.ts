@@ -53,6 +53,7 @@ export const EVENT_TYPE_LABEL: Record<EventType, string> = {
   edited: 'Edição',
   reserved: 'Reserva',
   released: 'Liberação',
+  used: 'Uso',
   expired: 'Expiração',
   blocked: 'Bloqueio',
   unblocked: 'Desbloqueio',

@@ -194,6 +194,37 @@ describe('edição manual de ambiente', () => {
     await expect(row()).resolves.toMatchObject({ version: 2 });
   });
 
+  describe('em uso exige Dev', () => {
+    it('livre para em uso sem Dev: 400 no devName e nada é gravado', async () => {
+      const response = await edit(body({ usage: 'in_use' }));
+
+      expect(response.status).toBe(400);
+      expect(apiErrorSchema.parse(response.body).fields).toHaveProperty('devName');
+      await expectNothingWritten();
+    });
+
+    it('livre para em uso com o Dev preenchido salva', async () => {
+      const view = await ok(await edit(body({ usage: 'in_use', devName: 'Dev Acme' })));
+
+      expect(view).toMatchObject({ status: 'uso', usage: 'in_use', dev: { name: 'Dev Acme' } });
+    });
+
+    it('já em uso sem Dev (marcado por um deploy): editar o QA salva', async () => {
+      await prisma.environment.update({
+        where: { id: environment.id },
+        data: { usage: 'in_use', usageOrigin: 'pipeline' },
+      });
+
+      const view = await ok(await edit(body({ usage: 'in_use', qaName: 'QA Acme' })));
+
+      expect(view).toMatchObject({ usage: 'in_use', dev: null, qa: { name: 'QA Acme' } });
+    });
+
+    it('livre para livre sem Dev salva', async () => {
+      await ok(await edit(body({ qaName: 'QA Acme' })));
+    });
+  });
+
   it('usoDesde só muda quando o uso muda', async () => {
     const ticketOnly = await ok(
       await edit(body({ ticket: { key: 'ATL-1', title: null, status: null } })),
@@ -207,6 +238,7 @@ describe('edição manual de ambiente', () => {
           version: 1,
           usage: 'in_use',
           ticket: { key: 'ATL-1', title: null, status: null },
+          devName: 'Dev Acme',
         }),
       ),
     );

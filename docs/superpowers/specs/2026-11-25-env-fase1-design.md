@@ -165,8 +165,8 @@ Calculado nesta ordem: bloqueio aberto → **bloqueado**; senão reserva ativa �
 ### Ações por status
 | Status | Ações |
 |---|---|
-| livre | Reservar, Editar, Bloquear |
-| reservado | Liberar, Editar, Bloquear |
+| livre | Reservar, Usar, Editar, Bloquear |
+| reservado | Usar, Liberar, Editar, Bloquear |
 | em uso | Liberar, Editar, Bloquear |
 | bloqueado | Desbloquear, Editar |
 
@@ -175,6 +175,7 @@ O design não tem Editar em "livre" nem Liberar em "em uso". Sem GitHub/Jira ele
 ### Reservar, liberar, bloquear
 - **Reservar:** só ambiente livre. Prazo: 4 horas, 24 horas, 3 dias ou até liberar. Ticket (chave e título) e nota opcionais; o ticket informado passa a ser o do ambiente.
 - **Expiração:** sem tarefa agendada. Ao ler ou alterar o ambiente, a API encerra reservas vencidas, grava o evento com o horário do vencimento e limpa os mesmos campos de "Liberar".
+- **Usar** (fase 2, história 21): livre ou reservado passa a "em uso" num clique. Ambiente livre: qualquer membro. Reservado: quem reservou ou admin; a reserva acaba no mesmo passo (motivo `used`) e ticket, Dev e QA ficam. Grava o evento `used`. Se o ambiente não tem ticket, ele vem das branches (história 19). **Em uso exige Dev:** vale no "Usar" e no Editar quando o ambiente passa de livre para em uso; quem já estava em uso sem Dev (marcado por um deploy, por exemplo) continua editável. O Dev e o QA do ambiente poderem usar o reservado depende da identidade (história 27).
 - **Liberar:** encerra a reserva (quem reservou ou admin) ou o uso manual (qualquer membro). Volta a livre e limpa ticket, Dev e QA. As branches registradas permanecem. Nota opcional.
 - **Bloquear:** motivo (Migração de banco, Deploy quebrado, Manutenção de infra, Outro), descrição obrigatória, previsão opcional e apenas informativa.
 - **Desbloquear:** volta ao status por baixo (reserva ainda válida continua).
