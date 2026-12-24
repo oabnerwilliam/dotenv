@@ -39,7 +39,7 @@ Como pessoa da equipe, quero clicar num dado do ambiente e editá-lo ali mesmo, 
 
 - Nada muda em `apps/api` nem em `packages/shared`.
 - Qualquer membro edita, como hoje. "Em uso exige Dev" continua valendo na passagem de livre para em uso.
-- Elementos semânticos: o valor editável é um botão com nome "Editar :campo"; alvos ≥ 44px; só tokens existentes; pt-BR.
+- Elementos semânticos: o valor editável é um botão com nome "Editar :campo: :valor" (o valor que se vê faz parte do nome, WCAG 2.5.3; ajustado na implementação); alvos ≥ 44px; só tokens existentes; pt-BR.
 - Os campos usam o `TicketField` e o `PersonField` de hoje.
 
 ### Foco da revisão
@@ -115,8 +115,8 @@ useFieldSave(environment, onReload): (field, seen, next) => Promise<
 
 ### Tarefa 7 — Ponta a ponta, spec e entrega
 
-- [ ] `e2e/environment-edit.spec.ts` reescrito para os campos; ajustar `board.spec.ts`, `blocks.spec.ts` e `ticket-from-deploy.spec.ts`.
-- [ ] Spec fase 1 §7 (sai "Editar" da tabela de ações; "em uso exige Dev" no menu do status); nota na spec do modal; `SCREENS.md` e `COMPONENTS.md`; ADR 0016 passa a "aceita".
+- [x] `e2e/environment-edit.spec.ts` reescrito para os campos; ajustar `board.spec.ts`, `blocks.spec.ts` e `ticket-from-deploy.spec.ts`.
+- [x] Spec fase 1 §7 (sai "Editar" da tabela de ações; "em uso exige Dev" no menu do status); nota na spec do modal; `SCREENS.md` e `COMPONENTS.md`; ADR 0016 passa a "aceita".
 - [ ] `pnpm gates --all`; no navegador (desktop e 375×740, só teclado e toque): clique duplo, recarregar no meio, outra aba mudando o mesmo campo, e o erro de envio rolando à vista; capturas em `test-results/homologacao/`.
 - [ ] Índices do backlog e estado desta história.
 

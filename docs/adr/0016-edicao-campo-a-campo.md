@@ -1,6 +1,6 @@
 # ADR 0016 — Edição campo a campo no modal do ambiente
 
-**Estado:** proposta (história 30 da fase 2) · **Data:** 2026-12-23 · **Ajusta:** [ADR 0006](0006-edicao-de-ambiente-com-versao.md)
+**Estado:** aceita (história 30 da fase 2) · **Data:** 2026-12-23 · **Ajusta:** [ADR 0006](0006-edicao-de-ambiente-com-versao.md)
 
 ## Contexto
 O ADR 0006 supõe um formulário: ele guarda a `version` da abertura e envia o ambiente inteiro. Na história 30, cada campo é editado e salvo sozinho, direto no modal. A `version` sobe a cada deploy e a cada leitura do gerenciador, então comparar a versão da abertura do campo recusaria salvamentos sem disputa nenhuma.

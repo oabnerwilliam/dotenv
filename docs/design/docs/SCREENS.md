@@ -45,7 +45,7 @@ interface Evento { quando: string; ambiente: string; tipo: 'deploy'|'reserva'|'l
 ## Telas
 1. **Board** (`App-Board`): linha `$ env status --project=atlas` + tokens de contagem por status (clicar destaca a coluna e esmaece as outras; clicar de novo limpa) + indicador de sync. Quatro colunas na ordem livres, reservados, em uso, bloqueados. Cards como em COMPONENTS.md.
 2. **Modal do ambiente por status** (`App-Drawer` em uso, `-Hydra` divergência, `-Livre`, `-Reservado`, `-Bloqueado`): ações conforme a tabela de COMPONENTS.md > "Modal do ambiente". Sem histórico no modal (fica na página própria). Tag de origem em cada dado.
-3. **Editar informações** (`App-Drawer-Editar`): nota "o que você editar fica marcado como manual…", campos Status (select), Ticket (mono), Dev, QA, cada um com a dica do valor detectado e a origem; "restaurar" nos editados. Salvar (`> Salvar alterações`) / Cancelar.
+3. **Editar informações** (desenho antigo; desde a história 30 da fase 2 não há formulário, ver "Editar no modal do ambiente") (`App-Drawer-Editar`): nota "o que você editar fica marcado como manual…", campos Status (select), Ticket (mono), Dev, QA, cada um com a dica do valor detectado e a origem; "restaurar" nos editados. Salvar (`> Salvar alterações`) / Cancelar.
 4. **Reservar** (`App-Reservar`), **Bloquear** (`App-Bloquear`), **Liberar** (`App-Liberar`): modais. Select aberto: `App-Select-Aberto`.
 5. **Histórico** (`App-Historico`): filtros Ambiente, Tipo, Período (7 dias, Hoje, 30 dias); eventos agrupados por dia, mais recentes primeiro; cada linha com hora, ambiente (inline com ponto de status), texto (verbo em negrito, branches/tickets em mono) e Tag da origem.
 6. **Configurações** (`App-Config`, `App-Config-Subpagina`): uma subpágina por painel (**Projeto**, **Ambientes**, **Serviços**, **Regras**, **Aviso do pipeline**, **Leituras das conexões**), desde a navegação 02. Ver "Configurações do projeto (fase 1)". Status do ticket e liberação automática entram na fase 2 (ver "Painel Regras: liberação automática").
@@ -426,7 +426,7 @@ Desde a navegação 02, cada painel é uma subpágina, aberta pelo grupo "Config
 - `PageHeader` com `~/projetos/:projeto/configuracoes/:painel` e o `h1` acima; o card do painel não tem `h2` e é nomeado pelo `h1` (`aria-labelledby`). O foco de resgate dos painéis vai ao `h1`.
 - `/p/:projeto/configuracoes` e qualquer subcaminho desconhecido redirecionam (`replace`) para `/projeto`.
 - Os textos abaixo continuam valendo para o conteúdo de cada painel. Onde dizem "a página" ou "o `h1` Configurações", vale a subpágina do painel. As telas `App-Config-*` de estados mostram a casca antiga (página única); o conteúdo do painel é o que vale.
-- "Nenhum serviço cadastrado" no modal: "Cadastre os serviços em [Configurações > Serviços]." com link para `/servicos`; no formulário de edição, o mesmo texto sem link (sair perderia a edição). A dica do modal de serviço diz "Configurações > Projeto", também sem link.
+- "Nenhum serviço cadastrado" no modal: "Cadastre os serviços em [Configurações > Serviços]." com link para `/servicos`. A dica do modal de serviço diz "Configurações > Projeto", também sem link.
 
 ### Antes da navegação 02
 
@@ -505,7 +505,7 @@ Rota `/p/:projeto/configuracoes`, dentro da casca. `PageHeader` com `~/projetos/
 - **Erro no campo:** abaixo da dica, com o foco no campo: "Informe o padrão do ticket.", "O padrão pode ter no máximo 100 caracteres.", "Este padrão é inválido ou não é suportado.", "Este padrão é complexo demais. Simplifique.". Erro do prazo ("Escolha o prazo.") abaixo do `Select`.
 - **Falha geral:** `Banner` laranja acima dos botões, "Não foi possível salvar as regras", com a mensagem da API (sem resposta: "Confira sua conexão e tente de novo."). O digitado fica; os botões voltam a ficar ativos.
 - Uma atualização em segundo plano só muda o formulário se ele não tiver alteração.
-- **Sair com alteração não salva** (navegação 02): um link para outra página (o menu lateral, o seletor de projeto) abre o aviso "Descartar alterações?" (o mesmo do modal), com "O que você alterou nas regras ainda não foi salvo e será perdido.". "Continuar editando" (foco inicial; Esc e scrim fazem o mesmo) fica na página, com o digitado, e o foco volta a quem o tinha (ou ao `h1`, se vinha do painel do menu recolhido). "Descartar" segue para a página escolhida, com o foco como se não houvesse aviso (no subitem; no `h1`, vindo do menu recolhido). Durante o envio, "Descartar" fica desativado (`aria-disabled`); se a gravação terminar com o aviso aberto, a saída segue sozinha. Sem alteração, nada pergunta. Recarregar ou fechar a aba não pergunta.
+- **Sair com alteração não salva** (navegação 02): um link para outra página (o menu lateral, o seletor de projeto) abre o aviso "Descartar alterações?", com "O que você alterou nas regras ainda não foi salvo e será perdido.". "Continuar editando" (foco inicial; Esc e scrim fazem o mesmo) fica na página, com o digitado, e o foco volta a quem o tinha (ou ao `h1`, se vinha do painel do menu recolhido). "Descartar" segue para a página escolhida, com o foco como se não houvesse aviso (no subitem; no `h1`, vindo do menu recolhido). Durante o envio, "Descartar" fica desativado (`aria-disabled`); se a gravação terminar com o aviso aberto, a saída segue sozinha. Sem alteração, nada pergunta. Recarregar ou fechar a aba não pergunta.
 - "Sem conexão de tarefas" diz "Escolha uma em Configurações > Projeto." só como texto: o formulário está em edição.
 
 ### Painel "Regras": liberação automática (fase 2, história 12)
@@ -574,21 +574,19 @@ Rotas `/p/:projeto` (board) e `/p/:projeto/ambientes/:ambiente` (board montado, 
 | ambiente não encontrado | `App-Board-Ambiente-Nao-Encontrado` |
 | limite de 50 ambientes, logo após criar o 50º (foco no "Novo") | `App-Board-Limite` |
 | limite recusado pela API no modal | `App-Board-Limite-Recusa` |
-| modal em uso; livre; reservado; bloqueado; com divergência; editando (layout) | `App-Ambiente`, `-Livre`, `-Reservado`, `-Bloqueado`, `-Divergencia`, `-Editar` |
+| modal em uso; livre; reservado; bloqueado; com divergência | `App-Ambiente`, `-Livre`, `-Reservado`, `-Bloqueado`, `-Divergencia` |
+| campo com foco; aberto; enviando; erro; disputa | `App-Ambiente-Campo-Foco`, `-Aberto`, `-Enviando`, `-Erro`, `-Disputa` |
+| menu do status (livre e em uso; reservado; bloqueado; recusa sem Dev) | `App-Ambiente-Status-Menu`, `-Menu-Reservado`, `-Menu-Bloqueado`, `-Sem-Dev` |
+| ticket com a busca aberta; ticket ligado | `App-Ambiente-Ticket-Busca`, `-Ligado` |
+| branch e data de um serviço abertas | `App-Ambiente-Servico-Branch`, `-Data` |
 | deploy em ambiente reservado (aviso, enviando, falha) | `App-Ambiente-Reservado-Deploy` |
 | em uso; livre com campos vazios; reservado; bloqueado com reserva por baixo | `App-Drawer`, `-Livre`, `-Reservado`, `-Bloqueado` |
 | modal com divergência e serviço sem branch | `App-Drawer-Divergencia` |
 | card e modal com deploy em outro ticket; sem ticket e tickets diferentes | `App-Drawer-Ticket-Deploy`, `-Ticket-Varios` |
 | modal com validação desligada; projeto sem serviços | `App-Drawer-Validacao-Desligada`, `-Sem-Servicos` |
 | modal com falha ao atualizar; textos longos | `App-Drawer-Atualizacao-Falha`, `-Longos` |
-| formulário de editar (em uso, como abre) | `App-Drawer-Editar` |
-| formulário com ambiente reservado ou bloqueado (aviso do uso por baixo) | `App-Drawer-Editar-Reservado`, `-Bloqueado` |
-| erro de campo; enviando; falha geral | `App-Drawer-Editar-Erro`, `-Enviando`, `-Falha` |
-| conflito ("Outra pessoa alterou este ambiente") | `App-Drawer-Editar-Conflito` |
-| "Descartar alterações?" | `App-Drawer-Editar-Descartar` |
-| projeto sem serviços; 50 serviços; nomes e valores longos | `App-Drawer-Editar-Sem-Servicos`, `-50-Servicos`, `-Longos` |
 
-As telas `App-Drawer*` são anteriores ao modal: valem os textos e os estados, não a moldura. Em 375px, as colunas dos campos empilham e os botões ocupam a linha toda.
+As telas `App-Drawer*` são anteriores ao modal: valem os textos e os estados, não a moldura. Em 375px, as colunas dos campos empilham e os botões ocupam a linha toda. As `App-Drawer-Editar*` são do formulário, que a história 30 da fase 2 removeu: ficam só como registro.
 
 `App-Projeto-Board` (marcador) saiu das rotas. `App-Reservar`, `App-Liberar` e `App-Bloquear` são referência das histórias seguintes. Datas, nomes e tickets das telas são fictícios.
 
@@ -695,57 +693,38 @@ Nomes de serviço e branches em mono, como gravados. A referência é a branch d
 
   Na linha do Dev, o bloco do detectado e "Restaurar" aparecem quando o nome manual diverge do responsável (seção "Dev detectado e Restaurar").
 
-### Editar informações do ambiente (história 08)
-Dentro do modal, no lugar das ações, avisos e seções; a lateral fica só com o status e a nota. Endereço `?acao=editar` (ver plano da história). A spec §8 vale sobre o desenho antigo: sem valor detectado, sem "restaurar", sem plataforma de código nem de tarefas como origem, sem sync. Componentes: COMPONENTS.md > "Formulário de edição do ambiente".
+### Editar no modal do ambiente (fase 2, história 30)
+Não há botão "Editar" nem formulário: cada dado é um campo que se edita onde está (ADR 0016). Componentes: COMPONENTS.md > "Campos editáveis do ambiente". Endereço antigo com `?acao=editar` só abre o modal.
 
-**Lateral no modo edição.** O status (o exibido, que não muda ao editar), "editando informações" e a nota "O que você alterar fica marcado como `Manual`." (sem menção a sync).
+**O que se edita.** Ticket (chave e título, num editor só), status do ticket (só sem ligação com o gerenciador; ligado, é texto com "Vem do gerenciador de tarefas."), Dev, QA, a branch e a data de deploy de cada serviço, e o uso (pelo status). A linha "Branch" de "Ligado a", a nota da reserva e o motivo e a previsão do bloqueio são só leitura. Sem branch, a data não se edita. Vazio também abre.
 
-**Corpo = `<form>`** (`aria-label` "Editar informações de :nome", `novalidate`, `id` ligado ao botão do rodapé por `form=`). Rola dentro do modal. Nesta ordem:
-1. Faixas (quando houver): conflito, falha geral. São `role="alert"`.
-2. **Uso** (`role="radiogroup"` "Uso"): chips "Livre" e "Em uso", marcados com `Check` e cor (forma e cor). Dica: "Passar para Livre não apaga ticket, Dev e QA. Apague os campos abaixo se quiser." Em **reservado** ou **bloqueado**, antes dos chips, caixa informativa (`Info`, não laranja, não `role="alert"`): "**Este ambiente está reservado.** Aqui você edita só o uso que fica por baixo da reserva; o status exibido continua Reservado." / "**Este ambiente está bloqueado.** Aqui você edita só o uso que fica por baixo do bloqueio; o status exibido continua Bloqueado." Os chips refletem o `usage` gravado por baixo, não o status exibido.
-3. **Ticket:** "Chave" (mono, até 40), "Título" (Inter, até 200), "Status do ticket" (mono, até 40; dica "Digitado à mão; ainda não consultamos o gerenciador de tarefas."). Vazio é permitido.
-4. **Pessoas:** "Dev" e "QA" (Inter, até 80, texto livre com sugestão dos membros; dica "Escolha um membro ou digite outro nome.").
-5. **Serviços:** título com "N serviços" à direita; dica única "Ao mudar a branch sem informar a data, o deploy vale agora. Apagar a branch limpa a data." (ligada a cada data por `aria-describedby`); um `<fieldset>` por serviço, com o nome em mono na `<legend>`, "Branch" (mono, até 200, placeholder "sem branch") e "Deploy (horário local)" (`datetime-local`). Ordem dos serviços = a do projeto. Projeto sem serviços: só o texto "Nenhum serviço cadastrado. Cadastre os serviços nas Configurações.", sem dica.
-- Os campos abrem preenchidos com o que está gravado; a data aparece no fuso do navegador. Texto digitado nunca muda de caixa. Cada campo tem rótulo visível.
-- Com 50 serviços o formulário rola dentro do modal (corpo e rodapé não se sobrepõem; o rodapé fica fixo).
+**Valor fechado.** É um botão com nome "Editar :campo: :valor" (o valor que se vê faz parte do nome). Alvo de 44px. Com cursor, fundo e borda no hover; no toque, e abaixo de `md`, o valor fica sublinhado com traço. O clique ou Enter troca o valor pelo editor, com o foco no controle (texto selecionado).
 
-**Rodapé do formulário:** "Salvar alterações" (accent, `> `, `type="submit"`, `form=`), "Cancelar" (ghost) e a linha `role="status"` (vazia, sem ocupar espaço). O rodapé fixo só aparece ao editar; na largura de duas colunas, os botões não esticam. Em 375px os dois botões ocupam uma linha cada.
+**Salvar e desfazer, sem botões** (como no Jira):
+- Enter, escolher numa lista ou sair do campo salvam. No editor do ticket, passar da chave ao título não é sair.
+- Esc desfaz. Com uma lista de sugestões aberta, o primeiro Esc fecha só a lista; o seguinte cancela o campo; o terceiro fecha o modal.
+- Valor igual ao de antes não envia nada.
+- Enviando: "Salvando…" abaixo do campo, controle só de leitura, e a linha só para leitor de tela diz "Salvando o ambiente…"; ao terminar, "Ambiente salvo.".
+- Salvar a branch sem informar a data grava o deploy como agora; apagar a branch limpa a data.
 
-**Estados** (um artboard cada):
-| Estado | Aparência e texto | Foco |
-|---|---|---|
-| Normal | valores gravados | primeiro campo: o chip de uso marcado |
-| Erro de campo (no envio, do cliente ou da API) | borda e texto em `uso` com `TriangleAlert`, abaixo do campo: "A chave do ticket pode ter no máximo 40 caracteres." (mensagens de `shared`, uma por campo; `aria-invalid` e `aria-describedby`); erro de `services.N.serviceId` aparece no bloco do serviço: "Serviço não encontrado neste projeto." | primeiro campo com erro |
-| Enviando | só "Salvar alterações" com `aria-disabled="true"` (não `disabled`); linha de situação "Salvando o ambiente…"; campos continuam editáveis; dois cliques mandam um pedido só | continua em "Salvar alterações" |
-| Falha geral (rede ou 5xx) | `Banner` laranja, "Não foi possível salvar o ambiente" / "Confira sua conexão e tente de novo. O que você digitou foi mantido."; sem botão na faixa: tentar de novo é "Salvar alterações" | "Salvar alterações" |
-| Conflito (409 `VERSION_CONFLICT`) | `Banner` laranja, **"Outra pessoa alterou este ambiente"** / "Nada foi salvo. Seus campos ficam como estão até você recarregar; ao recarregar, eles passam a mostrar os dados atuais." e o botão "Recarregar" (`orange`, `RefreshCw`, 44px). "Salvar alterações" segue ativo (um novo envio, com a versão velha, volta ao mesmo aviso) | "Recarregar" |
-| Recarregando | "Recarregar" com `aria-disabled="true"`, linha de situação "Recarregando…"; ao terminar a faixa some, os campos mostram o servidor (e a nova versão) | primeiro campo |
-| Sem serviços / 50 serviços / textos longos | ver acima; nomes, branches e títulos quebram (`legend` e erros com `wrap-anywhere`); o campo de uma linha rola o texto dentro dele | |
+**Falha.** O editor fica aberto com o digitado, a mensagem em `role="alert"` e os botões "Tentar de novo" e "Descartar". Mensagens: a do campo (vinda de `shared` ou da API), "Não foi possível salvar. Confira sua conexão e tente de novo." e, para data com partes em branco, "Complete a data e a hora.".
 
-**Frase de conflito reaproveitável (história 19).** Título "Outra pessoa alterou este ambiente" e o botão "Recarregar" valem para qualquer edição concorrente. Só o detalhe muda por tela; na 19, que é o cadastro (nome, tipo, ambiente no pipeline), usar "Nada foi salvo. Recarregue para ver os dados atuais." quando o formulário for descartado ao recarregar.
+**Disputa** (outra pessoa mudou o mesmo campo). Nada é gravado: caixa laranja, "Outra pessoa mudou este campo. Agora está X.", com "Salvar o meu" e "Manter o atual". Mudança em outro campo (um deploy durante a digitação, por exemplo) não atrapalha.
 
-**Fechar com o formulário aberto (decisão do usuário, 2026-12-01).**
-- Esc, X ("Fechar") e clique no scrim, **com alteração não salva** (qualquer campo diferente do valor com que o formulário abriu ou foi recarregado), abrem o aviso "Descartar alterações?". **Sem alteração**, fecham direto, sem aviso.
-- "Cancelar" descarta sem perguntar e volta ao detalhe (mesmo com alteração).
-- Aviso: modal pequeno (`role="alertdialog"`, sem X, `max-w-[540px]`) sobre o modal, com seu próprio scrim. Texto: "O que você alterou em :nome ainda não foi salvo e será perdido." (`EnvName inline`). Botões: "Continuar editando" (accent, `> `, **recebe o foco ao abrir**) e "Descartar" (`orange`). Esc e clique no scrim do aviso = "Continuar editando": o aviso fecha e o foco volta ao elemento que o tinha antes do Esc, X ou scrim (o que ficou focado no formulário, ou o X).
-- "Descartar" fecha o aviso e o modal, joga fora o digitado e leva o foco ao link do card (como fechar o modal). O botão voltar do navegador não é tratado pelo aviso (o `?acao` usa `replace`); fica como limite conhecido.
-- Se o salvamento terminar com o aviso aberto, o aviso fecha, vale o sucesso e o foco vai a "Editar". Fechar durante o envio segue a mesma regra (pergunta se houver alteração; o pedido continua).
+**Menu do status.** O status da lateral é um botão "Editar uso: :status", com seta. O menu "Uso" tem "Livre" e "Em uso", com o atual marcado. Em reservado ou bloqueado, antes das opções: "**Este ambiente está reservado.** Aqui você muda só o uso que fica por baixo da reserva; o status continua Reservado." (e o mesmo com "bloqueado" e "do bloqueio"). Recusa, abaixo do status: "Informe o Dev antes de marcar o ambiente em uso.". Passar a Livre não apaga ticket, Dev e QA.
 
-**Sucesso.** O formulário fecha, o modal volta ao detalhe com os dados novos, o card muda (inclusive de coluna) e uma linha `role="status"` só para leitor de tela diz "Ambiente salvo." O foco vai a "Editar". Se o card mudou de coluna, ver o foco do board.
-
-**Ordem do Tab no formulário**, depois da casca (a casca fica `inert` atrás do modal): "Fechar", faixa (se houver "Recarregar"), chip "Livre" e "Em uso" (um só ponto de parada, setas trocam), Chave, Título, Status do ticket, Dev, QA, e por serviço Branch e Deploy, "Salvar alterações", "Cancelar". O corpo do formulário não é `tabIndex={0}`: os campos já são focáveis.
+**Ações e fechar com um campo aberto.** "Usar", "Está em uso", "Restaurar", "Reservar", "Liberar", "Bloquear" e fechar o modal (Esc, X, scrim) salvam antes o campo alterado, num clique só. Se o salvamento falha, ou há disputa, a ação não é feita, o modal não fecha e o foco vai ao campo. Não há aviso "Descartar alterações?" no modal. Limite conhecido: voltar no navegador ou recarregar com um campo aberto perde o digitado.
 
 ### Destino do foco
 | Momento | Foco |
 |---|---|
 | abrir o modal | "Fechar" |
-| "Editar" (abrir o formulário) | primeiro campo: o chip de uso marcado |
-| salvar com sucesso, "Cancelar", ou "Descartar" no aviso | "Editar", se o modal segue aberto (Salvar e Cancelar); "Descartar" fecha o modal e o foco vai ao link do card |
-| salvar com erro de campo | primeiro campo com erro |
-| conflito (409) | "Recarregar" |
-| "Recarregar" concluído | primeiro campo |
-| Esc, X ou scrim com alteração | "Continuar editando" (no aviso); ao continuar, volta a quem tinha o foco |
-| Esc, X ou scrim sem alteração | fecha o modal: link do card |
+| abrir um campo | o controle do editor |
+| Enter, escolha na lista, Esc, "Descartar" ou "Manter o atual" | o valor do campo |
+| sair do campo | onde a pessoa foi |
+| falha ou disputa | fica onde está; ao tentar fechar o modal ou agir, vai ao controle do campo |
+| o botão que tinha o foco some (a ação mudou o status) | "Fechar" |
+| Esc, X ou scrim, sem campo alterado ou depois de salvá-lo | fecha o modal: link do card |
 | fechar o modal (inclusive aberto por link direto) | link do card do ambiente, onde ele estiver; sem card, `h1` "Board" |
 | ambiente não encontrado ou que sumiu com o modal aberto | `h1` "Board" |
 | "Fechar aviso" | `h1` "Board" |
@@ -957,7 +936,7 @@ Um deploy numa branch com ticket preenche o ticket **vazio** do ambiente (origem
 | Sem ticket, tickets diferentes | `App-Drawer-Ticket-Varios` | Hydra sem ticket, serviços no PAY-88 e no PAY-91: card com "Serviços em tickets diferentes: PAY-88 e PAY-91." e modal com o aviso "Ticket não preenchido" |
 
 - **Card:** depois da frase de divergência, no mesmo estilo (`text-[13px] text-bloqueado`), chaves em mono. Até duas chaves; com mais, a primeira e "mais n".
-- **Modal do ambiente:** aviso no alto da coluna principal, depois do de divergência, com `TriangleAlert`. "Deploy em outro ticket": "Fora do ticket do ambiente (PAY-88): batch em PAY-91. Para trocar o ticket, use Editar." "Ticket não preenchido": "Os serviços estão em tickets diferentes: ui, server e menu em PAY-88; batch em PAY-91. Escolha o ticket em Editar." Serviços e chaves em mono, todos listados.
+- **Modal do ambiente:** aviso no alto da coluna principal, depois do de divergência, com `TriangleAlert`. "Deploy em outro ticket": "Fora do ticket do ambiente (PAY-88): batch em PAY-91. Para trocar o ticket, clique nele em “Ligado a”." "Ticket não preenchido": "Os serviços estão em tickets diferentes: ui, server e menu em PAY-88; batch em PAY-91. Escolha o ticket em “Ligado a”." Serviços e chaves em mono, todos listados.
 - O aviso vale mesmo com a validação de consistência desligada (é sobre o ticket). Serviço na própria branch base não conta.
 - **375px:** as frases quebram linha (`wrap-anywhere`), como a de divergência.
 
@@ -973,7 +952,7 @@ Rota `/p/:projeto/historico`. Só reusa componentes e tokens existentes. Referê
 
 ## Ticket vindo do gerenciador (fase 2, história 11)
 
-Reservar e Editar ganham a busca de ticket na conexão de tarefas do projeto. Componente: COMPONENTS.md > "Campo de ticket com busca (TicketField)". Sem conexão de tarefas, as telas ficam como antes.
+Reservar e o campo do ticket no modal têm a busca de ticket na conexão de tarefas do projeto. Componente: COMPONENTS.md > "Campo de ticket com busca (TicketField)". Sem conexão de tarefas, as telas ficam como antes.
 
 | Tela | Artboard | O que muda |
 |---|---|---|
@@ -982,8 +961,8 @@ Reservar e Editar ganham a busca de ticket na conexão de tarefas do projeto. Co
 | Reservar, sem resultado | `App-Reservar-Busca-Vazia` | "Nenhum ticket encontrado para “AC-9999”. A chave digitada vale mesmo assim." |
 | Reservar, falha da busca | `App-Reservar-Busca-Falha` | Ícone de alerta e "Não foi possível buscar no gerenciador de tarefas. Digite a chave e o título." Os campos seguem valendo |
 | Reservar, ticket escolhido | `App-Reservar-Ticket-Ligado` | O bloco do ticket ligado no lugar de "Ticket" e "Título do ticket"; "Digitar à mão" volta aos campos |
-| Editar, busca aberta | `App-Drawer-Editar-Busca` | O campo "Chave" da seção Ticket vira combobox; a lista é mais larga que o campo |
-| Editar, ticket ligado | `App-Drawer-Editar-Ticket-Ligado` | A seção Ticket mostra o bloco do ticket ligado (chave, status e título) no lugar dos três campos |
+| Modal, busca aberta | `App-Ambiente-Ticket-Busca` | O campo "Chave" do ticket em "Ligado a" é o combobox; a lista é mais larga que o campo |
+| Modal, ticket ligado | `App-Ambiente-Ticket-Ligado` | O editor mostra o bloco do ticket ligado (chave, status e título) no lugar da chave e do título |
 
 - Escolher um ticket na lista o **liga** ao gerenciador: título e status não são digitados e a API os relê de tempos em tempos (mudanças entram no Histórico como "Editado", origem Tarefas). Ticket digitado é manual e nunca é consultado.
 - Ticket que a plataforma não encontra ao salvar: erro no campo "Este ticket não foi encontrado no gerenciador de tarefas." Plataforma fora do ar não impede reservar nem editar.

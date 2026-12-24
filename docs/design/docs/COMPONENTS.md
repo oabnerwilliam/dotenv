@@ -125,10 +125,10 @@ Destaque (token pressionado), transição de 200ms:
 - demais: `opacity-88 border-line-subtle`. O 88% é o limite de contraste; não reduzir.
 
 ## Modal largo (`components/ui/LargeModal`)
-`Dialog` no meio da janela (na horizontal e na vertical), `max-w-[1080px]` (token `--container-modal-lg`), altura fixa `min(780px, 100dvh - 5rem)`, fundo `surface`, borda `line-strong`, `rounded-lg`, sombra `0 24px 64px rgb(0 0 0/.6)`, scrim `.72`. Abaixo de `md`, tela cheia. Fica em `z-20`: os modais de ação (`z-30`) abrem por cima. A altura não acompanha o conteúdo: trocar para editar ou aparecer um aviso não move o topo nem o X.
+`Dialog` no meio da janela (na horizontal e na vertical), `max-w-[1080px]` (token `--container-modal-lg`), altura fixa `min(780px, 100dvh - 5rem)`, fundo `surface`, borda `line-strong`, `rounded-lg`, sombra `0 24px 64px rgb(0 0 0/.6)`, scrim `.72`. Abaixo de `md`, tela cheia. Fica em `z-20`: os modais de ação (`z-30`) abrem por cima. A altura não acompanha o conteúdo: abrir um campo ou aparecer um aviso não move o topo nem o X.
 - Movimento (DESIGN.md, "Movimento"): sobe ao entrar e desce ao sair. A saída só anima quando quem usa desmonta o modal dentro de um `AnimatePresence`; enquanto sai, nada nele responde.
 - Topo (fixo): o que o dono mandar à esquerda, ações e o X "Fechar" (44), que recebe o foco na abertura. Gradiente `status/8`.
-- Corpo (rola): focável (`tabIndex={0}`, `role="group"`, "Detalhes do ambiente", anel de foco para dentro), a não ser quando é um formulário. As colunas são de quem usa.
+- Corpo (rola): focável (`tabIndex={0}`, `role="group"`, "Detalhes do ambiente", anel de foco para dentro). As colunas são de quem usa.
 - Rodapé (fixo): fundo `bg`, borda superior `line`, padding `16 20`. Pode ficar montado só para o leitor de tela (`footerHidden`), para a região viva existir antes do texto.
 
 ## Modal do ambiente (`features/environment/EnvModal`)
@@ -136,15 +136,15 @@ Telas `App-Ambiente*`. Textos, estados e foco em SCREENS.md > "Board e modal do 
 - **Topo:** caminho em texto (`slug` do projeto em mono `›` Board `›` `EnvName inline`), 13.5px `fg-muted`; `CopyLinkButton` ("Copiar link do ambiente", `Link` 18, com "Link copiado" em `role="status"`) e o X. Abaixo de `md`, o aviso vai para uma linha própria no topo, sem espremer o caminho (a tela aprovada o mostra ao lado; vale este texto).
 - **Duas colunas a partir de `lg`** (principal e lateral de 380px, fundo `surface-2`, borda esquerda `line`). Abaixo, uma só, nesta ordem: nome, status, ações, avisos, "Ligado a", "Serviços" e "Detalhes".
 - **Nome:** `EnvName lg` e a `Tag` do tipo.
-- **Status** (`StatusBadge`, no alto da lateral): caixa de 44px, `rounded-sm`, borda `status/60`, fundo `status/16`, ponto de 8px e o texto na cor. Só mostra, não é botão.
+- **Status** (`StatusBadge`, no alto da lateral): caixa de 44px, `rounded-sm`, borda `status/60`, fundo `status/16`, ponto de 8px e o texto na cor. No modal é o gatilho do menu de uso (`interactive`: vira `button`, com `ChevronDown` 16 e `status/26` no hover); sem isso só mostra.
 - **Ações** (`EnvActions`), no alto da coluna principal; abaixo de `md`, um botão por linha:
 
 | status | ações |
 |---|---|
-| livre | Reservar (blue), Usar (red), Editar (accent), Bloquear (orange) |
-| reservado | Usar (red, só quem pode), Liberar (green, só quem pode), Editar (accent), Bloquear |
-| em uso | Liberar (green), Editar (accent), Bloquear |
-| bloqueado | Desbloquear (green), Editar (accent) |
+| livre | Reservar (blue), Usar (red), Bloquear (orange) |
+| reservado | Usar (red, só quem pode), Liberar (green, só quem pode), Bloquear |
+| em uso | Liberar (green), Bloquear |
+| bloqueado | Desbloquear (green) |
 
 - **Avisos**, abaixo das ações: `rounded-md border border-bloqueado/32 bg-bloqueado/10 px-3.5 py-3 text-[13.5px]`, ícone laranja 18 (`Lock` no bloqueio, `TriangleAlert` na divergência e no ticket das branches) e título 14px 600 laranja.
 - **Aviso de deploy em ambiente reservado** (`ReservedDeployNote`, sobre o `Note` dos avisos): é o primeiro dos avisos, com `TriangleAlert`, o texto e, para quem pode responder, `> Está em uso` (`Button variant="red"`) e `Foi engano` (`ghost`), lado a lado (um por linha abaixo de `md`). Enviando: `aria-disabled`, sem clique duplo. Falha em `role="alert"`, abaixo dos botões. No card, o mesmo texto numa caixa como a do bloqueio, com `TriangleAlert` 16 `aria-hidden`, sem botão.
@@ -153,21 +153,18 @@ Telas `App-Ambiente*`. Textos, estados e foco em SCREENS.md > "Board e modal do 
   - **Serviços** (`ServicesTable`): `<table class="w-full table-fixed">` numa caixa `overflow-hidden rounded-md border border-line`; colunas 96 / resto / 104 / 110px (abaixo de `lg`, a última tem 40px; abaixo de `md`: 72 / resto / 76 / 34); cabeçalho 36px `bg-surface`, 12px `fg-muted`; linhas de no mínimo 52px; serviço mono 600 13px (`th scope="row"`); branch mono 13px `fg-soft`, inteira (`wrap-anywhere`), com a `OriginTag` embaixo; deploy 13px `fg-muted`; situação com ícone e, a partir de `lg`, "Alinhado", "Diverge" ou "Sem branch" (antes, o texto é só para o leitor de tela); linha divergente com fundo `bloqueado/7`.
 - **Detalhes** (`DetailsPanel`, na lateral): caixa `rounded-md border border-line bg-surface`, título 14px 600 e um `dl` de linhas de no mínimo 52px, rótulo de 96px 13px `fg-muted`, valor 14px; pessoas com `Avatar` 32; a `OriginTag` à direita. Abaixo da caixa, a nota 12.5px `fg-muted`.
 
-## Formulário de edição do ambiente (`features/environment/EditForm`)
-Só primitivos e tokens existentes (`Field`, `Button`, `Banner`, `Tag`, `EnvName`, `Modal`). Textos, estados e foco em SCREENS.md > "Editar informações do ambiente".
+## Campos editáveis do ambiente (`features/environment/inline`)
+Edição no lugar, um campo por vez (fase 2, história 30, ADR 0016). Textos, estados e foco em SCREENS.md > "Editar no modal do ambiente". Só primitivos e tokens existentes.
 
-- A coluna principal do modal vira um `<form class="flex flex-col gap-7">` (`gap-6` abaixo de `md`), e o corpo perde o `tabIndex`. Seções como as do detalhe (`EnvSection`), `gap-4` dentro delas. Rodapé do modal com "Salvar alterações" (`accent`, `type="submit"`, `form="..."`), "Cancelar" (`ghost`) e a linha `role="status"`; abaixo de `md`, um botão por linha.
-- Nota "Manual": na lateral, 12.5px `fg-muted` com `Tag` "Manual" inline; a lateral mostra só o status e ela.
-- Caixa informativa (aviso do uso por baixo): `flex gap-2.5 rounded-lg border border-line-strong bg-surface px-3.5 py-3 text-[13.5px] text-fg-soft`, `Info` 16 `fg-muted`, título em `strong text-fg`. É informação, não alerta: sem laranja e sem `role="alert"`.
-- **Chips de uso** (radio em chips, o mesmo padrão do prazo da reserva): `min-h-11 px-4 rounded-sm border border-line-strong`, `role="radiogroup"` com `aria-labelledby` do título e `aria-describedby` da dica. Marcado: `Check` 14 e a cor do status (`livre` em "Livre", `uso` em "Em uso") com fundo `status/12` e texto `font-semibold`. O `<input type="radio">` fica por cima do chip (`absolute -inset-px opacity-0`), para o alvo ter a altura do chip; o foco aparece no chip (`has-[:focus-visible]`).
-- **Campo** é o `Field` de sempre (rótulo 13/600, 48px, dica 12.5). Mono em chave, status do ticket, branch e data; Inter em título, Dev e QA. Erro: borda `uso`, `TriangleAlert` 14 e a mensagem (`role="alert"`, `wrap-anywhere`). Dica de uma frase única da seção (`f-help` = `text-[12.5px] text-fg-muted`).
-- **Dev e QA (`PersonField`, fase 2, história 20):** combobox ARIA 1.2, o mesmo desenho do ticket: `role="combobox"` com `aria-controls`, `aria-expanded` e `aria-activedescendant`, e lista (`role="listbox"`, opções de 44px) com os nomes de `useMembers()` que contêm o texto digitado, sem diferenciar caixa. Abre ao focar, ao digitar e com a seta para baixo; setas movem, Enter escolhe sem enviar o formulário, Esc fecha só a lista (`data-popup-open`), clique escolhe. Nome digitado por inteiro fecha a lista. Texto livre sempre vale e a caixa digitada é mantida. Região `role="status"` anuncia "N sugestões". `autocomplete="off"`, `spellcheck="false"`.
-- **Data de deploy:** `<input type="datetime-local">` com `color-scheme: dark`, mono 14 e a mesma altura 48. O rótulo diz "Deploy (horário local)". O valor mostrado é no fuso do navegador; o enviado é ISO UTC (`lib/tempo`).
-- **Bloco por serviço:** `<fieldset class="rounded-lg border border-line p-3.5 flex flex-col gap-3 min-w-0">` com `<legend>` mono 13/600 `wrap-anywhere`; dentro, linha `flex flex-wrap gap-4` com "Branch" (`flex-[1_1_220px]`) e "Deploy" (`flex-[0_1_180px]`, `basis-full` abaixo de `md`). A ligação do nome ao campo é a `legend`, por isso os rótulos "Branch" e "Deploy (horário local)" se repetem.
-- Linha "Chave"/"Título" do ticket: chave `flex-[0_1_180px]`, título `flex-[1_1_220px]`.
-- **Faixa do formulário** (`Banner` laranja, `role="alert"`): falha geral sem botão; conflito com "Recarregar" (`Button orange size="sm"`, `RefreshCw` 16, 44px). O título do conflito, "Outra pessoa alterou este ambiente", é a frase reaproveitável pela história 19.
-- **Aviso "Descartar alterações?"** (`components/ui/DiscardDialog`, sem X; usado também ao sair das Regras, navegação 02): `role="alertdialog"`, `max-w-[540px]`, título 20/600, uma frase (aqui com `EnvName inline`) e botões "Continuar editando" (`accent`, `> `, foco inicial) e "Descartar" (`orange`), `flex-auto`. Esc e scrim = "Continuar editando". Escurece o modal do ambiente com o mesmo scrim dos modais.
-- Estado "enviando": botão com `aria-disabled="true"` e linha `role="status"` "Salvando o ambiente…" (regra geral de "Button" > Em envio).
+- **`InlineField`:** fechado, um `button` com `min-h-11 min-w-11 rounded-sm border-transparent`, hover `border-line-strong bg-surface-hover-2`; a margem negativa alinha o texto com o que não se edita. No toque e abaixo de `md`, sublinhado `decoration-dashed decoration-fg-muted`. O prefixo "Editar :campo: " é `sr-only`. Aberto, uma coluna `gap-2`: o editor, "Salvando…" (12.5px `fg-muted`), o erro (`FieldError`, com "Tentar de novo" `accent size="row"` e "Descartar" `ghost`) ou a disputa (caixa `border-bloqueado/32 bg-bloqueado/10`, `TriangleAlert` 18, com "Salvar o meu" `orange` e "Manter o atual" `ghost`). A variante `compact` não aumenta a altura da linha da tabela.
+- **Onde abre:** nos "Detalhes", a linha do campo passa a uma coluna; na tabela "Serviços", a célula ocupa as três últimas colunas (duas sem validação de consistência) e as vizinhas se escondem.
+- **`UsageMenu`:** Radix `DropdownMenu` sobre o `StatusBadge`, itens `menuitemradio` de 44px com o ponto do status e `Check`; painel `w-72`, com o desenho do menu do usuário.
+- **`InlineEdits`:** o que os campos dividem: envios em fila, o anúncio para o leitor de tela e o "salve o aberto antes de seguir" (`settle`), usado pelas ações e por fechar o modal. Fora dele, `settle` não faz nada.
+- **Dev e QA (`PersonField`, fase 2, história 20):** combobox ARIA 1.2, o mesmo desenho do ticket: `role="combobox"` com `aria-controls`, `aria-expanded` e `aria-activedescendant`, e lista (`role="listbox"`, opções de 44px) com os nomes de `useMembers()` que contêm o texto digitado, sem diferenciar caixa. Abre ao focar, ao digitar e com a seta para baixo; setas movem, Enter escolhe, Esc fecha só a lista (`data-popup-open`), clique escolhe. Nome digitado por inteiro fecha a lista. Texto livre sempre vale e a caixa digitada é mantida. Região `role="status"` anuncia "N sugestões". `autocomplete="off"`, `spellcheck="false"`.
+- **Data de deploy:** `<input type="datetime-local">` com `color-scheme: dark`, mono 14 e altura 48. O rótulo diz "Deploy de :serviço (horário local)". O valor mostrado é no fuso do navegador; o enviado é ISO UTC (`lib/tempo`).
+
+## Aviso "Descartar alterações?" (`components/ui/DiscardDialog`)
+Sem X; usado ao sair das Regras (navegação 02). `role="alertdialog"`, `max-w-[540px]`, título 20/600, uma frase e botões "Continuar editando" (`accent`, `> `, foco inicial) e "Descartar" (`orange`), `flex-auto`. Esc e scrim = "Continuar editando".
 
 ## Modal
 Centralizado, `max-w-[540px]`, fundo `surface`, borda `line-strong`, `rounded-lg`, sombra `0 24px 64px rgb(0 0 0/.6)`. Cabeçalho (título 20px/600 + X 44), corpo padding 20 com gap 18, rodapé com borda superior. Título de ação com `EnvName md` ("Reservar `> vega`"). Primeira linha do corpo: `EnvName sm` + Tag + status + ticket.
@@ -236,7 +233,7 @@ Quando o painel é a página inteira, o título é `h1` (prop `headingLevel`; pa
 Dialog 640px, `rounded-lg`, campo de 56px; grupos com rótulo 12/600 `fg-muted`; itens de 48px; selecionado `bg-accent/10 text-accent`; rodapé com `kbd` (mono 11px, borda `line-strong`). Usar `cmdk`.
 
 ## Campo de ticket com busca (TicketField)
-Em `src/components/env/`. Usado em Reservar e em Editar (fase 2, história 11). Telas: `App-Reservar`, `App-Reservar-Buscando`, `App-Reservar-Busca-Vazia`, `App-Reservar-Busca-Falha`, `App-Reservar-Ticket-Ligado`, `App-Drawer-Editar-Busca`, `App-Drawer-Editar-Ticket-Ligado`. Só tokens existentes; a lista tem a aparência do Select aberto (`App-Select-Aberto`).
+Em `src/components/env/`. Usado em Reservar e no campo do ticket do modal (fase 2, histórias 11 e 30). No modal: `hideLinkedLabel` (o rótulo "Ticket" só para leitor de tela), `readOnly` e `invalid` durante o envio e na falha. Telas: `App-Reservar`, `App-Reservar-Buscando`, `App-Reservar-Busca-Vazia`, `App-Reservar-Busca-Falha`, `App-Reservar-Ticket-Ligado`, `App-Ambiente-Ticket-Busca`, `App-Ambiente-Ticket-Ligado`. Só tokens existentes; a lista tem a aparência do Select aberto (`App-Select-Aberto`).
 
 - **Sem conexão de tarefas** (a busca responde `available: false`): é o `Field` de hoje, sem ícone e sem lista.
 - **Combobox** (padrão ARIA 1.2, `role="combobox"`, `aria-autocomplete="list"`, `aria-expanded`, `aria-controls`, `aria-activedescendant`): `Field` mono com ícone de lupa (`aria-hidden`) à esquerda; foco aberto com borda `accent` e anel `accent/15`. A busca sai 300 ms depois da última tecla e só com 2 caracteres ou mais.
