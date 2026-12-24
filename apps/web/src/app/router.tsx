@@ -11,6 +11,7 @@ import { LoginPage } from '../pages/LoginPage';
 import { LandingGate } from './LandingGate';
 import { AppShell } from './layout/AppShell';
 import { lazyPage, PageChunk } from './layout/PageChunk';
+import { PageEnter } from './layout/PageEnter';
 import { RequireMember, RequireState } from './RequireMember';
 
 // O que a pessoa vê logo ao entrar (board, início e login) vai no primeiro arquivo. O resto
@@ -200,7 +201,11 @@ export const routes: RouteObject[] = [
           // O board continua montado com o modal do ambiente por cima: ele mesmo lê o
           // endereço, e as filhas não desenham nada.
           {
-            element: <BoardPage />,
+            element: (
+              <PageEnter>
+                <BoardPage />
+              </PageEnter>
+            ),
             children: [
               { index: true, element: null },
               { path: 'ambientes/:ambiente', element: null },

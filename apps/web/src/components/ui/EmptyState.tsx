@@ -27,7 +27,10 @@ export function EmptyState({
   hint,
 }: EmptyStateProps) {
   return (
-    <div className="flex min-h-[560px] w-full max-w-content items-center justify-center rounded-lg border border-dashed border-line-strong bg-surface-2 p-5 md:p-8">
+    <div
+      data-fall=""
+      className="flex min-h-[560px] w-full max-w-content items-center justify-center rounded-lg border border-dashed border-line-strong bg-surface-2 p-5 md:p-8"
+    >
       <div className="flex w-full max-w-[520px] min-w-0 flex-col items-start gap-4">
         {Icon && (
           <span className="flex size-14 items-center justify-center rounded-lg border border-line-strong bg-surface text-fg-muted">

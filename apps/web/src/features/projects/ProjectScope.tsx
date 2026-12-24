@@ -1,6 +1,7 @@
 import type { Project } from '@env/shared';
 import { createContext, Fragment, useContext, useState } from 'react';
 import { Outlet, useParams } from 'react-router';
+import { PageEnter } from '../../app/layout/PageEnter';
 import { ProjectNotFound } from './ProjectNotFound';
 import { ProjectsLoading } from './ProjectsStates';
 import { useProjects } from './useProjects';
@@ -23,7 +24,11 @@ export function ProjectScope() {
   if (!project) {
     // A lista está sendo atualizada: o projeto ainda pode aparecer.
     if (isFetching) return <ProjectsLoading />;
-    return <ProjectNotFound slug={projeto} vanished={shown === projeto} />;
+    return (
+      <PageEnter>
+        <ProjectNotFound slug={projeto} vanished={shown === projeto} />
+      </PageEnter>
+    );
   }
 
   return (

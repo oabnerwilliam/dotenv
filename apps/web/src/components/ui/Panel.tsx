@@ -26,6 +26,8 @@ export function Panel({ title, headingRef, labelledBy, children, ...focusEvents 
   return (
     <section
       {...focusEvents}
+      data-fall=""
+      data-fall-group=""
       aria-labelledby={headingId}
       className="flex w-full max-w-[1000px] flex-col gap-4 rounded-lg border border-line bg-surface-2 p-5"
     >

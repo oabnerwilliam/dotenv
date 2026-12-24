@@ -16,6 +16,7 @@ import { Banner } from '../../components/ui/Banner';
 import { Button } from '../../components/ui/Button';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { AuthLayout } from './AuthLayout';
+import { PageEnter } from './PageEnter';
 
 /** O arquivo de uma tela não carregou. É o único erro que a fronteira daqui segura. */
 class ChunkLoadError extends Error {
@@ -119,7 +120,8 @@ export function PageChunk({ children, frame }: PageChunkProps) {
       {/* Uma fronteira por página: a troca de rota acontece numa transição, e uma fronteira já
           revelada seguraria a tela anterior em vez de avisar que a próxima está vindo. */}
       <Suspense key={pathname} fallback={framed(<PageLoading />)}>
-        {children}
+        {/* As telas de acesso não têm a casca, e não animam. */}
+        {frame ? children : <PageEnter>{children}</PageEnter>}
         <PageReady />
       </Suspense>
     </ChunkBoundary>

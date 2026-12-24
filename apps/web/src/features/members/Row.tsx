@@ -18,7 +18,10 @@ type RowProps = {
 
 export function Row({ avatar, title, detail, role, actions }: RowProps) {
   return (
-    <li className="flex min-h-[52px] flex-wrap items-center gap-x-4 gap-y-2 border-t border-line-subtle py-3 last:pb-0">
+    <li
+      data-fall=""
+      className="flex min-h-[52px] flex-wrap items-center gap-x-4 gap-y-2 border-t border-line-subtle py-3 last:pb-0"
+    >
       <div className="flex min-w-0 flex-1 basis-full items-center gap-3 md:basis-[260px]">
         {avatar}
         <div className="flex min-w-0 flex-col gap-0.5">

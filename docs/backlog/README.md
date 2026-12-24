@@ -43,7 +43,7 @@ Não tem tarefas, testes detalhados nem critérios de aceite fechados: isso entr
 | Fase 2 | 18 | 4 | 7 | 29 (a 18 não existe) |
 | Fase 3 | 8 | 0 | 1 | 9 |
 | Fase 4 | 5 | 0 | 0 | 5 (a 01 foi dividida em 01a, 01b e 01c) |
-| Manutenção | 10 | 4 | 4 | 18 |
+| Manutenção | 11 | 4 | 3 | 18 |
 | Navegação | 5 | 0 | 0 | 5 |
 | Onboarding | 0 | 2 | 0 | 2 |
 
@@ -71,7 +71,7 @@ Ordem geral de prioridade entre as trilhas, definida pelo usuário em 2026-12-11
 Ainda não entraram na ordem de prioridade; entram quando o usuário decidir.
 
 - **Fase 2:** [23](fase-2/23-ligar-observacoes-guardadas.md) (a implementar), [27](fase-2/27-identidade-e-atribuir-a-mim.md) (a dependência da nav 04 já está cumprida), [22](fase-2/22-varias-branches-base.md), [13](fase-2/13-sync-na-interface.md) e os adaptadores [14](fase-2/14-adaptador-gitlab.md) a [17](fase-2/17-adaptador-taiga.md) (quando uma equipe pedir).
-- **Chore:** [06 Ajustes de interface](chore/06-ajustes-de-interface.md) (a planejar; tem mudança visual grande, que volta para o usuário aprovar), [14 Limite por token de ingestão](chore/14-limite-por-token-de-ingestao.md) (a planejar) e, depois da 16, o movimento nos [outros modais](chore/17-movimento-nos-modais.md) (17) e na [troca de rotas](chore/18-movimento-entre-rotas.md) (18), a planejar.
+- **Chore:** [06 Ajustes de interface](chore/06-ajustes-de-interface.md) (a planejar; tem mudança visual grande, que volta para o usuário aprovar), [14 Limite por token de ingestão](chore/14-limite-por-token-de-ingestao.md) (a planejar) e, depois da 16, o movimento nos [outros modais](chore/17-movimento-nos-modais.md) (17, a planejar).
 - **Fase 3** (em execução, à frente desta fila): a publicação em VPS com Docker, [seis histórias sequenciais](fase-3/README.md) ([spec da infra](../superpowers/specs/2026-12-01-infra-vps-design.md)).
 - **Fase 4:** [01 Entrar em uma equipe ou criar a sua](fase-4/01-entrar-ou-criar-equipe.md), dividida em [01a](fase-4/01a-isolamento-e-spec.md) e [01b](fase-4/01b-criar-equipe-aberta.md) (concluídas) e [01c](fase-4/01c-entrar-em-equipe.md) (concluídas); [02 Aviso do pipeline por OIDC](fase-4/02-aviso-do-pipeline-por-oidc.md) (concluída); [03 Action com endereço embutido e `project` opcional](fase-4/03-action-com-endereco-embutido.md) (concluída).
 - **Pendências** sem história: [`pendencias.md`](pendencias.md).
@@ -174,7 +174,7 @@ Seis histórias **em sequência** (cada PR depende do anterior), mais a 07 (sem 
 | [06](chore/06-ajustes-de-interface.md) | Ajustes de interface (tabela de deploys, dicas dos campos, cards compactos do board) | chore | a planejar | — |
 | [14](chore/14-limite-por-token-de-ingestao.md) | Limite por token de ingestão e poda do Histórico | chore | a planejar | — |
 | [17](chore/17-movimento-nos-modais.md) | Mesmo movimento nos outros modais | chore | a planejar | — |
-| [18](chore/18-movimento-entre-rotas.md) | Movimento na troca de rotas | chore | a planejar | — |
+| [18](chore/18-movimento-entre-rotas.md) | Movimento na troca de rotas | chore | concluída | — |
 
 ---
 

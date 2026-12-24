@@ -67,7 +67,27 @@ As etapas 2 e 3 têm esqueleto (chores [17](../../backlog/chore/17-movimento-nos
 |---|---|---|
 | 1. Modal do ambiente | esta | — |
 | 2. Outros modais | `Modal`, `ConfirmModal`, `DiscardDialog` e os formulários que os usam, com o mesmo movimento | se também vão para o meio da tela; se a base vira um componente comum |
-| 3. Troca de rotas | o conteúdo da página anima; a nav e o menu lateral ficam parados | o tipo de transição; se a página antiga sai antes de a nova entrar; foco e telas que carregam sob demanda |
+| 3. Troca de rotas | o conteúdo da página anima; a nav e o menu lateral ficam parados | decidido em "Troca de rotas", abaixo |
+
+## Troca de rotas (etapa 3, decidida em 2026-12-24)
+
+**Caminhos considerados** (o usuário comparou os dois primeiros num protótipo clicável):
+
+| Caminho | Troca | Decisão |
+|---|---|---|
+| **A.** Só a página nova entra | Sem espera depois do clique; simples | **Escolhido** |
+| **B.** A antiga sai, depois a nova entra | Mais contínuo, mas cada clique espera 180ms e é preciso segurar a tela antiga com o endereço já trocado | Descartado |
+
+Para o A, CSS puro também bastaria. Fica a `motion`, decisão do usuário de 2026-12-17, com os valores no mesmo arquivo dos modais.
+
+- Ao trocar, a página nova sobe 8px com fade, em 250ms, na curva de entrada do modal. Não há saída.
+- **Primeira abertura** (também comparada no protótipo, entre sem animação, igual à troca, elementos caindo e "o app se monta"): os **elementos caem** um atrás do outro, feito em CSS. A recomendação era "o app se monta", por ser mais curta; o usuário preferiu a queda.
+- **Entrar num projeto** também derruba as peças (decidido no mesmo dia, depois de ver o app rodando): ao trocar de projeto ou ao vir das telas da equipe. Dentro do projeto, as telas só sobem.
+- Vale só dentro da casca (board, Histórico, Configurações, equipe e o início sem projeto). Login, onboarding e páginas públicas ficam como estão.
+- Página nova começa no topo; o "Voltar" do navegador devolve a rolagem onde a pessoa estava (`ScrollRestoration` do react-router).
+- Não animam: abrir ou fechar um ambiente, mudanças só na busca do endereço e o que aparece depois de a queda terminar.
+- Movimento reduzido: sem animação.
+- **Seria um fracasso se:** o clique parecesse mais lento; o foco se perdesse; uma página ou um card ficasse invisível; ou o board piscasse ao abrir um ambiente.
 
 ## Telas e documentos
 - `docs/design/screens/App-Ambiente*.html`: modal no meio, com a altura fixa.

@@ -1,6 +1,6 @@
 // A casca presa (nav que some e volta, menu lateral preso) e o menu redimensionável, de ponta a
 // ponta: navegador, web, API e banco de testes.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   expectAccessibleScreen,
   expectNoHorizontalScroll,
@@ -483,5 +483,128 @@ test.describe('375px', () => {
     await scrollBy(page, -200);
     await navShown(page);
     await expect(banner(page)).toBeInViewport();
+  });
+});
+
+test.describe('movimento entre as páginas', () => {
+  test.use({ viewport: DESKTOP });
+
+  const card = (page: Page, name: string) => page.getByRole('article', { name, exact: true });
+  const scrollY = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
+  const opening = (page: Page) => page.locator('[data-falling]');
+
+  /** O board longo, aberto do zero e já assentado. */
+  async function openLongBoard(page: Page) {
+    await longPage(page);
+    await page.goto('/p/atlas');
+    await expect(card(page, 'hml-01')).toBeVisible();
+    await expect(opening(page)).toHaveCount(0);
+  }
+
+  test('os cards caem na primeira abertura, e depois o que aparece não cai', async ({ page }) => {
+    await longPage(page);
+    await page.goto('/p/atlas');
+
+    await expect(card(page, 'hml-02')).toHaveCSS('animation-name', 'fall');
+    await expect(opening(page)).toHaveCount(0);
+    await expect(card(page, 'hml-02')).toHaveCSS('opacity', '1');
+
+    // Reservado, o card é recriado em outra coluna: aparece no lugar, sem cair.
+    await page.getByRole('link', { name: 'Reservar hml-02', exact: true }).click();
+    const reserve = page.getByRole('dialog', { name: 'Reservar hml-02', exact: true });
+    await reserve.getByRole('radio', { name: '4 horas', exact: true }).click();
+    await reserve.getByRole('button', { name: /Confirmar reserva/ }).click();
+    await expect(reserve).toBeHidden();
+    await button(page, 'Fechar').click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(card(page, 'hml-02')).toHaveAttribute('data-status', 'reservado');
+    await expect(card(page, 'hml-02')).toHaveCSS('animation-name', 'none');
+  });
+
+  /** Lido uma vez só: depois que a abertura fecha, nada cai de qualquer jeito. */
+  const fall = (piece: Locator) =>
+    piece.evaluate((element) => ({
+      opening: element.closest('[data-falling]') !== null,
+      animation: getComputedStyle(element).animationName,
+      delay: getComputedStyle(element).animationDelay,
+    }));
+
+  test('entrar num projeto derruba as peças de novo', async ({ page }) => {
+    await openLongBoard(page);
+    await openNewProject(page);
+    await textbox(page, 'Nome do projeto').fill('Lyra');
+    await textbox(page, 'Nome do projeto').press('Enter');
+    await expect(page).toHaveURL('/p/lyra');
+    await expect(opening(page)).toHaveCount(0);
+
+    await goToProject(page, 'atlas');
+
+    await expect(card(page, 'hml-02')).toHaveCSS('animation-name', 'fall');
+  });
+
+  test('com movimento reduzido, nada cai', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await longPage(page);
+    await page.goto('/p/atlas');
+    await expect(card(page, 'hml-01')).toBeVisible();
+
+    expect(await fall(card(page, 'hml-01'))).toMatchObject({ opening: true, animation: 'none' });
+  });
+
+  test('numa lista longa, nenhuma peça espera mais de 12 passos', async ({ page }) => {
+    await longPage(page);
+    await page.goto('/p/atlas');
+    // O último card da segunda coluna ocupada: grupo e posição somados passam de 12.
+    const last = card(page, 'hml-39');
+    await expect(last).toBeVisible();
+
+    expect(await fall(last)).toEqual({ opening: true, animation: 'fall', delay: '0.54s' });
+  });
+
+  test('página nova começa no topo, e o Voltar devolve a posição', async ({ page }) => {
+    await openLongBoard(page);
+    const menu = sidebar(page);
+    const settings = menu.getByRole('link', { name: 'Ambientes', exact: true });
+    const board = menu.getByRole('link', { name: 'Board', exact: true });
+
+    // Uma ida e volta antes: com a tela e os dados já carregados, o destino nasce longo. Numa
+    // página curta o navegador sobe sozinho, e o teste não provaria nada.
+    await menu.getByRole('button', { name: 'Configurações' }).click();
+    await settings.click();
+    await expect(page.getByText('hml-40', { exact: true })).toBeAttached();
+    await board.click();
+    await expect(card(page, 'hml-01')).toBeVisible();
+
+    await scrollBy(page, 600);
+    await navHidden(page);
+    const left = await scrollY(page);
+    expect(left).toBeGreaterThan(0);
+
+    await settings.click();
+
+    await expect(heading(page, 'Ambientes')).toBeVisible();
+    await expect.poll(() => scrollY(page)).toBe(0);
+    await navShown(page);
+    await expect(page.locator('[data-page-enter]')).toHaveCSS('opacity', '1');
+
+    await page.goBack();
+    await expect(heading(page, 'Board')).toBeVisible();
+    await expect.poll(() => scrollY(page)).toBe(left);
+  });
+
+  test('abrir e fechar um ambiente no meio da página não mexe na rolagem', async ({ page }) => {
+    await openLongBoard(page);
+    const link = page.getByRole('link', { name: 'hml-11', exact: true });
+    await link.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+    const before = await scrollY(page);
+    expect(before, 'o card precisa estar abaixo da dobra').toBeGreaterThan(0);
+
+    await link.click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    expect(await scrollY(page)).toBe(before);
+
+    await button(page, 'Fechar').click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(await scrollY(page)).toBe(before);
   });
 });
