@@ -1,6 +1,6 @@
 # Backlog — visão geral
 
-**Atualizado em:** 2026-12-23 (história 25 da fase 2 concluída) · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
+**Atualizado em:** 2026-12-23 (onboarding planejado e na fila) · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
 
 ## Como as pastas se chamam
 
@@ -10,7 +10,7 @@ Aqui as pastas são chamadas de **trilhas**. Cada trilha reúne histórias de um
 |---|---|---|---|
 | **Fase** | `fase-1/`, `fase-2/`, `fase-3/`, `fase-4/` | Um marco do produto, com spec própria. As histórias entregam funcionalidade nova (a fase 3 entrega infraestrutura, sem mudar o produto). | `NN` (recomeça a cada fase); `feat/f2-NN-slug`, `chore/f3-NN-slug`, `feat/f4-NN-slug` |
 | **Manutenção** (chore) | `chore/` | Ajustes, correções e processo, sem spec própria. Cada item é pequeno e de ordem livre. | `NN`; `chore/…` ou `fix/…` |
-| **Iniciativa** | `navegacao/` | Um tema que atravessa várias telas, dividido em histórias **sequenciais**, com spec própria. | `NN`; `feat/nav-NN-slug` |
+| **Iniciativa** | `navegacao/`, `onboarding/` | Um tema que atravessa várias telas, dividido em histórias **sequenciais**, com spec própria. | `NN`; `feat/nav-NN-slug`, `feat/onb-NN-slug` |
 
 Também há [`pendencias.md`](pendencias.md): sugestões e limites conhecidos que ainda não viraram história.
 
@@ -45,6 +45,7 @@ Não tem tarefas, testes detalhados nem critérios de aceite fechados: isso entr
 | Fase 4 | 5 | 0 | 0 | 5 (a 01 foi dividida em 01a, 01b e 01c) |
 | Manutenção | 10 | 4 | 4 | 18 |
 | Navegação | 5 | 0 | 0 | 5 |
+| Onboarding | 0 | 2 | 0 | 2 |
 
 Nada em desenvolvimento. A landing page ([09 da fase 3](fase-3/09-landing-page.md)) saiu no [PR #134](https://github.com/oabnerwilliam/dotenv/pull/134). O app está publicado na VPS (fase 3), e três testes do Deploy ficaram em [`pendencias.md`](pendencias.md). O restante espera a vez.
 
@@ -58,11 +59,13 @@ Ordem geral de prioridade entre as trilhas, definida pelo usuário em 2026-12-11
 |---|---|---|---|
 | 1 | Chore · [08 Título e status do ticket junto da chave](chore/08-titulo-do-ticket-junto-da-chave.md) e [09 Consulta de tickets não apaga o pedido de nova leitura](chore/09-ticketsync-reset-no-meio.md) | a implementar | Irmãs (o mesmo relato de 2026-12-10): um PR só, com o plano na 08 (2026-12-23). |
 | 2 | Fase 2 · [29 Regras em seções](fase-2/29-regras-em-secoes.md) | a implementar | Plano aprovado em 2026-12-23. Antes da 26, que ganha uma seção na mesma página. |
-| 3 | Fase 2 · [30 Editar no modal do ambiente](fase-2/30-edicao-no-modal.md) | a implementar | Plano aprovado em 2026-12-23. As telas voltam para aprovação antes do código. |
-| 4 | Fase 2 · [26 Liga/desliga das automações por projeto](fase-2/26-liga-desliga-das-automacoes.md) | a implementar | Plano aprovado em 2026-12-11; conferir antes a seção "Antes de implementar" (mudanças da 25 e da 29). |
-| 5 | Fase 2 · [28 "Atualizar o board" roda as leituras](fase-2/28-atualizar-board-roda-leituras.md) | a planejar | Planejar. Dependências (07, 11, 12, 24) todas concluídas. |
-| 6 | Chore · [11 Paginação dos "Deploys recentes"](chore/11-paginacao-dos-deploys-recentes.md) | a implementar | Plano aprovado em 2026-12-10. A nav 02, de que dependia, já foi entregue: a paginação fica na subpágina "Aviso do pipeline". |
-| 7 | Chore · [10 Sem resumo "1/1 alinhado" com um só serviço](chore/10-sem-resumo-com-um-servico.md) | a implementar | Decidido em 2026-12-10 (opção B). |
+| 3 | Onboarding · [01 Textos e dicas](onboarding/01-textos-e-dicas.md) | a implementar | Plano aprovado em 2026-12-23. Depois da 29; começa conferindo as permissões com um token real e pelas telas. |
+| 4 | Onboarding · [02 Guia do admin e tour do membro](onboarding/02-guia-e-tour.md) | a implementar | Plano aprovado em 2026-12-23. Depois da 01. |
+| 5 | Fase 2 · [30 Editar no modal do ambiente](fase-2/30-edicao-no-modal.md) | a implementar | Plano aprovado em 2026-12-23. As telas voltam para aprovação antes do código. |
+| 6 | Fase 2 · [26 Liga/desliga das automações por projeto](fase-2/26-liga-desliga-das-automacoes.md) | a implementar | Plano aprovado em 2026-12-11; conferir antes a seção "Antes de implementar" (mudanças da 25 e da 29). |
+| 7 | Fase 2 · [28 "Atualizar o board" roda as leituras](fase-2/28-atualizar-board-roda-leituras.md) | a planejar | Planejar. Dependências (07, 11, 12, 24) todas concluídas. |
+| 8 | Chore · [11 Paginação dos "Deploys recentes"](chore/11-paginacao-dos-deploys-recentes.md) | a implementar | Plano aprovado em 2026-12-10. A nav 02, de que dependia, já foi entregue: a paginação fica na subpágina "Aviso do pipeline". |
+| 9 | Chore · [10 Sem resumo "1/1 alinhado" com um só serviço](chore/10-sem-resumo-com-um-servico.md) | a implementar | Decidido em 2026-12-10 (opção B). |
 
 ### Fora da fila (sem ordem definida)
 
@@ -107,9 +110,9 @@ Ainda não entraram na ordem de prioridade; entram quando o usuário decidir.
 | # | História | Estado | Fila |
 |---|---|---|---|
 | [29](fase-2/29-regras-em-secoes.md) | Regras em seções, com a liberação automática no topo | a implementar | 2 |
-| [30](fase-2/30-edicao-no-modal.md) | Editar os campos direto no modal do ambiente | a implementar | 3 |
-| [26](fase-2/26-liga-desliga-das-automacoes.md) | Liga/desliga das automações por projeto | a implementar | 4 |
-| [28](fase-2/28-atualizar-board-roda-leituras.md) | "Atualizar o board" roda as leituras e a regra do merge (admin) | a planejar | 5 |
+| [30](fase-2/30-edicao-no-modal.md) | Editar os campos direto no modal do ambiente | a implementar | 5 |
+| [26](fase-2/26-liga-desliga-das-automacoes.md) | Liga/desliga das automações por projeto | a implementar | 6 |
+| [28](fase-2/28-atualizar-board-roda-leituras.md) | "Atualizar o board" roda as leituras e a regra do merge (admin) | a planejar | 7 |
 | [23](fase-2/23-ligar-observacoes-guardadas.md) | Ligar deploys guardados a ambientes e serviços novos | a implementar | — |
 | [27](fase-2/27-identidade-e-atribuir-a-mim.md) | Identidade do membro nas plataformas e "atribuir a mim" (a nav 04 já foi entregue) | a planejar | — |
 | [22](fase-2/22-varias-branches-base.md) | Várias branches base por serviço | a planejar | — |
@@ -167,8 +170,8 @@ Seis histórias **em sequência** (cada PR depende do anterior), mais a 07 (sem 
 |---|---|---|---|---|
 | [08](chore/08-titulo-do-ticket-junto-da-chave.md) | Título e status do ticket chegam junto da chave (irmã da 09) | chore | a implementar | 1 |
 | [09](chore/09-ticketsync-reset-no-meio.md) | A consulta de tickets não apaga o pedido de nova leitura (irmã da 08) | fix | a implementar | 1 |
-| [11](chore/11-paginacao-dos-deploys-recentes.md) | Paginação dos "Deploys recentes" (5 por página; na subpágina "Aviso do pipeline") | chore | a implementar | 6 |
-| [10](chore/10-sem-resumo-com-um-servico.md) | Sem resumo "1/1 alinhado" quando o ambiente tem um só serviço | chore | a implementar | 7 |
+| [11](chore/11-paginacao-dos-deploys-recentes.md) | Paginação dos "Deploys recentes" (5 por página; na subpágina "Aviso do pipeline") | chore | a implementar | 8 |
+| [10](chore/10-sem-resumo-com-um-servico.md) | Sem resumo "1/1 alinhado" quando o ambiente tem um só serviço | chore | a implementar | 9 |
 | [06](chore/06-ajustes-de-interface.md) | Ajustes de interface (tabela de deploys, dicas dos campos, cards compactos do board) | chore | a planejar | — |
 | [14](chore/14-limite-por-token-de-ingestao.md) | Limite por token de ingestão e poda do Histórico | chore | a planejar | — |
 | [17](chore/17-movimento-nos-modais.md) | Mesmo movimento nos outros modais | chore | a planejar | — |
@@ -192,6 +195,19 @@ Cinco histórias **em sequência** (cada PR depende do anterior), na ordem em qu
 
 ---
 
+## Onboarding — explicações nas telas, guia do admin e tour do membro
+
+[Pasta](onboarding/) · [Índice](onboarding/README.md) · Spec: [onboarding](../superpowers/specs/2026-12-23-onboarding-design.md) (aprovada em 2026-12-23)
+
+Duas histórias **em sequência**.
+
+| # | História | Estado | Fila |
+|---|---|---|---|
+| [01](onboarding/01-textos-e-dicas.md) | Textos e dicas nas telas, com o passo a passo dos tokens | a implementar | 3 |
+| [02](onboarding/02-guia-e-tour.md) | Guia de primeiros passos do admin e tour do membro | a implementar | 4 |
+
+---
+
 ## Fase 1 — fundação (concluída)
 
 [Pasta](fase-1/) · 20 das 21 histórias concluídas: monorepo, base visual, login e equipe, membros e convites, projetos e navegação, configurações, board e drawer, editar, reservar, bloquear, histórico, ajustes, erros e estados, religar membro, troca de e-mail e de conta, conflito nas Configurações e avisos de falha. A 12 (Publicação) foi substituída pela infra em VPS.
@@ -200,6 +216,6 @@ Cinco histórias **em sequência** (cada PR depende do anterior), na ordem em qu
 
 ## Como manter esta página
 
-Ao fechar uma história: trocar a linha `**Estado:**` no arquivo dela, atualizar a tabela da trilha e a linha do **Resumo** aqui, tirar a linha de **Próximas tarefas** (a fila anda; renumerar a coluna **Fila** das tabelas das trilhas) e atualizar o índice da trilha (`fase-2/README.md`, `fase-3/README.md`, `fase-4/README.md`, `chore/README.md` ou `navegacao/README.md`).
+Ao fechar uma história: trocar a linha `**Estado:**` no arquivo dela, atualizar a tabela da trilha e a linha do **Resumo** aqui, tirar a linha de **Próximas tarefas** (a fila anda; renumerar a coluna **Fila** das tabelas das trilhas) e atualizar o índice da trilha (`fase-2/README.md`, `fase-3/README.md`, `fase-4/README.md`, `chore/README.md`, `navegacao/README.md` ou `onboarding/README.md`).
 
 A ordem das próximas tarefas é do usuário: mudar só quando ele pedir. As dependências da fila já estão cumpridas ou respeitadas pela própria ordem (a 25 já pode ir: a 21 está pronta).
