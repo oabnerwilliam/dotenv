@@ -1,10 +1,20 @@
 # Chore 18 — Movimento na troca de rotas
 
-**Estado:** a implementar (plano aprovado em 2026-12-24) · **Só front** · **Branch:** `chore/18-movimento-entre-rotas` · **Depende de:** [chore 16](16-modal-centralizado.md) · **Tela alterada:** sim (telas de dentro do app) · Pedido do usuário, 2026-12-17.
+**Estado:** concluída ([PR #149](https://github.com/oabnerwilliam/dotenv/pull/149)) · **Só front** · **Branch:** `chore/18-movimento-entre-rotas` · **Depende de:** [chore 16](16-modal-centralizado.md) · **Tela alterada:** sim (telas de dentro do app) · Pedido do usuário, 2026-12-17.
 
 **História:** Como pessoa que usa o app, quero uma transição suave ao trocar de página, para a navegação parecer contínua.
 
 **Spec:** [movimento no app](../../superpowers/specs/2026-12-17-env-movimento-design.md), "Troca de rotas".
+
+## Como saiu
+
+Onde difere do plano abaixo:
+
+- `PageShownContext` guarda `{ shown, markShown }` em estado, e não um `ref` (o lint não aceita ler ou escrever um `ref` passado por contexto durante a montagem).
+- A rolagem usa `getKey` com um prefixo por carregamento da página. Recuperar na montagem uma posição de antes de recarregar chegava numa transição, e os resgates de foco rodavam antes de o menu ser redesenhado.
+- O projeto inexistente também passa pelo `PageEnter`.
+- Os testes de posição do e2e esperam o movimento terminar (`expectScreenSettled`, em `e2e/support/a11y.ts`).
+- As colunas caem em paralelo, com 45ms de defasagem (a fórmula das Restrições); o protótipo fazia uma peça depois da outra na ordem da tela.
 
 ## Decisões (usuário, 2026-12-24)
 
@@ -47,7 +57,7 @@
 - `pageMotion` em `lib/motion.ts`: `initial: { opacity: 0, y: 8 }`, `animate: { opacity: 1, y: 0, transition: ENTER }`, sem `exit`.
 - `PageShownContext: Context<RefObject<boolean> | null>` (a casca o provê: já mostrou alguma página?) e `PageEnter({ children })`: um `m.div` com `data-page-enter` e `flex w-full flex-col gap-5` (o espaçamento que a casca dá hoje), dentro de `LazyMotion features={domAnimation}`. Sem o contexto, na primeira página ou com movimento reduzido: `initial={false}`.
 
-- [ ] Testes, com `renderApp`, lendo o `style.opacity` do `[data-page-enter]`; ver falhar:
+- [x] Testes, com `renderApp`, lendo o `style.opacity` do `[data-page-enter]`; ver falhar:
   - `a primeira página aberta não usa a entrada da troca` (`'1'`).
   - `ao ir para outra página, ela entra a partir de invisível` (< 0.5 logo após o clique em "Histórico", depois `'1'`).
   - `trocar de projeto também anima`.
@@ -56,7 +66,7 @@
   - `com movimento reduzido nasce visível`.
   - `cliques seguidos terminam na última página, visível`.
   - `continuar editando mantém a página e o que foi digitado, sem animar de novo`.
-- [ ] Implementar; ver passar; commit `feat(web): a página entra ao trocar de rota`.
+- [x] Implementar; ver passar; commit `feat(web): a página entra ao trocar de rota`.
 
 ### 2. Elementos caindo na primeira abertura
 
@@ -64,30 +74,30 @@
 
 **Consome:** o `PageEnter` da tarefa 1. Na primeira página, o elemento ganha `data-first-open` enquanto a janela de abertura está aberta (sem remontar ao sair).
 
-- [ ] Testes de unidade; ver falhar:
+- [x] Testes de unidade; ver falhar:
   - `a primeira página aberta é marcada como abertura`; `a marca sai depois de tudo carregar`.
   - `a página seguinte não é marcada`.
   - `cards do board e linhas do Histórico são peças` (`data-fall`), e o esqueleto fica sob `aria-busy`.
-- [ ] e2e, ver falhar: `na primeira abertura os cards caem` (`animation-name: fall`); `depois, um card que muda de coluna não cai`; `com movimento reduzido nada cai`.
-- [ ] `seriousViolations` espera as animações que terminam (`document.getAnimations()`, sem as repetidas), além do diálogo.
-- [ ] Implementar; ver passar; commit `feat(web): elementos caem na primeira abertura`.
+- [x] e2e, ver falhar: `na primeira abertura os cards caem` (`animation-name: fall`); `depois, um card que muda de coluna não cai`; `com movimento reduzido nada cai`.
+- [x] `seriousViolations` espera as animações que terminam (`document.getAnimations()`, sem as repetidas), além do diálogo.
+- [x] Implementar; ver passar; commit `feat(web): elementos caem na primeira abertura`.
 
 ### 3. Rolagem: topo na página nova, posição no Voltar
 
 **Arquivos:** `app/layout/AppShell.tsx`, `features/board/BoardPage.tsx` (link "Reservar", fechar o modal e o redirecionamento do ambiente inexistente), `features/board/EnvCard.tsx`; `app/layout/__tests__/AppShell.test.tsx`; `e2e/shell.spec.ts`.
 
-- [ ] Testes, espiando `window.scrollTo`; ver falhar:
+- [x] Testes, espiando `window.scrollTo`; ver falhar:
   - `página nova começa no topo` (`0, 0`).
   - `voltar recupera a posição em que a pessoa estava`.
   - `abrir e fechar um ambiente, e mudar a busca, não rolam` (inclui o link direto, que fecha com `replace`).
-- [ ] e2e, com o `longPage`: rolar o board, ir ao Histórico (topo, nav à vista), voltar (mesma posição); abrir e fechar um card no meio da página (posição igual).
-- [ ] Implementar; ver passar; commit `feat(web): rolagem na troca de página`.
+- [x] e2e, com o `longPage`: rolar o board, ir ao Histórico (topo, nav à vista), voltar (mesma posição); abrir e fechar um card no meio da página (posição igual).
+- [x] Implementar; ver passar; commit `feat(web): rolagem na troca de página`.
 
 ### 4. Documentos e conferência
 
 **Arquivos:** `docs/design/docs/DESIGN.md` ("Movimento": troca de página, primeira abertura e o primeiro parágrafo); esta história e os índices do backlog.
 
-- [ ] Atualizar `DESIGN.md`; commit `docs(design): movimento das páginas`. As telas estáticas de `docs/design/screens/` não mudam: o desenho parado é o mesmo.
-- [ ] `pnpm gates --all` (mexe na moldura de todas as telas).
-- [ ] No navegador, 1280px e 375px, só teclado e com movimento reduzido: cada tela como primeira abertura (inclusive link direto para um ambiente), menu, voltar e avançar, rede lenta, recarregar no meio. Capturas em `test-results/homologacao/`.
-- [ ] `revisor`, correções e PR.
+- [x] Atualizar `DESIGN.md`; commit `docs(design): movimento das páginas`. As telas estáticas de `docs/design/screens/` não mudam: o desenho parado é o mesmo.
+- [x] `pnpm gates --all` (mexe na moldura de todas as telas).
+- [x] No navegador, 1280px e 375px, só teclado e com movimento reduzido: cada tela como primeira abertura (inclusive link direto para um ambiente), menu, voltar e avançar, rede lenta, recarregar no meio. Capturas em `test-results/homologacao/`.
+- [x] `revisor`, correções e PR.

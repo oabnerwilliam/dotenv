@@ -25,7 +25,7 @@ Quando um item nasce de uma ideia ainda sem plano, entra como **esqueleto de pla
 | [15 Modal do ambiente no lugar do drawer](15-modal-do-ambiente.md) | chore (só front) | concluída |
 | [16 Modal do ambiente centralizado e animado](16-modal-centralizado.md) | chore (só front) | concluída |
 | [17 Mesmo movimento nos outros modais](17-movimento-nos-modais.md) | chore (só front) | a planejar |
-| [18 Movimento na troca de rotas](18-movimento-entre-rotas.md) | chore (só front) | a implementar |
+| [18 Movimento na troca de rotas](18-movimento-entre-rotas.md) | chore (só front) | concluída |
 
 ## Relações entre os itens
 
