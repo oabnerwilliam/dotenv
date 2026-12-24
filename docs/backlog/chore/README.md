@@ -26,6 +26,7 @@ Quando um item nasce de uma ideia ainda sem plano, entra como **esqueleto de pla
 | [16 Modal do ambiente centralizado e animado](16-modal-centralizado.md) | chore (só front) | concluída |
 | [17 Mesmo movimento nos outros modais](17-movimento-nos-modais.md) | chore (só front) | a planejar |
 | [18 Movimento na troca de rotas](18-movimento-entre-rotas.md) | chore (só front) | concluída |
+| [19 O Build aproveita o CI do PR](19-build-aproveita-o-ci-do-pr.md) | chore (processo) | concluída |
 
 ## Relações entre os itens
 

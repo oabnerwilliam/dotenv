@@ -8,7 +8,7 @@ O primeiro deploy construiu as imagens na própria VPS e atualizava por uma sequ
 
 ## Decisões
 
-1. **Dois workflows só pelo botão.** O Build envia ao GHCR as três imagens do último commit da `main`, etiquetadas com o commit, se o CI dele passou. O Deploy publica uma versão com imagens, ou volta para ela. Merge não envia nem publica nada.
+1. **Dois workflows só pelo botão.** O Build envia ao GHCR as três imagens do último commit da `main`, etiquetadas com o commit, se o código dele passou no CI (o da `main` ou o do PR: [ADR 0018](0018-build-aproveita-o-ci-do-pr.md)). O Deploy publica uma versão com imagens, ou volta para ela. Merge não envia nem publica nada.
 2. **Chave SSH que só pede uma publicação.** O usuário `publicador` tem a chave restrita (`restrict,command=…`) e, no `sudo`, um único comando sem argumentos. O commit e o token vão pela entrada padrão.
 3. **O script fica no `root`, fora do repositório.** É instalado à mão: um merge não muda o que roda com privilégio.
 4. **A VPS não guarda credencial do GHCR.** Usa o `GITHUB_TOKEN` da própria execução, que expira com ela, num diretório temporário.

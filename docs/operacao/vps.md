@@ -423,7 +423,8 @@ O log do passo "Pedir a publicação à VPS" diz a versão anterior e a nova. De
 
 - **Voltar não desfaz migração.** A versão antiga sobe contra o banco já migrado.
 - Só dá para voltar a versões que tiveram o Build. A que foi construída na VPS não está no GHCR.
-- O Build recusa commit sem o CI verde. Merge e PR não enviam nem publicam nada.
+- O Build recusa código que não passou no CI. Logo depois do merge não é preciso esperar o CI da `main`: se o conteúdo é idêntico ao do PR e o CI do PR está verde, ele constrói na hora ([ADR 0018](../adr/0018-build-aproveita-o-ci-do-pr.md)). Se o CI da `main` falhar depois, o GitHub avisa, e a versão pode já estar no ar.
+- Merge e PR não enviam nem publicam nada.
 - Os três pacotes têm de continuar **privados**: nunca mude a visibilidade deles.
 
 Se uma versão sobe mas não fica saudável, o Deploy fica vermelho e **não volta sozinho**: publique a anterior. **Antes, guarde o motivo**, porque o próximo Deploy apaga o arquivo e recria os contêineres: `sudo cat /var/log/dotenv-deploy.log` e `dc logs --tail 50 api`.
@@ -494,7 +495,8 @@ A resposta é `200`. No próximo acesso, a pessoa volta como membro.
 | "Acesso bloqueado" no Google para uma conta convidada | O administrador do Google Workspace da pessoa bloqueia apps de terceiros. |
 | O build morre sem mensagem ou com `Killed` | Faltou memória: ver o passo 3. |
 | `required variable ... is missing a value` | Falta preencher essa linha do `.env`. |
-| Build: "O CI desse commit não está verde" | Espere o CI da `main` terminar, ou corrija o que falhou. |
+| Build: "O CI da main não passou nesse commit" | Veja a execução do CI na `main`. Falha passageira: rode de novo os trabalhos que falharam e espere terminar. |
+| Build: "O CI da main ainda não terminou e ..." | O CI do PR não serve para este commit (a mensagem diz por quê): espere o da `main`. |
 | Build: o pacote "não existe ou o repositório não tem acesso" | Falta o passo 1 do [Deploy pelo GitHub](#deploy-pelo-github). |
 | Build: o pacote "é PÚBLICO" | Apague o pacote no GitHub e refaça o passo 1. O domínio que estava nele já pode ter sido visto. |
 | Deploy: "não achei a imagem" | Essa versão não teve o Build. |

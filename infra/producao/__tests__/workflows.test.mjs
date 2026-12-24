@@ -1,9 +1,9 @@
 // Os workflows Build e Deploy só rodam pelo botão, na main: o que der para conferir, confere aqui.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { delimiter, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { PACOTES } from '../conferir-pacotes.mjs';
@@ -109,26 +109,18 @@ function comPasta(usar) {
   }
 }
 
-test('o Build recusa commit sem CI verde', () => {
-  comPasta((pasta, rodar) => {
-    writeFileSync(join(pasta, 'gh'), '#!/usr/bin/env bash\necho "$RESULTADO"\n');
-    chmodSync(join(pasta, 'gh'), 0o755);
-    const passo = comandos(BUILD, 'O CI deste commit passou');
-    for (const [resultado, esperado] of [
-      ['success', 0],
-      ['failure', 1],
-      ['cancelled', 1],
-      ['', 1],
-    ]) {
-      const { status } = rodar(passo, {
-        PATH: `${pasta}${delimiter}${process.env.PATH}`,
-        RESULTADO: resultado,
-        REPOSITORIO: 'acme/app',
-        COMMIT: 'a'.repeat(40),
-      });
-      assert.equal(status, esperado, `resultado "${resultado}"`);
-    }
-  });
+// A regra em si é testada em `conferir-ci.test.mjs`.
+test('o Build confere o CI do commit antes de construir, só com permissão de leitura', () => {
+  const conferir = BUILD.slice(BUILD.indexOf('\n  conferir:'), BUILD.indexOf('\n  imagens:'));
+  assert.match(conferir, /run: node infra\/producao\/conferir-ci\.mjs\n/);
+  assert.match(
+    conferir,
+    /\n {4}permissions:\n {6}actions: read\n {6}contents: read\n {6}pull-requests: read\n {4}steps:/,
+  );
+  for (const variavel of ['GH_TOKEN', 'REPOSITORIO', 'COMMIT']) {
+    assert.match(conferir, new RegExp(`\\n {10}${variavel}: \\$\\{\\{ github\\.`));
+  }
+  assert.match(BUILD, /\n {2}imagens:\n.*\n {4}needs: conferir\n/);
 });
 
 test('o Build para antes de construir se faltar o contato', () => {
