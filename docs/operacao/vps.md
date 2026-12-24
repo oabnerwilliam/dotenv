@@ -495,7 +495,7 @@ A resposta é `200`. No próximo acesso, a pessoa volta como membro.
 | "Acesso bloqueado" no Google para uma conta convidada | O administrador do Google Workspace da pessoa bloqueia apps de terceiros. |
 | O build morre sem mensagem ou com `Killed` | Faltou memória: ver o passo 3. |
 | `required variable ... is missing a value` | Falta preencher essa linha do `.env`. |
-| Build: "O CI da main não passou nesse commit" | Veja a execução do CI na `main`. Falha passageira: rode de novo os trabalhos que falharam. |
+| Build: "O CI da main não passou nesse commit" | Veja a execução do CI na `main`. Falha passageira: rode de novo os trabalhos que falharam e espere terminar. |
 | Build: "O CI da main ainda não terminou e ..." | O CI do PR não serve para este commit (a mensagem diz por quê): espere o da `main`. |
 | Build: o pacote "não existe ou o repositório não tem acesso" | Falta o passo 1 do [Deploy pelo GitHub](#deploy-pelo-github). |
 | Build: o pacote "é PÚBLICO" | Apague o pacote no GitHub e refaça o passo 1. O domínio que estava nele já pode ter sido visto. |

@@ -17,6 +17,8 @@ O passo "conferir" do Build decide nesta ordem, para o commit da `main`:
    - a execução mais recente do CI (`pull_request`) nesse último commit está verde.
 3. Senão, recusa e pede para esperar o CI da `main`, como hoje.
 
+Ajustes da revisão (2026-12-24), que deixam a regra mais restrita: CI da `main` rodando de novo recusa; e o último commit do PR precisa conter o anterior da `main`, porque o CI do PR testa a junção com a base.
+
 ## Caminhos considerados
 
 | Caminho | Troca |

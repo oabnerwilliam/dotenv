@@ -11,10 +11,11 @@ O Build só aceitava o CI do push na `main`, que leva uns 20 minutos e, com o PR
 O Build confere o commit da `main` nesta ordem (`infra/producao/conferir-ci.mjs`):
 
 1. Se o CI da `main` já terminou, só ele decide: verde passa, o resto recusa.
-2. Se não terminou, passa quando o commit é o merge de um PR para a `main`, a árvore do git dele é igual à do último commit do PR e o CI do PR nesse commit está verde.
-3. Senão, recusa.
+2. Se está sendo rodado de novo, recusa: a falha anterior não aparece enquanto ele roda.
+3. Se não terminou, passa quando o commit é o merge de um PR para a `main`, a árvore do git dele é igual à do último commit do PR, esse commit contém o anterior da `main` e o CI do PR nele está verde.
+4. Senão, recusa.
 
-Árvore igual quer dizer que todos os arquivos são idênticos. Se o PR estava desatualizado em relação à `main`, as árvores diferem e vale a espera.
+Árvore igual quer dizer que todos os arquivos são idênticos. Só isso não basta: o CI do PR testa a junção do PR com a base, que é o próprio último commit apenas quando o PR está em dia com a `main`.
 
 ## Alternativas descartadas
 
@@ -24,4 +25,5 @@ O Build confere o commit da `main` nesta ordem (`infra/producao/conferir-ci.mjs`
 ## Consequências
 
 - O Build pode terminar antes do CI da `main`. Se este falhar depois (teste instável, ou vulnerabilidade publicada nesse intervalo), a versão pode já estar em produção.
+- Um PR aberto contra outra base e redirecionado para a `main` sem push novo não roda o CI de novo: o resultado que vale é o da junção com a base antiga. Só quem tem escrita no repositório faz isso.
 - O trabalho `conferir` passa a ter permissão de leitura do código e dos PRs, além das execuções.

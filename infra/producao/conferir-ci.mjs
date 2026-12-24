@@ -36,6 +36,12 @@ export async function conferirCi(commit, consultar) {
     return { por: 'main' };
   }
 
+  // Rodar de novo devolve a mesma execução ao andamento, e a falha anterior sumiria da conclusão.
+  exigir(
+    !daMain || daMain.run_attempt === 1,
+    'O CI da main está sendo rodado de novo. Espere o CI da main.',
+  );
+
   const exigirOuEsperar = (condicao, motivo) =>
     exigir(condicao, `O CI da main ainda não terminou e ${motivo}. Espere o CI da main.`);
 
@@ -49,7 +55,17 @@ export async function conferirCi(commit, consultar) {
   const [daqui, doPr] = await Promise.all(
     [commit, pr.head.sha].map((sha) => consultar(`git/commits/${sha}`)),
   );
-  exigirOuEsperar(daqui.tree.sha === doPr.tree.sha, `o conteúdo difere do PR #${pr.number}`);
+  exigirOuEsperar(
+    daqui.tree.sha && daqui.tree.sha === doPr.tree.sha,
+    `o conteúdo difere do PR #${pr.number}`,
+  );
+
+  // O CI do PR testa a junção dele com a base, e não o último commit sozinho. Só com o PR em dia
+  // (contendo o commit anterior da `main`) as duas coisas são a mesma.
+  const { behind_by: atrasado } = await consultar(
+    `compare/${daqui.parents[0].sha}...${pr.head.sha}?per_page=1`,
+  );
+  exigirOuEsperar(atrasado === 0, `o PR #${pr.number} estava desatualizado em relação à main`);
 
   const execucao = await ultimaExecucao(consultar, `head_sha=${pr.head.sha}&event=pull_request`);
   exigirOuEsperar(execucao?.conclusion === 'success', `o CI do PR #${pr.number} não está verde`);
@@ -59,6 +75,7 @@ export async function conferirCi(commit, consultar) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { COMMIT, REPOSITORIO, GH_TOKEN } = process.env;
   try {
+    exigir(COMMIT && REPOSITORIO && GH_TOKEN, 'Faltam COMMIT, REPOSITORIO ou GH_TOKEN.');
     const { por, numero } = await conferirCi(COMMIT, consultarGitHub(REPOSITORIO, GH_TOKEN));
     console.log(
       por === 'main'
