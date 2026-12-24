@@ -1,5 +1,6 @@
 // Um board fictício, com um ambiente em cada status, e uma API de mentira para os testes de tela.
 import {
+  type BoardRefresh,
   editEnvironmentSchema,
   resolveDeploys,
   diffEnvironment,
@@ -11,6 +12,7 @@ import { http, HttpResponse } from 'msw';
 import { server } from './server';
 
 export const BOARD_URL = 'http://localhost:3333/projects/:project/board';
+export const REFRESH_URL = 'http://localhost:3333/projects/:project/refresh';
 export const DETAILS_URL = 'http://localhost:3333/projects/:project/environments/:env/details';
 
 /** A hora em que a API de mentira "responde": as outras datas daqui são anteriores a ela. */
@@ -181,6 +183,10 @@ export function boardBackend(initial: EnvironmentView[] = BOARD_ENVIRONMENTS) {
   let gate: Promise<void> | null = null;
   let editFailure: { status: number; body: object } | null = null;
   let editGate: Promise<void> | null = null;
+  // O que a conferência pedida pelo admin responde; um número é a falha do pedido.
+  let outcome: BoardRefresh | number = { released: [], failed: [] };
+  let refreshGate: Promise<void> | null = null;
+  const refreshes: string[] = [];
   const slugs: string[] = [];
   /** Os corpos que a rota de edição recebeu, já validados. */
   const edits: EditEnvironment[] = [];
@@ -191,6 +197,13 @@ export function boardBackend(initial: EnvironmentView[] = BOARD_ENVIRONMENTS) {
       await gate;
       if (failure) return HttpResponse.json(failure.body, { status: failure.status });
       return HttpResponse.json({ environments, generatedAt: GENERATED_AT });
+    }),
+    http.post(REFRESH_URL, async ({ params }) => {
+      refreshes.push(String(params.project));
+      await refreshGate;
+      return typeof outcome === 'number'
+        ? HttpResponse.json({ code: 'INTERNAL', message: 'Erro interno.' }, { status: outcome })
+        : HttpResponse.json(outcome);
     }),
     http.patch(DETAILS_URL, async ({ params, request }) => {
       const parsed = editEnvironmentSchema.safeParse(await request.json());
@@ -233,6 +246,21 @@ export function boardBackend(initial: EnvironmentView[] = BOARD_ENVIRONMENTS) {
   return {
     slugs,
     edits,
+    /** Os projetos cuja conferência foi pedida, na ordem. */
+    refreshes,
+    /** As próximas conferências respondem isto; um número é o status de uma falha. */
+    answerRefresh(next: BoardRefresh | number) {
+      outcome = next;
+    },
+    /** Segura as próximas conferências até o teste liberar. */
+    holdRefresh() {
+      let release = () => {};
+      refreshGate = new Promise<void>((resolve) => (release = resolve));
+      return () => {
+        refreshGate = null;
+        release();
+      };
+    },
     /** Segura as respostas da edição até o teste liberar. */
     holdEdit() {
       let release = () => {};

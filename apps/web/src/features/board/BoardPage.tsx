@@ -154,6 +154,8 @@ export function BoardPage() {
         {data && hasColumns && (
           <>
             <StatusLine
+              // O que uma conferência disse não vale para outro projeto.
+              key={slug}
               slug={slug}
               counts={envStatusSchema.options.map((status) => ({
                 status,
