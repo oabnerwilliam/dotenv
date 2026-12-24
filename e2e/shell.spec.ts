@@ -491,7 +491,7 @@ test.describe('movimento entre as páginas', () => {
 
   const card = (page: Page, name: string) => page.getByRole('article', { name, exact: true });
   const scrollY = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
-  const opening = (page: Page) => page.locator('[data-first-open]');
+  const opening = (page: Page) => page.locator('[data-falling]');
 
   /** O board longo, aberto do zero e já assentado. */
   async function openLongBoard(page: Page) {
@@ -524,10 +524,23 @@ test.describe('movimento entre as páginas', () => {
   /** Lido uma vez só: depois que a abertura fecha, nada cai de qualquer jeito. */
   const fall = (piece: Locator) =>
     piece.evaluate((element) => ({
-      opening: element.closest('[data-first-open]') !== null,
+      opening: element.closest('[data-falling]') !== null,
       animation: getComputedStyle(element).animationName,
       delay: getComputedStyle(element).animationDelay,
     }));
+
+  test('entrar num projeto derruba as peças de novo', async ({ page }) => {
+    await openLongBoard(page);
+    await openNewProject(page);
+    await textbox(page, 'Nome do projeto').fill('Lyra');
+    await textbox(page, 'Nome do projeto').press('Enter');
+    await expect(page).toHaveURL('/p/lyra');
+    await expect(opening(page)).toHaveCount(0);
+
+    await goToProject(page, 'atlas');
+
+    await expect(card(page, 'hml-02')).toHaveCSS('animation-name', 'fall');
+  });
 
   test('com movimento reduzido, nada cai', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });

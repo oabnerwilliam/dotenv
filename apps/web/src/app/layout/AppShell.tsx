@@ -49,9 +49,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   // O mesmo quando uma tela carregada à parte entra: o título dela só existe a partir daí.
   const [, setPagesShown] = useState(0);
   const pageReady = useCallback(() => setPagesShown((count) => count + 1), []);
-  // Depois da primeira página, as outras entram como troca de rota (`PageEnter`).
-  const [shown, setShown] = useState(false);
-  const markShown = useCallback(() => setShown(true), []);
+  // O projeto da última página: diz ao `PageEnter` se a próxima é uma troca ou uma entrada.
+  const [lastProject, setLastProject] = useState<string | null>();
   if (!member) return null;
 
   const retry = { retrying: projects.isFetching, onRetry: () => void projects.refetch() };
@@ -89,7 +88,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               )}
             </div>
             <PageReadyContext value={pageReady}>
-              <PageShownContext value={{ shown, markShown }}>
+              <PageShownContext value={{ last: lastProject, show: setLastProject }}>
                 {(projects.data || standalone) && children}
               </PageShownContext>
             </PageReadyContext>

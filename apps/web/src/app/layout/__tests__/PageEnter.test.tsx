@@ -71,19 +71,6 @@ describe('PageEnter: troca de página', () => {
     await shown();
   });
 
-  it('trocar de projeto também anima', async () => {
-    const app = open();
-    await title('Board');
-    const entrances = watchEntrances();
-
-    await act(() => app.router.navigate('/p/hydra'));
-    await screen.findByText('~/projetos/hydra');
-
-    expect(entrances).toHaveLength(1);
-    expect(entrances[0]).toBeLessThan(0.05);
-    await shown();
-  });
-
   it('abrir e fechar um ambiente não anima o board', async () => {
     const app = open();
     await title('Board');
@@ -160,10 +147,10 @@ function boardHeld() {
   server.use(http.get(BOARD_URL, () => new Promise<HttpResponse<null>>(() => {})));
 }
 
-const marked = () => pageBox().hasAttribute('data-first-open');
+const marked = () => pageBox().hasAttribute('data-falling');
 const card = () => screen.findByRole('article', { name: 'Vega' });
 
-describe('PageEnter: primeira abertura', () => {
+describe('PageEnter: peças que caem', () => {
   it('a primeira página é marcada como abertura, e a marca sai depois de tudo carregar', async () => {
     open();
     await card();
@@ -196,6 +183,61 @@ describe('PageEnter: primeira abertura', () => {
 
     await app.user.click(link('Histórico'));
     await title('Histórico');
+
+    expect(marked()).toBe(false);
+  });
+
+  const settled = () => waitFor(() => expect(marked()).toBe(false));
+
+  it('trocar de projeto faz as peças caírem de novo, no lugar de subir', async () => {
+    const app = open();
+    await title('Board');
+    await settled();
+    const entrances = watchEntrances();
+
+    await act(() => app.router.navigate('/p/hydra'));
+    await screen.findByText('~/projetos/hydra');
+
+    expect(marked()).toBe(true);
+    expect(entrances).toEqual([1]);
+  });
+
+  it('voltar ao board do mesmo projeto não derruba de novo', async () => {
+    const app = open();
+    await title('Board');
+    await app.user.click(link('Histórico'));
+    await title('Histórico');
+    const entrances = watchEntrances();
+
+    await app.user.click(link('Board'));
+    await title('Board');
+
+    expect(marked()).toBe(false);
+    expect(entrances).toHaveLength(1);
+    expect(entrances[0]).toBeLessThan(0.05);
+  });
+
+  it('voltar das telas da equipe para o projeto é entrar nele de novo', async () => {
+    const app = open();
+    await title('Board');
+    await act(() => app.router.navigate('/equipe/membros'));
+    await title('Membros');
+    expect(marked()).toBe(false);
+
+    await act(() => app.router.navigate('/p/atlas'));
+    await title('Board');
+
+    expect(marked()).toBe(true);
+  });
+
+  it('entre as telas da equipe, as páginas só sobem', async () => {
+    const app = open('/equipe/membros');
+    connectionsBackend();
+    await title('Membros');
+    await settled();
+
+    await act(() => app.router.navigate('/equipe/conexoes'));
+    await title('Conexões');
 
     expect(marked()).toBe(false);
   });
@@ -249,18 +291,16 @@ describe('PageEnter: primeira abertura', () => {
     expect(heading.closest('[data-fall]')).not.toBeNull();
   });
 
-  it('o projeto inexistente também é a primeira página; a seguinte só entra', async () => {
+  it('o projeto inexistente também é a primeira página; do projeto seguinte, as peças caem', async () => {
     const app = open('/p/nada');
     const heading = await title('Projeto não encontrado');
     expect(marked()).toBe(true);
     expect(pageBox()).toContainElement(heading);
-    const entrances = watchEntrances();
+    await settled();
 
     await app.user.click(screen.getByRole('link', { name: 'Voltar ao início' }));
     await title('Board');
 
-    expect(entrances).toHaveLength(1);
-    expect(entrances[0]).toBeLessThan(0.05);
-    expect(marked()).toBe(false);
+    expect(marked()).toBe(true);
   });
 });

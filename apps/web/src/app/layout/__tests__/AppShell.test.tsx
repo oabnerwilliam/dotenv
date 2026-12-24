@@ -178,7 +178,7 @@ describe('AppShell', () => {
       renderApp('/p/atlas');
       await screen.findByRole('link', { name: 'Vega' });
       // A recuperação vem numa transição, que pode demorar: espera a abertura acabar.
-      await waitFor(() => expect(document.querySelector('[data-first-open]')).toBeNull());
+      await waitFor(() => expect(document.querySelector('[data-falling]')).toBeNull());
 
       expect(scroll).not.toHaveBeenCalledWith(0, 400);
     });
