@@ -2,7 +2,7 @@
 // testes.
 import { expect, test, type Page } from '@playwright/test';
 import { expectAccessibleScreen } from './support/a11y';
-import { resetDb } from './support/db';
+import { resetDb, withTestDb } from './support/db';
 import { loginAs } from './support/login';
 import { editedEvents, editEnvironmentBehindTheScenes, seedProject } from './support/seed';
 
@@ -293,6 +293,25 @@ test('em 375px, abrir um campo não tira o topo do modal da tela', async ({ page
     expect(hidden, field).toBe(0);
     await leave(page);
   }
+});
+
+test('o ticket ligado abre com o foco no "Digitar à mão", e o Esc desfaz só o campo', async ({
+  page,
+}) => {
+  await openLyra(page);
+  // Como se o ticket tivesse sido escolhido na busca do gerenciador.
+  await withTestDb(async (client) => {
+    await client.query(`UPDATE environments SET ticket_origin = 'tracker' WHERE slug = 'lyra'`);
+  });
+  await page.reload();
+
+  await value(page, 'ticket').press('Enter');
+  await expect(button(page, 'Digitar à mão')).toBeFocused();
+  await page.keyboard.press('Escape');
+
+  await expect(value(page, 'ticket')).toBeFocused();
+  await expect(envModal(page, 'Lyra')).toBeVisible();
+  expect(await events()).toEqual([]);
 });
 
 test.describe('no toque', () => {
