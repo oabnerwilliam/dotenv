@@ -13,6 +13,6 @@ import { TicketsService } from './tickets.service';
   imports: [AdaptersModule, ConnectionsModule, ProjectsModule, EventsModule],
   controllers: [TicketsController, TicketReadingController],
   providers: [TicketsService, TicketSyncService, TicketSyncScheduler],
-  exports: [TicketsService],
+  exports: [TicketsService, TicketSyncService],
 })
 export class TicketsModule {}

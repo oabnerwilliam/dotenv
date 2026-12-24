@@ -71,7 +71,7 @@ branchDoPr(service: { branch: string | null; origin: Origin; featureBranch: stri
 
 refreshStepSchema = z.enum(['merge', 'deploys', 'tickets'])                        // RefreshStep
 boardRefreshSchema = z.object({ released: z.array(z.string()), failed: z.array(refreshStepSchema) }) // BoardRefresh
-codeRefreshSchema = deployReadingSchema.extend({ released: z.array(z.string()), mergeFailed: z.boolean() }) // CodeRefresh
+codeRefreshSchema = deployReadingSchema.extend(boardRefreshSchema.shape)        // CodeRefresh
 ```
 
 - [ ] Testes de `branchDoPr` (falhando): visível fora da base → a visível, com qualquer origem; visível na base com origem `pipeline` ou `code` → a lembrada; na base com origem `manual` → `null`; na base sem lembrança → `null`; lembrada que hoje é base → `null`; sem branch visível → `null`.
@@ -173,7 +173,7 @@ Rotas, `@AdminOnly()` e `200`: `POST /projects/:project/refresh` e `POST /projec
 
 **Arquivos:** tela `docs/design/screens/App-Config-Leitura-Liberado.html`, `SCREENS.md`; `features/pipeline-notice/{CodeReadingTab,RefreshReading,usePipelineNotice}.ts(x)`, `test/pipelineNotice.ts`, `__tests__/CodeReadingTab.test.tsx`.
 
-`useRefreshReading` passa a ler `codeRefreshSchema`, grava no cache só `{ available, services }` e invalida o board. `RefreshReading` ganha `summary?: { released: string[]; mergeFailed: boolean }`: com liberação, "Leitura atualizada. :nome liberado." (`ReleasedNames`); com `mergeFailed`, `Banner` "Nem tudo foi conferido" com "os PRs mesclados". A aba Tarefas não muda.
+`useRefreshReading` passa a ler `codeRefreshSchema`, grava no cache só `{ available, services }` e invalida o board. `RefreshReading` ganha `summary?: BoardRefresh`: com liberação, "Leitura atualizada. :nome liberado." (`ReleasedNames`); com `failed`, o mesmo aviso do board. A aba Tarefas não muda.
 
 - [ ] Testes (falhando): `mostra o ambiente liberado`; `avisa quando os PRs não foram conferidos`; `sem liberação, só "Leitura atualizada."`.
 - [ ] Implementar.

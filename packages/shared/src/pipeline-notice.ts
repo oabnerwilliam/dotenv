@@ -161,11 +161,9 @@ export const boardRefreshSchema = z.object({
 });
 export type BoardRefresh = z.infer<typeof boardRefreshSchema>;
 
-// "Atualizar agora" da aba Código: a leitura, mais o que a regra do merge liberou antes dela.
-export const codeRefreshSchema = deployReadingSchema.extend({
-  released: z.array(z.string()),
-  mergeFailed: z.boolean(),
-});
+// "Atualizar agora" da aba Código: a leitura, mais o que a regra do merge liberou antes dela. Nos
+// passos não conferidos só entram `merge` e `deploys`.
+export const codeRefreshSchema = deployReadingSchema.extend(boardRefreshSchema.shape);
 export type CodeRefresh = z.infer<typeof codeRefreshSchema>;
 
 // A leitura dos tickets no gerenciador de tarefas, uma por projeto (é o que o sistema guarda).
