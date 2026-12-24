@@ -700,7 +700,7 @@ Não há botão "Editar" nem formulário: cada dado é um campo que se edita ond
 
 **Valor fechado.** É um botão com nome "Editar :campo: :valor" (o valor que se vê faz parte do nome). Alvo de 44px. Com cursor, fundo e borda no hover; no toque, e abaixo de `md`, o valor fica sublinhado com traço. O clique ou Enter troca o valor pelo editor, com o foco no controle (texto selecionado).
 
-**Salvar e desfazer, sem botões** (como no Jira):
+**Salvar e desfazer, sem botões:**
 - Enter, escolher numa lista ou sair do campo salvam. No editor do ticket, passar da chave ao título não é sair.
 - Esc desfaz. Com uma lista de sugestões aberta, o primeiro Esc fecha só a lista; o seguinte cancela o campo; o terceiro fecha o modal.
 - Valor igual ao de antes não envia nada.
