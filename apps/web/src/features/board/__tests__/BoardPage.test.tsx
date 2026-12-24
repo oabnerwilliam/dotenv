@@ -347,13 +347,13 @@ describe('BoardPage', () => {
     const app = await openBoard();
     membersBackend();
     await app.user.click(card('Vega'));
-    await app.user.click(await screen.findByRole('button', { name: 'Editar Dev' }));
+    await app.user.click(await screen.findByRole('button', { name: /^Editar Dev:/ }));
     // Livre para em uso exige Dev (história 21).
     await app.user.keyboard('Maria{Enter}');
-    const status = screen.getByRole('button', { name: 'Editar uso' });
+    const status = screen.getByRole('button', { name: /^Editar uso:/ });
     await app.user.click(status);
     await app.user.click(screen.getByRole('menuitemradio', { name: 'Em uso' }));
-    await waitFor(() => expect(status).toHaveAccessibleDescription('Status: Em uso'));
+    await waitFor(() => expect(status).toHaveAccessibleName('Editar uso: Em uso'));
     expect(status).toHaveFocus();
     // O card já está na coluna nova, atrás do modal.
     expect(

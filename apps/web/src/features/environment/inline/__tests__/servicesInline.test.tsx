@@ -25,10 +25,10 @@ async function open(environment: EnvironmentView = BOARD_HYDRA) {
   return { ...app, board, dialog, table, sent };
 }
 
-const button = (name: string) => screen.getByRole('button', { name });
-const queryButton = (name: string) => screen.queryByRole('button', { name });
-const branchValue = () => button('Editar branch de batch');
-const dateValue = () => button('Editar data de deploy de batch');
+const branchValue = () => screen.getByRole('button', { name: /^Editar branch de batch:/ });
+const dateValue = () => screen.getByRole('button', { name: /^Editar data de deploy de batch:/ });
+const queryDateValue = () =>
+  screen.queryByRole('button', { name: /^Editar data de deploy de batch:/ });
 const branchInput = () => screen.getByRole('textbox', { name: 'Branch de batch' });
 const dateInput = () =>
   screen.getByLabelText('Deploy de batch (horário local)') as HTMLInputElement;
@@ -62,7 +62,7 @@ describe('branch', () => {
       deployedAt: DEPLOYED,
     });
     expect(app.board.edits[0]!.services).toHaveLength(3);
-    expect(branchValue()).toHaveAccessibleDescription('feat/AC-90');
+    expect(branchValue()).toHaveAccessibleName(/feat\/AC-90$/);
     expect(within(row()).getAllByRole('cell')).toHaveLength(3);
   });
 
@@ -73,9 +73,9 @@ describe('branch', () => {
 
     await app.user.keyboard('{Enter}');
 
-    await waitFor(() => expect(branchValue()).toHaveAccessibleDescription(/Não informado/));
+    await waitFor(() => expect(branchValue()).toHaveAccessibleName(/Não informado/));
     expect(app.sent().branch).toBeNull();
-    expect(queryButton('Editar data de deploy de batch')).not.toBeInTheDocument();
+    expect(queryDateValue()).not.toBeInTheDocument();
   });
 
   it('o Esc desfaz e a linha volta inteira', async () => {
@@ -95,7 +95,7 @@ describe('branch', () => {
       ...BOARD_HYDRA,
       services: boardServices(['main', 'main', null]),
     });
-    expect(queryButton('Editar data de deploy de batch')).not.toBeInTheDocument();
+    expect(queryDateValue()).not.toBeInTheDocument();
 
     await app.user.click(branchValue());
 

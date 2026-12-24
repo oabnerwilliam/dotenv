@@ -38,7 +38,7 @@ export type EditorProps<T> = {
 
 type InlineFieldProps<T> = {
   field: FieldId;
-  /** Como o campo se chama: o botão é "Editar :label". */
+  /** Como o campo se chama: o botão é "Editar :label: :valor". */
   label: string;
   /** O valor gravado, como `readField` o lê. */
   value: T;
@@ -63,7 +63,7 @@ function Editor<T>({
 }
 
 const VALUE_CLASS =
-  'inline-flex min-h-11 min-w-11 max-w-full cursor-pointer items-center gap-2.5 rounded-sm border border-transparent py-1 text-left wrap-anywhere hover:border-line-strong hover:bg-surface-hover-2';
+  'relative inline-flex min-h-11 min-w-11 max-w-full cursor-pointer items-center gap-2.5 rounded-sm border border-transparent py-1 text-left wrap-anywhere hover:border-line-strong hover:bg-surface-hover-2';
 
 // A margem negativa alinha o texto com o que não se edita; o `cn` não troca uma classe por outra.
 const SPACING = { normal: '-ml-[9px] px-2', compact: '-my-2 -ml-[7px] px-1.5' };
@@ -87,7 +87,6 @@ export function InlineField<T>({
 }: InlineFieldProps<T>) {
   const { save, register } = useInlineEdits();
   const id = useId();
-  const valueId = `${id}-value`;
   const problemId = `${id}-problem`;
   const [edit, setEdit] = useState<Edit<T> | null>(null);
   const [status, setStatus] = useState<Status>({ status: 'idle' });
@@ -256,14 +255,12 @@ export function InlineField<T>({
       <button
         ref={button}
         type="button"
-        aria-label={`Editar ${label}`}
-        aria-describedby={valueId}
         onClick={() => update({ draft: value, seen: value }, { status: 'idle' })}
         className={cn(VALUE_CLASS, SPACING[compact ? 'compact' : 'normal'])}
       >
-        <span id={valueId} className={cn('min-w-0', HINT_CLASS)}>
-          {display}
-        </span>
+        {/* O nome leva o texto que se vê (WCAG 2.5.3): quem usa comando de voz fala o valor. */}
+        <span className="sr-only">Editar {label}: </span>
+        <span className={cn('min-w-0', HINT_CLASS)}>{display}</span>
       </button>
     );
   }

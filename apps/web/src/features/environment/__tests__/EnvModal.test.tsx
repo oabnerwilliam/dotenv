@@ -93,6 +93,9 @@ afterEach(() => {
   });
 });
 
+/** Só o travessão: sem valor nem origem. Num campo editável, o nome do botão vem antes. */
+const EMPTY = /^(Editar [^:]+: )?—Não informado$/;
+
 describe('abrir e fechar o modal', () => {
   it('link direto abre o modal, com o board montado atrás e o foco em "Fechar"', async () => {
     const app = await openDirect(BOARD_VEGA);
@@ -730,7 +733,7 @@ describe('o conteúdo do modal', () => {
       'Validar os filtros antes da demonstração. Manual',
     );
     // Vazio não tem origem.
-    expect(app.linked('Status do ticket').textContent).toBe('—Não informado');
+    expect(app.linked('Status do ticket').textContent).toMatch(EMPTY);
     expect(app.detailLabels()).toEqual([
       'Dev',
       'QA',
@@ -808,13 +811,13 @@ describe('o conteúdo do modal', () => {
     });
 
     for (const label of ['Ticket', 'Status do ticket', 'Branch']) {
-      expect(app.linked(label).textContent).toBe('—Não informado');
+      expect(app.linked(label).textContent).toMatch(EMPTY);
     }
     const row = app.section('Serviços').getByRole('rowheader', { name: 'ui' }).closest('tr')!;
     expect(within(row).getAllByText('Não informado')).toHaveLength(2);
     expect(within(row).queryByText('Manual')).not.toBeInTheDocument();
     for (const label of ['Dev', 'QA', 'Último deploy']) {
-      expect(app.detail(label).textContent).toBe('—Não informado');
+      expect(app.detail(label).textContent).toMatch(EMPTY);
     }
   });
 
@@ -901,7 +904,7 @@ describe('sem o formulário de editar', () => {
       const app = await openDirect(environment);
 
       noEdit();
-      expect(app.panel.getByRole('button', { name: 'Editar uso' })).toBeInTheDocument();
+      expect(app.panel.getByRole('button', { name: /^Editar uso:/ })).toBeInTheDocument();
     },
   );
 

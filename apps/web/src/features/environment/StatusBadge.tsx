@@ -7,15 +7,12 @@ type StatusBadgeProps = Omit<ComponentProps<'button'>, 'children'> & {
   status: EnvStatus;
   /** Vira um botão, que abre a troca do uso (`UsageMenu`). Sem isto, só mostra. */
   interactive?: boolean;
-  /** O `id` do texto, para o botão dizer o status atual como descrição. */
-  textId?: string;
 };
 
 /** O status do ambiente por extenso. */
 export function StatusBadge({
   status,
   interactive = false,
-  textId,
   className,
   ...props
 }: StatusBadgeProps) {
@@ -32,10 +29,8 @@ export function StatusBadge({
       )}
     >
       <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-(--status)" />
-      <span id={textId}>
-        <span className="sr-only">Status: </span>
-        {STATUS_LABEL[status]}
-      </span>
+      <span className="sr-only">Status: </span>
+      {STATUS_LABEL[status]}
       {interactive && (
         <ChevronDown aria-hidden="true" size={16} strokeWidth={1.8} className="shrink-0" />
       )}

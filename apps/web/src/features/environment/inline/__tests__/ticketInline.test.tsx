@@ -29,7 +29,7 @@ async function open(environment: EnvironmentView) {
   projectsBackend([ATLAS]);
   const app = renderApp(`/p/atlas/ambientes/${environment.slug}`);
   const dialog = await screen.findByRole('dialog', { name: `Ambiente ${environment.name}` });
-  await within(dialog).findByRole('button', { name: 'Editar ticket' });
+  await within(dialog).findByRole('button', { name: /^Editar ticket:/ });
   const heading = () => within(dialog).getByRole('heading', { name: 'Detalhes' });
   /** Sair do campo: um clique em algo que não é controle. */
   const leave = () => app.user.click(heading());
@@ -37,9 +37,9 @@ async function open(environment: EnvironmentView) {
 }
 
 const button = (name: string) => screen.getByRole('button', { name });
-const ticketValue = () => button('Editar ticket');
-const statusValue = () => button('Editar status do ticket');
-const queryStatusValue = () => screen.queryByRole('button', { name: 'Editar status do ticket' });
+const ticketValue = () => screen.getByRole('button', { name: /^Editar ticket:/ });
+const statusValue = () => screen.getByRole('button', { name: /^Editar status do ticket:/ });
+const queryStatusValue = () => screen.queryByRole('button', { name: /^Editar status do ticket:/ });
 const title = () => screen.getByRole('textbox', { name: 'Título' });
 const key = () => screen.findByRole('combobox', { name: 'Chave' });
 
@@ -57,7 +57,7 @@ describe('ticket', () => {
 
   it('um ambiente sem ticket abre o editor vazio', async () => {
     const app = await open(BOARD_VEGA);
-    expect(ticketValue()).toHaveAccessibleDescription(/Não informado/);
+    expect(ticketValue()).toHaveAccessibleName(/Não informado/);
 
     await app.user.click(ticketValue());
 
@@ -182,7 +182,7 @@ describe('status do ticket', () => {
 
     await waitFor(() => expect(statusValue()).toHaveFocus());
     expect(app.board.edits[0]!.ticket).toMatchObject({ key: 'AC-88', status: 'Em revisão' });
-    expect(statusValue()).toHaveAccessibleDescription(/Em revisão/);
+    expect(statusValue()).toHaveAccessibleName(/Em revisão/);
   });
 
   it('um ambiente sem status abre o campo vazio', async () => {

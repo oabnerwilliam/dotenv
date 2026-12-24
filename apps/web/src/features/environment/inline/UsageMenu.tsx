@@ -17,7 +17,6 @@ export function UsageMenu({ environment }: { environment: EnvironmentView }) {
   const { status, usage, version } = environment;
   const { save, register } = useInlineEdits();
   const id = useId();
-  const textId = `${id}-status`;
   const noteId = `${id}-note`;
   const trigger = useRef<HTMLButtonElement>(null);
   const inflight = useRef<Promise<FlushResult> | null>(null);
@@ -57,9 +56,8 @@ export function UsageMenu({ environment }: { environment: EnvironmentView }) {
             ref={trigger}
             status={status}
             interactive
-            textId={textId}
-            aria-label="Editar uso"
-            aria-describedby={textId}
+            // O nome leva o status que se vê (WCAG 2.5.3).
+            aria-label={`Editar uso: ${STATUS_LABEL[status]}`}
           />
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>

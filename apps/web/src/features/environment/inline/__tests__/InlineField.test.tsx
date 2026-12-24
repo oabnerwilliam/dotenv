@@ -22,11 +22,12 @@ async function open(environment: EnvironmentView = BOARD_HYDRA) {
   projectsBackend([ATLAS]);
   const app = renderApp(`/p/atlas/ambientes/${environment.slug}`);
   const dialog = await screen.findByRole('dialog', { name: `Ambiente ${environment.name}` });
-  await within(dialog).findByRole('button', { name: 'Editar Dev' });
+  await within(dialog).findByRole('button', { name: /^Editar Dev:/ });
   return { ...app, board, dialog };
 }
 
-const value = (name: 'Dev' | 'QA') => screen.getByRole('button', { name: `Editar ${name}` });
+const value = (name: 'Dev' | 'QA') =>
+  screen.getByRole('button', { name: new RegExp(`^Editar ${name}:`) });
 const input = (name: 'Dev' | 'QA') => screen.getByRole('combobox', { name });
 const queryInput = (name: 'Dev' | 'QA') => screen.queryByRole('combobox', { name });
 const button = (name: string) => screen.getByRole('button', { name });
@@ -45,10 +46,10 @@ function actionRoute(path: string, environment: EnvironmentView) {
 }
 
 describe('abrir', () => {
-  it('o valor é um botão com o nome do campo, que diz o que está gravado', async () => {
+  it('o valor é um botão com o nome do campo e o que está gravado', async () => {
     await open();
 
-    expect(value('Dev')).toHaveAccessibleDescription(/Caio F\./);
+    expect(value('Dev')).toHaveAccessibleName(/Caio F\./);
     expect(queryInput('Dev')).not.toBeInTheDocument();
   });
 
@@ -87,7 +88,7 @@ describe('salvar', () => {
     await waitFor(() => expect(value('Dev')).toHaveFocus());
     expect(app.board.edits).toHaveLength(1);
     expect(app.board.edits[0]!.devName).toBe('Lia Prado');
-    expect(value('Dev')).toHaveAccessibleDescription(/Lia Prado/);
+    expect(value('Dev')).toHaveAccessibleName(/Lia Prado/);
     expect(screen.getByText('Ambiente salvo.')).toBeInTheDocument();
   });
 
@@ -180,7 +181,7 @@ describe('salvar', () => {
     expect(input('Dev')).toHaveValue('Lia');
     await app.user.keyboard('{Enter}');
 
-    await waitFor(() => expect(value('Dev')).toHaveAccessibleDescription(/Lia/));
+    await waitFor(() => expect(value('Dev')).toHaveAccessibleName(/Lia/));
     expect(app.board.edits.map((edit) => edit.version)).toEqual([7]);
   });
 
@@ -210,7 +211,7 @@ describe('Esc', () => {
     expect(queryInput('Dev')).not.toBeInTheDocument();
     await waitFor(() => expect(value('Dev')).toHaveFocus());
     expect(app.board.edits).toHaveLength(0);
-    expect(value('Dev')).toHaveAccessibleDescription(/Caio F\./);
+    expect(value('Dev')).toHaveAccessibleName(/Caio F\./);
 
     await app.user.keyboard('{Escape}');
     await waitFor(() => expect(app.path()).toBe('/p/atlas'));
@@ -244,7 +245,7 @@ describe('falha', () => {
 
     await waitFor(() => expect(value('Dev')).toHaveFocus());
     expect(app.board.edits).toHaveLength(2);
-    expect(value('Dev')).toHaveAccessibleDescription(/Lia/);
+    expect(value('Dev')).toHaveAccessibleName(/Lia/);
   });
 
   it('"Descartar" volta ao valor gravado', async () => {
@@ -253,7 +254,7 @@ describe('falha', () => {
     await app.user.click(button('Descartar'));
 
     await waitFor(() => expect(value('Dev')).toHaveFocus());
-    expect(value('Dev')).toHaveAccessibleDescription(/Caio F\./);
+    expect(value('Dev')).toHaveAccessibleName(/Caio F\./);
     expect(app.board.edits).toHaveLength(1);
   });
 
@@ -297,7 +298,7 @@ describe('outra pessoa mudou o mesmo campo', () => {
 
     await app.user.click(button('Salvar o meu'));
 
-    await waitFor(() => expect(value('Dev')).toHaveAccessibleDescription(/Lia/));
+    await waitFor(() => expect(value('Dev')).toHaveAccessibleName(/Lia/));
     expect(app.board.edits.at(-1)).toMatchObject({ version: 2, devName: 'Lia' });
   });
 
@@ -307,7 +308,7 @@ describe('outra pessoa mudou o mesmo campo', () => {
     await app.user.click(button('Manter o atual'));
 
     await waitFor(() => expect(value('Dev')).toHaveFocus());
-    expect(value('Dev')).toHaveAccessibleDescription(/Rafa S\./);
+    expect(value('Dev')).toHaveAccessibleName(/Rafa S\./);
     expect(app.board.edits).toHaveLength(1);
   });
 });

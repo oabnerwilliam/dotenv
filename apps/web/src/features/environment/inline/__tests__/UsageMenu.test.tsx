@@ -23,7 +23,7 @@ async function open(environment: EnvironmentView = BOARD_HYDRA) {
   projectsBackend([ATLAS]);
   const app = renderApp(`/p/atlas/ambientes/${environment.slug}`);
   const dialog = await screen.findByRole('dialog', { name: `Ambiente ${environment.name}` });
-  const trigger = await within(dialog).findByRole('button', { name: 'Editar uso' });
+  const trigger = await within(dialog).findByRole('button', { name: /^Editar uso:/ });
   return { ...app, board, dialog, trigger };
 }
 
@@ -32,7 +32,7 @@ const option = (name: 'Livre' | 'Em uso') => screen.getByRole('menuitemradio', {
 describe('o status que troca o uso', () => {
   it('é um botão que diz o status atual e abre um menu com o uso marcado', async () => {
     const app = await open();
-    expect(app.trigger).toHaveAccessibleDescription('Status: Em uso');
+    expect(app.trigger).toHaveAccessibleName('Editar uso: Em uso');
 
     await app.user.click(app.trigger);
 
@@ -48,7 +48,7 @@ describe('o status que troca o uso', () => {
     await app.user.keyboard('{Enter}');
     await app.user.keyboard('{Home}{Enter}');
 
-    await waitFor(() => expect(app.trigger).toHaveAccessibleDescription('Status: Livre'));
+    await waitFor(() => expect(app.trigger).toHaveAccessibleName('Editar uso: Livre'));
     expect(app.board.edits).toHaveLength(1);
     expect(app.board.edits[0]).toMatchObject({
       usage: 'free',
@@ -78,18 +78,18 @@ describe('o status que troca o uso', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(USE_NEEDS_DEV);
     expect(app.board.edits).toHaveLength(0);
-    expect(app.trigger).toHaveAccessibleDescription('Status: Livre');
+    expect(app.trigger).toHaveAccessibleName('Editar uso: Livre');
   });
 
   it('o Dev digitado ainda aberto é gravado antes, e o uso vai em seguida', async () => {
     const app = await open(BOARD_VEGA);
-    await app.user.click(screen.getByRole('button', { name: 'Editar Dev' }));
+    await app.user.click(screen.getByRole('button', { name: /^Editar Dev:/ }));
     await app.user.keyboard('Lia');
 
     await app.user.click(app.trigger);
     await app.user.click(option('Em uso'));
 
-    await waitFor(() => expect(app.trigger).toHaveAccessibleDescription('Status: Em uso'));
+    await waitFor(() => expect(app.trigger).toHaveAccessibleName('Editar uso: Em uso'));
     expect(app.board.edits.map(({ usage, devName }) => [usage, devName])).toEqual([
       ['free', 'Lia'],
       ['in_use', 'Lia'],
@@ -110,7 +110,7 @@ describe('o status que troca o uso', () => {
     await app.user.click(option('Em uso'));
 
     await waitFor(() => expect(app.board.edits.map((edit) => edit.usage)).toEqual(['in_use']));
-    expect(app.trigger).toHaveAccessibleDescription(`Status: ${status}`);
+    expect(app.trigger).toHaveAccessibleName(`Editar uso: ${status}`);
   });
 
   it('o Esc fecha só o menu', async () => {
@@ -134,6 +134,6 @@ describe('o status que troca o uso', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Não foi possível salvar. Confira sua conexão e tente de novo.',
     );
-    expect(app.trigger).toHaveAccessibleDescription('Status: Em uso');
+    expect(app.trigger).toHaveAccessibleName('Editar uso: Em uso');
   });
 });
