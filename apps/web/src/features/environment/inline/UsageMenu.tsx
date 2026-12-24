@@ -1,6 +1,6 @@
 // O status na lateral do modal como troca de uso, Livre ou Em uso (história 30). Reservado e
 // bloqueado vêm de ações próprias: aqui se muda só o uso que fica por baixo.
-import { STATUS_LABEL, type EnvironmentView } from '@env/shared';
+import { STATUS_LABEL, USE_NEEDS_DEV, type EnvironmentView } from '@env/shared';
 import { Check } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -14,14 +14,15 @@ const OPTIONS = [
 ] as const;
 
 export function UsageMenu({ environment }: { environment: EnvironmentView }) {
-  const { status, usage, version } = environment;
+  const { status, usage, dev } = environment;
   const { save, register } = useInlineEdits();
   const id = useId();
   const noteId = `${id}-note`;
   const trigger = useRef<HTMLButtonElement>(null);
   const inflight = useRef<Promise<FlushResult> | null>(null);
-  // A recusa vale para o ambiente em que aconteceu: com o Dev preenchido depois, ela some.
-  const [failure, setFailure] = useState<{ message: string; version: number } | null>(null);
+  // A recusa fica até outra tentativa, até o uso mudar ou, a do Dev que falta, até haver um Dev.
+  // Não vai pela `version`: o 409 que leva à recusa, ou um deploy, a mudam logo antes.
+  const [failure, setFailure] = useState<{ message: string; usage: string } | null>(null);
   const covered = status === 'reservado' || status === 'bloqueado';
 
   // Um botão que confere a versão, ou o fechamento do modal, espera o envio em andamento.
@@ -41,12 +42,17 @@ export function UsageMenu({ environment }: { environment: EnvironmentView }) {
     inflight.current = save({ kind: 'usage' }, usage, next).then((outcome) => {
       inflight.current = null;
       if (outcome.status === 'failed') {
-        setFailure({ message: outcome.message, version });
+        setFailure({ message: outcome.message, usage });
         return 'blocked';
       }
       return 'saved';
     });
   }
+
+  const refusal =
+    failure && failure.usage === usage && !(failure.message === USE_NEEDS_DEV && dev)
+      ? failure.message
+      : null;
 
   return (
     <>
@@ -103,9 +109,9 @@ export function UsageMenu({ environment }: { environment: EnvironmentView }) {
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
       </DropdownMenu.Root>
-      {failure && failure.version === version && (
+      {refusal && (
         <div role="alert" className="w-full">
-          <FieldError id={`${id}-error`}>{failure.message}</FieldError>
+          <FieldError id={`${id}-error`}>{refusal}</FieldError>
         </div>
       )}
     </>

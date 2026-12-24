@@ -134,6 +134,42 @@ describe('ticket', () => {
     });
   });
 
+  it('ligado, abre com o foco em "Digitar à mão", e o Esc desfaz só o campo', async () => {
+    const app = await open(LINKED);
+
+    await app.user.click(ticketValue());
+    expect(button('Digitar à mão')).toHaveFocus();
+    await app.user.keyboard('{Escape}');
+
+    await waitFor(() => expect(ticketValue()).toHaveFocus());
+    expect(app.path()).toBe('/p/atlas/ambientes/hydra');
+  });
+
+  it('ligado, sair do editor o fecha sem enviar', async () => {
+    const app = await open(LINKED);
+    await app.user.click(ticketValue());
+
+    await app.leave();
+
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Digitar à mão' })).not.toBeInTheDocument(),
+    );
+    expect(app.board.edits).toHaveLength(0);
+  });
+
+  it('com a escolha recusada, tentar fechar o modal leva o foco ao editor', async () => {
+    const app = await open(BOARD_VEGA);
+    app.board.failEdit({ status: 500, body: { code: 'INTERNAL', message: 'Erro interno.' } });
+    await app.user.click(ticketValue());
+    await app.user.type(await key(), 'AC-12');
+    await app.user.click(await screen.findByRole('option', { name: /AC-1236/ }));
+    await screen.findByRole('alert');
+
+    await app.user.click(button('Fechar'));
+
+    await waitFor(() => expect(button('Digitar à mão')).toHaveFocus());
+  });
+
   it('um ticket que o gerenciador não tem mostra o erro e mantém o digitado', async () => {
     const app = await open(BOARD_VEGA);
     app.board.failEdit({

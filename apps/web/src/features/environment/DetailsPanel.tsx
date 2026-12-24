@@ -97,7 +97,7 @@ export function DetailsPanel({ environment, onChanged }: DetailsPanelProps) {
             origin={who?.origin}
             value={
               // Focável só por código: é para onde o foco volta depois de "Restaurar".
-              <span tabIndex={-1} data-person={role} className="flex min-w-0 grow">
+              <div tabIndex={-1} data-person={role} className="flex min-w-0 grow">
                 <InlineField<string>
                   key={environment.id}
                   field={{ kind }}
@@ -121,7 +121,7 @@ export function DetailsPanel({ environment, onChanged }: DetailsPanelProps) {
                     />
                   )}
                 />
-              </span>
+              </div>
             }
           >
             {role === 'Dev' && showDetected && (

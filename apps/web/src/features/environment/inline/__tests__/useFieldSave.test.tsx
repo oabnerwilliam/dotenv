@@ -5,7 +5,13 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { delay, http, HttpResponse } from 'msw';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { BOARD_HYDRA, BOARD_VEGA, boardBackend, DETAILS_URL } from '../../../../test/board';
+import {
+  BOARD_HYDRA,
+  BOARD_VEGA,
+  boardBackend,
+  DETAILS_URL,
+  SERVICE_BATCH,
+} from '../../../../test/board';
 import { server } from '../../../../test/server';
 import { seedSession } from '../../../../test/session';
 import { apiFetch, WRITE_TIMEOUT_MESSAGE } from '../../../../lib/api';
@@ -65,6 +71,31 @@ describe('o corpo enviado', () => {
       ticket: { key: 'AC-88', title: 'Pagamento recorrente', status: 'Em teste', linked: false },
     });
     expect(cached().dev?.name).toBe('Alex');
+  });
+
+  it('não envia a data de um serviço que outra pessoa deixou sem branch', async () => {
+    const { backend, save, put } = await setup();
+    const changed = {
+      ...BOARD_HYDRA,
+      version: 4,
+      services: BOARD_HYDRA.services.map((service) =>
+        service.serviceId === SERVICE_BATCH
+          ? { ...service, branch: null, deployedAt: null }
+          : service,
+      ),
+    };
+    backend.set([changed]);
+    put([changed]);
+    const date = { kind: 'deployedAt', serviceId: SERVICE_BATCH } as const;
+
+    // É o "Salvar o meu" da disputa: o visto é o valor novo, vazio.
+    const outcome = await act(() => save(date, null, '2026-11-29T10:00:00.000Z'));
+
+    expect(outcome).toEqual({
+      status: 'failed',
+      message: 'Este serviço está sem branch. Informe a branch antes da data.',
+    });
+    expect(backend.edits).toHaveLength(0);
   });
 
   it('não desfaz outro campo mudado por fora', async () => {

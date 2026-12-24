@@ -31,6 +31,8 @@ export type SaveField = (field: FieldId, seen: unknown, next: unknown) => Promis
 
 export const SAVE_FAILED = 'Não foi possível salvar. Confira sua conexão e tente de novo.';
 
+const NO_BRANCH = 'Este serviço está sem branch. Informe a branch antes da data.';
+
 const SAVED: SaveOutcome = { status: 'saved' };
 const failed = (message: string): SaveOutcome => ({ status: 'failed', message });
 
@@ -66,6 +68,14 @@ export function useFieldSave(
   ): Promise<SaveOutcome> {
     const now = readField(current, field);
     if (sameValue(field, now, next)) return SAVED;
+    // Outra pessoa apagou a branch com a data aberta: a API descartaria a data e diria que salvou.
+    if (
+      field.kind === 'deployedAt' &&
+      next !== null &&
+      !readField(current, { kind: 'branch', serviceId: field.serviceId })
+    ) {
+      return failed(NO_BRANCH);
+    }
     if (!sameValue(field, now, seen)) return { status: 'taken', current: now };
 
     const parsed = editEnvironmentSchema.safeParse(writeField(toEditValues(current), field, next));

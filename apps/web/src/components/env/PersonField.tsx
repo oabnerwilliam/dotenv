@@ -56,7 +56,8 @@ export function PersonField({
   const optionId = (index: number) => `${id}-option-${index}`;
   const [open, setOpen] = useState(false);
   const typed = value === unfilteredValue ? '' : value;
-  const options = open && !readOnly ? filterSuggestions(suggestions, typed) : [];
+  // Com um erro ou aviso de quem usa na tela, a lista não abre por cima dele.
+  const options = open && !readOnly && !describedBy ? filterSuggestions(suggestions, typed) : [];
   // A opção ativa vale para a lista em que foi escolhida: lista nova começa sem nenhuma ativa.
   const [cursor, setCursor] = useState({ key: '', index: -1 });
   const key = options.join('\n');

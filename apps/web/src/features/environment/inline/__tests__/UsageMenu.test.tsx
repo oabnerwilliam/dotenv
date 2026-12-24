@@ -124,6 +124,18 @@ describe('o status que troca o uso', () => {
     await waitFor(() => expect(app.trigger).toHaveFocus());
   });
 
+  it('a recusa que chega depois de o ambiente mudar continua na tela', async () => {
+    // Na tela ainda há Dev; no servidor outra pessoa o tirou, e a versão subiu.
+    const stale = { ...BOARD_VEGA, dev: { name: 'Sofia N.', origin: 'manual' as const } };
+    const app = await open(stale);
+    app.board.set([{ ...BOARD_VEGA, version: stale.version + 1 }]);
+    await app.user.click(app.trigger);
+
+    await app.user.click(option('Em uso'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(USE_NEEDS_DEV);
+  });
+
   it('o envio recusado avisa embaixo do status', async () => {
     const app = await open();
     app.board.failEdit({ status: 500, body: { code: 'INTERNAL', message: 'Erro interno.' } });

@@ -104,7 +104,11 @@ export function InlineField<T>({
     setStatus(nextStatus);
   };
 
-  const control = () => box.current?.querySelector<HTMLElement>('input, select, textarea') ?? null;
+  // O ticket ligado não tem campo de texto: o controle dele é o "Digitar à mão".
+  const control = () =>
+    box.current?.querySelector<HTMLElement>('input, select, textarea') ??
+    box.current?.querySelector<HTMLElement>('button') ??
+    null;
 
   const close = (returnFocus: boolean) => {
     giveBack.current = returnFocus;
@@ -211,10 +215,19 @@ export function InlineField<T>({
       waiting.current = false;
       leave();
     };
-    // O segundo clique de um clique duplo cai no desenho novo, fora do controle que o primeiro
-    // abriu: sem isto o foco sairia e o campo fecharia. Num `input`, segue selecionando a palavra.
+    // Dois cliques que tirariam o foco do campo sem a pessoa querer sair dele, o que o salvaria:
+    // o segundo de um clique duplo, que cai no desenho novo, e o num texto do próprio editor (a
+    // dica, o "nenhum ticket encontrado"). Num `input`, o duplo segue selecionando a palavra, e a
+    // lista fica de fora para a barra de rolagem dela continuar arrastável.
     const keepFocus = (event: MouseEvent) => {
-      if (event.detail > 1 && !(event.target instanceof HTMLInputElement)) event.preventDefault();
+      const target = event.target as Element;
+      if (target.closest('input, textarea, select, [role="listbox"]')) return;
+      // Com falha ou disputa na tela, sair não salva, e o texto do aviso pode ser selecionado.
+      const ownText =
+        live.current.status.status === 'idle' &&
+        box.current?.contains(target) &&
+        !target.closest('button');
+      if (event.detail > 1 || ownText) event.preventDefault();
     };
     document.addEventListener('mousedown', keepFocus, true);
     document.addEventListener('pointerdown', down, true);

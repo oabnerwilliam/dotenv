@@ -1,6 +1,7 @@
 // A branch e a data de deploy de cada serviço editadas no lugar, na tabela (história 30).
 import type { EnvironmentView } from '@env/shared';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { delay } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { BOARD_HYDRA, boardBackend, boardServices, SERVICE_BATCH } from '../../../../test/board';
 import { membersBackend } from '../../../../test/members';
@@ -64,6 +65,18 @@ describe('branch', () => {
     expect(app.board.edits[0]!.services).toHaveLength(3);
     expect(branchValue()).toHaveAccessibleName(/feat\/AC-90$/);
     expect(within(row()).getAllByRole('cell')).toHaveLength(3);
+  });
+
+  it('clicar num texto do próprio editor não é sair do campo', async () => {
+    const app = await open();
+    await app.user.click(branchValue());
+    await app.user.keyboard('feat/AC-9');
+
+    await app.user.click(screen.getByText(/^Sem mudar a data/));
+    await act(() => delay(30));
+
+    expect(app.board.edits).toHaveLength(0);
+    expect(branchInput()).toHaveFocus();
   });
 
   it('apagar a branch limpa a data, que deixa de ser editável', async () => {

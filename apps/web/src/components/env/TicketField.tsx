@@ -162,7 +162,8 @@ function SearchInput({
   const active = cursor.list === tickets ? cursor.index : -1;
   const setActive = (index: number) => setCursor({ list: tickets, index });
   const typedEnough = value.trim().length >= SEARCH_MIN;
-  const expanded = !readOnly && searchable && open && typedEnough && status !== 'idle';
+  // Com um erro ou aviso de quem usa na tela (`outside`), a lista não abre por cima dele.
+  const expanded = !readOnly && !outside && searchable && open && typedEnough && status !== 'idle';
   const options = expanded && status === 'ready' ? tickets : [];
   // Sem opções para mostrar, a lista aberta vira um aviso.
   const notice =

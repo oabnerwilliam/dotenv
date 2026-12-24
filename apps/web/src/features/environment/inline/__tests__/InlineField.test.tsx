@@ -424,8 +424,9 @@ describe('os botões que conferem a versão salvam o campo antes', () => {
     expect(app.board.edits.map((edit) => edit.qaName)).toEqual(['Lia']);
   });
 
-  it('"Liberar" abre o modal depois de salvar', async () => {
+  it('"Liberar" abre o modal depois de salvar, e leva a versão que ficou', async () => {
     const app = await open();
+    const releases = actionRoute('release', BOARD_HYDRA);
     const release = app.board.holdEdit();
     await app.user.click(value('Dev'));
     await app.user.keyboard('Lia');
@@ -434,6 +435,23 @@ describe('os botões que conferem a versão salvam o campo antes', () => {
     expect(screen.queryByRole('dialog', { name: /^Liberar/ })).not.toBeInTheDocument();
     release();
 
-    expect(await screen.findByRole('dialog', { name: /^Liberar/ })).toBeInTheDocument();
+    const modal = await screen.findByRole('dialog', { name: /^Liberar/ });
+    await app.user.click(within(modal).getByRole('button', { name: /Liberar ambiente/ }));
+    await waitFor(() => expect(releases).toEqual([expect.objectContaining({ version: 2 })]));
+  });
+
+  it('na falha, a lista de sugestões não cobre a mensagem; voltar a digitar a reabre', async () => {
+    const app = await open();
+    app.board.failEdit({ status: 500, body: { code: 'INTERNAL', message: 'Erro interno.' } });
+    await app.user.click(value('Dev'));
+    await app.user.keyboard('Bru');
+    expect(screen.getByRole('option', { name: 'Bruno Lima' })).toBeInTheDocument();
+
+    await app.user.keyboard('{Enter}');
+
+    await screen.findByRole('alert');
+    expect(screen.queryByRole('option')).not.toBeInTheDocument();
+    await app.user.keyboard('{Backspace}');
+    expect(screen.getByRole('option', { name: 'Bruno Lima' })).toBeInTheDocument();
   });
 });
