@@ -136,6 +136,24 @@ describe('o status que troca o uso', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(USE_NEEDS_DEV);
   });
 
+  it('a recusa que o Dev desfez não volta quando ele é apagado de novo', async () => {
+    const app = await open(BOARD_VEGA);
+    const dev = () => screen.getByRole('button', { name: /^Editar Dev:/ });
+    await app.user.click(app.trigger);
+    await app.user.click(option('Em uso'));
+    await screen.findByRole('alert');
+
+    await app.user.click(dev());
+    await app.user.keyboard('Lia{Enter}');
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+    await app.user.click(dev());
+    await app.user.clear(screen.getByRole('combobox', { name: 'Dev' }));
+    await app.user.keyboard('{Enter}');
+
+    await waitFor(() => expect(dev()).toHaveAccessibleName(/Não informado/));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('o envio recusado avisa embaixo do status', async () => {
     const app = await open();
     app.board.failEdit({ status: 500, body: { code: 'INTERNAL', message: 'Erro interno.' } });
