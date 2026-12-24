@@ -125,6 +125,8 @@ STEP_INFO: Record<OnboardingStepId, { title: string; description: string; concep
 
 **Arquivos:** criar `features/onboarding/BoardTour.tsx`; `features/board/BoardPage.tsx`; `app/layout/UserMenu.tsx`. Testes: `__tests__/BoardTour.test.tsx` e `app/layout/__tests__/UserMenu.test.tsx`.
 
+> **Da chore 18 (2026-12-24):** na primeira abertura os cards ainda estão caindo (`data-first-open` na página, `data-fall` nas peças). O tour e o "Mostrar onde" só medem a posição depois que a marca sai, e um painel novo na tela leva `data-fall`.
+
 **Consome:** `Spotlight`, `findAnchor`, `useOnboarding`, `useUpdateOnboarding`.
 
 - Começa sozinho com `tourPending` e o board com ao menos um ambiente, sem modal de ambiente aberto. Sair ou terminar manda `tour_seen`.
