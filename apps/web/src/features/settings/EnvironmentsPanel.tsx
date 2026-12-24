@@ -117,7 +117,7 @@ function Row({ environment, onEdit, onArchive }: RowProps) {
   const { name, type, pipelineEnvironment } = environment;
 
   return (
-    <li className={`${ROW_CLASS} ${COLUMNS}`}>
+    <li data-fall="" className={`${ROW_CLASS} ${COLUMNS}`}>
       <div className="w-full min-w-0 text-sm wrap-anywhere">
         <EnvName name={name} size="inline" />
       </div>

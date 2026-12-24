@@ -15,7 +15,7 @@ export function PageHeader({ path, title, headingRef, id }: PageHeaderProps) {
   const heading = useTitleFocus(headingRef);
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <div data-fall="" className="flex flex-col gap-1.5">
       <span className="font-mono text-xs wrap-anywhere text-fg-muted">{path}</span>
       {/* `-1`: aceita o foco do programa sem virar uma parada do Tab. */}
       <h1

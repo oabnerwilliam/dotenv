@@ -187,7 +187,7 @@ function Row({
   const { name, repositoryExternalId, baseBranch } = service;
 
   return (
-    <li className={`${ROW_CLASS} ${COLUMNS}`}>
+    <li data-fall="" className={`${ROW_CLASS} ${COLUMNS}`}>
       {/* A lista ordenada já informa a posição ao leitor de tela. */}
       <span aria-hidden="true" className="w-8 shrink-0 font-mono text-[13px] text-fg-muted">
         {position}

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Navigate } from 'react-router';
+import { PageEnter } from '../app/layout/PageEnter';
 import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ProjectCreateModal } from '../features/projects/ProjectCreateModal';
@@ -35,19 +36,21 @@ export function HomePage() {
 
   return (
     <>
-      <EmptyState
-        headingLevel="h1"
-        headingRef={heading}
-        command="env project list"
-        title="Nenhum projeto ainda"
-        actions={
-          <Button variant="accent" prompt onClick={() => setCreating(true)}>
-            Criar projeto
-          </Button>
-        }
-      >
-        Crie um projeto para organizar os ambientes de homologação da {TERMO_EQUIPE}.
-      </EmptyState>
+      <PageEnter>
+        <EmptyState
+          headingLevel="h1"
+          headingRef={heading}
+          command="env project list"
+          title="Nenhum projeto ainda"
+          actions={
+            <Button variant="accent" prompt onClick={() => setCreating(true)}>
+              Criar projeto
+            </Button>
+          }
+        >
+          Crie um projeto para organizar os ambientes de homologação da {TERMO_EQUIPE}.
+        </EmptyState>
+      </PageEnter>
       {creating && <ProjectCreateModal onClose={() => setCreating(false)} />}
     </>
   );

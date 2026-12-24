@@ -42,6 +42,7 @@ export function EnvCard({ env, actions }: EnvCardProps) {
   return (
     <article
       data-status={status}
+      data-fall=""
       aria-labelledby={headingId}
       className="env-card flex min-w-0 flex-col gap-3.5 p-4"
     >

@@ -56,6 +56,8 @@ export function EnvColumn({
   return (
     <section
       data-status={status}
+      data-fall=""
+      data-fall-group=""
       aria-labelledby={headingId}
       className={cn(
         // `relative`: sem ele, os textos `sr-only` escapam da caixa de rolagem e a página

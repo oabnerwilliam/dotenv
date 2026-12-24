@@ -163,6 +163,82 @@
   }
 }
 
+/* Primeira abertura (`PageEnter`): as peças da tela caem uma atrás da outra. Só CSS: a animação
+   começa quando a peça entra no documento, então o que depende de dados cai quando eles chegam.
+   O atraso é a posição do grupo (coluna, painel) mais a da peça entre as irmãs. */
+@keyframes fall {
+  from {
+    opacity: 0;
+    transform: translateY(-28px);
+  }
+}
+
+[data-fall] {
+  --fall-item: 0;
+}
+[data-fall]:nth-child(2) {
+  --fall-item: 1;
+}
+[data-fall]:nth-child(3) {
+  --fall-item: 2;
+}
+[data-fall]:nth-child(4) {
+  --fall-item: 3;
+}
+[data-fall]:nth-child(5) {
+  --fall-item: 4;
+}
+[data-fall]:nth-child(6) {
+  --fall-item: 5;
+}
+[data-fall]:nth-child(7) {
+  --fall-item: 6;
+}
+[data-fall]:nth-child(8) {
+  --fall-item: 7;
+}
+[data-fall]:nth-child(9) {
+  --fall-item: 8;
+}
+[data-fall]:nth-child(10) {
+  --fall-item: 9;
+}
+[data-fall]:nth-child(11) {
+  --fall-item: 10;
+}
+[data-fall]:nth-child(12) {
+  --fall-item: 11;
+}
+[data-fall]:nth-child(n + 13) {
+  --fall-item: 12;
+}
+
+[data-fall-group]:nth-child(2) > * {
+  --fall-group: 1;
+}
+[data-fall-group]:nth-child(3) > * {
+  --fall-group: 2;
+}
+[data-fall-group]:nth-child(4) > * {
+  --fall-group: 3;
+}
+[data-fall-group]:nth-child(5) > * {
+  --fall-group: 4;
+}
+[data-fall-group]:nth-child(n + 6) > * {
+  --fall-group: 5;
+}
+
+[data-first-open] [data-fall] {
+  animation: fall 380ms cubic-bezier(0.34, 1.4, 0.64, 1) backwards;
+  animation-delay: calc((var(--fall-group, 0) + var(--fall-item)) * 45ms);
+}
+
+/* O esqueleto de carregamento não cai: quem cai é o que vem no lugar dele. */
+[data-first-open] [aria-busy] [data-fall] {
+  animation: none;
+}
+
 /* Fora de qualquer @layer: assim vence as classes utilitárias. */
 @media (prefers-reduced-motion: reduce) {
   *,

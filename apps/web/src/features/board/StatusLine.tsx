@@ -83,7 +83,7 @@ export function StatusLine({ slug, counts, highlighted, onHighlight, query }: St
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
+      <div data-fall="" className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
         <div className="flex max-w-full min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
           <StatusCommand slug={slug} />
           <div

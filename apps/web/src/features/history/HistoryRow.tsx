@@ -17,6 +17,7 @@ export function HistoryRow({ event }: { event: EventView }) {
 
   return (
     <li
+      data-fall=""
       className={`${ROW_GRID} min-h-[52px] min-w-[700px] items-center border-t border-line-subtle py-2 text-sm`}
     >
       <time dateTime={event.occurredAt} className="font-mono text-[13px] text-fg-muted">

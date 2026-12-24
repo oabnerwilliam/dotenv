@@ -128,7 +128,10 @@ function Row({ connection, manage }: RowProps) {
   const canTest = providers.data?.find((p) => p.id === connection.provider)?.canTest === true;
 
   return (
-    <li className="flex min-h-[52px] flex-wrap items-center gap-x-4 gap-y-2 border-t border-line-subtle py-3 last:pb-0">
+    <li
+      data-fall=""
+      className="flex min-h-[52px] flex-wrap items-center gap-x-4 gap-y-2 border-t border-line-subtle py-3 last:pb-0"
+    >
       <div className="flex min-w-0 flex-1 basis-full flex-col gap-1 md:basis-[260px]">
         <p className="text-sm font-semibold wrap-anywhere">{name}</p>
         <p className="text-[13px] wrap-anywhere text-fg-muted">

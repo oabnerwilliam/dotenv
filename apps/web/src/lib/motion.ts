@@ -7,6 +7,12 @@ const ENTER = { duration: 0.25, ease: [0.33, 1, 0.68, 1] } as const;
 /** Vai embora acelerando, e mais depressa do que chegou. */
 const EXIT = { duration: 0.18, ease: [0.4, 0, 1, 1] } as const;
 
+/** A página que chega: sobe um pouco. Não há saída, porque a anterior some na hora. */
+export const pageMotion = {
+  initial: { opacity: 0, y: 8 },
+  animate: { opacity: 1, y: 0, transition: ENTER },
+};
+
 /** A caixa de um modal: sobe ao entrar e desce ao sair. */
 export const panelMotion = {
   initial: { opacity: 0, y: 24 },

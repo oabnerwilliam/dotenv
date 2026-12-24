@@ -89,6 +89,8 @@ function Body({ history, filtered, slug, onClear }: BodyProps) {
       <div
         role="region"
         aria-label="Eventos"
+        data-fall=""
+        data-fall-group=""
         // Quem usa só o teclado rola a tabela por aqui.
         // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}
