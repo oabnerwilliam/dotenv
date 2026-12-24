@@ -441,4 +441,137 @@ describe('liberação pelo PR mesclado', () => {
     expect(await reload(env.id)).toMatchObject({ usage: 'in_use', ticketKey: 'ACME-1' });
     expect(await released()).toHaveLength(0);
   });
+
+  describe('depois de a base ser reimplantada (ADR 0017)', () => {
+    // O serviço mostra a base vinda de um deploy, com a feature lembrada.
+    const redeployed = (environmentId: string, serviceId: string, origin = 'code' as const) =>
+      prisma.environmentService.update({
+        where: { environmentId_serviceId: { environmentId, serviceId } },
+        data: { branch: 'main', branchOrigin: origin, featureBranch: 'feat/ACME-1' },
+      });
+
+    it('todos na base: pergunta pelas branches lembradas e libera', async () => {
+      const { env, api, web } = await setup();
+      await redeployed(env.id, api.id);
+      await redeployed(env.id, web.id);
+      prs(merged(), merged());
+
+      await release.readDue();
+
+      expect(await reload(env.id)).toMatchObject({ usage: 'free' });
+    });
+
+    it('um voltou para a base sem merge e o outro foi mesclado: não libera', async () => {
+      const { env, api } = await setup();
+      await redeployed(env.id, api.id);
+      prs(null, merged());
+
+      await release.readDue();
+
+      expect(await reload(env.id)).toMatchObject({ usage: 'in_use' });
+    });
+
+    it('base sem lembrança: não há o que perguntar', async () => {
+      const { env } = await setup();
+      await prisma.environmentService.updateMany({
+        where: { environmentId: env.id },
+        data: { branch: 'main', branchOrigin: 'code' },
+      });
+
+      await release.readDue();
+
+      expect(await reload(env.id)).toMatchObject({ usage: 'in_use' });
+      expect(fakePullRequests.calls).toEqual([]);
+    });
+
+    it('base digitada à mão: ignora a lembrada', async () => {
+      const { env, api, web } = await setup();
+      await redeployed(env.id, api.id);
+      await prisma.environmentService.update({
+        where: { environmentId_serviceId: { environmentId: env.id, serviceId: web.id } },
+        data: { branch: 'main', branchOrigin: 'manual', featureBranch: 'feat/ACME-9' },
+      });
+      prs(merged(), null);
+
+      await release.readDue();
+
+      expect(await reload(env.id)).toMatchObject({ usage: 'free' });
+      expect(fakePullRequests.calls).toEqual(['acme/atlas-api#feat/ACME-1']);
+    });
+  });
+
+  describe('sob demanda (releaseNow)', () => {
+    const now_ = () => release.releaseNow(teams.a.team.id, teams.a.project.id);
+    const NOTHING = { released: [], failed: false };
+
+    it('libera sem esperar o intervalo e devolve o nome do ambiente', async () => {
+      const { env } = await setup();
+      prs(merged(), open());
+      await release.readDue();
+      prs(merged(), merged());
+      advance(MINUTE);
+
+      expect(await now_()).toEqual({ released: ['lyra'], failed: false });
+      expect(await reload(env.id)).toMatchObject({ usage: 'free' });
+    });
+
+    it('menos de 30 s depois da última conferência: não consulta de novo', async () => {
+      await setup();
+      prs(merged(), open());
+      await now_();
+      advance(29_000);
+      fakePullRequests.calls = [];
+
+      expect(await now_()).toEqual(NOTHING);
+      expect(fakePullRequests.calls).toEqual([]);
+    });
+
+    it('dois pedidos ao mesmo tempo: uma consulta por branch', async () => {
+      await setup();
+      prs(merged(), merged());
+
+      const outcomes = await Promise.all([now_(), now_()]);
+
+      expect(outcomes.flatMap((outcome) => outcome.released)).toEqual(['lyra']);
+      expect(fakePullRequests.calls).toHaveLength(2);
+    });
+
+    it('plataforma fora do ar: avisa a falha e não libera', async () => {
+      const { env } = await setup();
+      prs(merged(), merged());
+      fakePullRequests.down = true;
+
+      expect(await now_()).toEqual({ released: [], failed: true });
+      expect(await reload(env.id)).toMatchObject({ usage: 'in_use' });
+    });
+
+    it('token recusado ao abrir a conexão também é falha', async () => {
+      await setup();
+      await prisma.connection.updateMany({
+        where: { teamId: teams.a.team.id },
+        data: { credentialCipher: 'ilegível' },
+      });
+
+      expect(await now_()).toEqual({ released: [], failed: true });
+    });
+
+    it('regra desligada: vazio, sem consulta', async () => {
+      await setup();
+      await prisma.project.update({
+        where: { id: teams.a.project.id },
+        data: { releaseOnMerge: false },
+      });
+
+      expect(await now_()).toEqual(NOTHING);
+      expect(fakePullRequests.calls).toEqual([]);
+    });
+
+    it('a equipe precisa ser a dona do projeto', async () => {
+      await setup();
+      prs(merged(), merged());
+
+      expect(await release.releaseNow(teams.b.team.id, teams.a.project.id)).toEqual(NOTHING);
+      expect(fakePullRequests.calls).toEqual([]);
+    });
+  });
 });
