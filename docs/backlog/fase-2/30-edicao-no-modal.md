@@ -93,8 +93,8 @@ useFieldSave(environment, onReload): (field, seen, next) => Promise<
 
 **Arquivos:** `ServicesTable.tsx`.
 
-- [ ] Testes (falhando): salvar a branch sem tocar a data grava o deploy como agora; apagar a branch limpa a data; data em horário local; detectado e "Restaurar" como hoje; a tabela não rola na horizontal.
-- [ ] Implementar; PASS. Commit: `feat(web): branch e data editáveis na tabela de serviços`
+- [x] Testes (falhando): salvar a branch sem tocar a data grava o deploy como agora; apagar a branch limpa a data; data em horário local; detectado e "Restaurar" como hoje; a tabela não rola na horizontal.
+- [x] Implementar; PASS. Commit: `feat(web): branch e data editáveis na tabela de serviços`
 
 ### Tarefa 5 — Uso pelo status
 

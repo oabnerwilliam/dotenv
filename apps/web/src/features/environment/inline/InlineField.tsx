@@ -47,7 +47,10 @@ type InlineFieldProps<T> = {
   /** O valor de outra pessoa, por extenso, no aviso de disputa. */
   describe: (current: T) => string;
   editor: (props: EditorProps<T>) => ReactNode;
-  className?: string;
+  /** Numa célula de tabela: o valor não aumenta a altura da linha. */
+  compact?: boolean;
+  /** O editor abriu ou fechou: quem usa pode dar mais espaço a ele. */
+  onEditingChange?: (editing: boolean) => void;
 };
 
 // O editor é desenhado por um componente, e não chamado direto: o que ele recebe lê referências,
@@ -60,7 +63,13 @@ function Editor<T>({
 }
 
 const VALUE_CLASS =
-  '-ml-[9px] inline-flex min-h-11 min-w-11 max-w-full cursor-pointer items-center gap-2.5 rounded-sm border border-transparent px-2 py-1 text-left wrap-anywhere hover:border-line-strong hover:bg-surface-hover-2';
+  'inline-flex min-h-11 min-w-11 max-w-full cursor-pointer items-center gap-2.5 rounded-sm border border-transparent py-1 text-left wrap-anywhere hover:border-line-strong hover:bg-surface-hover-2';
+
+// A margem negativa alinha o texto com o que não se edita; o `cn` não troca uma classe por outra.
+const SPACING = { normal: '-ml-[9px] px-2', compact: '-my-2 -ml-[7px] px-1.5' };
+
+// Um campo de data com partes em branco tem valor vazio, e salvar isso apagaria a data gravada.
+const INCOMPLETE = 'Complete a data e a hora.';
 
 // Sem cursor para revelar o que é clicável, o valor é sublinhado.
 const HINT_CLASS =
@@ -73,7 +82,8 @@ export function InlineField<T>({
   display,
   describe,
   editor,
-  className,
+  compact = false,
+  onEditingChange,
 }: InlineFieldProps<T>) {
   const { save, register } = useInlineEdits();
   const id = useId();
@@ -106,6 +116,11 @@ export function InlineField<T>({
     if (inflight.current) return inflight.current;
     const current = live.current.edit;
     if (!current) return Promise.resolve('clean');
+    const target = control();
+    if (target instanceof HTMLInputElement && target.validity.badInput) {
+      update({ ...current, draft }, { status: 'failed', message: INCOMPLETE });
+      return Promise.resolve('blocked');
+    }
     if (sameValue(field, draft, current.seen)) {
       close(returnFocus);
       return Promise.resolve('clean');
@@ -159,6 +174,7 @@ export function InlineField<T>({
   useLayoutEffect(() => {
     if (wasEditing.current === editing) return;
     wasEditing.current = editing;
+    onEditingChange?.(editing);
     if (editing) {
       const target = control();
       target?.focus();
@@ -167,6 +183,8 @@ export function InlineField<T>({
       giveBack.current = false;
       button.current?.focus();
     }
+    // `onEditingChange` só importa na troca, e não quando a função muda.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editing]);
 
   // Sair do campo salva. Só depois de o clique terminar: o editor que fecha muda a altura da
@@ -241,7 +259,7 @@ export function InlineField<T>({
         aria-label={`Editar ${label}`}
         aria-describedby={valueId}
         onClick={() => update({ draft: value, seen: value }, { status: 'idle' })}
-        className={cn(VALUE_CLASS, className)}
+        className={cn(VALUE_CLASS, SPACING[compact ? 'compact' : 'normal'])}
       >
         <span id={valueId} className={cn('min-w-0', HINT_CLASS)}>
           {display}
