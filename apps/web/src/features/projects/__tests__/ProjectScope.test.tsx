@@ -325,6 +325,9 @@ describe('projeto que some com a tela aberta', () => {
   });
 
   it('com o foco nas seções do menu, que saem junto', async () => {
+    // Como depois de recarregar: há uma posição salva. Recuperá-la na montagem fazia o menu e a
+    // página redesenharem em momentos separados, e o foco caía no `body`.
+    sessionStorage.setItem('react-router-scroll-positions', '{"default":400}');
     const app = await openProject('/p/atlas');
     const section = screen.getByRole('link', { name: 'Histórico' });
     act(() => section.focus());

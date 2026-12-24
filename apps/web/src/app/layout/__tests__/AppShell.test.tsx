@@ -152,9 +152,6 @@ describe('AppShell', () => {
       Object.defineProperty(window, 'scrollY', { value: y, configurable: true });
 
     async function openBoard(path = '/p/atlas') {
-      // O react-router guarda as posições num objeto do módulo, que passaria de um teste para o
-      // outro. Com algo no armazenamento, ele o troca por isso ao montar.
-      sessionStorage.setItem('react-router-scroll-positions', '{}');
       seedSession();
       meAnswers(MEMBER);
       boardBackend();
@@ -168,6 +165,21 @@ describe('AppShell', () => {
       vi.restoreAllMocks();
       // @ts-expect-error devolve o jsdom ao que era antes dos testes
       delete window.scrollY;
+    });
+
+    it('uma posição salva antes de recarregar não é aplicada', async () => {
+      // A primeira entrada do histórico tem sempre a mesma chave, em qualquer carregamento.
+      const scroll = vi.spyOn(window, 'scrollTo');
+      sessionStorage.setItem('react-router-scroll-positions', '{"default":400}');
+      seedSession();
+      meAnswers(MEMBER);
+      boardBackend();
+      renderApp('/p/atlas');
+      await screen.findByRole('link', { name: 'Vega' });
+      // A recuperação vem numa transição, que pode demorar: espera a abertura acabar.
+      await waitFor(() => expect(document.querySelector('[data-first-open]')).toBeNull());
+
+      expect(scroll).not.toHaveBeenCalledWith(0, 400);
     });
 
     it('página nova começa no topo', async () => {

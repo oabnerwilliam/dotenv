@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react';
-import { ScrollRestoration, useMatch } from 'react-router';
+import { type Location, ScrollRestoration, useMatch } from 'react-router';
 import {
   ProjectsError,
   ProjectsLoading,
@@ -15,6 +15,13 @@ import { PageShownContext } from './PageEnter';
 import { SubmitFailureNotice } from './SubmitFailureNotice';
 import { SideNav } from './SideNav';
 import { TopNav } from './TopNav';
+
+// As posições de rolagem só valem no carregamento da página em que foram salvas. A recuperação na
+// montagem não serve para nada (a tela ainda está carregando) e chega numa transição que faz o menu
+// e a página redesenharem em momentos separados: o resgate do foco falha. Além disso, a primeira
+// entrada do histórico tem a mesma chave em toda visita.
+const PAGE_LOAD = Date.now().toString(36);
+const scrollKey = (location: Location) => `${PAGE_LOAD}:${location.key}`;
 
 /**
  * A moldura das telas de membro: nav no topo, menu lateral e conteúdo. Não depende de haver um
@@ -53,7 +60,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="flex min-h-dvh flex-col">
       {/* Página nova no topo; ao voltar, onde a pessoa estava. O que só abre algo por cima usa
           `preventScrollReset`. */}
-      <ScrollRestoration />
+      <ScrollRestoration getKey={scrollKey} />
       <div aria-hidden="true" className="scanline" />
       <TopNav
         member={member}

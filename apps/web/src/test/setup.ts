@@ -44,6 +44,9 @@ afterEach(() => {
   // A sessão do Supabase e o destino do login ficam no armazenamento do navegador.
   localStorage.clear();
   sessionStorage.clear();
+  // O react-router guarda as posições de rolagem num objeto do módulo, que passaria de um teste
+  // para o outro. Com algo no armazenamento, ele o troca por isso ao montar a casca.
+  sessionStorage.setItem('react-router-scroll-positions', '{}');
   // O endereço do jsdom, que o `renderApp` mantém igual ao do roteador (estado de URL).
   window.history.replaceState(null, '', '/');
 });
