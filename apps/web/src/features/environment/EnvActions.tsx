@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/Button';
 import { useRescueFocus } from '../../lib/useRescueFocus';
 import { UnblockButton } from '../actions/UnblockButton';
 import { UseButton } from '../actions/UseButton';
+import { useSettle } from './inline/inlineEditsContext';
 
 type EnvActionsProps = {
   environment: EnvironmentView;
@@ -32,6 +33,11 @@ export function EnvActions({
   // Desbloquear, ou uma atualização do board, faz o botão focado sumir: o foco vai ao "Editar",
   // e não ao `body`.
   const rescue = useRescueFocus(() => editButtonRef.current);
+  const settle = useSettle();
+  // Um campo alterado salva antes: o modal da ação abre sobre o ambiente já gravado.
+  const open = async (action: 'reservar' | 'liberar' | 'bloquear') => {
+    if (await settle(environment)) onActionChange(action);
+  };
 
   return (
     // Abaixo de 768px, um botão por linha.
@@ -41,7 +47,7 @@ export function EnvActions({
           key="reserve"
           variant="blue"
           prompt
-          onClick={() => onActionChange('reservar')}
+          onClick={() => void open('reservar')}
           className="max-md:basis-full"
         >
           Reservar
@@ -60,7 +66,7 @@ export function EnvActions({
           key="release"
           variant="green"
           prompt
-          onClick={() => onActionChange('liberar')}
+          onClick={() => void open('liberar')}
           className="max-md:basis-full"
         >
           Liberar
@@ -88,7 +94,7 @@ export function EnvActions({
         <Button
           key="block"
           variant="orange"
-          onClick={() => onActionChange('bloquear')}
+          onClick={() => void open('bloquear')}
           className="max-md:basis-full"
         >
           <Lock aria-hidden="true" size={16} strokeWidth={1.8} />

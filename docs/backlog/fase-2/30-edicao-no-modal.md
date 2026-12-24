@@ -75,12 +75,12 @@ useFieldSave(environment, onReload): (field, seen, next) => Promise<
 >;
 ```
 
-- [ ] Testes (falhando) do envio: corpo inteiro com um só campo trocado e a `version` atual; outro campo mudado por fora não é desfeito; mesmo campo mudado por fora → nenhum pedido e `taken`; 409 → recarrega e reenvia uma vez; dois envios seguidos saem em fila e o segundo leva o primeiro; valor igual não envia; erro da API e prazo estourado viram `failed`.
-- [ ] Testes (falhando) do `InlineField`: clique ou Enter abre com foco no controle; Enter e clicar fora salvam, sem botões; Esc descarta sem fechar o modal; o foco volta ao valor; falha mantém o editor com o digitado, com "Tentar de novo" e "Descartar"; na disputa, "Salvar o meu" e "Manter o atual".
-- [ ] Testes (falhando) em Dev e QA: escolher um membro salva; "Restaurar" continua; vazio também abre.
-- [ ] Testes (falhando) das ações (decisão 7): com o Dev alterado e aberto, "Usar" salva e depois usa, com a versão nova; "Restaurar" e "Está em uso" também; se o salvamento falha, a ação não é pedida.
-- [ ] Implementar (conferir `scope` na documentação da versão instalada do React Query); testes em PASS.
-- [ ] Commit: `feat(web): Dev e QA editáveis no modal`
+- [x] Testes (falhando) do envio: corpo inteiro com um só campo trocado e a `version` atual; outro campo mudado por fora não é desfeito; mesmo campo mudado por fora → nenhum pedido e `taken`; 409 → recarrega e reenvia uma vez; dois envios seguidos saem em fila e o segundo leva o primeiro; valor igual não envia; erro da API e prazo estourado viram `failed`.
+- [x] Testes (falhando) do `InlineField`: clique ou Enter abre com foco no controle; Enter e clicar fora salvam, sem botões; Esc descarta sem fechar o modal; o foco volta ao valor; falha mantém o editor com o digitado, com "Tentar de novo" e "Descartar"; na disputa, "Salvar o meu" e "Manter o atual".
+- [x] Testes (falhando) em Dev e QA: escolher um membro salva; "Restaurar" continua; vazio também abre.
+- [x] Testes (falhando) das ações (decisão 7): com o Dev alterado e aberto, "Usar" salva e depois usa, com a versão nova; "Restaurar" e "Está em uso" também; se o salvamento falha, a ação não é pedida.
+- [x] Implementar (conferir `scope` na documentação da versão instalada do React Query); testes em PASS.
+- [x] Commit: `feat(web): Dev e QA editáveis no modal`
 
 ### Tarefa 3 — Ticket e status
 

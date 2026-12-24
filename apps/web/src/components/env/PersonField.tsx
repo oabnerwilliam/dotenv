@@ -18,6 +18,15 @@ type PersonFieldProps = {
   /** Dica que outro elemento já descreve (a do grupo de campos). */
   describedBy?: string;
   className?: string;
+  /** Uma pessoa foi escolhida na lista (além do `onChange`). */
+  onPick?: (chosen: string) => void;
+  /** O rótulo já está escrito ao lado: aqui ele fica só para o leitor de tela. */
+  hideLabel?: boolean;
+  /** O nome gravado: enquanto o campo o mostra sem mudança, a lista traz todos. */
+  unfilteredValue?: string;
+  readOnly?: boolean;
+  /** Marca o campo como inválido quando o erro é escrito por quem o usa. */
+  invalid?: boolean;
 };
 
 // A caixa que abre embaixo do campo, a mesma do ticket.
@@ -44,13 +53,19 @@ export function PersonField({
   error,
   describedBy,
   className,
+  onPick,
+  hideLabel = false,
+  unfilteredValue,
+  readOnly = false,
+  invalid = false,
 }: PersonFieldProps) {
   const id = useId();
   const listId = `${id}-list`;
   const errorId = `${id}-error`;
   const optionId = (index: number) => `${id}-option-${index}`;
   const [open, setOpen] = useState(false);
-  const options = open ? filterSuggestions(suggestions, value) : [];
+  const typed = value === unfilteredValue ? '' : value;
+  const options = open && !readOnly ? filterSuggestions(suggestions, typed) : [];
   // A opção ativa vale para a lista em que foi escolhida: lista nova começa sem nenhuma ativa.
   const [cursor, setCursor] = useState({ key: '', index: -1 });
   const key = options.join('\n');
@@ -59,7 +74,8 @@ export function PersonField({
 
   // A opção marcada pelo teclado acompanha a rolagem da lista.
   useEffect(() => {
-    if (active >= 0) document.getElementById(optionId(active))?.scrollIntoView?.({ block: 'nearest' });
+    if (active >= 0)
+      document.getElementById(optionId(active))?.scrollIntoView?.({ block: 'nearest' });
     // `optionId` só depende do `id`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, id]);
@@ -67,6 +83,7 @@ export function PersonField({
   const pick = (chosen: string) => {
     setOpen(false);
     onChange(chosen);
+    onPick?.(chosen);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -93,7 +110,7 @@ export function PersonField({
 
   return (
     <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
-      <label htmlFor={id} className={LABEL_CLASS}>
+      <label htmlFor={id} className={hideLabel ? 'sr-only' : LABEL_CLASS}>
         {label}
       </label>
       <div className="relative">
@@ -107,7 +124,8 @@ export function PersonField({
           aria-expanded={expanded}
           aria-controls={listId}
           aria-activedescendant={expanded && active >= 0 ? optionId(active) : undefined}
-          aria-invalid={error ? true : undefined}
+          aria-invalid={error || invalid ? true : undefined}
+          readOnly={readOnly}
           aria-describedby={cn(describedBy, error && errorId) || undefined}
           // Lista aberta: o Esc fecha a lista antes do modal (`popupEscape`).
           data-popup-open={expanded}
@@ -126,7 +144,7 @@ export function PersonField({
           className={cn(
             CONTROL_CLASS,
             'h-12',
-            error
+            error || invalid
               ? 'border-uso'
               : expanded
                 ? 'border-accent ring-3 ring-accent/15'
