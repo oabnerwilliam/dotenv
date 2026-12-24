@@ -40,6 +40,8 @@ export default defineConfig({
         SUPABASE_URL: supabase.API_URL,
         SUPABASE_SECRET_KEY: supabase.SECRET_KEY,
         OWNER_EMAIL: 'dono@acme.example',
+        // Fixo: a API também lê o `apps/api/.env`, e com equipes abertas os testes de `auth` falham.
+        OPEN_TEAMS: 'false',
         // A audiência da identidade do job (aviso sem token): o endereço público da API.
         PUBLIC_API_URL: API_URL,
         // 32 bytes fictícios em base64: só para os testes.

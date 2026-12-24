@@ -35,6 +35,7 @@ const vazio: EnvironmentView = {
   consistency: null,
   ticketNotice: null,
   reservation: null,
+  reservedDeployAt: null,
   block: null,
 };
 

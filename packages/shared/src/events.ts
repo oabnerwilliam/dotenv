@@ -15,6 +15,7 @@ export const eventTypeSchema = z.enum([
   'expired',
   'blocked',
   'unblocked',
+  'deploy_notice_dismissed',
 ]);
 
 // Uma mudança feita na edição de um ambiente. `service` (o nome) só vem em `branch` e
@@ -54,13 +55,27 @@ export const eventDataSchema = z.discriminatedUnion('type', [
     kind: z.enum(['reservation', 'usage']),
     note: z.string().nullable(),
   }),
-  // `kind`: o ambiente estava livre ou reservado (e a reserva acabou com o uso).
-  z.object({ type: z.literal('used'), kind: z.enum(['free', 'reservation']) }),
-  // Quem tinha reservado, já que a expiração não tem autor.
-  z.object({ type: z.literal('expired'), reservedById: z.string(), reservedByName: z.string() }),
+  // `kind`: o ambiente estava livre ou reservado (e a reserva acabou com o uso). `ticketKey`: o
+  // ticket que as branches preencheram nessa hora.
+  z.object({
+    type: z.literal('used'),
+    kind: z.enum(['free', 'reservation']),
+    ticketKey: z.string().optional(),
+  }),
+  // Quem tinha reservado, já que a expiração não tem autor. `outcome`: como o ambiente ficou (com
+  // um deploy sem resposta, em uso). Os eventos antigos não o têm.
+  z.object({
+    type: z.literal('expired'),
+    reservedById: z.string(),
+    reservedByName: z.string(),
+    outcome: z.enum(['free', 'in_use']).optional(),
+    ticketKey: z.string().optional(),
+  }),
   // O motivo é o da lista; a descrição é o texto que a pessoa escreveu.
   z.object({ type: z.literal('blocked'), reason: blockReasonSchema, description: z.string() }),
   z.object({ type: z.literal('unblocked') }),
+  // "Foi engano": o aviso de deploy em ambiente reservado foi dispensado.
+  z.object({ type: z.literal('deploy_notice_dismissed') }),
 ]);
 
 export type Change = z.infer<typeof changeSchema>;

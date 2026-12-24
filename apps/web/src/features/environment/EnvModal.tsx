@@ -1,7 +1,7 @@
 // O modal de um ambiente, por cima do board. Os dados vêm da consulta do board: quem decide
 // quando abrir e para onde o foco volta é o `BoardPage`.
 import { canRelease, canUse, ENV_TYPE_LABEL, type EnvironmentView } from '@env/shared';
-import { Lock, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { Lock, TriangleAlert } from 'lucide-react';
 import { useIsPresent } from 'motion/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
@@ -23,6 +23,8 @@ import { DetailsPanel } from './DetailsPanel';
 import { EditForm } from './EditForm';
 import { EnvActions } from './EnvActions';
 import { LinkedSection } from './LinkedSection';
+import { Note } from './Note';
+import { ReservedDeployNote } from './ReservedDeployNote';
 import { ServicesTable } from './ServicesTable';
 import { StatusBadge } from './StatusBadge';
 import { firstField, useEditSession } from './useEditSession';
@@ -102,6 +104,8 @@ export function EnvModal({
   const closeButton = useRef<HTMLButtonElement>(null);
   // "Tentar de novo" deu certo e a faixa sumiu com o foco nela.
   const rescueRetry = useRescueFocus(() => closeButton.current);
+  // O mesmo para o aviso de deploy, que some ao ser respondido.
+  const rescueNotice = useRescueFocus(() => closeButton.current);
   // Voltou antes de a saída acabar (avançar no histórico): o `inert` tinha tirado o foco.
   const wasPresent = useRef(present);
   useEffect(() => {
@@ -259,6 +263,11 @@ export function EnvModal({
                 onEdit={edit.begin}
                 editButtonRef={editButton}
               />
+              <div {...rescueNotice} className="contents">
+                {environment.reservedDeployAt && (
+                  <ReservedDeployNote environment={environment} onChanged={onChanged} />
+                )}
+              </div>
               {status === 'bloqueado' && block && (
                 <Note icon={Lock} title="Ambiente bloqueado">
                   <p>
@@ -344,25 +353,5 @@ export function EnvModal({
         />
       )}
     </LargeModal>
-  );
-}
-
-type NoteProps = { icon: LucideIcon; title: string; children: ReactNode };
-
-/** Um aviso no topo do corpo. Não é `alert`: faz parte do que se lê ao abrir. */
-function Note({ icon: Icon, title, children }: NoteProps) {
-  return (
-    <div className="flex items-start gap-2.5 rounded-md border border-bloqueado/32 bg-bloqueado/10 px-3.5 py-3 text-[13.5px] leading-normal wrap-anywhere">
-      <Icon
-        aria-hidden="true"
-        size={18}
-        strokeWidth={1.8}
-        className="mt-0.5 shrink-0 text-bloqueado"
-      />
-      <div className="min-w-0 text-fg-soft">
-        <strong className="block text-sm font-semibold text-bloqueado">{title}</strong>
-        {children}
-      </div>
-    </div>
   );
 }

@@ -10,6 +10,7 @@ import {
 import { Injectable } from '@nestjs/common';
 import { ProviderRegistry } from '../adapters/registry';
 import { deployStateColumns, toDeployState, visibleChanged } from '../environments/deploy-state';
+import { ExpirationService } from '../environments/expiration.service';
 import { heldEnvironmentIds } from '../environments/held-environments';
 import { EventsService } from '../events/events.service';
 import type { Prisma } from '../generated/prisma/client';
@@ -60,11 +61,13 @@ interface EffectiveDeploy {
 // Depois, o ambiente sem ticket cujo visível mudou (branch ou data: um redeploy da mesma branch só
 // muda a data) recebe o ticket das branches, se elas apontam para um só (história 19, regra em
 // `ticketParaPreencher`). A mudança entra no evento do último deploy que mudou o visível dele.
+// Ambiente reservado, mesmo com bloqueio por cima, não recebe ticket pela branch (história 25).
 @Injectable()
 export class ObservationApplier {
   constructor(
     private readonly events: EventsService,
     private readonly providers: ProviderRegistry,
+    private readonly expiration: ExpirationService,
   ) {}
 
   async apply(
@@ -153,6 +156,12 @@ export class ObservationApplier {
         effective.set(observation.environmentId, { observation, baseBranch });
       }
     }
+
+    // A reserva que já venceu é encerrada antes de marcar o uso: senão o deploy marcaria "em uso"
+    // e a leitura seguinte apagaria ticket, Dev, QA e o uso. E antes de gravar os serviços: cada um
+    // guarda só o último deploy, e um de depois do prazo apagaria o que foi feito durante a reserva
+    // (história 25). Os da rodada anteriores ao prazo vão junto, em `usable`.
+    await this.expiration.expireDueIn(tx, { projectId }, usable);
 
     const bumped = new Set<string>();
     for (const [key, state] of current) {
@@ -272,8 +281,15 @@ export class ObservationApplier {
         where: { id: projectId },
         select: { ticketRegex: true, trackerConnection: { select: { provider: true } } },
       }),
+      // Quem reservou diz o ticket: um deploy não o preenche por ele. As reservas vencidas já
+      // foram encerradas acima.
       tx.environment.findMany({
-        where: { id: { in: environmentIds }, projectId, archivedAt: null },
+        where: {
+          id: { in: environmentIds },
+          projectId,
+          archivedAt: null,
+          reservations: { none: { endedAt: null } },
+        },
         select: { id: true, ticketKey: true, ticketTitle: true, ticketStatus: true },
       }),
       tx.service.findMany({

@@ -1,6 +1,8 @@
 import {
   type BlockInput,
   blockSchema,
+  dismissDeployNoticeSchema,
+  type DismissDeployNoticeInput,
   type EditEnvironment,
   type Environment,
   type EnvironmentInput,
@@ -112,6 +114,18 @@ export class EnvironmentsController {
     @Body(new ZodValidationPipe(useSchema)) body: UseInput,
   ): Promise<EnvironmentView> {
     return this.environments.use(member, project, env, body);
+  }
+
+  // "Foi engano": dispensa o aviso de deploy em ambiente reservado.
+  @HttpCode(200)
+  @Post(':env/deploy-notice/dismiss')
+  dismissDeployNotice(
+    @CurrentMember() member: Member,
+    @Param('project') project: string,
+    @Param('env') env: string,
+    @Body(new ZodValidationPipe(dismissDeployNoticeSchema)) body: DismissDeployNoticeInput,
+  ): Promise<EnvironmentView> {
+    return this.environments.dismissDeployNotice(member, project, env, body);
   }
 
   // Cria um bloqueio: 201 e o ambiente como ficou.

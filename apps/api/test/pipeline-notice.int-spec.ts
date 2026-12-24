@@ -1280,7 +1280,7 @@ describe('aviso do pipeline', () => {
         expect(await ticketOf(env.id)).toMatchObject({ ticketKey: 'FRETE_7' });
       });
 
-      it('reserva, bloqueio e uso não mudam; o ambiente de outra equipe também não', async () => {
+      it('reservado não recebe o ticket (história 25); o ambiente de outra equipe também não', async () => {
         const { token, env } = await setup();
         await prisma.reservation.create({
           data: { environmentId: env.id, userId: teams.a.member.id, expiresAt: null },
@@ -1291,7 +1291,7 @@ describe('aviso do pipeline', () => {
         expect(await board()).toMatchObject({
           status: 'reservado',
           usage: 'free',
-          ticket: { key: 'ABC-12' },
+          ticket: null,
         });
         expect(await ticketOf(other.id)).toMatchObject({ ticketKey: null });
       });

@@ -18,6 +18,7 @@ export * from './members';
 export * from './pipeline-notice';
 export * from './projects';
 export * from './reservation';
+export * from './reserved-deploy';
 export * from './use-environment';
 export * from './settings';
 export * from './status';

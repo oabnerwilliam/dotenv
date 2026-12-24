@@ -102,6 +102,9 @@ export const environmentViewSchema = z.object({
   // leitura, como a consistência; vale mesmo com a validação desligada.
   ticketNotice: ticketNoticeSchema.nullable(),
   reservation: reservationSchema.nullable(),
+  // O deploy feito neste ambiente reservado que ninguém respondeu (fase 2, história 25): a hora
+  // dele, ou `null`. Calculado a cada leitura, e só com o status exibido reservado.
+  reservedDeployAt: dateTimeSchema.nullable(),
   block: blockViewSchema.nullable(),
 });
 

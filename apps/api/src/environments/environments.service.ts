@@ -1,6 +1,8 @@
 import {
   type BlockInput,
   type Change,
+  DISMISS_FORBIDDEN,
+  type DismissDeployNoticeInput,
   createTicketExtractor,
   canRelease,
   canUse,
@@ -22,8 +24,6 @@ import {
   restaurarDetectado,
   restaurarDev,
   slugSchema,
-  ticketParaPreencher,
-  ticketsDasBranches,
   type UnblockInput,
   type UseInput,
   USE_FORBIDDEN,
@@ -40,6 +40,7 @@ import { Prisma, type Project } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProjectsService } from '../projects/projects.service';
 import { TicketsService } from '../tickets/tickets.service';
+import { ticketFromBranches } from './branch-ticket';
 import { deployStateColumns, toDeployState } from './deploy-state';
 import { ENVIRONMENT_VIEW_INCLUDE, toView } from './environment-view';
 import { ExpirationService } from './expiration.service';
@@ -472,8 +473,10 @@ export class EnvironmentsService {
   /**
    * Marca o ambiente "em uso" (livre ou reservado). A pessoa diz qual reserva e qual versão viu:
    * se algo mudou desde então, recebe `STATE_CHANGED`. Num ambiente reservado, a reserva acaba no
-   * mesmo passo e ticket, Dev e QA ficam. Sem Dev, a ação é recusada (regra "em uso exige Dev").
-   * Se o ambiente não tem ticket, ele vem das branches, sem consulta à plataforma na hora.
+   * mesmo passo e ticket, Dev e QA ficam. Se o ambiente não tem ticket, ele vem das branches.
+   *
+   * "Em uso exige Dev" vale para o livre. No reservado (história 25), o Dev vazio é o responsável
+   * do ticket no gerenciador; sem resposta, o ambiente entra em uso sem Dev.
    */
   async use(
     actor: Actor,
@@ -482,9 +485,10 @@ export class EnvironmentsService {
     input: UseInput,
   ): Promise<EnvironmentView> {
     assertSlug(slug);
-    // Antes da transação: não segura a trava do projeto.
+    // Antes da transação: a consulta à plataforma não segura a trava do projeto.
     const owned = await this.projects.findOwned(actor.teamId, projectSlug);
     const followsTracker = await this.tickets.followsTracker(actor.teamId, owned.trackerConnectionId);
+    const assignee = await this.assigneeForUse(actor, owned, slug);
 
     return this.write(actor.teamId, projectSlug, async (tx, projectId, project) => {
       const { view } = await this.loadView(tx, projectId, project, slug);
@@ -495,7 +499,7 @@ export class EnvironmentsService {
       if (input.version !== view.version) throw stateChanged();
       if (input.expectedReservationId !== (reservation?.id ?? null)) throw stateChanged();
       if (!canUse(view, actor)) throw new AppError('FORBIDDEN', USE_FORBIDDEN);
-      if (needsDevToUse('free', 'in_use', view.dev?.name)) {
+      if (!reservation && needsDevToUse('free', 'in_use', view.dev?.name)) {
         throw new AppError('VALIDATION', USE_NEEDS_DEV, { devName: USE_NEEDS_DEV });
       }
 
@@ -509,21 +513,14 @@ export class EnvironmentsService {
       }
 
       // O ticket das branches só entra com o ambiente sem ticket (regra da história 19).
-      const key = ticketParaPreencher(
-        {
-          key: view.ticket?.key ?? null,
-          title: view.ticket?.title ?? null,
-          status: view.ticket?.status ?? null,
-        },
-        ticketsDasBranches(
-          view.services.map((service) => ({
-            nome: service.name,
-            branch: service.branch,
-            branchBase: service.baseBranch,
-          })),
-          createTicketExtractor(project.ticketRegex),
-        ),
-      );
+      const key = keyFromBranches(view, project.ticketRegex);
+      // O responsável só vale se o Dev segue vazio e o ticket ainda é o que foi perguntado.
+      const dev =
+        !view.dev && assignee && assignee.key === (view.ticket?.key ?? key) ? assignee.name : null;
+      // Só o ticket que segue o gerenciador tem responsável "detectado". Num ticket digitado à mão o
+      // nome entra como manual: ninguém o atualizaria depois.
+      const ticketOrigin = key ? (followsTracker ? 'tracker' : 'manual') : view.ticket?.origin;
+      const following = ticketOrigin === 'tracker';
       await tx.environment.update({
         where: { id: view.id },
         data: {
@@ -531,7 +528,14 @@ export class EnvironmentsService {
           usageSince: now,
           usageOrigin: 'manual',
           version: { increment: 1 },
-          ...(key ? { ticketKey: key, ticketOrigin: followsTracker ? 'tracker' : 'manual' } : {}),
+          ...(key ? { ticketKey: key, ticketOrigin } : {}),
+          ...(dev
+            ? {
+                devName: dev,
+                devDetected: following ? dev : null,
+                devOrigin: following ? 'tracker' : 'manual',
+              }
+            : {}),
         },
       });
       // Com o gerenciador ligado, a consulta periódica traz o título e o status logo.
@@ -542,8 +546,81 @@ export class EnvironmentsService {
         projectId,
         environmentId: view.id,
         actorId: actor.userId,
-        data: { type: 'used', kind: reservation ? 'reservation' : 'free' },
+        data: {
+          type: 'used',
+          kind: reservation ? 'reservation' : 'free',
+          ...(key ? { ticketKey: key } : {}),
+        },
         occurredAt: now,
+      });
+      // A origem do evento diz de onde veio o nome: do gerenciador. 1 ms depois, para o Histórico
+      // mostrar o uso antes.
+      if (dev) {
+        await this.events.record(tx, {
+          projectId,
+          environmentId: view.id,
+          actorId: null,
+          data: { type: 'edited', changes: [{ field: 'dev', from: null, to: dev }] },
+          origin: 'tracker',
+          occurredAt: new Date(now.getTime() + 1),
+        });
+      }
+      return (await this.loadView(tx, projectId, project, slug)).view;
+    });
+  }
+
+  // O responsável do ticket para o "Usar" num reservado sem Dev, com a chave perguntada. `null`
+  // quando não há o que perguntar (ou a quem: quem não pode usar não faz a API consultar) e quando
+  // a plataforma não responde. A conferência de verdade é a de dentro da transação.
+  private async assigneeForUse(
+    actor: Actor,
+    project: Project,
+    slug: string,
+  ): Promise<{ key: string; name: string } | null> {
+    const { view } = await this.loadView(this.prisma, project.id, project, slug);
+    if (!view.reservation || view.dev || !canUse(view, actor)) return null;
+    const key = view.ticket?.key ?? keyFromBranches(view, project.ticketRegex);
+    if (!key) return null;
+    const lookup = await this.tickets.lookup(actor.teamId, project.trackerConnectionId, key);
+    if (!('found' in lookup) || !lookup.found || !lookup.assignee) return null;
+    return { key, name: lookup.assignee };
+  }
+
+  /**
+   * "Foi engano": dispensa o aviso de deploy em ambiente reservado. Guarda a hora do deploy que a
+   * pessoa viu, para um mais novo trazer o aviso de volta. Quem pode é quem pode usar. Nenhum dado
+   * do ambiente muda, então a `version` também não.
+   */
+  async dismissDeployNotice(
+    actor: Actor,
+    projectSlug: string,
+    slug: string,
+    input: DismissDeployNoticeInput,
+  ): Promise<EnvironmentView> {
+    assertSlug(slug);
+
+    return this.write(actor.teamId, projectSlug, async (tx, projectId, project) => {
+      const { view } = await this.loadView(tx, projectId, project, slug);
+      const { reservation, reservedDeployAt } = view;
+
+      // Sem aviso já cobre o que não está reservado (`reservedDeployAt` é `null`).
+      if (!reservation || !reservedDeployAt) throw stateChanged();
+      if (input.expectedReservationId !== reservation.id) throw stateChanged();
+      if (Date.parse(input.deployAt) !== Date.parse(reservedDeployAt)) throw stateChanged();
+      if (!canUse(view, actor)) throw new AppError('FORBIDDEN', DISMISS_FORBIDDEN);
+
+      const { count } = await tx.reservation.updateMany({
+        where: { id: reservation.id, endedAt: null },
+        data: { deployNoticeDismissedAt: new Date(reservedDeployAt) },
+      });
+      if (count === 0) throw stateChanged();
+
+      await this.events.record(tx, {
+        projectId,
+        environmentId: view.id,
+        actorId: actor.userId,
+        data: { type: 'deploy_notice_dismissed' },
+        occurredAt: this.clock.now(),
       });
       return (await this.loadView(tx, projectId, project, slug)).view;
     });
@@ -728,7 +805,7 @@ export class EnvironmentsService {
     });
   }
 
-  // O ambiente ativo como a tela o vê. Chamar com o projeto travado.
+  // O ambiente ativo como a tela o vê. Numa escrita, chamar com o projeto travado.
   private async loadView(
     tx: Prisma.TransactionClient,
     projectId: string,
@@ -861,6 +938,19 @@ async function activeSlugs(
     );
   }
   return new Set(active.map((other) => other.slug));
+}
+
+// O ticket que as branches do ambiente indicam para gravar nele.
+function keyFromBranches(view: EnvironmentView, ticketRegex: string): string | null {
+  return ticketFromBranches(
+    {
+      key: view.ticket?.key ?? null,
+      title: view.ticket?.title ?? null,
+      status: view.ticket?.status ?? null,
+    },
+    view.services,
+    ticketRegex,
+  );
 }
 
 // O endereço vem da URL. O que não é um slug nem chega ao banco (um `%00` viraria erro 500).

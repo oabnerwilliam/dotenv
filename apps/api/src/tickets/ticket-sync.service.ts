@@ -13,8 +13,7 @@ import { EventsService } from '../events/events.service';
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProjectsService } from '../projects/projects.service';
-import { platformText } from './ticket-text';
-import { toTrackerTicket } from './tickets.service';
+import { assigneeName, toTrackerTicket } from './tickets.service';
 
 const MINUTE_MS = 60_000;
 // Quanto a reserva de um projeto dura: se a instância cair no meio da consulta, outra assume depois.
@@ -55,9 +54,6 @@ type Answers = Map<
   string,
   { title: string | null; status: string; assignee: string | null } | null
 >;
-
-// O Dev tem o mesmo limite da edição (`devName` em `@env/shared`).
-const DEV_MAX = 80;
 
 // Relê, de tempos em tempos, os tickets que seguem o gerenciador (origem `tracker`) nos ambientes
 // ativos e atualiza título, status e o Dev (o responsável do ticket). Nunca mexe em ticket manual, uso, reserva ou bloqueio. O log
@@ -246,9 +242,7 @@ export class TicketSyncService {
               ? {
                   title: ticket.title || null,
                   status: ticket.status,
-                  assignee: result.value?.assignee
-                    ? platformText(result.value.assignee, DEV_MAX) || null
-                    : null,
+                  assignee: assigneeName(result.value?.assignee),
                 }
               : null,
           );
@@ -305,7 +299,7 @@ export class TicketSyncService {
   ): Promise<void> {
     if ((await heldEnvironmentIds(tx, [environmentId], now)).has(environmentId)) return;
     // A condição repete "em uso" e o ticket: a gravação nunca passa por cima de uma edição que
-    // chegou antes (a expiração de reservas grava sem a trava do projeto).
+    // chegou antes.
     const { count } = await tx.environment.updateMany({
       where: { id: environmentId, projectId, usage: 'in_use', ticketKey, ticketOrigin: 'tracker' },
       data: releasedColumns(now),
@@ -390,8 +384,8 @@ export class TicketSyncService {
             version: { increment: 1 },
           },
         });
-        // A expiração de reservas grava sem a trava do projeto: se ela mudou o ambiente no meio,
-        // nada foi gravado aqui, e não há o que registrar.
+        // A versão repetida na condição: se o ambiente mudou no meio, nada foi gravado aqui, e
+        // não há o que registrar.
         // Só o detectado mudou: a tela o mostra, mas não houve edição a registrar.
         if (count === 0 || changes.length === 0) continue;
         await this.events.record(tx, {

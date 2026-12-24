@@ -108,6 +108,12 @@ export function eventText(event: EventView): ReactNode {
           <Verb>Marcado em uso</Verb>
           {by}
           {data.kind === 'reservation' && ' · reserva encerrada'}
+          {data.ticketKey && (
+            <>
+              {' · '}
+              <Mono>{data.ticketKey}</Mono>
+            </>
+          )}
         </>
       );
     case 'expired':
@@ -115,6 +121,13 @@ export function eventText(event: EventView): ReactNode {
         <>
           <Verb>Reserva expirada</Verb>
           {` · era de ${data.reservedByName}`}
+          {data.outcome === 'in_use' && ' · ambiente ficou em uso'}
+          {data.ticketKey && (
+            <>
+              {' · '}
+              <Mono>{data.ticketKey}</Mono>
+            </>
+          )}
         </>
       );
     case 'blocked':
@@ -129,6 +142,13 @@ export function eventText(event: EventView): ReactNode {
       return (
         <>
           <Verb>Desbloqueado</Verb>
+          {by}
+        </>
+      );
+    case 'deploy_notice_dismissed':
+      return (
+        <>
+          <Verb>Aviso de deploy dispensado</Verb>
           {by}
         </>
       );

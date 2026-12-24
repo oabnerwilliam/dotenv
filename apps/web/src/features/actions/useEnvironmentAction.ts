@@ -1,4 +1,4 @@
-// Reservar, liberar, usar, bloquear, desbloquear e restaurar um serviço: o pedido à API e o que a tela faz com a resposta. No sucesso, o
+// Reservar, liberar, usar, bloquear, desbloquear, dispensar o aviso de deploy e restaurar um serviço: o pedido à API e o que a tela faz com a resposta. No sucesso, o
 // ambiente novo entra no cache do board e o board é pedido de novo (a palavra final). Se o
 // ambiente mudou enquanto a pessoa decidia (`STATE_CHANGED`), o board é atualizado e a tela
 // avisa; repetir o pedido não adianta.
@@ -6,6 +6,7 @@ import {
   environmentViewSchema,
   type Board,
   type BlockInput,
+  type DismissDeployNoticeInput,
   type UnblockInput,
   type EnvironmentView,
   type ReleaseInput,
@@ -36,6 +37,7 @@ function useEnvironmentAction<Input extends object>(
     | 'use'
     | 'block'
     | 'unblock'
+    | 'deploy-notice/dismiss'
     | `services/${string}/restore`
     | 'dev/restore',
   { onDone, onChanged }: Callbacks,
@@ -88,6 +90,13 @@ export const useBlock = (environment: Pick<EnvironmentView, 'slug'>, callbacks: 
 
 export const useUnblock = (environment: Pick<EnvironmentView, 'slug'>, callbacks: Callbacks) =>
   useEnvironmentAction<UnblockInput>(environment, 'unblock', callbacks);
+
+/** "Foi engano": dispensa o aviso de deploy em ambiente reservado. */
+export const useDismissDeployNotice = (
+  environment: Pick<EnvironmentView, 'slug'>,
+  callbacks: Callbacks,
+) =>
+  useEnvironmentAction<DismissDeployNoticeInput>(environment, 'deploy-notice/dismiss', callbacks);
 
 /** "Restaurar": a branch e a data do serviço voltam ao último deploy detectado. */
 export const useRestoreService = (

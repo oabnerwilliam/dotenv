@@ -174,8 +174,9 @@ O design não tem Editar em "livre" nem Liberar em "em uso". Sem GitHub/Jira ele
 
 ### Reservar, liberar, bloquear
 - **Reservar:** só ambiente livre. Prazo: 4 horas, 24 horas, 3 dias ou até liberar. Ticket (chave e título) e nota opcionais; o ticket informado passa a ser o do ambiente.
-- **Expiração:** sem tarefa agendada. Ao ler ou alterar o ambiente, a API encerra reservas vencidas, grava o evento com o horário do vencimento e limpa os mesmos campos de "Liberar".
-- **Usar** (fase 2, história 21): livre ou reservado passa a "em uso" num clique. Ambiente livre: qualquer membro. Reservado: quem reservou ou admin; a reserva acaba no mesmo passo (motivo `used`) e ticket, Dev e QA ficam. Grava o evento `used`. Se o ambiente não tem ticket, ele vem das branches (história 19). **Em uso exige Dev:** vale no "Usar" e no Editar quando o ambiente passa de livre para em uso; quem já estava em uso sem Dev (marcado por um deploy, por exemplo) continua editável. O Dev e o QA do ambiente poderem usar o reservado depende da identidade (história 27).
+- **Expiração:** sem tarefa agendada. Ao ler ou alterar o ambiente, e ao aplicar um deploy (fase 2), a API encerra reservas vencidas e grava o evento com o horário do vencimento. Limpa os mesmos campos de "Liberar", salvo se a reserva vence com um aviso de deploy sem resposta (abaixo): aí o ambiente fica **em uso** desde o vencimento, com o ticket das branches.
+- **Deploy em ambiente reservado** (fase 2, história 25): um deploy fora da base durante a reserva não muda status, ticket nem Dev. O board e o modal do ambiente avisam ("Houve um deploy neste ambiente reservado. Foi engano ou ele está em uso?"). No modal, quem reservou ou um admin responde: **"Está em uso"** (é o "Usar") ou **"Foi engano"**, que dispensa aquele aviso sem mudar mais nada e grava o evento; um deploy mais novo faz o aviso voltar.
+- **Usar** (fase 2, história 21): livre ou reservado passa a "em uso" num clique. Ambiente livre: qualquer membro. Reservado: quem reservou ou admin; a reserva acaba no mesmo passo (motivo `used`) e ticket, Dev e QA ficam. Grava o evento `used`. Se o ambiente não tem ticket, ele vem das branches (história 19). **Em uso exige Dev:** vale no "Usar" do ambiente livre e no Editar quando o ambiente passa de livre para em uso; quem já estava em uso sem Dev (marcado por um deploy, por exemplo) continua editável. O reservado passa sem Dev (história 25): a API busca antes o responsável pelo ticket no gerenciador, que vira o Dev se for encontrado: marcado como "Tarefas" quando o ticket segue o gerenciador; num ticket digitado à mão, como "Manual", porque ninguém o atualizaria. O Dev e o QA do ambiente poderem usar o reservado depende da identidade (história 27).
 - **Liberar:** encerra a reserva (quem reservou ou admin) ou o uso manual (qualquer membro). Volta a livre e limpa ticket, Dev e QA. As branches registradas permanecem. Nota opcional.
 - **Bloquear:** motivo (Migração de banco, Deploy quebrado, Manutenção de infra, Outro), descrição obrigatória, previsão opcional e apenas informativa.
 - **Desbloquear:** volta ao status por baixo (reserva ainda válida continua).
@@ -192,7 +193,7 @@ Cada serviço tem uma branch registrada no ambiente.
 Esta regra substitui a do design, que exigia exatamente a mesma branch.
 
 ### Histórico
-Eventos: reserva, liberação, expiração, bloqueio, desbloqueio, edição, ambiente criado ou arquivado. Filtros por ambiente, tipo e período (Hoje, 7 dias, 30 dias), agrupados por dia no fuso do navegador.
+Eventos: reserva, liberação, expiração, bloqueio, desbloqueio, edição, uso, aviso de deploy dispensado, ambiente criado ou arquivado. "Uso" e "expiração" mostram o ticket quando ele vai junto; a expiração que deixa o ambiente em uso diz isso. Filtros por ambiente, tipo e período (Hoje, 7 dias, 30 dias), agrupados por dia no fuso do navegador.
 
 ## 8. Telas
 

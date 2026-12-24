@@ -4,6 +4,7 @@ import {
   avisoDeTicket,
   calcularStatus,
   createTicketExtractor,
+  deployDuringReservation,
   type EnvironmentView,
   ticketsDasBranches,
 } from '@env/shared';
@@ -142,6 +143,17 @@ export function toView(
     now,
   );
 
+  // O aviso de deploy em ambiente reservado só aparece com o status exibido reservado: bloqueado
+  // com reserva por baixo não avisa.
+  const reservedDeploy =
+    envStatus === 'reservado' && open
+      ? deployDuringReservation(services, {
+          reservedAt: open.createdAt,
+          dismissedAt: open.deployNoticeDismissedAt,
+          expiresAt: open.expiresAt,
+        })
+      : null;
+
   return {
     id: environment.id,
     slug: environment.slug,
@@ -174,6 +186,7 @@ export function toView(
       project.validateConsistency && total > 0 ? { total, alinhados, divergentes } : null,
     ticketNotice,
     reservation,
+    reservedDeployAt: reservedDeploy?.deployedAt ?? null,
     block,
   };
 }

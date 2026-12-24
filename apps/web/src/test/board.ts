@@ -68,6 +68,7 @@ export const BOARD_VEGA: EnvironmentView = {
   consistency: { total: 3, alinhados: 3, divergentes: [] },
   ticketNotice: null,
   reservation: null,
+  reservedDeployAt: null,
   block: null,
 };
 

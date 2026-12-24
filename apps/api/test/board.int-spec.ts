@@ -168,6 +168,7 @@ describe('board do projeto', () => {
       consistency: null,
       ticketNotice: null,
       reservation: null,
+      reservedDeployAt: null,
       block: null,
     });
   });
