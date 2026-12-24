@@ -83,26 +83,51 @@ export class MergeReleaseService {
 
   /**
    * Confere já o projeto, sem esperar o intervalo (história 28). Não consulta nada com a regra
-   * desligada, sem ambiente em uso, dentro do espaçamento mínimo ou com outra instância lendo.
+   * desligada ou sem ambiente em uso. Dentro do espaçamento mínimo, repete se a última conferência
+   * falhou; com outra instância lendo, ainda não há o que afirmar: conta como não conferido.
    */
   async releaseNow(teamId: string, projectId: string): Promise<ReleaseOutcome> {
     const now = this.clock.now();
     const project = await this.prisma.project.findFirst({
-      where: { ...this.due(now, new Date(now.getTime() - MIN_GAP_MS)), id: projectId, teamId },
-      select: PROJECT_FIELDS,
+      where: { ...this.eligible(), id: projectId, teamId },
+      select: {
+        ...PROJECT_FIELDS,
+        releaseTriedAt: true,
+        releaseClaimUntil: true,
+        releaseFailed: true,
+      },
     });
-    const outcome = project ? await this.readOne(project) : null;
-    return outcome ?? { released: [], failed: false };
+    if (!project) return { released: [], failed: false };
+    if (project.releaseClaimUntil && project.releaseClaimUntil >= now) {
+      return { released: [], failed: true };
+    }
+    if (project.releaseTriedAt && now.getTime() - project.releaseTriedAt.getTime() <= MIN_GAP_MS) {
+      return { released: [], failed: project.releaseFailed };
+    }
+    return (await this.readOne(project)) ?? { released: [], failed: true };
   }
 
-  // Os projetos que há o que conferir: regra ligada, plataforma com leitura, algum ambiente em uso,
-  // sem tentativa desde `dueBefore` e sem outra instância lendo.
-  private due(now: Date, dueBefore: Date): Prisma.ProjectWhereInput {
+  /** Se há o que conferir no projeto: a regra ligada e algum ambiente em uso. */
+  async hasWork(teamId: string, projectId: string): Promise<boolean> {
+    const where = { ...this.eligible(), id: projectId, teamId };
+    return (await this.prisma.project.count({ where })) > 0;
+  }
+
+  // Os projetos em que há o que conferir: regra ligada, plataforma com leitura e algum ambiente em
+  // uso.
+  private eligible(): Prisma.ProjectWhereInput {
     return {
       archivedAt: null,
       releaseOnMerge: true,
       codeConnection: { provider: { in: this.providers.readableCodeProviderIds() } },
       environments: { some: { archivedAt: null, usage: 'in_use' } },
+    };
+  }
+
+  // Dos que há o que conferir, os sem tentativa desde `dueBefore` e sem outra instância lendo.
+  private due(now: Date, dueBefore: Date): Prisma.ProjectWhereInput {
+    return {
+      ...this.eligible(),
       AND: [
         { OR: [{ releaseTriedAt: null }, { releaseTriedAt: { lt: dueBefore } }] },
         { OR: [{ releaseClaimUntil: null }, { releaseClaimUntil: { lt: now } }] },
@@ -137,16 +162,12 @@ export class MergeReleaseService {
     // Sempre libera a reserva e registra a tentativa, se ela ainda é desta consulta.
     await this.prisma.project.updateMany({
       where: { id: project.id, releaseClaimUntil: claim },
-      data: { releaseTriedAt: now, releaseClaimUntil: null },
+      data: { releaseTriedAt: now, releaseFailed: outcome.failed, releaseClaimUntil: null },
     });
     return outcome;
   }
 
-  private async check(
-    project: ProjectToRead,
-    now: Date,
-    outcome: ReleaseOutcome,
-  ): Promise<void> {
+  private async check(project: ProjectToRead, now: Date, outcome: ReleaseOutcome): Promise<void> {
     const { id: projectId, teamId, codeConnectionId } = project;
     if (!codeConnectionId) return;
 

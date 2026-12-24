@@ -50,9 +50,11 @@ interface ReleaseRule {
 interface Report {
   released: string[];
   failed: boolean;
+  /** A regra pelo status está ligada e a lista de status não veio. */
+  ruleSkipped: boolean;
 }
 
-const emptyReport = (): Report => ({ released: [], failed: false });
+const emptyReport = (): Report => ({ released: [], failed: false, ruleSkipped: false });
 
 // Prazo para a plataforma listar os status do projeto.
 const STATUSES_TIMEOUT_MS = 15_000;
@@ -133,7 +135,10 @@ export class TicketSyncService {
   }
 
   /** A mesma leitura, dizendo o que ela liberou e se falhou (história 28). */
-  async refreshWithReleases(teamId: string, slug: string): Promise<Report> {
+  async refreshWithReleases(
+    teamId: string,
+    slug: string,
+  ): Promise<{ released: string[]; failed: boolean }> {
     const { reading, report } = await this.readNow(teamId, slug);
     // Sem consultar agora (espaçamento mínimo), vale a falha da última tentativa, se há o que ler.
     const stale = reading.status === 'error' && reading.ticketCount > 0;
@@ -162,8 +167,11 @@ export class TicketSyncService {
       const linked = await this.prisma.environment.count({
         where: { projectId: project.id, ...LINKED },
       });
-      if (linked > 0) await this.readOne(project, report);
+      // Outra instância está lendo: ainda não há o que afirmar.
+      if (linked > 0 && !(await this.readOne(project, report))) report.failed = true;
     }
+    // Sem consultar agora, a regra que ficou sem conferir na última tentativa continua assim.
+    if (recently) report.failed = project.releaseOnStatus && project.ticketsReleaseFailed;
     return { reading: await this.view(teamId, project.id), report };
   }
 
@@ -226,7 +234,12 @@ export class TicketSyncService {
     // Sempre libera a reserva e registra a tentativa, se ela ainda é desta consulta.
     await this.prisma.project.updateMany({
       where: { id: project.id, ticketsClaimUntil: claim },
-      data: { ticketsTriedAt: now, ticketsError: error, ticketsClaimUntil: null },
+      data: {
+        ticketsTriedAt: now,
+        ticketsError: error,
+        ticketsReleaseFailed: report.ruleSkipped,
+        ticketsClaimUntil: null,
+      },
     });
     return true;
   }
@@ -284,7 +297,10 @@ export class TicketSyncService {
     // Uma cópia: respostas que chegarem depois do prazo não entram no meio da gravação.
     const release = await this.releaseRule(project, adapter, connection);
     // Regra ligada sem a lista de status: ninguém foi conferido para liberar.
-    if (release && release.available === null) report.failed = true;
+    if (release && release.available === null) {
+      report.failed = true;
+      report.ruleSkipped = true;
+    }
     report.released.push(...(await this.save(projectId, teamId, new Map(answers), now, release)));
     return failure;
   }

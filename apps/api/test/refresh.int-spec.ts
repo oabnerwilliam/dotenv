@@ -1,5 +1,5 @@
-// A conferência pedida pelo admin (fase 2, história 28): "Atualizar o board" roda a regra do merge,
-// os deploys e os tickets, nessa ordem; o "Atualizar agora" da aba Código, as duas primeiras.
+// A conferência pedida pelo admin (fase 2, história 28): "Atualizar o board" lê os deploys, roda a
+// regra do merge e lê os tickets, nessa ordem; o "Atualizar agora" da aba Código, as duas primeiras.
 import { boardRefreshSchema, codeRefreshSchema } from '@env/shared';
 import type { INestApplication } from '@nestjs/common';
 import { ProviderRegistry } from '../src/adapters/registry';
@@ -171,7 +171,7 @@ describe('conferência pedida pelo admin', () => {
     expect(await reload(lyra.id)).toMatchObject({ usage: 'free' });
   });
 
-  it('confere o merge antes dos deploys, e os deploys antes dos tickets', async () => {
+  it('confere os deploys antes do merge, e o merge antes dos tickets', async () => {
     await setup();
     const order: string[] = [];
     fakePullRequests.beforeAnswer = async () => void order.push('merge');
@@ -180,17 +180,78 @@ describe('conferência pedida pelo admin', () => {
 
     await board();
 
-    expect(order).toEqual(['merge', 'deploys', 'tickets']);
+    expect(order).toEqual(['deploys', 'merge', 'tickets']);
   });
 
-  it('a falha nos deploys não impede os tickets, e só ela é apontada', async () => {
+  it('um deploy novo ainda não lido não é liberado pelo PR da branch anterior', async () => {
     const lyra = await setup();
+    fakePullRequests.byBranch[PR_KEY] = merged;
+    // A branch veio de um deploy: a digitada à mão não é substituída pelo deploy novo.
+    await prisma.environmentService.updateMany({
+      where: { environmentId: lyra.id },
+      data: { branchOrigin: 'code' },
+    });
+    fakeDeployments.byRepository = {
+      'acme/atlas-api': [
+        {
+          externalId: '1',
+          environment: 'lyra',
+          branch: 'feat/ACME-2',
+          commit: 'a'.repeat(40),
+          deployedAt: '2026-12-10T11:00:00.000Z',
+        },
+      ],
+    };
+
+    expect(await board()).toEqual({ released: [], failed: [] });
+    expect(await reload(lyra.id)).toMatchObject({ usage: 'in_use' });
+  });
+
+  const failDeploys = () => {
     fakeDeployments.duringRead = async () => {
       throw new Error('plataforma fora do ar');
     };
+  };
+
+  it('sem os deploys lidos, não libera pelo PR e aponta os dois', async () => {
+    const lyra = await setup();
+    fakePullRequests.byBranch[PR_KEY] = merged;
+    failDeploys();
+
+    expect(await board()).toEqual({ released: [], failed: ['deploys', 'merge'] });
+    expect(await reload(lyra.id)).toMatchObject({ usage: 'in_use' });
+    expect(fakePullRequests.calls).toEqual([]);
+  });
+
+  it('com a regra do merge desligada, a falha dos deploys não cita os PRs', async () => {
+    await setup();
+    await prisma.project.update({
+      where: { id: teams.a.project.id },
+      data: { releaseOnMerge: false },
+    });
+    failDeploys();
+
+    expect(await board()).toEqual({ released: [], failed: ['deploys'] });
+  });
+
+  it('deploys sendo lidos por outra instância contam como não conferidos', async () => {
+    const lyra = await setup();
+    fakePullRequests.byBranch[PR_KEY] = merged;
+    await prisma.service.updateMany({
+      where: { projectId: teams.a.project.id },
+      data: { deploysClaimUntil: new Date('2999-01-01T00:00:00.000Z') },
+    });
+
+    expect(await board()).toEqual({ released: [], failed: ['deploys', 'merge'] });
+    expect(await reload(lyra.id)).toMatchObject({ usage: 'in_use' });
+  });
+
+  it('a falha nos deploys não impede os tickets', async () => {
+    const lyra = await setup();
+    failDeploys();
     fakeTickets.byKey = { 'TAREFA-1': fakeTicket('TAREFA-1', 'Frete', 'Concluído') };
 
-    expect(await board()).toEqual({ released: ['lyra'], failed: ['deploys'] });
+    expect(await board()).toEqual({ released: ['lyra'], failed: ['deploys', 'merge'] });
     expect(await reload(lyra.id)).toMatchObject({ usage: 'free' });
   });
 
@@ -209,6 +270,26 @@ describe('conferência pedida pelo admin', () => {
     expect(await board()).toEqual({ released: [], failed: ['tickets'] });
   });
 
+  it('um segundo pedido logo depois repete o que não foi conferido', async () => {
+    await setup();
+    fakePullRequests.down = true;
+    fakeStatuses.down = true;
+    expect(await board()).toEqual({ released: [], failed: ['merge', 'tickets'] });
+
+    expect(await board()).toEqual({ released: [], failed: ['merge', 'tickets'] });
+  });
+
+  it('tickets sendo lidos por outra instância contam como não conferidos', async () => {
+    await setup();
+    await prisma.project.update({
+      where: { id: teams.a.project.id },
+      data: { ticketsClaimUntil: new Date('2999-01-01T00:00:00.000Z') },
+    });
+    fakePullRequests.byBranch[PR_KEY] = { ...merged, state: 'open', mergedAt: null };
+
+    expect(await board()).toEqual({ released: [], failed: ['tickets'] });
+  });
+
   it('projeto sem conexões: nada liberado e nada a apontar', async () => {
     expect(await board()).toEqual({ released: [], failed: [] });
   });
@@ -218,10 +299,10 @@ describe('conferência pedida pelo admin', () => {
     fakePullRequests.byBranch[PR_KEY] = merged;
     let open = () => {};
     const gate = new Promise<void>((resolve) => (open = resolve));
-    fakePullRequests.beforeAnswer = () => gate;
+    fakeDeployments.duringRead = () => gate;
     refresh.deadlineMs = 200;
 
-    expect(await board()).toEqual({ released: [], failed: ['merge', 'deploys', 'tickets'] });
+    expect(await board()).toEqual({ released: [], failed: ['deploys', 'merge', 'tickets'] });
     expect(await reload(lyra.id)).toMatchObject({ usage: 'in_use' });
 
     open();

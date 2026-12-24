@@ -545,6 +545,30 @@ describe('liberação pelo PR mesclado', () => {
       expect(await reload(env.id)).toMatchObject({ usage: 'in_use' });
     });
 
+    it('pedido logo depois de uma falha: continua avisando, sem consultar de novo', async () => {
+      await setup();
+      prs(merged(), merged());
+      fakePullRequests.down = true;
+      await now_();
+      advance(29_000);
+      fakePullRequests.calls = [];
+
+      expect(await now_()).toEqual({ released: [], failed: true });
+      expect(fakePullRequests.calls).toEqual([]);
+    });
+
+    it('outra instância conferindo: diz que não conferiu', async () => {
+      await setup();
+      prs(merged(), merged());
+      await prisma.project.update({
+        where: { id: teams.a.project.id },
+        data: { releaseClaimUntil: new Date(now.getTime() + 5 * MINUTE) },
+      });
+
+      expect(await now_()).toEqual({ released: [], failed: true });
+      expect(fakePullRequests.calls).toEqual([]);
+    });
+
     it('token recusado ao abrir a conexão também é falha', async () => {
       await setup();
       await prisma.connection.updateMany({

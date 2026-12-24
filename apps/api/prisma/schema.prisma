@@ -238,6 +238,8 @@ model Project {
   // do projeto para uma instância da API.
   ticketsTriedAt      DateTime?       @map("tickets_tried_at") @db.Timestamptz(3)
   ticketsError        String?         @map("tickets_error")
+  // A regra pelo status não pôde conferir nessa tentativa (a lista de status não veio).
+  ticketsReleaseFailed Boolean        @default(false) @map("tickets_release_failed")
   ticketsClaimUntil   DateTime?       @map("tickets_claim_until") @db.Timestamptz(3)
   // Liberação automática (fase 2, história 12), desligada por padrão. Pelo status do ticket: os
   // nomes exatos dos status da plataforma de tarefas que liberam, e a chave do projeto nela (de
@@ -249,6 +251,8 @@ model Project {
   trackerProjectKey   String?         @map("tracker_project_key")
   releaseTriedAt      DateTime?       @map("release_tried_at") @db.Timestamptz(3)
   releaseClaimUntil   DateTime?       @map("release_claim_until") @db.Timestamptz(3)
+  // Alguma consulta de PR da última conferência não respondeu.
+  releaseFailed       Boolean         @default(false) @map("release_failed")
   archivedAt          DateTime?       @map("archived_at") @db.Timestamptz(3)
   createdAt           DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
 

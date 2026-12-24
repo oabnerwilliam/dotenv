@@ -11,12 +11,14 @@ const DEADLINE_MS = 90_000;
 
 interface Step {
   name: RefreshStep;
-  run: () => Promise<{ released: string[]; failed: boolean }>;
+  /** Recebe o que já falhou nas leituras anteriores da fila. */
+  run: (failed: ReadonlySet<RefreshStep>) => Promise<{ released: string[]; failed: boolean }>;
 }
 
 // A conferência pedida pelo admin (fase 2, história 28): as mesmas leituras dos agendadores, agora,
-// uma depois da outra e sem uma derrubar a outra. A regra do merge vem antes dos deploys (decisão da
-// história). O log traz só ids e o tipo do erro.
+// uma depois da outra e sem uma derrubar a outra. A regra do merge vem depois dos deploys e só roda
+// com eles lidos: com um deploy novo ainda não visto, ela liberaria pelo PR da branch anterior. O
+// log traz só ids e o tipo do erro.
 @Injectable()
 export class RefreshService {
   private readonly logger = new Logger(RefreshService.name);
@@ -35,32 +37,42 @@ export class RefreshService {
   async refreshBoard(teamId: string, slug: string): Promise<BoardRefresh> {
     const { id } = await this.projects.findOwned(teamId, slug);
     return this.run(id, [
+      this.deploysStep(teamId, slug, id),
       this.mergeStep(teamId, id),
-      this.deploysStep(teamId, slug),
       { name: 'tickets', run: () => this.tickets.refreshWithReleases(teamId, slug) },
     ]);
   }
 
-  /** "Atualizar agora" da aba Código: a regra do merge e os deploys. */
+  /** "Atualizar agora" da aba Código: os deploys e a regra do merge. */
   async refreshCode(teamId: string, slug: string): Promise<CodeRefresh> {
     const { id } = await this.projects.findOwned(teamId, slug);
     const outcome = await this.run(id, [
+      this.deploysStep(teamId, slug, id),
       this.mergeStep(teamId, id),
-      this.deploysStep(teamId, slug),
     ]);
     return { ...(await this.deploys.view(teamId, id)), ...outcome };
   }
 
   private mergeStep(teamId: string, projectId: string): Step {
-    return { name: 'merge', run: () => this.merge.releaseNow(teamId, projectId) };
+    return {
+      name: 'merge',
+      // Sem os deploys, não confere; só aponta a regra se havia o que conferir.
+      run: async (failed) =>
+        failed.has('deploys')
+          ? { released: [], failed: await this.merge.hasWork(teamId, projectId) }
+          : this.merge.releaseNow(teamId, projectId),
+    };
   }
 
-  private deploysStep(teamId: string, slug: string): Step {
+  private deploysStep(teamId: string, slug: string, projectId: string): Step {
     return {
       name: 'deploys',
       run: async () => {
         const reading = await this.deploys.refresh(teamId, slug);
-        const failed = reading.services.some((service) => service.status === 'error');
+        // Um serviço com outra instância lendo mostra o estado anterior: não foi conferido.
+        const failed =
+          reading.services.some((service) => service.status === 'error') ||
+          (reading.available && (await this.deploys.isBeingRead(projectId)));
         return { released: [], failed };
       },
     };
@@ -75,7 +87,7 @@ export class RefreshService {
     const queue = (async () => {
       for (const { name, run } of steps) {
         try {
-          const outcome = await run();
+          const outcome = await run(failed);
           released.push(...outcome.released);
           if (outcome.failed) failed.add(name);
         } catch (caught) {
@@ -91,7 +103,9 @@ export class RefreshService {
     await withTimeout(queue, this.deadlineMs).catch(() => undefined);
     return {
       released: [...released],
-      failed: steps.map((step) => step.name).filter((name) => failed.has(name) || pending.has(name)),
+      failed: steps
+        .map((step) => step.name)
+        .filter((name) => failed.has(name) || pending.has(name)),
     };
   }
 }

@@ -15,7 +15,7 @@ No planejamento apareceu um segundo problema: quando o pipeline reimplanta a bas
 De 2026-12-11:
 1. O ícone "Atualizar o board", para **admin**, roda as três leituras, cada uma sem derrubar as outras.
 2. Membro continua só recarregando o board.
-3. Ordem: **regra do merge, deploys, tickets**.
+3. Ordem: **regra do merge, deploys, tickets**. *Mudada em 2026-12-23, na revisão (decisão 11).*
 4. Falha de uma leitura aparece como aviso, dizendo qual não foi conferida. "Na dúvida, não libera" continua valendo.
 5. Liberação aparece como mensagem, com o nome do ambiente (`<EnvName>`), na linha de status. O Histórico recebe o evento como quando o agendador libera.
 6. Uma história só.
@@ -23,8 +23,9 @@ De 2026-12-11:
 De 2026-12-23:
 7. Uma rota nova no servidor faz as três leituras na ordem.
 8. A regra do merge **lembra a última branch de feature** de cada serviço e só libera quando todos os PRs foram mesclados ([ADR 0017](../../adr/0017-liberacao-pelo-pr-lembra-a-branch-de-feature.md)).
-9. O "Atualizar agora" da aba **Código** das Leituras também roda a regra do merge (antes dos deploys) e diz o que liberou.
+9. O "Atualizar agora" da aba **Código** das Leituras também roda a regra do merge e diz o que liberou.
 10. `RELEASE_CHECK_INTERVAL_SECONDS` passa a valer **60** por padrão (era 300).
+11. **Na revisão:** a ordem é **deploys, regra do merge, tickets**. Sem os deploys lidos (falha ou outra instância lendo), a regra do merge não roda: um deploy novo ainda não visto seria liberado pelo PR da branch anterior.
 
 Propostas no planejamento, valem se o plano for aprovado:
 - A regra do merge disparada pelo botão respeita o mesmo espaçamento de **30 s** das outras leituras e só roda com a regra ligada no projeto.
@@ -185,6 +186,12 @@ Rotas, `@AdminOnly()` e `200`: `POST /projects/:project/refresh` e `POST /projec
 - [x] Spec da fase 2: §7 (linha de status e aba Código) e §8 ("Liberação automática": o botão também dispara; a branch lembrada).
 - [x] `pnpm gates e2e/board.spec.ts e2e/pipeline-notice.spec.ts` (há migração: usar `--all` na dúvida); conferir no navegador (desktop, 375px, só teclado).
 - [x] Commit: `docs(fase 2): spec e telas da conferência sob demanda`.
+
+## Ajustes da revisão
+
+- Ordem das leituras trocada (decisão 11).
+- Desbloquear um ambiente que estava livre também esquece a branch lembrada.
+- O resultado da última conferência fica no banco (`projects.release_failed` e `tickets_release_failed`): um pedido dentro dos 30 s repete a falha em vez de dizer que conferiu. Outra instância lendo conta como não conferido.
 
 ## Trazido das pendências
 

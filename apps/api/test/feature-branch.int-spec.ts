@@ -324,6 +324,37 @@ describe('branch de feature lembrada', () => {
       await expectForgotten(env.id, api.id);
     });
 
+    // Um bloqueio por cima de um livre: os deploys que chegam nele gravam a lembrada, e o
+    // desbloqueio é o caminho que devolve o ambiente a livre.
+    async function blockAndUnblock() {
+      const blocked = await send(teams.a.admin, 'post', path('block'), {
+        reason: 'infra',
+        description: 'Troca de rede',
+        forecast: null,
+      });
+      expect(blocked.status).toBeLessThan(300);
+      const response = await send(teams.a.admin, 'post', path('unblock'), {
+        expectedBlockId: blocked.body.block.id,
+      });
+      expect(response.status).toBeLessThan(300);
+    }
+
+    it('desbloquear um ambiente que estava livre', async () => {
+      const { env, api } = await remembered({ usage: 'free' });
+
+      await blockAndUnblock();
+
+      await expectForgotten(env.id, api.id);
+    });
+
+    it('desbloquear um ambiente em uso mantém a lembrada', async () => {
+      const { env, api } = await remembered();
+
+      await blockAndUnblock();
+
+      expect((await rowOf(env.id, api.id)).featureBranch).toBe('feat/ACME-1');
+    });
+
     it('PR mesclado', async () => {
       await connectCode();
       await prisma.project.update({
