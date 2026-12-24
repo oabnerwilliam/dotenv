@@ -19,6 +19,25 @@ export async function seriousViolations(page: Page) {
       { message: 'diálogo terminou de entrar' },
     )
     .toBe(true);
+  // O mesmo para a página que entra e as peças que caem. As animações sem fim (esqueleto, cursor)
+  // e as presas à rolagem ficam de fora.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const moving = document
+            .getAnimations()
+            .filter((animation) => animation.playState === 'running')
+            .filter((animation) => animation.timeline === document.timeline)
+            .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity);
+          const entering = [...document.querySelectorAll('[data-page-enter]')].filter(
+            (element) => getComputedStyle(element).opacity !== '1',
+          );
+          return moving.length + entering.length;
+        }),
+      { message: 'a tela terminou de entrar' },
+    )
+    .toBe(0);
   const { violations } = await new AxeBuilder({ page }).analyze();
   return violations
     .filter(({ impact }) => impact === 'serious' || impact === 'critical')
