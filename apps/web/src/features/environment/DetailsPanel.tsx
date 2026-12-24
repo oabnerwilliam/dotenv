@@ -114,7 +114,6 @@ export function DetailsPanel({ environment, onChanged }: DetailsPanelProps) {
                       unfilteredValue={seen}
                       onChange={setDraft}
                       onPick={pick}
-                      onBlur={() => {}}
                       suggestions={memberNames}
                       readOnly={sending}
                       invalid={invalid}

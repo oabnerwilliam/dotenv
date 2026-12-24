@@ -84,16 +84,14 @@ const buttons = () =>
   within(screen.getByRole('dialog', { name: /^Ambiente / }))
     .getAllByRole('button')
     .map((button) => button.textContent?.replace(/^>\s*/, '').trim())
-    .filter((name) =>
-      ['Reservar', 'Liberar', 'Bloquear', 'Desbloquear', 'Editar'].includes(name ?? ''),
-    );
+    .filter((name) => ['Reservar', 'Liberar', 'Bloquear', 'Desbloquear'].includes(name ?? ''));
 
 describe('ações do modal do ambiente, por status', () => {
   it.each([
-    ['livre', BOARD_VEGA, 'vega', ['Reservar', 'Editar', 'Bloquear']],
-    ['reservado', BOARD_TEMP, 'temp', ['Liberar', 'Editar', 'Bloquear']],
-    ['em uso', BOARD_HYDRA, 'hydra', ['Liberar', 'Editar', 'Bloquear']],
-    ['bloqueado', BOARD_HOMOLOG, 'homolog', ['Desbloquear', 'Editar']],
+    ['livre', BOARD_VEGA, 'vega', ['Reservar', 'Bloquear']],
+    ['reservado', BOARD_TEMP, 'temp', ['Liberar', 'Bloquear']],
+    ['em uso', BOARD_HYDRA, 'hydra', ['Liberar', 'Bloquear']],
+    ['bloqueado', BOARD_HOMOLOG, 'homolog', ['Desbloquear']],
   ])('%s', async (_status, environment, slug, expected) => {
     blockBackend([environment]);
     openAt(`/p/atlas/ambientes/${slug}`);

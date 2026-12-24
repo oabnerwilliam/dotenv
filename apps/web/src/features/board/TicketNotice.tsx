@@ -62,10 +62,10 @@ export function TicketNoticeText({ notice, ticketKey }: TextProps) {
   );
   return notice.kind === 'other' ? (
     <p>
-      Fora do ticket do ambiente ({data(ticketKey ?? '')}): {groups}. Para trocar o ticket, use
-      Editar.
+      Fora do ticket do ambiente ({data(ticketKey ?? '')}): {groups}. Para trocar o ticket, clique
+      nele em “Ligado a”.
     </p>
   ) : (
-    <p>Os serviços estão em tickets diferentes: {groups}. Escolha o ticket em Editar.</p>
+    <p>Os serviços estão em tickets diferentes: {groups}. Escolha o ticket em “Ligado a”.</p>
   );
 }

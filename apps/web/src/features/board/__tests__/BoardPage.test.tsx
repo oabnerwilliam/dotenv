@@ -343,16 +343,18 @@ describe('BoardPage', () => {
     await waitFor(() => expect(liveLine()).toHaveTextContent(/^$/));
   });
 
-  it('depois de salvar o uso na edição, o card muda de coluna sem perder o foco', async () => {
+  it('depois de trocar o uso pelo status, o card muda de coluna e o foco fica no status', async () => {
     const app = await openBoard();
     membersBackend();
     await app.user.click(card('Vega'));
-    await app.user.click(await screen.findByRole('button', { name: 'Editar' }));
-    await app.user.click(await screen.findByRole('radio', { name: 'Em uso' }));
+    await app.user.click(await screen.findByRole('button', { name: 'Editar Dev' }));
     // Livre para em uso exige Dev (história 21).
-    await app.user.type(screen.getByRole('combobox', { name: 'Dev' }), 'Maria');
-    await app.user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Editar' })).toHaveFocus());
+    await app.user.keyboard('Maria{Enter}');
+    const status = screen.getByRole('button', { name: 'Editar uso' });
+    await app.user.click(status);
+    await app.user.click(screen.getByRole('menuitemradio', { name: 'Em uso' }));
+    await waitFor(() => expect(status).toHaveAccessibleDescription('Status: Em uso'));
+    expect(status).toHaveFocus();
     // O card já está na coluna nova, atrás do modal.
     expect(
       within(screen.getByRole('region', { name: 'Em uso', hidden: true })).getByRole('link', {

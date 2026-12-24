@@ -7,7 +7,6 @@ import { membersBackend } from '../../../../test/members';
 import { ATLAS, projectsBackend } from '../../../../test/projects';
 import { MEMBER, meAnswers, renderApp } from '../../../../test/renderApp';
 import { seedSession } from '../../../../test/session';
-import { fromLocalInput, toLocalInput } from '../../../../lib/tempo';
 
 const DEPLOYED = '2026-11-29T09:00:00.000Z';
 
@@ -110,12 +109,13 @@ describe('data de deploy', () => {
 
     await app.user.click(dateValue());
     expect(dateInput()).toHaveFocus();
-    expect(dateInput()).toHaveValue(toLocalInput(DEPLOYED));
+    // 09:00 em UTC, no horário de Brasília.
+    expect(dateInput()).toHaveValue('2026-11-29T06:00');
     fireEvent.change(dateInput(), { target: { value: '2026-11-28T10:30' } });
     await app.user.keyboard('{Enter}');
 
     await waitFor(() => expect(dateValue()).toHaveFocus());
-    expect(app.sent().deployedAt).toBe(fromLocalInput('2026-11-28T10:30'));
+    expect(app.sent().deployedAt).toBe('2026-11-28T13:30:00.000Z');
     expect(app.sent().branch).toBe('main');
   });
 

@@ -1,4 +1,4 @@
-// O campo "Ticket" de Reservar e Editar (fase 2, história 11). Com conexão de tarefas, é um
+// O campo "Ticket" de Reservar e do modal do ambiente (fase 2, histórias 11 e 30). Com conexão de tarefas, é um
 // combobox que busca tickets no gerenciador enquanto a pessoa digita; escolher um o liga ao
 // gerenciador (título e status deixam de ser digitados). Sem conexão, é o campo de texto de
 // sempre. Digitar a chave sem escolher continua valendo (ticket manual).
@@ -15,7 +15,7 @@ export type LinkedTicket = { key: string; title: string | null; status: string |
 
 type TicketFieldProps = {
   label: string;
-  /** O rótulo do ticket ligado, quando não é o mesmo do campo (na edição, "Ticket" e não "Chave"). */
+  /** O rótulo do ticket ligado, quando não é o mesmo do campo (no modal do ambiente, "Ticket" e não "Chave"). */
   linkedLabel?: string;
   /** Dica do campo de texto (o ticket ligado tem a sua); vazia, não aparece. */
   hint: string;

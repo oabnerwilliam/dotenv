@@ -85,7 +85,7 @@ describe('ticket', () => {
   it('passar da chave ao título não salva; sair do editor salva os dois', async () => {
     const app = await open(BOARD_VEGA);
     await app.user.click(ticketValue());
-    await app.user.type(await key(), 'AC-7');
+    await app.user.type(await key(), 'ac-7');
 
     await app.user.click(title());
     await act(() => delay(30));
@@ -95,7 +95,8 @@ describe('ticket', () => {
 
     await waitFor(() => expect(app.board.edits).toHaveLength(1));
     expect(app.board.edits[0]!.ticket).toMatchObject({
-      key: 'AC-7',
+      // O texto mantém a caixa digitada.
+      key: 'ac-7',
       title: 'Filtros novos',
       linked: false,
     });

@@ -133,7 +133,10 @@ describe('salvar', () => {
     await app.user.click(value('QA'));
     await app.user.keyboard('lima');
 
-    await app.user.keyboard('{ArrowDown}{Enter}');
+    expect(options()).toEqual(['Bruno Lima']);
+    await app.user.keyboard('{ArrowDown}');
+    expect(input('QA')).toHaveAttribute('aria-activedescendant', screen.getByRole('option').id);
+    await app.user.keyboard('{Enter}');
 
     await waitFor(() => expect(value('QA')).toHaveFocus());
     expect(app.board.edits).toHaveLength(1);
@@ -173,10 +176,22 @@ describe('salvar', () => {
     await waitFor(() => expect(app.board.slugs.length).toBeGreaterThan(1));
     await act(() => delay(20));
 
+    // O que foi digitado não é sobrescrito pelo board que chegou.
+    expect(input('Dev')).toHaveValue('Lia');
     await app.user.keyboard('{Enter}');
 
     await waitFor(() => expect(value('Dev')).toHaveAccessibleDescription(/Lia/));
     expect(app.board.edits.map((edit) => edit.version)).toEqual([7]);
+  });
+
+  it('já em uso sem Dev, gravar outro campo não pede o Dev', async () => {
+    const app = await open({ ...BOARD_HYDRA, dev: null });
+    await app.user.click(value('QA'));
+
+    await app.user.keyboard('Lia{Enter}');
+
+    await waitFor(() => expect(app.board.edits).toHaveLength(1));
+    expect(screen.queryByText(USE_NEEDS_DEV)).not.toBeInTheDocument();
   });
 });
 

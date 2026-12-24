@@ -175,12 +175,6 @@ describe('LargeModal', () => {
     expect(body).toHaveTextContent('Corpo');
   });
 
-  it('corpo de formulário não é parada do Tab', () => {
-    renderOpen({ form: true });
-
-    expect(screen.queryByRole('group')).not.toBeInTheDocument();
-  });
-
   it('o rodapé fica fora do corpo que rola', () => {
     renderOpen({ footer: <button type="button">Salvar</button> });
 

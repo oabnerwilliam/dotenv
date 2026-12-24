@@ -93,8 +93,6 @@ export function BoardPage() {
   if (opened && shown?.id !== opened.id) {
     setShown({ id: opened.id, swapped: shown !== undefined });
   }
-  // O formulário só abre com o modal aberto.
-  const editing = Boolean(opened) && acao === 'editar';
   // Só depois de uma busca que deu certo: com o board em cache, o ambiente ainda pode chegar. Em
   // andamento, em pausa (`fetchStatus`) ou com falha, não dá para afirmar que ele não existe.
   const missing = Boolean(
@@ -254,11 +252,6 @@ export function BoardPage() {
               swapped={shown?.swapped}
               stale={board.isError && <BoardStale {...retry} />}
               onClose={closeModal}
-              editing={editing}
-              // `replace`: abrir e fechar o formulário não enche o histórico.
-              onEditingChange={(open) =>
-                void setAcao(open ? 'editar' : null, { history: 'replace' })
-              }
               action={
                 acao === 'reservar' || acao === 'liberar' || acao === 'bloquear' ? acao : null
               }

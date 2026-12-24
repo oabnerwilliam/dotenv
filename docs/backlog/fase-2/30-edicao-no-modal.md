@@ -110,8 +110,8 @@ useFieldSave(environment, onReload): (field, seen, next) => Promise<
 - Textos do aviso de ticket: "Para trocar o ticket, clique nele em “Ligado a”." e "Escolha o ticket em “Ligado a”.".
 - O foco que ia ao "Editar" quando um botão some passa a ir ao "Fechar".
 
-- [ ] Testes (falhando): sem botão "Editar"; link antigo com `?acao=editar` só abre o modal; fechar com campo alterado salva e fecha, e com erro fica aberto; casos de `EditForm.test.tsx` que ainda valem passam para os testes dos campos.
-- [ ] Implementar; PASS. Commit: `feat(web): remove o formulário de editar o ambiente`
+- [x] Testes (falhando): sem botão "Editar"; link antigo com `?acao=editar` só abre o modal; fechar com campo alterado salva e fecha, e com erro fica aberto; casos de `EditForm.test.tsx` que ainda valem passam para os testes dos campos.
+- [x] Implementar; PASS. Commit: `feat(web): remove o formulário de editar o ambiente`
 
 ### Tarefa 7 — Ponta a ponta, spec e entrega
 

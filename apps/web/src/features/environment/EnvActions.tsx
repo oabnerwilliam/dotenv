@@ -1,5 +1,5 @@
 // As ações do ambiente, no alto do modal. Livre reserva; livre e reservado marcam "em uso", se a
-// pessoa puder; reservado e em uso liberam, se a pessoa puder; todos menos o bloqueado bloqueiam. Bloqueado desbloqueia. "Editar" vale sempre.
+// pessoa puder; reservado e em uso liberam, se a pessoa puder; todos menos o bloqueado bloqueiam. Bloqueado desbloqueia.
 import type { EnvironmentView } from '@env/shared';
 import { Lock } from 'lucide-react';
 import type { RefObject } from 'react';
@@ -16,8 +16,8 @@ type EnvActionsProps = {
   onActionChange: (action: 'reservar' | 'liberar' | 'bloquear') => void;
   /** O ambiente mudou enquanto a pessoa decidia. */
   onChanged: () => void;
-  onEdit: () => void;
-  editButtonRef: RefObject<HTMLButtonElement | null>;
+  /** Para onde o foco vai se o botão focado sumir. */
+  fallbackFocus: RefObject<HTMLButtonElement | null>;
 };
 
 export function EnvActions({
@@ -26,13 +26,12 @@ export function EnvActions({
   mayUse,
   onActionChange,
   onChanged,
-  onEdit,
-  editButtonRef,
+  fallbackFocus,
 }: EnvActionsProps) {
   const { status } = environment;
-  // Desbloquear, ou uma atualização do board, faz o botão focado sumir: o foco vai ao "Editar",
+  // Desbloquear, ou uma atualização do board, faz o botão focado sumir: o foco vai ao "Fechar",
   // e não ao `body`.
-  const rescue = useRescueFocus(() => editButtonRef.current);
+  const rescue = useRescueFocus(() => fallbackFocus.current);
   const settle = useSettle();
   // Um campo alterado salva antes: o modal da ação abre sobre o ambiente já gravado.
   const open = async (action: 'reservar' | 'liberar' | 'bloquear') => {
@@ -80,16 +79,6 @@ export function EnvActions({
           className="max-md:basis-full"
         />
       )}
-      <Button
-        key="edit"
-        ref={editButtonRef}
-        variant="accent"
-        prompt
-        onClick={onEdit}
-        className="max-md:basis-full"
-      >
-        Editar
-      </Button>
       {status !== 'bloqueado' && (
         <Button
           key="block"
