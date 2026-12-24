@@ -36,11 +36,11 @@ No modal do ambiente e nas páginas; os outros modais vêm depois ([spec](../../
 
 | Quando | O que se move | Duração | Curva |
 |---|---|---|---|
-| Troca de página | a nova sobe 8px, opacidade 0 → 1; a antiga some na hora | 250ms | `cubic-bezier(.33,1,.68,1)` |
-| Primeira abertura (inclui recarregar e entrar) | cada peça cai 28px, opacidade 0 → 1, com 45ms entre uma e a seguinte (até 12 passos) | 380ms | `cubic-bezier(.34,1.4,.64,1)` |
+| Troca de página (dentro do mesmo projeto, ou entre as telas da equipe) | a nova sobe 8px, opacidade 0 → 1; a antiga some na hora | 250ms | `cubic-bezier(.33,1,.68,1)` |
+| Primeira abertura (inclui recarregar e entrar) e entrada num projeto (trocar de projeto, ou vir das telas da equipe) | cada peça cai 28px, opacidade 0 → 1, com 45ms entre uma e a seguinte (até 12 passos) | 380ms | `cubic-bezier(.34,1.4,.64,1)` |
 
 - **Peças** (`data-fall`): título, painéis, colunas, cards e linhas. Tela nova marca as suas; esqueleto não cai. Grupo com peças dentro leva `data-fall-group`.
-- Depois de a abertura terminar, o que aparece não cai.
+- Depois de a queda terminar, o que aparece não cai.
 - Página nova começa no topo; o "Voltar" do navegador devolve a posição. Abrir algo por cima da página não a rola.
 
 Com `prefers-reduced-motion`, não há animação.

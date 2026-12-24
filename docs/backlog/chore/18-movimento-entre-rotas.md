@@ -14,7 +14,8 @@ Onde difere do plano abaixo:
 - A rolagem usa `getKey` com um prefixo por carregamento da página. Recuperar na montagem uma posição de antes de recarregar chegava numa transição, e os resgates de foco rodavam antes de o menu ser redesenhado.
 - O projeto inexistente também passa pelo `PageEnter`.
 - Os testes de posição do e2e esperam o movimento terminar (`expectScreenSettled`, em `e2e/support/a11y.ts`).
-- As colunas caem em paralelo, com 45ms de defasagem (a fórmula das Restrições); o protótipo fazia uma peça depois da outra na ordem da tela.
+- As colunas caem em paralelo, com 45ms de defasagem (a fórmula das Restrições); o protótipo fazia uma peça depois da outra na ordem da tela. O usuário viu rodando e preferiu assim.
+- A queda também acontece ao **entrar num projeto** (trocar de projeto ou vir das telas da equipe), pedido do usuário depois de ver rodando. O atributo passou a se chamar `data-falling`, e a casca guarda o projeto da última página.
 
 ## Decisões (usuário, 2026-12-24)
 

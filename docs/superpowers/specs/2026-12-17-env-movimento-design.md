@@ -82,9 +82,10 @@ Para o A, CSS puro também bastaria. Fica a `motion`, decisão do usuário de 20
 
 - Ao trocar, a página nova sobe 8px com fade, em 250ms, na curva de entrada do modal. Não há saída.
 - **Primeira abertura** (também comparada no protótipo, entre sem animação, igual à troca, elementos caindo e "o app se monta"): os **elementos caem** um atrás do outro, feito em CSS. A recomendação era "o app se monta", por ser mais curta; o usuário preferiu a queda.
+- **Entrar num projeto** também derruba as peças (decidido no mesmo dia, depois de ver o app rodando): ao trocar de projeto ou ao vir das telas da equipe. Dentro do projeto, as telas só sobem.
 - Vale só dentro da casca (board, Histórico, Configurações, equipe e o início sem projeto). Login, onboarding e páginas públicas ficam como estão.
 - Página nova começa no topo; o "Voltar" do navegador devolve a rolagem onde a pessoa estava (`ScrollRestoration` do react-router).
-- Não animam: abrir ou fechar um ambiente, mudanças só na busca do endereço e o que aparece depois de a abertura terminar.
+- Não animam: abrir ou fechar um ambiente, mudanças só na busca do endereço e o que aparece depois de a queda terminar.
 - Movimento reduzido: sem animação.
 - **Seria um fracasso se:** o clique parecesse mais lento; o foco se perdesse; uma página ou um card ficasse invisível; ou o board piscasse ao abrir um ambiente.
 
