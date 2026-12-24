@@ -63,7 +63,7 @@ Ordem geral de prioridade entre as trilhas, definida pelo usuário em 2026-12-11
 | 4 | Onboarding · [02 Guia do admin e tour do membro](onboarding/02-guia-e-tour.md) | a implementar | Plano aprovado em 2026-12-23. Depois da 01. |
 | 5 | Fase 2 · [30 Editar no modal do ambiente](fase-2/30-edicao-no-modal.md) | a implementar | Plano aprovado em 2026-12-23. As telas voltam para aprovação antes do código. |
 | 6 | Fase 2 · [26 Liga/desliga das automações por projeto](fase-2/26-liga-desliga-das-automacoes.md) | a implementar | Plano aprovado em 2026-12-11; conferir antes a seção "Antes de implementar" (mudanças da 25 e da 29). |
-| 7 | Fase 2 · [28 "Atualizar o board" roda as leituras](fase-2/28-atualizar-board-roda-leituras.md) | a planejar | Planejar. Dependências (07, 11, 12, 24) todas concluídas. |
+| 7 | Fase 2 · [28 "Atualizar o board" roda as leituras](fase-2/28-atualizar-board-roda-leituras.md) | plano completo, aguardando aprovação | Aprovar o plano ([ADR 0017](../adr/0017-liberacao-pelo-pr-lembra-a-branch-de-feature.md)). Tem migração. |
 | 8 | Chore · [11 Paginação dos "Deploys recentes"](chore/11-paginacao-dos-deploys-recentes.md) | a implementar | Plano aprovado em 2026-12-10. A nav 02, de que dependia, já foi entregue: a paginação fica na subpágina "Aviso do pipeline". |
 | 9 | Chore · [10 Sem resumo "1/1 alinhado" com um só serviço](chore/10-sem-resumo-com-um-servico.md) | a implementar | Decidido em 2026-12-10 (opção B). |
 
@@ -112,7 +112,7 @@ Ainda não entraram na ordem de prioridade; entram quando o usuário decidir.
 | [29](fase-2/29-regras-em-secoes.md) | Regras em seções, com a liberação automática no topo | a implementar | 2 |
 | [30](fase-2/30-edicao-no-modal.md) | Editar os campos direto no modal do ambiente | a implementar | 5 |
 | [26](fase-2/26-liga-desliga-das-automacoes.md) | Liga/desliga das automações por projeto | a implementar | 6 |
-| [28](fase-2/28-atualizar-board-roda-leituras.md) | "Atualizar o board" roda as leituras e a regra do merge (admin) | a planejar | 7 |
+| [28](fase-2/28-atualizar-board-roda-leituras.md) | "Atualizar o board" roda as leituras e a regra do merge (admin) | plano completo, aguardando aprovação | 7 |
 | [23](fase-2/23-ligar-observacoes-guardadas.md) | Ligar deploys guardados a ambientes e serviços novos | a implementar | — |
 | [27](fase-2/27-identidade-e-atribuir-a-mim.md) | Identidade do membro nas plataformas e "atribuir a mim" (a nav 04 já foi entregue) | a planejar | — |
 | [22](fase-2/22-varias-branches-base.md) | Várias branches base por serviço | a planejar | — |

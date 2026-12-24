@@ -1,6 +1,7 @@
 // Regras das automações da fase 2 (história 12): quando um deploy marca o ambiente "em uso" e
 // quando o ambiente é liberado sozinho. Só decidem; quem grava é a API. Em toda dúvida a resposta
 // é "não": automação nunca age no escuro.
+import type { Origin } from './events';
 import type { EnvStatus } from './status';
 
 /** O estado de um PR/MR como a plataforma de código o conta, visto da branch de origem. */
@@ -77,4 +78,20 @@ export function mergeLibera(
       return !Number.isNaN(merged) && merged > start;
     })
   );
+}
+
+/**
+ * A branch de um serviço cujo PR a liberação deve conferir (ADR 0017). A visível, se está fora da
+ * base. Se a visível é a base e veio de um deploy, a lembrada: a última branch fora da base que um
+ * deploy colocou ali. A base digitada à mão vale como está. Nulo: não há o que perguntar.
+ */
+export function branchDoPr(
+  service: { branch: string | null; origin: Origin; featureBranch: string | null },
+  baseBranches: readonly string[],
+): string | null {
+  const { branch, origin, featureBranch } = service;
+  if (!branch) return null;
+  if (!baseBranches.includes(branch)) return branch;
+  if (origin === 'manual' || !featureBranch || baseBranches.includes(featureBranch)) return null;
+  return featureBranch;
 }

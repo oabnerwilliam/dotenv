@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  branchDoPr,
   deployMarcaEmUso,
   mergeLibera,
   statusLibera,
@@ -147,5 +148,37 @@ describe('mergeLibera', () => {
 
   it('uma data de início ilegível não libera', () => {
     expect(mergeLibera([{ baseBranches: ['main'], pr: merged('main') }], 'ontem')).toBe(false);
+  });
+});
+
+describe('branchDoPr', () => {
+  const service = (
+    branch: string | null,
+    origin: 'manual' | 'code' | 'pipeline',
+    featureBranch: string | null = null,
+  ) => ({ branch, origin, featureBranch });
+
+  it('fora da base, pergunta pela branch visível, venha de onde vier', () => {
+    for (const origin of ['manual', 'code', 'pipeline'] as const) {
+      expect(branchDoPr(service('feat/ACME-2', origin, 'feat/ACME-1'), ['main'])).toBe(
+        'feat/ACME-2',
+      );
+    }
+  });
+
+  it('na base vinda de um deploy, pergunta pela lembrada', () => {
+    for (const origin of ['code', 'pipeline'] as const) {
+      expect(branchDoPr(service('main', origin, 'feat/ACME-1'), ['main'])).toBe('feat/ACME-1');
+    }
+  });
+
+  it('na base digitada à mão, não há o que perguntar', () => {
+    expect(branchDoPr(service('main', 'manual', 'feat/ACME-1'), ['main'])).toBeNull();
+  });
+
+  it('sem lembrança, com a lembrada que virou base ou sem branch, não há o que perguntar', () => {
+    expect(branchDoPr(service('main', 'code'), ['main'])).toBeNull();
+    expect(branchDoPr(service('main', 'code', 'develop'), ['main', 'develop'])).toBeNull();
+    expect(branchDoPr(service(null, 'code', 'feat/ACME-1'), ['main'])).toBeNull();
   });
 });

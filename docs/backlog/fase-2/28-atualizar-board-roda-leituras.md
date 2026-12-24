@@ -1,40 +1,192 @@
 # 28 — "Atualizar o board" roda as leituras e a regra do merge
 
-**Estado:** a planejar · **Branch:** `feat/f2-28-atualizar-board-roda-leituras` · **Depende de:** 07, 11, 12, 24 (todas concluídas) · **Spec:** fase 2, §8 ("Liberação automática"), §5.3 · **Tela:** alterada (linha de status do board) · **Decidido em 2026-12-11** (pedido do usuário, depois de testar a liberação pelo PR mesclado)
-
-Esqueleto de planejamento. O plano é escrito quando chegar a vez da história.
+**Estado:** plano completo, aguardando aprovação · **Branch:** `feat/f2-28-atualizar-board-roda-leituras` · **Depende de:** 07, 11, 12, 24 (todas concluídas) · **Spec:** fase 2, §7 e §8 ("Liberação automática"), §5.3 · **ADR:** [0017](../../adr/0017-liberacao-pelo-pr-lembra-a-branch-de-feature.md) · **Tela:** alterada (linha de status do board e aba Código das Leituras) · **Decidido em 2026-12-11** (pedido do usuário) e **2026-12-23** (planejamento)
 
 Como admin do projeto, quero que o ícone "Atualizar o board" confira de uma vez os PRs mesclados, os deploys e os tickets, e me diga o que liberou e o que falhou, para eu não esperar o relógio do agendador nem abrir três telas.
 
 ## O problema
 
-O usuário testou as duas regras de liberação em 2026-12-11. A do status do ticket funcionou na hora. A do PR mesclado não: mesclou o PR, usou "Atualizar agora" da conexão de código, deu F5 várias vezes, e o ambiente só foi liberado quase 5 minutos depois, pelo agendador.
+O usuário testou as duas regras de liberação em 2026-12-11. A do status do ticket funcionou na hora. A do PR mesclado só liberou quase 5 minutos depois, pelo agendador: `MergeReleaseService.readDue()` só é chamado pelo agendador, "Atualizar agora" só lê deploys e o ícone do board só refaz `GET /board`.
 
-Causa, lida no código:
+No planejamento apareceu um segundo problema: quando o pipeline reimplanta a base no ambiente depois do merge, a regra não tem mais branch para perguntar e o ambiente nunca é liberado.
 
-- `MergeReleaseService.readDue()` só é chamado pelo `MergeReleaseScheduler`. Nenhuma rota o dispara.
-- O agendador acorda a cada 30 s, mas cada projeto só é relido depois de `RELEASE_CHECK_INTERVAL_SECONDS` (padrão **300 s**, mínimo 60 s).
-- O "Atualizar agora" da conexão de código (`POST deploy-reading/refresh`) só lê **deploys**. O F5 só relê o que o banco já tem.
-- O ícone "Atualizar o board" só refaz `GET /projects/:slug/board`: não consulta nenhuma plataforma externa.
-- No front, o "Atualizar agora" de deploys só atualiza o cache da leitura de deploys, não o board.
+## Decisões (usuário)
 
-## Decisões (usuário, 2026-12-11)
+De 2026-12-11:
+1. O ícone "Atualizar o board", para **admin**, roda as três leituras, cada uma sem derrubar as outras.
+2. Membro continua só recarregando o board.
+3. Ordem: **regra do merge, deploys, tickets**.
+4. Falha de uma leitura aparece como aviso, dizendo qual não foi conferida. "Na dúvida, não libera" continua valendo.
+5. Liberação aparece como mensagem, com o nome do ambiente (`<EnvName>`), na linha de status. O Histórico recebe o evento como quando o agendador libera.
+6. Uma história só.
 
-1. **O ícone "Atualizar o board" (`StatusLine`) passa a rodar, para admin, três leituras juntas:** a regra do merge, os deploys e os tickets. Cada uma sem derrubar as outras.
-2. **Membro que não é admin continua só recarregando o board**, como hoje. A regra de que só admin dispara leitura externa não muda.
-3. **Ordem: regra do merge primeiro, depois deploys, depois tickets.** Se os deploys rodassem antes e o CD da base já tivesse rodado, a branch do serviço no ambiente viraria a base e a regra do merge pularia o serviço (ver a pendência da história 12 sobre o ambiente com todos os serviços na base).
-4. **Falha de uma leitura aparece como aviso na tela**, dizendo qual leitura não foi conferida. As outras seguem. "Na dúvida, não libera" continua valendo.
-5. **Liberação aparece como mensagem**, com o nome do ambiente liberado (por `<EnvName>`), na linha de status ao lado do ícone. O histórico do ambiente continua recebendo o evento com o motivo, como quando o agendador libera.
-6. **Uma história só** (usuário preferiu não dividir em duas).
+De 2026-12-23:
+7. Uma rota nova no servidor faz as três leituras na ordem.
+8. A regra do merge **lembra a última branch de feature** de cada serviço e só libera quando todos os PRs foram mesclados ([ADR 0017](../../adr/0017-liberacao-pelo-pr-lembra-a-branch-de-feature.md)).
+9. O "Atualizar agora" da aba **Código** das Leituras também roda a regra do merge (antes dos deploys) e diz o que liberou.
+10. `RELEASE_CHECK_INTERVAL_SECONDS` passa a valer **60** por padrão (era 300).
 
-## A ver no planejamento
+Propostas no planejamento, valem se o plano for aprovado:
+- A regra do merge disparada pelo botão respeita o mesmo espaçamento de **30 s** das outras leituras e só roda com a regra ligada no projeto.
+- A mensagem conta também os ambientes liberados pelo status do ticket.
+- O servidor responde em até **90 s** pelo conjunto (o navegador desiste em 100 s). O que não terminar entra como não conferido e continua rodando.
+- "Última conferência" no painel Regras continua na [história 13](13-sync-na-interface.md).
 
-- **Rota nova** `POST /projects/:slug/refresh` (só admin) orquestrando os três serviços, ou chamada às três rotas que já existem? A rota nova evita três idas e vindas e deixa a ordem no servidor.
-- **Contrato em `packages/shared`:** a resposta precisa dizer quais ambientes foram liberados e quais leituras falharam. Também resolve, para as três leituras, o ponto da história 13 de dizer se a leitura de fato aconteceu (dentro dos 30 s, sem ambientes ligados, com outra instância lendo).
-- **`MergeReleaseService.releaseNow(projectId)`:** reaproveitar `readOne` (reserva no banco, `check`, registro da tentativa) sem esperar o intervalo; manter a reserva para duas instâncias não lerem o mesmo projeto. Decidir se respeita o espaçamento mínimo de 30 s como as outras leituras e se ignora o projeto com `releaseOnMerge` desligado.
-- **Como `check` devolve o que liberou** (hoje devolve nada e só grava o evento): precisa retornar os ambientes liberados e distinguir "falhou a consulta" de "nada a liberar".
-- **Módulos:** o módulo que monta a orquestração importa `MergeReleaseModule`, `DeployReaderModule` e `TicketSyncModule`; cuidar para não criar importação circular.
-- **Front:** o botão passa a ser mutação para admin (e `refetch` só para membro); depois da resposta, refazer o board e as consultas de leitura (deploys e tickets). Texto de status e aviso com os componentes e tokens existentes (status nunca só por cor); estados carregando, sucesso com liberação, falha parcial e falha total. Conferir se o "Atualizar agora" das duas abas das Leituras (24) continua, ou se também roda a regra do merge.
-- **Pontos de contato com `pendencias.md`:** a pendência "ambiente com todos os serviços na base (a `main` reimplantada depois do merge) fica 'em uso' sem liberação" (história 12, 2026-12-10), a de "última conferência e motivo no painel Regras" e a da consulta por serviço e branch (limite de chamadas), todas hoje destinadas à história 13. Decidir quais esta história resolve e quais ficam para a 13.
-- **Intervalo padrão de 300 s:** com o botão, a espera passa a ser opcional. Confirmar se o padrão continua, ou se baixa para 60 s.
-- Ajustar a spec: §8 ("Liberação automática": o botão também a dispara) e §7 (linha de status do board).
+## Critérios de aceite
+
+- [ ] Admin aciona o ícone e o PR mesclado libera o ambiente na hora, com mensagem e evento no Histórico.
+- [ ] Depois de a base ser reimplantada no ambiente por um deploy, o PR mesclado da branch anterior ainda libera.
+- [ ] Um serviço que voltou para a base sem merge segura o ambiente.
+- [ ] Reservado e bloqueado não mudam; membro não dispara leitura externa; outra equipe não alcança o projeto.
+- [ ] Cada leitura que falha é citada no aviso, e as outras seguem.
+- [ ] Aba Código: "Atualizar agora" libera e diz o que liberou.
+- [ ] Teclado completo, 375px, anúncio por leitor de tela.
+
+# Plano de implementação
+
+**Objetivo:** um clique do admin confere PRs, deploys e tickets e mostra o resultado; a liberação pelo PR funciona mesmo depois de a base ser reimplantada.
+
+**Arquitetura:** regra pura e contratos em `packages/shared`; uma coluna nova em `environment_services`, gravada pelo `ObservationApplier` e apagada quando o ambiente fica livre; um módulo `refresh/` orquestra os três serviços que já existem, com um prazo único; o front troca o `refetch` do admin por uma mutação.
+
+**Restrições:** interface em pt-BR; nomes de ambiente por `<EnvName>`; só tokens e componentes existentes; testes em `__tests__/` ou `apps/api/test/`; dados fictícios; consultas filtradas pela equipe; log só com ids e tipo do erro; commits sem `Co-Authored-By`.
+
+**Execução:** na sessão principal, com TDD, e o `revisor` no fim (`CLAUDE.md`).
+
+## Foco da revisão
+
+1. Deploy de feature e da base do mesmo serviço **na mesma rodada** de leitura: a lembrança não pode se perder (tarefa 2).
+2. Lembrança de um uso anterior do ambiente não pode liberar o uso atual (tarefas 2 e 3).
+3. Clique duplo ou dois admins juntos: uma consulta só à plataforma (tarefa 3).
+4. Plataforma lenta além do prazo: a resposta chega a tempo e a liberação ainda acontece (tarefa 4).
+5. Ambiente já parado antes da migração: sem lembrança, sem consulta, sem erro (tarefa 3).
+
+## Tarefa 1 — Regra e contratos (`packages/shared`)
+
+**Arquivos:** `src/auto-rules.ts`, `src/pipeline-notice.ts`, `src/board.ts`, `src/__tests__/auto-rules.test.ts`.
+
+**Produz:**
+```ts
+branchDoPr(service: { branch: string | null; origin: Origin; featureBranch: string | null },
+           baseBranches: readonly string[]): string | null
+
+refreshStepSchema = z.enum(['merge', 'deploys', 'tickets'])                        // RefreshStep
+boardRefreshSchema = z.object({ released: z.array(z.string()), failed: z.array(refreshStepSchema) }) // BoardRefresh
+codeRefreshSchema = deployReadingSchema.extend({ released: z.array(z.string()), mergeFailed: z.boolean() }) // CodeRefresh
+```
+
+- [ ] Testes de `branchDoPr` (falhando): visível fora da base → a visível, com qualquer origem; visível na base com origem `pipeline` ou `code` → a lembrada; na base com origem `manual` → `null`; na base sem lembrança → `null`; lembrada que hoje é base → `null`; sem branch visível → `null`.
+- [ ] Implementar e passar os schemas.
+- [ ] Commit: `feat(fase 2): regra e contratos da conferência sob demanda`.
+
+## Tarefa 2 — A lembrança da branch
+
+**Arquivos:** `apps/api/prisma/schema.prisma` e migração `*_branch_lembrada` (`EnvironmentService.featureBranch String? @map("feature_branch")`; a tabela já tem RLS), `environments/release-columns.ts`, `environments/environments.service.ts` (Liberar e edição de uso para livre), `environments/expiration.service.ts`, `tickets/ticket-sync.service.ts`, `merge-release/merge-release.service.ts`, `pipeline-notice/observation-applier.ts`, `apps/api/test/feature-branch.int-spec.ts` (novo).
+
+**Produz:** `forgetFeatureBranches(tx: Pick<Prisma.TransactionClient, 'environmentService'>, environmentId: string): Promise<void>`, chamado na mesma transação de todo caminho que deixa o ambiente livre.
+
+**Na migração:** preencher a lembrada dos serviços de ambientes em uso que hoje mostram, vinda de deploy (`branch_origin` diferente de `manual`), uma branch fora da base. Sem isso, o próximo deploy da base esqueceria quem está em uso agora.
+
+**Regra no aplicador:** grava a lembrada sempre que um deploy que valeu (a mesma condição que alimenta `latest`) é de branch fora da base, mesmo que outro da base venha depois na rodada. Depois de `markInUse`, o serviço cujo último deploy é da base, num ambiente que continua livre e sem reserva nem bloqueio, perde a lembrada.
+
+- [ ] Testes (falhando), com os deploys entrando pelo leitor de deploys e a plataforma falsa:
+  - `deploy de feature grava a lembrada; o deploy da base por cima a mantém`;
+  - `feature e base do mesmo serviço na mesma rodada, ambiente em uso por outro serviço: a lembrada fica`;
+  - `branch digitada à mão não impede gravar a lembrada`;
+  - `deploy da base num ambiente livre apaga a lembrada`; `num ambiente reservado, mantém`;
+  - um teste por caminho que libera (Liberar, uso editado para livre, expiração, status do ticket, PR mesclado): `a lembrada fica nula`.
+- [ ] Migração, helper e aplicador.
+- [ ] Commit: `feat(fase 2): guarda a última branch de feature de cada serviço do ambiente`.
+
+## Tarefa 3 — A regra do merge: lembrança, sob demanda e 60 s
+
+**Arquivos:** `merge-release/merge-release.service.ts`, `config/env.ts`, `apps/api/.env.example`, `infra/producao/.env.example`, `apps/api/test/merge-release.int-spec.ts`.
+
+**Consome:** `branchDoPr`, `featureBranch`. **Produz:**
+```ts
+export interface ReleaseOutcome { released: string[]; failed: boolean }  // nomes dos ambientes
+releaseNow(teamId: string, projectId: string): Promise<ReleaseOutcome>
+```
+
+`releaseNow` usa os mesmos filtros de `readDue` (regra ligada, conexão legível, algum ambiente em uso), a mesma reserva no banco e 30 s desde `releaseTriedAt`; fora disso devolve vazio sem consultar. `failed` quando alguma consulta de PR não respondeu ou a conferência lançou.
+
+- [ ] Testes (falhando):
+  - `todos na base com lembrança e PRs mesclados: libera`;
+  - `um voltou para a base sem merge e o outro foi mesclado: não libera`;
+  - `base sem lembrança: não consulta a plataforma`;
+  - `base digitada à mão: ignora a lembrada`;
+  - `releaseNow libera sem esperar o intervalo e devolve o nome`;
+  - `releaseNow duas vezes ao mesmo tempo, ou em menos de 30 s: uma consulta por branch`;
+  - `plataforma fora do ar: failed verdadeiro e nada liberado`;
+  - `regra desligada: vazio, sem consulta`; `projeto de outra equipe: vazio, sem consulta`.
+- [ ] Implementar; padrão do intervalo 60 em `env.ts` e nos dois exemplos.
+- [ ] Commit: `feat(fase 2): regra do merge confere sob demanda e depois do deploy da base`.
+
+## Tarefa 4 — A rota que orquestra
+
+**Arquivos:** criar `apps/api/src/refresh/{refresh.module,refresh.controller,refresh.service}.ts` e `apps/api/test/refresh.int-spec.ts`; apagar `deploy-reader/deploy-reader.controller.ts` (a rota muda de arquivo, não de endereço); alterar `tickets/ticket-sync.service.ts`, `tickets/tickets.module.ts` (exportar `TicketSyncService`), `deploy-reader/deploy-reader.module.ts`, `app.module.ts`. `refresh/` importa `MergeReleaseModule`, `DeployReaderModule`, `TicketsModule` e `ProjectsModule`; nenhum deles o importa (sem ciclo).
+
+**Produz:**
+```ts
+// ticket-sync.service.ts
+refreshWithReleases(teamId: string, slug: string): Promise<{ released: string[]; failed: boolean }>
+// refresh.service.ts
+deadlineMs = 90_000                                   // os testes encurtam
+refreshBoard(teamId: string, slug: string): Promise<BoardRefresh>
+refreshCode(teamId: string, slug: string): Promise<CodeRefresh>
+```
+Rotas, `@AdminOnly()` e `200`: `POST /projects/:project/refresh` e `POST /projects/:project/deploy-reading/refresh`.
+
+`failed`: `merge` pelo `ReleaseOutcome`; `deploys` quando a leitura está disponível e algum serviço está em erro; `tickets` quando a consulta está em erro ou a lista de status da regra não veio; qualquer passo que lance ou não termine no prazo. O prazo estourado não cancela a fila.
+
+- [ ] Testes (falhando):
+  - `libera pelo PR e responde com o nome`; `libera pelo status do ticket e responde com o nome`;
+  - `confere o merge antes dos deploys` (ordem das chamadas falsas);
+  - `falha nos deploys não impede os tickets; failed traz só deploys`;
+  - `projeto sem conexões: released e failed vazios`;
+  - `prazo estourado: responde com o passo em failed e a liberação termina depois`;
+  - `membro recebe 403; slug de outra equipe, 404`, nas duas rotas;
+  - os testes de `"Atualizar agora"` em `deploy-reader.int-spec.ts` continuam passando.
+- [ ] Implementar.
+- [ ] Commit: `feat(fase 2): rota que confere PRs, deploys e tickets de uma vez`.
+
+## Tarefa 5 — Board
+
+**Arquivos:** telas `docs/design/screens/App-Board-Liberado.html` e `App-Board-Leitura-Falhou.html` (antes do código), `docs/design/docs/SCREENS.md`; criar `apps/web/src/features/board/useBoardRefresh.ts` e `apps/web/src/components/env/ReleasedNames.tsx`; alterar `features/board/StatusLine.tsx`, `test/board.ts`, `features/board/__tests__/BoardPage.test.tsx`.
+
+**Produz:** `useBoardRefresh()` (mutação `POST /projects/:slug/refresh`, `SLOW_REQUEST_TIMEOUT_MS`, `networkMode: 'always'`; ao terminar, invalida `pipelineNotice` e `ticketReading`) e `ReleasedNames({ names: string[] })`.
+
+**Comportamento (só admin; membro como hoje):** clique → mutação, depois `refetch` do board, também se a mutação falhar. Ícone gira e ignora cliques durante os dois.
+
+| Resultado | Linha `role="status"` | Aviso (`Banner status="bloqueado"`, abaixo da linha) |
+|---|---|---|
+| Durante | "Atualizando o board…" | — |
+| Nada liberado, sem falha | "Board atualizado." (só leitor de tela) | — |
+| Liberou | ":nome liberado." / ":a e :b liberados." / ":a, :b e :c liberados.", visível até o próximo clique ou a saída do board | — |
+| Falha parcial ou das três | a de cima | "Nem tudo foi conferido" · "Não foi possível conferir :lista. Na dúvida, nada é liberado. Tente de novo em instantes." (lista: "os PRs mesclados", "os deploys", "os tickets") |
+| O pedido falhou | vazia | "Não foi possível conferir as leituras" · mensagem de `displayError` |
+
+- [ ] Testes (falhando): uma linha da tabela por teste; `membro: não chama a rota e recarrega o board`; `clique duplo envia um pedido só`; `o foco continua no botão`.
+- [ ] Telas, depois a implementação.
+- [ ] Commit: `feat(fase 2): "Atualizar o board" confere as leituras e diz o que liberou`.
+
+## Tarefa 6 — Aba Código das Leituras
+
+**Arquivos:** tela `docs/design/screens/App-Config-Leitura-Liberado.html`, `SCREENS.md`; `features/pipeline-notice/{CodeReadingTab,RefreshReading,usePipelineNotice}.ts(x)`, `test/pipelineNotice.ts`, `__tests__/CodeReadingTab.test.tsx`.
+
+`useRefreshReading` passa a ler `codeRefreshSchema`, grava no cache só `{ available, services }` e invalida o board. `RefreshReading` ganha `summary?: { released: string[]; mergeFailed: boolean }`: com liberação, "Leitura atualizada. :nome liberado." (`ReleasedNames`); com `mergeFailed`, `Banner` "Nem tudo foi conferido" com "os PRs mesclados". A aba Tarefas não muda.
+
+- [ ] Testes (falhando): `mostra o ambiente liberado`; `avisa quando os PRs não foram conferidos`; `sem liberação, só "Leitura atualizada."`.
+- [ ] Implementar.
+- [ ] Commit: `feat(fase 2): aba Código diz o que a regra do merge liberou`.
+
+## Tarefa 7 — Ponta a ponta e documentos
+
+- [ ] `e2e/board.spec.ts`: admin aciona pelo teclado e vê "Board atualizado."; com a resposta interceptada (`page.route`), vê a mensagem de liberado e o aviso, em desktop e 375px.
+- [ ] Spec da fase 2: §7 (linha de status e aba Código) e §8 ("Liberação automática": o botão também dispara; a branch lembrada).
+- [ ] `pnpm gates e2e/board.spec.ts e2e/pipeline-notice.spec.ts` (há migração: usar `--all` na dúvida); conferir no navegador (desktop, 375px, só teclado).
+- [ ] Commit: `docs(fase 2): spec e telas da conferência sob demanda`.
+
+## Trazido das pendências
+
+- `deploy-reader.int-spec.ts`, "ler de novo não repete nem mistura", falhou uma vez com a máquina carregada (história 09 da fase 3). Se repetir nesta história, investigar.
+- "Ambiente com todos os serviços na base fica em uso sem liberação" (história 12): resolvida pela tarefa 2.

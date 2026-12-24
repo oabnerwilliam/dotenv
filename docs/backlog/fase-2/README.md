@@ -36,7 +36,7 @@ As histórias sem plano têm só um **esqueleto de planejamento** (ver o [README
 | [25 Deploy em ambiente reservado vira aviso](25-deploy-em-ambiente-reservado.md) | concluída |
 | [26 Liga/desliga das automações por projeto](26-liga-desliga-das-automacoes.md) | a implementar |
 | [27 Identidade do membro nas plataformas e "atribuir a mim"](27-identidade-e-atribuir-a-mim.md) | a planejar |
-| [28 "Atualizar o board" roda as leituras e a regra do merge](28-atualizar-board-roda-leituras.md) | a planejar |
+| [28 "Atualizar o board" roda as leituras e a regra do merge](28-atualizar-board-roda-leituras.md) | plano completo, aguardando aprovação |
 | [29 Regras em seções, com a liberação automática no topo](29-regras-em-secoes.md) | a implementar |
 | [30 Editar os campos direto no modal do ambiente](30-edicao-no-modal.md) | a implementar |
 
