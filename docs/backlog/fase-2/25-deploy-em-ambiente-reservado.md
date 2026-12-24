@@ -1,6 +1,6 @@
 # 25 — Deploy em ambiente reservado vira aviso
 
-**Estado:** concluída (2026-12-23; plano aprovado no mesmo dia) · **Branch:** `feat/f2-25-deploy-em-ambiente-reservado` · **Depende de:** 21 (ação "Usar", concluída), chore 07 (concluída) · **Spec:** fase 1, §7 ("Expiração" e "Usar"); fase 2, §8 ("Status automático") · **Tela:** alterada (card do board e modal do ambiente) · **Decidido em 2026-12-11** (plano em 2026-12-23)
+**Estado:** concluída (2026-12-23, [PR #145](https://github.com/oabnerwilliam/dotenv/pull/145)) · **Branch:** `feat/f2-25-deploy-em-ambiente-reservado` · **Depende de:** 21 (ação "Usar", concluída), chore 07 (concluída) · **Spec:** fase 1, §7 ("Expiração" e "Usar"); fase 2, §8 ("Status automático") · **Tela:** alterada (card do board e modal do ambiente) · **Decidido em 2026-12-11** (plano em 2026-12-23)
 
 Como pessoa da equipe, quero que um deploy num ambiente reservado não mude o ambiente por conta própria, mas me avise, para eu dizer se foi engano ou se o ambiente já está em uso, sem digitar tudo de novo.
 
