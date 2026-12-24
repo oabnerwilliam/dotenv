@@ -77,7 +77,7 @@ test('o deploy preenche o ticket vazio; outro ticket não o troca e vira aviso, 
   const envModal = page.getByRole('dialog', { name: 'Ambiente lyra' });
   await expect(envModal).toBeVisible();
   await expect(envModal.getByText('Deploy em outro ticket').locator('..')).toContainText(
-    'Fora do ticket do ambiente (ABC-12): web em ABC-13. Para trocar o ticket, use Editar.',
+    'Fora do ticket do ambiente (ABC-12): web em ABC-13. Para trocar o ticket, clique nele em “Ligado a”.',
   );
   // O ticket veio do aviso do pipeline: a origem diz isso.
   const ticketRow = envModal.locator('dd').filter({ hasText: 'ABC-12' }).first();

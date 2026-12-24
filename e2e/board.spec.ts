@@ -181,20 +181,24 @@ test('abrir pelo teclado, fechar com Esc e voltar ao card', async ({ page }) => 
   await page.keyboard.press('Enter');
   await expect(envModal(page, 'Lyra')).toBeVisible();
   await expect(button(page, 'Fechar')).toBeFocused();
-  // O corpo é uma parada do Tab, depois vêm "Liberar" (o Lyra está em uso), "Editar" e "Bloquear",
-  // no alto do corpo, e o foco não sai do modal.
+  // O corpo é uma parada do Tab, depois vêm o status (que troca o uso), "Liberar" (o Lyra está em
+  // uso), "Bloquear" e os campos editáveis.
   await page.keyboard.press('Tab');
   await expect(page.getByRole('group', { name: 'Detalhes do ambiente' })).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(button(page, 'Liberar')).toBeFocused();
+  await expect(button(page, 'Editar uso: Em uso')).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(button(page, 'Editar')).toBeFocused();
+  await expect(button(page, 'Liberar')).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(button(page, 'Bloquear')).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(button(page, 'Copiar link do ambiente')).toBeFocused();
-  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: /^Editar ticket:/ })).toBeFocused();
+  // Para trás, a partir do corpo, vem o topo: o foco não sai do modal.
+  await page.getByRole('group', { name: 'Detalhes do ambiente' }).focus();
+  await page.keyboard.press('Shift+Tab');
   await expect(button(page, 'Fechar')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(button(page, 'Copiar link do ambiente')).toBeFocused();
 
   await page.keyboard.press('Escape');
   await expect(envModal(page, 'Lyra')).toBeHidden();
@@ -244,7 +248,7 @@ test('clique duplo no card abre uma vez só, e Esc fecha', async ({ page }) => {
   expect(await position()).toBe(onBoard);
 });
 
-test('o modal fica no meio e não muda de altura ao editar', async ({ page }) => {
+test('o modal fica no meio e não muda de altura ao editar um campo', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await openBoard(page);
   await card(page, 'Lyra').click();
@@ -253,22 +257,24 @@ test('o modal fica no meio e não muda de altura ao editar', async ({ page }) =>
   const centered = { x: 100, y: 60, width: 1080, height: 780 };
 
   await expect.poll(() => dialog.boundingBox()).toEqual(centered);
-  await button(page, 'Editar').click();
-  await expect(button(page, 'Salvar alterações')).toBeInViewport({ ratio: 1 });
+  await page.getByRole('button', { name: /^Editar ticket:/ }).click();
+  await expect(page.getByRole('textbox', { name: 'Título' })).toBeVisible();
   expect(await dialog.boundingBox()).toEqual(centered);
 });
 
-// O ambiente mais cheio numa tela baixa: o topo e o rodapé ficam, o corpo rola.
+// O ambiente mais cheio numa tela baixa: o topo fica, o corpo rola.
 test('em tela baixa o modal cabe na janela', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 500 });
   await openBoard(page);
   await card(page, 'Hydra').click();
   const dialog = envModal(page, 'Hydra');
 
-  await expect.poll(() => dialog.boundingBox()).toEqual({ x: 100, y: 40, width: 1080, height: 420 });
-  await button(page, 'Editar').click();
+  await expect
+    .poll(() => dialog.boundingBox())
+    .toEqual({ x: 100, y: 40, width: 1080, height: 420 });
+  await page.getByRole('button', { name: /^Editar ticket:/ }).click();
   await expect(button(page, 'Fechar')).toBeInViewport({ ratio: 1 });
-  await expect(button(page, 'Salvar alterações')).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('textbox', { name: 'Chave' })).toBeInViewport();
 });
 
 test('link direto, fechar, foco no card', async ({ page }) => {
