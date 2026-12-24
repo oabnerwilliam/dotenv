@@ -23,12 +23,25 @@ Stack: React + Vite + Tailwind CSS v4. Tokens em `tokens.css` (copiar para `src/
 - Efeitos: scanline sutil e linha de acento de 2px no topo (ambos opcionais por preferência; scanline `pointer-events: none`).
 
 ## Movimento
-Começa no modal do ambiente; os outros modais e a troca de rotas vêm depois ([spec](../../superpowers/specs/2026-12-17-env-movimento-design.md)). Os valores ficam em `apps/web/src/lib/motion.ts`, sobre a biblioteca `motion`.
+No modal do ambiente e nas páginas; os outros modais vêm depois ([spec](../../superpowers/specs/2026-12-17-env-movimento-design.md)). Os valores do modal e da troca de página ficam em `apps/web/src/lib/motion.ts`, sobre a biblioteca `motion`; os da queda, em `apps/web/src/index.css`.
+
+**Modal do ambiente**
 
 | | Caixa | Fundo (scrim) | Duração | Curva |
 |---|---|---|---|---|
 | Entrada | sobe 24px até o lugar, opacidade 0 → 1 | opacidade 0 → 1 | 250ms | `cubic-bezier(.33,1,.68,1)` |
 | Saída | desce 24px, opacidade 1 → 0 | opacidade 1 → 0 | 180ms | `cubic-bezier(.4,0,1,1)` |
+
+**Páginas** (só dentro da casca; nav e menu lateral ficam parados)
+
+| Quando | O que se move | Duração | Curva |
+|---|---|---|---|
+| Troca de página | a nova sobe 8px, opacidade 0 → 1; a antiga some na hora | 250ms | `cubic-bezier(.33,1,.68,1)` |
+| Primeira abertura (inclui recarregar e entrar) | cada peça cai 28px, opacidade 0 → 1, com 45ms entre uma e a seguinte (até 12 passos) | 380ms | `cubic-bezier(.34,1.4,.64,1)` |
+
+- **Peças** (`data-fall`): título, painéis, colunas, cards e linhas. Tela nova marca as suas; esqueleto não cai. Grupo com peças dentro leva `data-fall-group`.
+- Depois de a abertura terminar, o que aparece não cai.
+- Página nova começa no topo; o "Voltar" do navegador devolve a posição. Abrir algo por cima da página não a rola.
 
 Com `prefers-reduced-motion`, não há animação.
 
