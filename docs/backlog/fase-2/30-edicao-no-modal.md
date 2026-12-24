@@ -100,8 +100,8 @@ useFieldSave(environment, onReload): (field, seen, next) => Promise<
 
 **Arquivos:** criar `inline/UsageMenu.tsx`; `EnvModal.tsx` (lateral).
 
-- [ ] Testes (falhando): o menu tem "Livre" e "Em uso" com o atual marcado, pelo teclado; livre → em uso sem Dev mostra "Informe o Dev antes de marcar o ambiente em uso."; passar a Livre não apaga ticket, Dev e QA; reservado e bloqueado avisam que é o uso por baixo e o status exibido não muda.
-- [ ] Implementar; PASS. Commit: `feat(web): trocar o uso pelo status`
+- [x] Testes (falhando): o menu tem "Livre" e "Em uso" com o atual marcado, pelo teclado; livre → em uso sem Dev mostra "Informe o Dev antes de marcar o ambiente em uso."; passar a Livre não apaga ticket, Dev e QA; reservado e bloqueado avisam que é o uso por baixo e o status exibido não muda.
+- [x] Implementar; PASS. Commit: `feat(web): trocar o uso pelo status`
 
 ### Tarefa 6 — Saem o "Editar" e o formulário
 

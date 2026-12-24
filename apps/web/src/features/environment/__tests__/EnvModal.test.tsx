@@ -573,7 +573,7 @@ describe('o conteúdo do modal', () => {
     // O nome aparece no caminho e no título.
     expect(app.panel.getAllByText('Hydra', { selector: 'span.lowercase' })).toHaveLength(2);
     expect(app.panel.getByText('Externo')).toBeInTheDocument();
-    expect(app.panel.getByText('Em uso').closest('p')).toHaveTextContent('Status: Em uso');
+    expect(app.panel.getByText('Em uso').closest('button')).toHaveTextContent('Status: Em uso');
     expect(app.detail('Desde')).toHaveTextContent(when(BOARD_HYDRA.statusSince));
     expect(app.panel.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
       'Ligado a',
@@ -613,13 +613,6 @@ describe('o conteúdo do modal', () => {
         `text-${status}`,
       );
     }
-  });
-
-  it('o status não é clicável', async () => {
-    const app = await openDirect(BOARD_HYDRA);
-
-    const badge = app.panel.getByText('Em uso');
-    expect(badge.closest('button, a, [role="button"]')).toBeNull();
   });
 
   it('o link copiado é o endereço do ambiente, sem ?destaque', async () => {

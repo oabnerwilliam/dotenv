@@ -192,7 +192,7 @@ describe('salvar', () => {
     expect(screen.queryByRole('form')).not.toBeInTheDocument();
     expect(await screen.findByText('Ambiente salvo.')).toBeInTheDocument();
     expect(
-      within(screen.getByRole('dialog')).getByText('Status:', { selector: 'span' }).closest('p'),
+      within(screen.getByRole('dialog')).getByText('Status:', { selector: 'span' }).closest('button'),
     ).toHaveTextContent('Status: Em uso');
     expect(within(screen.getByRole('dialog')).getByText('AC-12')).toBeInTheDocument();
     expect(app.address()).toBe('/p/atlas/ambientes/vega');

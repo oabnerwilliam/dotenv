@@ -28,6 +28,7 @@ import { Note } from './Note';
 import { ReservedDeployNote } from './ReservedDeployNote';
 import { ServicesTable } from './ServicesTable';
 import { StatusBadge } from './StatusBadge';
+import { UsageMenu } from './inline/UsageMenu';
 import { firstField, useEditSession } from './useEditSession';
 
 type EnvModalProps = {
@@ -238,7 +239,7 @@ export function EnvModal({
             <Tag>{ENV_TYPE_LABEL[type]}</Tag>
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-3 md:px-7 lg:col-start-2 lg:row-start-1 lg:border-l lg:border-line lg:bg-surface-2 lg:px-5 lg:pt-7">
-            <StatusBadge status={status} />
+            {editing ? <StatusBadge status={status} /> : <UsageMenu environment={environment} />}
             {editing && <p className="text-sm text-fg-muted">editando informações</p>}
           </div>
           <div className="flex min-w-0 flex-col gap-7 px-4 pt-5 pb-7 md:px-7 lg:col-start-1 lg:row-start-2">
