@@ -836,7 +836,6 @@ describe('limite de ambientes no board', () => {
 });
 
 describe('"Atualizar o board" confere as leituras', () => {
-  const bar = () => refresh().parentElement!;
   const banner = () => screen.queryByRole('alert');
 
   async function refreshWith(

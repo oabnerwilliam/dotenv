@@ -102,7 +102,7 @@ function ReadingBody({ reading }: { reading: DeployReading }) {
         </ul>
       )}
 
-      <RefreshReading refresh={refresh} />
+      <RefreshReading refresh={refresh} summary={refresh.data} />
     </>
   );
 }

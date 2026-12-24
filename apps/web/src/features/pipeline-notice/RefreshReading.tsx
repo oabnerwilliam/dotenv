@@ -1,5 +1,7 @@
+import type { BoardRefresh } from '@env/shared';
 import { RefreshCw } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { ReleasedNames, UncheckedBanner } from '../../components/env/RefreshOutcome';
 import { Banner } from '../../components/ui/Banner';
 import { Button } from '../../components/ui/Button';
 import { useMember } from '../../lib/auth';
@@ -16,7 +18,14 @@ type RefreshMutation = {
  * "Atualizar agora" de uma leitura (as duas abas): só o admin vê o botão; o membro lê que a leitura
  * também roda sozinha. Um pedido por vez, mesmo num clique duplo.
  */
-export function RefreshReading({ refresh }: { refresh: RefreshMutation }) {
+export function RefreshReading({
+  refresh,
+  summary,
+}: {
+  refresh: RefreshMutation;
+  /** O que a última atualização liberou e não conferiu (só a aba Código). */
+  summary?: BoardRefresh;
+}) {
   const member = useMember();
   // Sem a sessão carregada (`member` vazio), não se afirma nada sobre o papel.
   const isAdmin = member?.role === 'admin';
@@ -51,9 +60,16 @@ export function RefreshReading({ refresh }: { refresh: RefreshMutation }) {
             {refresh.isPending ? 'Atualizando…' : 'Atualizar agora'}
           </Button>
           <p role="status" className="text-[13px] text-fg-muted">
-            {done ? 'Leitura atualizada.' : ''}
+            {done && 'Leitura atualizada.'}
+            {done && summary && summary.released.length > 0 && (
+              <>
+                {' '}
+                <ReleasedNames names={summary.released} />
+              </>
+            )}
           </p>
         </div>
+        {done && summary && <UncheckedBanner failed={summary.failed} />}
         {refresh.isError && (
           <Banner status="bloqueado" title="Não foi possível atualizar a leitura">
             {refresh.error && displayError(refresh.error).message}

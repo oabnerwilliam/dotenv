@@ -1,6 +1,6 @@
 // O aviso do pipeline do projeto: o estado do token, os últimos avisos e os trechos.
 import {
-  deployReadingSchema,
+  codeRefreshSchema,
   ingestRepositorySchema,
   ingestTokenCreatedSchema,
   type AddIngestRepository,
@@ -86,26 +86,29 @@ export function useGenerateToken(done: (created: IngestTokenCreated) => void) {
 }
 
 /**
- * "Atualizar agora": lê já os deploys do projeto na plataforma de código. A resposta é o estado
- * novo da leitura; as observações novas chegam na consulta, refeita em seguida.
+ * "Atualizar agora": roda a regra do merge e lê já os deploys do projeto na plataforma de código. A
+ * resposta traz o estado novo da leitura, o que foi liberado e o que falhou; as observações novas
+ * chegam na consulta, refeita em seguida.
  */
 export function useRefreshReading() {
   const { userId, queryKey, queryClient } = useNoticeCache();
   const { slug } = useProject();
   return useMutation({
     mutationFn: () =>
-      apiFetch(`/projects/${slug}/deploy-reading/refresh`, deployReadingSchema, {
+      apiFetch(`/projects/${slug}/deploy-reading/refresh`, codeRefreshSchema, {
         method: 'POST',
         timeoutMs: SLOW_REQUEST_TIMEOUT_MS,
       }),
     // Sem rede o envio deve falhar na hora, não ficar em pausa.
     networkMode: 'always',
-    onSuccess: async (reading) => {
+    onSuccess: async ({ available, services }) => {
       await queryClient.cancelQueries({ queryKey });
       queryClient.setQueryData<PipelineNoticeView>(queryKey, (data) =>
-        data ? { ...data, reading } : data,
+        data ? { ...data, reading: { available, services } } : data,
       );
       void queryClient.invalidateQueries({ queryKey });
+      // Um ambiente pode ter sido liberado, ou recebido um deploy.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.board(userId, slug) });
     },
     onError: (error) => {
       if (isNotFound(error)) {

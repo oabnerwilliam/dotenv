@@ -877,6 +877,7 @@ Subpágina `…/leituras`. Desde a história 24 o painel (antes "Leitura do cód
 - **Aba na URL:** `?leitura=codigo|tarefas` (nuqs). Sem o parâmetro, ou com valor desconhecido, abre Código. Trocar de aba usa `history: 'replace'`.
 - **Cada aba tem a própria consulta:** Código usa a do aviso do pipeline; Tarefas, `GET /projects/:project/ticket-reading`. O carregando e o erro de uma não aparecem na outra; a aba fechada nem é consultada.
 - **Atualizar agora** (nas duas abas, só admin): botão `accent` `sm` com o ícone `RefreshCw` à esquerda (`aria-hidden`), no lugar do `>`. Durante o pedido o rótulo vira "Atualizando…", o botão fica desativado e o ícone gira (parado com movimento reduzido); clique duplo envia um pedido só. Ao terminar, a região `status` diz "Leitura atualizada."; se falhar, uma `Banner` com a mensagem da API. Membro vê a nota "Só administradores atualizam a leitura na hora. Ela também roda sozinha."
+- **Na aba Código** (fase 2, história 28) o mesmo botão roda antes a regra do merge. Com liberação, a região `status` diz "Leitura atualizada. :nome liberado." (`App-Config-Leitura-Liberado`); com os PRs ou os deploys não conferidos, a mesma `Banner` "Nem tudo foi conferido" do board.
 
 ### Aba Código (história 07)
 

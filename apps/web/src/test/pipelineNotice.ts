@@ -8,6 +8,7 @@ import type {
   PipelineIdentity,
   PipelineNoticeView,
   PipelineSnippet,
+  RefreshStep,
 } from '@env/shared';
 import { http, HttpResponse } from 'msw';
 import { server } from './server';
@@ -161,8 +162,14 @@ export function noticeBackend(initial: Notice = {}) {
   };
   // Se preenchido, o próximo cadastro é recusado assim.
   const addFailure: { current: { status: number; body: object } | null } = { current: null };
-  // O que "Atualizar agora" faz: troca a leitura por esta (ou recusa, se for um erro).
-  const refresh: { next: DeployReading | null; fail: boolean } = { next: null, fail: false };
+  // O que "Atualizar agora" faz: troca a leitura por esta (ou recusa, se for um erro), e diz o que
+  // a regra do merge liberou e o que não foi conferido.
+  const refresh: {
+    next: DeployReading | null;
+    fail: boolean;
+    released: string[];
+    failed: RefreshStep[];
+  } = { next: null, fail: false, released: [], failed: [] };
 
   server.use(
     http.get(NOTICE_URL, () => {
@@ -179,7 +186,11 @@ export function noticeBackend(initial: Notice = {}) {
         );
       }
       if (refresh.next) data.reading = refresh.next;
-      return HttpResponse.json(data.reading);
+      return HttpResponse.json({
+        ...data.reading,
+        released: refresh.released,
+        failed: refresh.failed,
+      });
     }),
     http.post(`${NOTICE_URL}/repositories`, async ({ request }) => {
       calls.add += 1;
