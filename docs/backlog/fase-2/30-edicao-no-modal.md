@@ -86,8 +86,8 @@ useFieldSave(environment, onReload): (field, seen, next) => Promise<
 
 **Arquivos:** `LinkedSection.tsx`.
 
-- [ ] Testes (falhando): escolher um ticket na busca salva ligado; digitar chave e título salva ao sair do editor inteiro, não ao passar de um campo ao outro; "Digitar à mão" desliga; ticket inexistente mostra o erro; status editável só sem ligação; ambiente sem ticket abre o editor vazio.
-- [ ] Implementar; PASS. Commit: `feat(web): ticket e status editáveis no modal`
+- [x] Testes (falhando): escolher um ticket na busca salva ligado; digitar chave e título salva ao sair do editor inteiro, não ao passar de um campo ao outro; "Digitar à mão" desliga; ticket inexistente mostra o erro; status editável só sem ligação; ambiente sem ticket abre o editor vazio.
+- [x] Implementar; PASS. Commit: `feat(web): ticket e status editáveis no modal`
 
 ### Tarefa 4 — Branch e data dos serviços
 

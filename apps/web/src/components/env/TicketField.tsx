@@ -31,6 +31,13 @@ type TicketFieldProps = {
   onLink: (ticket: TrackerTicket) => void;
   /** "Digitar à mão": volta ao texto com os mesmos valores. */
   onUnlink: () => void;
+  /** O rótulo do ticket ligado já está escrito ao lado: fica só para o leitor de tela. */
+  hideLinkedLabel?: boolean;
+  readOnly?: boolean;
+  /** Marca o campo como inválido quando o erro é escrito por quem o usa. */
+  invalid?: boolean;
+  /** Um texto de fora que descreve o campo (o erro ou o aviso de quem o usa). */
+  describedBy?: string;
 };
 
 // A caixa que abre embaixo do campo: a lista e o aviso.
@@ -40,7 +47,7 @@ const POPUP_CLASS =
 const LINKED_HINT = 'Título e status vêm do gerenciador de tarefas e se atualizam sozinhos.';
 
 export function TicketField(props: TicketFieldProps) {
-  const { linked, onUnlink, label, linkedLabel = label, error } = props;
+  const { linked, onUnlink, label, linkedLabel = label, hideLinkedLabel, error } = props;
   const id = useId();
   // Depois de "Digitar à mão", o foco vai para o campo assim que ele reaparece; depois de escolher
   // um ticket, para "Digitar à mão" (o campo some, e o foco não pode se perder).
@@ -55,10 +62,10 @@ export function TicketField(props: TicketFieldProps) {
       <div
         role="group"
         aria-labelledby={labelId}
-        aria-describedby={cn(hintId, error && errorId)}
+        aria-describedby={cn(hintId, error && errorId, props.describedBy)}
         className="flex min-w-0 flex-col gap-1.5"
       >
-        <span id={labelId} className={LABEL_CLASS}>
+        <span id={labelId} className={hideLinkedLabel ? 'sr-only' : LABEL_CLASS}>
           {linkedLabel}
         </span>
         <div className="flex flex-col items-stretch gap-3 rounded-sm border border-line-strong bg-surface-2 px-3 py-2.5 sm:flex-row sm:items-center">
@@ -142,6 +149,9 @@ function SearchInput({
   inputRef,
   error,
   onLink,
+  readOnly = false,
+  invalid = false,
+  describedBy: outside,
 }: TicketFieldProps & { id: string }) {
   const [open, setOpen] = useState(false);
   const search = useTicketSearch(value, open);
@@ -152,7 +162,7 @@ function SearchInput({
   const active = cursor.list === tickets ? cursor.index : -1;
   const setActive = (index: number) => setCursor({ list: tickets, index });
   const typedEnough = value.trim().length >= SEARCH_MIN;
-  const expanded = searchable && open && typedEnough && status !== 'idle';
+  const expanded = !readOnly && searchable && open && typedEnough && status !== 'idle';
   const options = expanded && status === 'ready' ? tickets : [];
   // Sem opções para mostrar, a lista aberta vira um aviso.
   const notice =
@@ -204,7 +214,7 @@ function SearchInput({
     }
   };
 
-  const describedBy = cn(hint && hintId, error && errorId) || undefined;
+  const describedBy = cn(hint && hintId, error && errorId, outside) || undefined;
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <label htmlFor={id} className={LABEL_CLASS}>
@@ -229,8 +239,9 @@ function SearchInput({
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
-          aria-invalid={error ? true : undefined}
+          aria-invalid={error || invalid ? true : undefined}
           aria-describedby={describedBy}
+          readOnly={readOnly}
           {...(searchable
             ? {
                 role: 'combobox',
@@ -256,7 +267,7 @@ function SearchInput({
             CONTROL_CLASS,
             'h-12 font-mono placeholder:font-sans placeholder:text-fg-muted',
             searchable && 'pl-9',
-            error
+            error || invalid
               ? 'border-uso'
               : expanded
                 ? 'border-accent ring-3 ring-accent/15'

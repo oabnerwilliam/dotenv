@@ -177,6 +177,8 @@ export function InlineField<T>({
   const leave = useCallback(() => {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
+      // O foco voltou para dentro (o controle focado foi trocado por outro): ainda está no campo.
+      if (box.current?.contains(document.activeElement)) return;
       // Uma falha ou uma disputa na tela esperam a escolha da pessoa.
       if (live.current.status.status === 'idle') void handle.current.flush();
     });
