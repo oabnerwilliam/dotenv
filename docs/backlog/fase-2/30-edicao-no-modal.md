@@ -1,6 +1,6 @@
 # 30 — Editar os campos direto no modal do ambiente
 
-**Estado:** em andamento (plano aprovado em 2026-12-23; telas em 2026-12-24) · **Branch:** `feat/f2-30-edicao-no-modal` · **Depende de:** chore 15 (modal, concluída); depois da 25 · **Spec:** fase 1, §7; [modal do ambiente](../../superpowers/specs/2026-12-17-env-modal-ambiente-design.md) · **ADR:** [0016](../../adr/0016-edicao-campo-a-campo.md) · **Tela:** alterada (modal do ambiente, mudança grande) · **Só front** · **Pedido do usuário em 2026-12-23**
+**Estado:** concluída (2026-12-24, [PR #156](https://github.com/oabnerwilliam/dotenv/pull/156); plano aprovado em 2026-12-23, telas em 2026-12-24) · **Branch:** `feat/f2-30-edicao-no-modal` · **Depende de:** chore 15 (modal, concluída); depois da 25 · **Spec:** fase 1, §7; [modal do ambiente](../../superpowers/specs/2026-12-17-env-modal-ambiente-design.md) · **ADR:** [0016](../../adr/0016-edicao-campo-a-campo.md) · **Tela:** alterada (modal do ambiente, mudança grande) · **Só front** · **Pedido do usuário em 2026-12-23**
 
 Como pessoa da equipe, quero clicar num dado do ambiente e editá-lo ali mesmo, como no Jira, para não abrir um formulário com todos os campos só para trocar um.
 
@@ -117,9 +117,11 @@ useFieldSave(environment, onReload): (field, seen, next) => Promise<
 
 - [x] `e2e/environment-edit.spec.ts` reescrito para os campos; ajustar `board.spec.ts`, `blocks.spec.ts` e `ticket-from-deploy.spec.ts`.
 - [x] Spec fase 1 §7 (sai "Editar" da tabela de ações; "em uso exige Dev" no menu do status); nota na spec do modal; `SCREENS.md` e `COMPONENTS.md`; ADR 0016 passa a "aceita".
-- [ ] `pnpm gates --all`; no navegador (desktop e 375×740, só teclado e toque): clique duplo, recarregar no meio, outra aba mudando o mesmo campo, e o erro de envio rolando à vista; capturas em `test-results/homologacao/`.
-- [ ] Índices do backlog e estado desta história.
+- [x] `pnpm gates --all`; no navegador (desktop e 375×740, só teclado e toque): clique duplo, recarregar no meio, outra aba mudando o mesmo campo, e o erro de envio rolando à vista; capturas em `test-results/homologacao/`.
+- [x] Índices do backlog e estado desta história.
 
 ## Vindo de `pendencias.md` (história 20, 2026-12-08)
 
 O aviso de envio que falhou com o modal já fechado tem texto genérico ("Não foi possível concluir o envio"); com o modal continuando aberto na falha, conferir se ainda há caminho até ele, e conferir no navegador, em 375×740, que o erro rola à vista (o jsdom só confere a chamada).
+
+**Resultado (2026-12-24):** o caminho que sobra é voltar no navegador durante um envio que falha. Descartado: é raro, e o aviso ainda diz que o envio falhou.
