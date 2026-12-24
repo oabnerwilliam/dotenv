@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { BOARD_URL, boardBackend } from '../../../test/board';
+import { connectionsBackend } from '../../../test/connections';
 import { historyBackend, historyEvent } from '../../../test/history';
 import { setReducedMotion } from '../../../test/matchMedia';
 import { membersBackend } from '../../../test/members';
@@ -9,7 +10,7 @@ import { ATLAS, HYDRA, projectsBackend } from '../../../test/projects';
 import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
 import { server } from '../../../test/server';
 import { seedSession } from '../../../test/session';
-import { settingsBackend } from '../../../test/settings';
+import { HYDRA_ENV, settingsBackend, UI, VEGA_ENV } from '../../../test/settings';
 
 function open(path = '/p/atlas') {
   seedSession();
@@ -30,6 +31,24 @@ const pageBox = () => document.querySelector<HTMLElement>('[data-page-enter]')!;
 const opacity = () => Number(pageBox().style.opacity);
 const shown = () => waitFor(() => expect(pageBox().style.opacity).toBe('1'));
 
+/**
+ * Com que opacidade cada página nova entrou no documento (perto de 0 quando ela anima). Ler depois
+ * seria ler no meio da animação, que numa máquina carregada já pode ter acabado.
+ */
+function watchEntrances() {
+  const seen: number[] = [];
+  new MutationObserver((records) => {
+    for (const node of records.flatMap((record) => [...record.addedNodes])) {
+      if (!(node instanceof HTMLElement)) continue;
+      const box = node.matches('[data-page-enter]')
+        ? node
+        : node.querySelector<HTMLElement>('[data-page-enter]');
+      if (box) seen.push(Number(box.style.opacity));
+    }
+  }).observe(document.body, { childList: true, subtree: true });
+  return seen;
+}
+
 describe('PageEnter: troca de página', () => {
   it('a primeira página aberta não usa a entrada da troca', async () => {
     open();
@@ -42,23 +61,26 @@ describe('PageEnter: troca de página', () => {
   it('ao ir para outra página, ela entra a partir de invisível', async () => {
     const app = open();
     await title('Board');
+    const entrances = watchEntrances();
 
     await app.user.click(link('Histórico'));
     await title('Histórico');
 
-    // A animação já pode ter andado um quadro quando o teste lê.
-    expect(opacity()).toBeLessThan(0.5);
+    expect(entrances).toHaveLength(1);
+    expect(entrances[0]).toBeLessThan(0.05);
     await shown();
   });
 
   it('trocar de projeto também anima', async () => {
     const app = open();
     await title('Board');
+    const entrances = watchEntrances();
 
     await act(() => app.router.navigate('/p/hydra'));
     await screen.findByText('~/projetos/hydra');
 
-    expect(opacity()).toBeLessThan(0.5);
+    expect(entrances).toHaveLength(1);
+    expect(entrances[0]).toBeLessThan(0.05);
     await shown();
   });
 
@@ -190,5 +212,59 @@ describe('PageEnter: primeira abertura', () => {
 
     const region = await screen.findByRole('region', { name: 'Eventos' });
     expect(within(region).getAllByRole('listitem')[0]).toHaveAttribute('data-fall');
+    // Cada dia é um grupo: as primeiras linhas de dois dias não caem juntas.
+    for (const day of region.querySelectorAll('section')) {
+      expect(day).toHaveAttribute('data-fall-group');
+    }
+  });
+
+  it.each([
+    ['/p/atlas/configuracoes/ambientes', 'Ambientes'],
+    ['/p/atlas/configuracoes/servicos', 'Serviços'],
+    ['/equipe/membros', 'Membros'],
+    ['/equipe/conexoes', 'Conexões'],
+  ])('em %s o painel e as linhas são peças', async (path, name) => {
+    open(path);
+    connectionsBackend();
+    settingsBackend({ services: [UI], environments: [HYDRA_ENV, VEGA_ENV] });
+    await title(name);
+
+    const rows = await waitFor(() => {
+      const found = pageBox().querySelectorAll('li');
+      expect(found.length).toBeGreaterThan(0);
+      return [...found];
+    });
+
+    for (const row of rows) expect(row).toHaveAttribute('data-fall');
+    expect(rows[0]!.closest('section')).toHaveAttribute('data-fall-group');
+    expect(rows[0]!.closest('section')).toHaveAttribute('data-fall');
+  });
+
+  it('sem nenhum projeto, o convite a criar o primeiro também cai', async () => {
+    seedSession();
+    meAnswers(MEMBER);
+    projectsBackend([]);
+    renderApp('/');
+
+    const heading = await title('Nenhum projeto ainda');
+
+    expect(marked()).toBe(true);
+    expect(pageBox()).toContainElement(heading);
+    expect(heading.closest('[data-fall]')).not.toBeNull();
+  });
+
+  it('o projeto inexistente também é a primeira página; a seguinte só entra', async () => {
+    const app = open('/p/nada');
+    const heading = await title('Projeto não encontrado');
+    expect(marked()).toBe(true);
+    expect(pageBox()).toContainElement(heading);
+    const entrances = watchEntrances();
+
+    await app.user.click(screen.getByRole('link', { name: 'Voltar ao início' }));
+    await title('Board');
+
+    expect(entrances).toHaveLength(1);
+    expect(entrances[0]).toBeLessThan(0.05);
+    expect(marked()).toBe(false);
   });
 });

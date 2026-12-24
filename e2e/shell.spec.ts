@@ -1,6 +1,6 @@
 // A casca presa (nav que some e volta, menu lateral preso) e o menu redimensionável, de ponta a
 // ponta: navegador, web, API e banco de testes.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   expectAccessibleScreen,
   expectNoHorizontalScroll,
@@ -521,12 +521,31 @@ test.describe('movimento entre as páginas', () => {
     await expect(card(page, 'hml-02')).toHaveCSS('animation-name', 'none');
   });
 
+  /** Lido uma vez só: depois que a abertura fecha, nada cai de qualquer jeito. */
+  const fall = (piece: Locator) =>
+    piece.evaluate((element) => ({
+      opening: element.closest('[data-first-open]') !== null,
+      animation: getComputedStyle(element).animationName,
+      delay: getComputedStyle(element).animationDelay,
+    }));
+
   test('com movimento reduzido, nada cai', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await longPage(page);
     await page.goto('/p/atlas');
+    await expect(card(page, 'hml-01')).toBeVisible();
 
-    await expect(card(page, 'hml-01')).toHaveCSS('animation-name', 'none');
+    expect(await fall(card(page, 'hml-01'))).toMatchObject({ opening: true, animation: 'none' });
+  });
+
+  test('numa lista longa, nenhuma peça espera mais de 12 passos', async ({ page }) => {
+    await longPage(page);
+    await page.goto('/p/atlas');
+    // O último card da segunda coluna ocupada: grupo e posição somados passam de 12.
+    const last = card(page, 'hml-39');
+    await expect(last).toBeVisible();
+
+    expect(await fall(last)).toEqual({ opening: true, animation: 'fall', delay: '0.54s' });
   });
 
   test('página nova começa no topo, e o Voltar devolve a posição', async ({ page }) => {

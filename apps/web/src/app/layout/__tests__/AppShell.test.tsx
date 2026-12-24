@@ -6,6 +6,7 @@ import { membersBackend } from '../../../test/members';
 import { ATLAS, projectsAnswers, projectsHeld } from '../../../test/projects';
 import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
 import { seedSession } from '../../../test/session';
+import { settingsBackend } from '../../../test/settings';
 
 describe('AppShell', () => {
   it('ordem do Tab: botão do menu, logo, seletor, avatar, menu lateral, alça, conteúdo', async () => {
@@ -203,6 +204,26 @@ describe('AppShell', () => {
       await title('Board');
 
       expect(app.scroll).toHaveBeenLastCalledWith(0, 400);
+    });
+
+    it('continuar editando não rola', async () => {
+      seedSession();
+      meAnswers(MEMBER);
+      settingsBackend();
+      const app = renderApp('/p/atlas/configuracoes/regras');
+      const pattern = await screen.findByRole('textbox', {
+        name: 'Padrão do código do ticket na branch',
+      });
+      const scroll = vi.spyOn(window, 'scrollTo');
+      scrolledTo(400);
+      await app.user.type(pattern, 'x');
+
+      await app.user.click(sidebarLink('Serviços'));
+      const ask = await screen.findByRole('alertdialog', { name: 'Descartar alterações?' });
+      await app.user.click(within(ask).getByRole('button', { name: 'Continuar editando' }));
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+
+      expect(scroll).not.toHaveBeenCalled();
     });
 
     it('abrir e fechar um ambiente não muda a posição do board', async () => {
