@@ -304,6 +304,36 @@ test('Atualizar mostra um ambiente inserido por fora', async ({ page }) => {
   await expect(button(page, 'Atualizar o board')).toBeFocused();
 });
 
+// Sem plataforma de verdade no e2e, a resposta da conferência é trocada no navegador; a rota em si
+// roda no teste acima.
+test('Atualizar diz o que liberou e o que não foi conferido, em desktop e 375px', async ({
+  page,
+}) => {
+  await openBoard(page);
+  await page.route('**/projects/atlas/refresh', (route) =>
+    route.fulfill({
+      json: { released: ['Lyra', 'Hydra'], failed: ['merge', 'tickets'] },
+      headers: { 'Access-Control-Allow-Origin': 'http://localhost:5173' },
+    }),
+  );
+
+  await button(page, 'Atualizar o board').press('Enter');
+
+  await expect(refreshStatus(page)).toHaveText('Lyra e Hydra liberados.');
+  await expect(page.getByRole('alert')).toContainText(
+    'Não foi possível conferir os PRs mesclados e os tickets.',
+  );
+  await expect(button(page, 'Atualizar o board')).toBeFocused();
+  for (const [screen, viewport] of [
+    ['desktop', DESKTOP],
+    ['375', PHONE],
+  ] as const) {
+    await page.setViewportSize(viewport);
+    await page.screenshot({ path: `test-results/homologacao/28-board-${screen}.png` });
+  }
+  await expectAccessibleScreen(page, 'board depois de atualizar');
+});
+
 test('ambiente arquivado por fora com o modal aberto volta ao board', async ({ page }) => {
   await openBoard(page);
   await card(page, 'Vega').click();

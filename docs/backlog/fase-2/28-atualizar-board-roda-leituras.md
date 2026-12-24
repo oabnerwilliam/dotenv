@@ -1,6 +1,6 @@
 # 28 — "Atualizar o board" roda as leituras e a regra do merge
 
-**Estado:** plano completo, aguardando aprovação · **Branch:** `feat/f2-28-atualizar-board-roda-leituras` · **Depende de:** 07, 11, 12, 24 (todas concluídas) · **Spec:** fase 2, §7 e §8 ("Liberação automática"), §5.3 · **ADR:** [0017](../../adr/0017-liberacao-pelo-pr-lembra-a-branch-de-feature.md) · **Tela:** alterada (linha de status do board e aba Código das Leituras) · **Decidido em 2026-12-11** (pedido do usuário) e **2026-12-23** (planejamento)
+**Estado:** concluída · **Branch:** `feat/f2-28-atualizar-board-roda-leituras` · **Depende de:** 07, 11, 12, 24 (todas concluídas) · **Spec:** fase 2, §7 e §8 ("Liberação automática"), §5.3 · **ADR:** [0017](../../adr/0017-liberacao-pelo-pr-lembra-a-branch-de-feature.md) · **Tela:** alterada (linha de status do board e aba Código das Leituras) · **Decidido em 2026-12-11** (pedido do usuário) e **2026-12-23** (planejamento)
 
 Como admin do projeto, quero que o ícone "Atualizar o board" confira de uma vez os PRs mesclados, os deploys e os tickets, e me diga o que liberou e o que falhou, para eu não esperar o relógio do agendador nem abrir três telas.
 
@@ -34,13 +34,13 @@ Propostas no planejamento, valem se o plano for aprovado:
 
 ## Critérios de aceite
 
-- [ ] Admin aciona o ícone e o PR mesclado libera o ambiente na hora, com mensagem e evento no Histórico.
-- [ ] Depois de a base ser reimplantada no ambiente por um deploy, o PR mesclado da branch anterior ainda libera.
-- [ ] Um serviço que voltou para a base sem merge segura o ambiente.
-- [ ] Reservado e bloqueado não mudam; membro não dispara leitura externa; outra equipe não alcança o projeto.
-- [ ] Cada leitura que falha é citada no aviso, e as outras seguem.
-- [ ] Aba Código: "Atualizar agora" libera e diz o que liberou.
-- [ ] Teclado completo, 375px, anúncio por leitor de tela.
+- [x] Admin aciona o ícone e o PR mesclado libera o ambiente na hora, com mensagem e evento no Histórico.
+- [x] Depois de a base ser reimplantada no ambiente por um deploy, o PR mesclado da branch anterior ainda libera.
+- [x] Um serviço que voltou para a base sem merge segura o ambiente.
+- [x] Reservado e bloqueado não mudam; membro não dispara leitura externa; outra equipe não alcança o projeto.
+- [x] Cada leitura que falha é citada no aviso, e as outras seguem.
+- [x] Aba Código: "Atualizar agora" libera e diz o que liberou.
+- [x] Teclado completo, 375px, anúncio por leitor de tela.
 
 # Plano de implementação
 
@@ -74,9 +74,9 @@ boardRefreshSchema = z.object({ released: z.array(z.string()), failed: z.array(r
 codeRefreshSchema = deployReadingSchema.extend(boardRefreshSchema.shape)        // CodeRefresh
 ```
 
-- [ ] Testes de `branchDoPr` (falhando): visível fora da base → a visível, com qualquer origem; visível na base com origem `pipeline` ou `code` → a lembrada; na base com origem `manual` → `null`; na base sem lembrança → `null`; lembrada que hoje é base → `null`; sem branch visível → `null`.
-- [ ] Implementar e passar os schemas.
-- [ ] Commit: `feat(fase 2): regra e contratos da conferência sob demanda`.
+- [x] Testes de `branchDoPr` (falhando): visível fora da base → a visível, com qualquer origem; visível na base com origem `pipeline` ou `code` → a lembrada; na base com origem `manual` → `null`; na base sem lembrança → `null`; lembrada que hoje é base → `null`; sem branch visível → `null`.
+- [x] Implementar e passar os schemas.
+- [x] Commit: `feat(fase 2): regra e contratos da conferência sob demanda`.
 
 ## Tarefa 2 — A lembrança da branch
 
@@ -88,14 +88,14 @@ codeRefreshSchema = deployReadingSchema.extend(boardRefreshSchema.shape)        
 
 **Regra no aplicador:** grava a lembrada sempre que um deploy que valeu (a mesma condição que alimenta `latest`) é de branch fora da base, mesmo que outro da base venha depois na rodada. Depois de `markInUse`, o serviço cujo último deploy é da base, num ambiente que continua livre e sem reserva nem bloqueio, perde a lembrada.
 
-- [ ] Testes (falhando), com os deploys entrando pelo leitor de deploys e a plataforma falsa:
+- [x] Testes (falhando), com os deploys entrando pelo leitor de deploys e a plataforma falsa:
   - `deploy de feature grava a lembrada; o deploy da base por cima a mantém`;
   - `feature e base do mesmo serviço na mesma rodada, ambiente em uso por outro serviço: a lembrada fica`;
   - `branch digitada à mão não impede gravar a lembrada`;
   - `deploy da base num ambiente livre apaga a lembrada`; `num ambiente reservado, mantém`;
   - um teste por caminho que libera (Liberar, uso editado para livre, expiração, status do ticket, PR mesclado): `a lembrada fica nula`.
-- [ ] Migração, helper e aplicador.
-- [ ] Commit: `feat(fase 2): guarda a última branch de feature de cada serviço do ambiente`.
+- [x] Migração, helper e aplicador.
+- [x] Commit: `feat(fase 2): guarda a última branch de feature de cada serviço do ambiente`.
 
 ## Tarefa 3 — A regra do merge: lembrança, sob demanda e 60 s
 
@@ -109,7 +109,7 @@ releaseNow(teamId: string, projectId: string): Promise<ReleaseOutcome>
 
 `releaseNow` usa os mesmos filtros de `readDue` (regra ligada, conexão legível, algum ambiente em uso), a mesma reserva no banco e 30 s desde `releaseTriedAt`; fora disso devolve vazio sem consultar. `failed` quando alguma consulta de PR não respondeu ou a conferência lançou.
 
-- [ ] Testes (falhando):
+- [x] Testes (falhando):
   - `todos na base com lembrança e PRs mesclados: libera`;
   - `um voltou para a base sem merge e o outro foi mesclado: não libera`;
   - `base sem lembrança: não consulta a plataforma`;
@@ -118,8 +118,8 @@ releaseNow(teamId: string, projectId: string): Promise<ReleaseOutcome>
   - `releaseNow duas vezes ao mesmo tempo, ou em menos de 30 s: uma consulta por branch`;
   - `plataforma fora do ar: failed verdadeiro e nada liberado`;
   - `regra desligada: vazio, sem consulta`; `projeto de outra equipe: vazio, sem consulta`.
-- [ ] Implementar; padrão do intervalo 60 em `env.ts` e nos dois exemplos.
-- [ ] Commit: `feat(fase 2): regra do merge confere sob demanda e depois do deploy da base`.
+- [x] Implementar; padrão do intervalo 60 em `env.ts` e nos dois exemplos.
+- [x] Commit: `feat(fase 2): regra do merge confere sob demanda e depois do deploy da base`.
 
 ## Tarefa 4 — A rota que orquestra
 
@@ -138,7 +138,7 @@ Rotas, `@AdminOnly()` e `200`: `POST /projects/:project/refresh` e `POST /projec
 
 `failed`: `merge` pelo `ReleaseOutcome`; `deploys` quando a leitura está disponível e algum serviço está em erro; `tickets` quando a consulta está em erro ou a lista de status da regra não veio; qualquer passo que lance ou não termine no prazo. O prazo estourado não cancela a fila.
 
-- [ ] Testes (falhando):
+- [x] Testes (falhando):
   - `libera pelo PR e responde com o nome`; `libera pelo status do ticket e responde com o nome`;
   - `confere o merge antes dos deploys` (ordem das chamadas falsas);
   - `falha nos deploys não impede os tickets; failed traz só deploys`;
@@ -146,8 +146,8 @@ Rotas, `@AdminOnly()` e `200`: `POST /projects/:project/refresh` e `POST /projec
   - `prazo estourado: responde com o passo em failed e a liberação termina depois`;
   - `membro recebe 403; slug de outra equipe, 404`, nas duas rotas;
   - os testes de `"Atualizar agora"` em `deploy-reader.int-spec.ts` continuam passando.
-- [ ] Implementar.
-- [ ] Commit: `feat(fase 2): rota que confere PRs, deploys e tickets de uma vez`.
+- [x] Implementar.
+- [x] Commit: `feat(fase 2): rota que confere PRs, deploys e tickets de uma vez`.
 
 ## Tarefa 5 — Board
 
@@ -165,9 +165,9 @@ Rotas, `@AdminOnly()` e `200`: `POST /projects/:project/refresh` e `POST /projec
 | Falha parcial ou das três | a de cima | "Nem tudo foi conferido" · "Não foi possível conferir :lista. Na dúvida, nada é liberado. Tente de novo em instantes." (lista: "os PRs mesclados", "os deploys", "os tickets") |
 | O pedido falhou | vazia | "Não foi possível conferir as leituras" · mensagem de `displayError` |
 
-- [ ] Testes (falhando): uma linha da tabela por teste; `membro: não chama a rota e recarrega o board`; `clique duplo envia um pedido só`; `o foco continua no botão`.
-- [ ] Telas, depois a implementação.
-- [ ] Commit: `feat(fase 2): "Atualizar o board" confere as leituras e diz o que liberou`.
+- [x] Testes (falhando): uma linha da tabela por teste; `membro: não chama a rota e recarrega o board`; `clique duplo envia um pedido só`; `o foco continua no botão`.
+- [x] Telas, depois a implementação.
+- [x] Commit: `feat(fase 2): "Atualizar o board" confere as leituras e diz o que liberou`.
 
 ## Tarefa 6 — Aba Código das Leituras
 
@@ -175,16 +175,16 @@ Rotas, `@AdminOnly()` e `200`: `POST /projects/:project/refresh` e `POST /projec
 
 `useRefreshReading` passa a ler `codeRefreshSchema`, grava no cache só `{ available, services }` e invalida o board. `RefreshReading` ganha `summary?: BoardRefresh`: com liberação, "Leitura atualizada. :nome liberado." (`ReleasedNames`); com `failed`, o mesmo aviso do board. A aba Tarefas não muda.
 
-- [ ] Testes (falhando): `mostra o ambiente liberado`; `avisa quando os PRs não foram conferidos`; `sem liberação, só "Leitura atualizada."`.
-- [ ] Implementar.
-- [ ] Commit: `feat(fase 2): aba Código diz o que a regra do merge liberou`.
+- [x] Testes (falhando): `mostra o ambiente liberado`; `avisa quando os PRs não foram conferidos`; `sem liberação, só "Leitura atualizada."`.
+- [x] Implementar.
+- [x] Commit: `feat(fase 2): aba Código diz o que a regra do merge liberou`.
 
 ## Tarefa 7 — Ponta a ponta e documentos
 
-- [ ] `e2e/board.spec.ts`: admin aciona pelo teclado e vê "Board atualizado."; com a resposta interceptada (`page.route`), vê a mensagem de liberado e o aviso, em desktop e 375px.
-- [ ] Spec da fase 2: §7 (linha de status e aba Código) e §8 ("Liberação automática": o botão também dispara; a branch lembrada).
-- [ ] `pnpm gates e2e/board.spec.ts e2e/pipeline-notice.spec.ts` (há migração: usar `--all` na dúvida); conferir no navegador (desktop, 375px, só teclado).
-- [ ] Commit: `docs(fase 2): spec e telas da conferência sob demanda`.
+- [x] `e2e/board.spec.ts`: admin aciona pelo teclado e vê "Board atualizado."; com a resposta interceptada (`page.route`), vê a mensagem de liberado e o aviso, em desktop e 375px.
+- [x] Spec da fase 2: §7 (linha de status e aba Código) e §8 ("Liberação automática": o botão também dispara; a branch lembrada).
+- [x] `pnpm gates e2e/board.spec.ts e2e/pipeline-notice.spec.ts` (há migração: usar `--all` na dúvida); conferir no navegador (desktop, 375px, só teclado).
+- [x] Commit: `docs(fase 2): spec e telas da conferência sob demanda`.
 
 ## Trazido das pendências
 

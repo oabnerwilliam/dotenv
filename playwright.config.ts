@@ -56,6 +56,8 @@ export default defineConfig({
         CODE_SYNC_INTERVAL_SECONDS: '0',
         // Nem consulta automática de tickets.
         TRACKER_SYNC_INTERVAL_SECONDS: '0',
+        // Nem liberação automática pelo PR mesclado.
+        RELEASE_CHECK_INTERVAL_SECONDS: '0',
       },
     },
     {
