@@ -3,6 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   expectAccessibleScreen,
   expectNoHorizontalScroll,
+  expectScreenSettled,
   expectTargetSizes,
 } from './support/a11y';
 import { resetDb, withTestDb } from './support/db';
@@ -223,6 +224,8 @@ test('em 375px, as quatro ações do serviço ficam numa linha só', async ({ pa
   await openSettings(page);
   for (const name of ['ui', 'server']) await createService(page, name);
   await page.setViewportSize({ width: 375, height: 667 });
+  // Criadas logo depois de abrir a tela, as linhas ainda podem estar caindo.
+  await expectScreenSettled(page);
 
   for (const name of ['ui', 'server']) {
     const tops: number[] = [];

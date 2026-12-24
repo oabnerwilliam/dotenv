@@ -5,22 +5,11 @@ import { expect, type Locator, type Page } from '@playwright/test';
 const TARGETS =
   'button, a[href], input, textarea, [role="combobox"], [role="radio"], [role="switch"], [role="option"], [role="menuitem"], [role="menuitemradio"]';
 
-/** As violações sérias ou críticas que o axe encontra na página. */
-export async function seriousViolations(page: Page) {
-  // Um diálogo ainda surgindo está translúcido, e o axe acusaria um contraste que não existe.
-  await expect
-    .poll(
-      () =>
-        page
-          .locator('[role="dialog"]')
-          .evaluateAll((dialogs) =>
-            dialogs.every((dialog) => getComputedStyle(dialog).opacity === '1'),
-          ),
-      { message: 'diálogo terminou de entrar' },
-    )
-    .toBe(true);
-  // O mesmo para a página que entra e as peças que caem. As animações sem fim (esqueleto, cursor)
-  // e as presas à rolagem ficam de fora.
+/**
+ * A página que entra e as peças que caem já pararam. Medir posição ou contraste antes disso é medir
+ * no meio do movimento. As animações sem fim (esqueleto, cursor) e as presas à rolagem ficam de fora.
+ */
+export async function expectScreenSettled(page: Page) {
   await expect
     .poll(
       () =>
@@ -38,6 +27,23 @@ export async function seriousViolations(page: Page) {
       { message: 'a tela terminou de entrar' },
     )
     .toBe(0);
+}
+
+/** As violações sérias ou críticas que o axe encontra na página. */
+export async function seriousViolations(page: Page) {
+  // Um diálogo ainda surgindo está translúcido, e o axe acusaria um contraste que não existe.
+  await expect
+    .poll(
+      () =>
+        page
+          .locator('[role="dialog"]')
+          .evaluateAll((dialogs) =>
+            dialogs.every((dialog) => getComputedStyle(dialog).opacity === '1'),
+          ),
+      { message: 'diálogo terminou de entrar' },
+    )
+    .toBe(true);
+  await expectScreenSettled(page);
   const { violations } = await new AxeBuilder({ page }).analyze();
   return violations
     .filter(({ impact }) => impact === 'serious' || impact === 'critical')
