@@ -3,7 +3,7 @@
 #   docker build -f apps/api/Dockerfile --target migrate -t env-migrate .
 # Nenhum segredo entra aqui: tudo vem por variável de ambiente na hora de rodar.
 
-FROM node:22.24.0-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS build
+FROM node:22.24.0-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS build
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 # Os pacotes baixados ficam num cache do Docker: uma queda de rede no meio não recomeça do zero.
 ENV npm_config_store_dir=/pnpm/store npm_config_fetch_retries=5
@@ -31,7 +31,7 @@ USER node
 CMD ["node_modules/.bin/prisma", "migrate", "deploy"]
 
 # A API. É o último estágio para ser o alvo padrão.
-FROM node:22.24.0-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS api
+FROM node:22.24.0-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS api
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build /out/package.json ./
