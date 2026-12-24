@@ -1,19 +1,24 @@
 import { detectadoDiverge, type EnvironmentServiceView, type EnvironmentView } from '@env/shared';
 import { Check, TriangleAlert } from 'lucide-react';
+import { useState } from 'react';
+import { Field } from '../../components/ui/Field';
 import { NotInformed } from '../../components/ui/NotInformed';
 import { cn } from '../../lib/cn';
-import { dataHora, tempoRelativo } from '../../lib/tempo';
+import { dataHora, fromLocalInput, tempoRelativo, toLocalInput } from '../../lib/tempo';
 import { useRescueFocus } from '../../lib/useRescueFocus';
 import { RestoreButton } from '../actions/RestoreButton';
 import { ConsistencyLabel } from '../board/ConsistencyLabel';
 import { SettingsLink } from '../settings/SettingsLink';
 import { EnvSection } from './EnvSection';
+import { InlineField } from './inline/InlineField';
 import { OriginTag } from './OriginTag';
 
 const HEADER = 'h-9 px-1.5 py-1.5 text-left font-normal first:pl-3 last:pr-2.5';
 const CELL = 'px-1.5 py-2.5 align-middle text-[13px] wrap-anywhere first:pl-3 last:pr-2.5';
 /** Abaixo de 1024px, o texto da situação fica só para o leitor de tela. */
 const STATE_TEXT = 'sr-only lg:not-sr-only';
+
+const BRANCH_HINT = 'Sem mudar a data, o deploy vale agora. Apagar a branch limpa a data.';
 
 type ServicesTableProps = {
   environment: EnvironmentView;
@@ -103,6 +108,12 @@ function Row({ environment, onChanged, service, now, checked, diverges }: RowPro
   const { serviceId, name, branch, deployedAt, origin, detected } = service;
   const state = diverges ? 'Diverge' : 'Alinhado';
   const Icon = diverges ? TriangleAlert : Check;
+  // O campo aberto na linha ocupa as colunas de branch, deploy e situação.
+  const [editing, setEditing] = useState<'branch' | 'deployedAt' | null>(null);
+  const span = checked ? 3 : 2;
+  const open = (field: 'branch' | 'deployedAt') => (isOpen: boolean) =>
+    setEditing(isOpen ? field : null);
+  const when = (date: string) => dataHora(new Date(date), now);
 
   return (
     <tr className={cn('h-[52px] border-t border-line-subtle', diverges && 'bg-bloqueado/7')}>
@@ -115,16 +126,39 @@ function Row({ environment, onChanged, service, now, checked, diverges }: RowPro
       >
         {name}
       </th>
-      <td className={cn(CELL, 'text-fg-soft')}>
+      <td
+        className={cn(CELL, 'text-fg-soft')}
+        colSpan={editing === 'branch' ? span : 1}
+        hidden={editing === 'deployedAt'}
+      >
         <div className="flex flex-col items-start gap-1">
-          {branch ? (
-            <>
-              <span className="font-mono">{branch}</span>
-              <OriginTag origin={origin} />
-            </>
-          ) : (
-            <NotInformed />
-          )}
+          <InlineField<string>
+            key={environment.id}
+            field={{ kind: 'branch', serviceId }}
+            label={`branch de ${name}`}
+            value={branch ?? ''}
+            compact
+            onEditingChange={open('branch')}
+            describe={(value) => value}
+            display={branch ? <span className="font-mono">{branch}</span> : <NotInformed />}
+            editor={({ draft, setDraft, sending, invalid, describedBy }) => (
+              <Field
+                label={`Branch de ${name}`}
+                hint={BRANCH_HINT}
+                mono
+                autoComplete="off"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                readOnly={sending}
+                aria-invalid={invalid || undefined}
+                aria-describedby={describedBy}
+              />
+            )}
+          />
+          {branch && editing !== 'branch' && <OriginTag origin={origin} />}
           {detected && detectadoDiverge(service) && (
             <div className="mt-1.5 flex flex-col items-start gap-1 border-l-2 border-line-strong pt-1.5 pl-2">
               <span className="text-xs text-fg-muted">
@@ -145,17 +179,49 @@ function Row({ environment, onChanged, service, now, checked, diverges }: RowPro
           )}
         </div>
       </td>
-      <td className={cn(CELL, 'text-fg-muted')}>
-        {deployedAt ? (
-          <time dateTime={deployedAt} title={dataHora(new Date(deployedAt), now)}>
-            {tempoRelativo(new Date(deployedAt), now)}
-          </time>
+      <td
+        className={cn(CELL, 'text-fg-muted')}
+        colSpan={editing === 'deployedAt' ? span : 1}
+        hidden={editing === 'branch'}
+      >
+        {/* Sem branch não há deploy a datar. Aberto, o editor fica mesmo que outro apague a branch. */}
+        {branch || editing === 'deployedAt' ? (
+          <InlineField<string | null>
+            key={environment.id}
+            field={{ kind: 'deployedAt', serviceId }}
+            label={`data de deploy de ${name}`}
+            value={deployedAt}
+            compact
+            onEditingChange={open('deployedAt')}
+            describe={(value) => (value ? when(value) : '')}
+            display={
+              deployedAt ? (
+                <time dateTime={deployedAt} title={when(deployedAt)}>
+                  {tempoRelativo(new Date(deployedAt), now)}
+                </time>
+              ) : (
+                <NotInformed />
+              )
+            }
+            editor={({ draft, setDraft, sending, invalid, describedBy }) => (
+              <Field
+                label={`Deploy de ${name} (horário local)`}
+                type="datetime-local"
+                mono
+                value={toLocalInput(draft)}
+                onChange={(event) => setDraft(fromLocalInput(event.target.value))}
+                readOnly={sending}
+                aria-invalid={invalid || undefined}
+                aria-describedby={describedBy}
+              />
+            )}
+          />
         ) : (
           <NotInformed />
         )}
       </td>
       {checked && (
-        <td className={CELL}>
+        <td className={CELL} hidden={editing !== null}>
           {branch ? (
             <span
               title={state}

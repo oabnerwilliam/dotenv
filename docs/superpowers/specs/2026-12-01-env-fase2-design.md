@@ -157,7 +157,7 @@ Referência visual: `docs/design/screens/*.html`. Onde esta spec divergir do des
 | Configurações > Regras | Status do ticket que liberam o ambiente, status automático, liberação automática |
 | Configurações > Aviso do pipeline | Token de ingestão (mostrado uma vez), trechos prontos por plataforma |
 | Board e drawer | Indicador de sync, erro de sync, origem de cada dado, PR/MR, Restaurar. Para admin, "Atualizar o board" confere PRs, deploys e tickets e diz o que liberou e o que falhou (história 28) |
-| Reservar e Editar | Busca de ticket na ferramenta da empresa (digitação continua possível) |
+| Reservar e o ticket no modal | Busca de ticket na ferramenta da empresa (digitação continua possível) |
 | Estados | Vazio com "Importar"; erro de sync |
 | Sem permissão | Continua sem "Pedir acesso" (fora do escopo) |
 

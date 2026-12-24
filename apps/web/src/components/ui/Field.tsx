@@ -8,6 +8,8 @@ type OwnProps = {
   error?: string;
   /** Fonte mono, para dados (ticket, regex). */
   mono?: boolean;
+  /** O rótulo já está escrito ao lado: aqui ele fica só para o leitor de tela. */
+  hideLabel?: boolean;
 };
 
 // `multiline` escolhe o controle, e o TypeScript escolhe junto as props aceitas (e o `ref`).
@@ -28,7 +30,7 @@ export function Field(props: FieldProps) {
   const generatedId = useId();
   // Separa o que é do campo do que vai para o `input` ou `textarea`. O `className` é de layout
   // e vai para a caixa externa, que leva junto rótulo, dica e erro.
-  const { label, hint, error, mono, className, id = generatedId, ...control } = props;
+  const { label, hint, error, mono, hideLabel, className, id = generatedId, ...control } = props;
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
 
@@ -54,7 +56,7 @@ export function Field(props: FieldProps) {
 
   return (
     <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
-      <label htmlFor={id} className={LABEL_CLASS}>
+      <label htmlFor={id} className={hideLabel ? 'sr-only' : LABEL_CLASS}>
         {label}
       </label>
       {control.multiline ? (

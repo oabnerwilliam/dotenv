@@ -1,23 +1,28 @@
-// O campo de pessoa (Dev e QA) da edição do ambiente (fase 2, história 20): um combobox acessível
+// O campo de pessoa (Dev e QA) do modal do ambiente (fase 2, histórias 20 e 30): um combobox acessível
 // (padrão ARIA 1.2, o mesmo do ticket) que sugere os membros da equipe enquanto a pessoa digita.
 // Texto livre sempre vale: quem ainda não tem conta continua podendo ser digitado.
-import { useEffect, useId, useState, type KeyboardEvent, type Ref } from 'react';
+import { useEffect, useId, useState, type KeyboardEvent } from 'react';
 import { cn } from '../../lib/cn';
-import { CONTROL_CLASS, FieldError, LABEL_CLASS } from '../ui/fieldParts';
+import { CONTROL_CLASS, LABEL_CLASS } from '../ui/fieldParts';
 
 type PersonFieldProps = {
   label: string;
   name: string;
   value: string;
   onChange: (value: string) => void;
-  onBlur: () => void;
-  inputRef?: Ref<HTMLInputElement>;
   /** Os nomes sugeridos (os membros da equipe). */
   suggestions: string[];
-  error?: string;
-  /** Dica que outro elemento já descreve (a do grupo de campos). */
+  /** Um texto de fora que descreve o campo (o erro ou o aviso de quem o usa). */
   describedBy?: string;
-  className?: string;
+  /** Uma pessoa foi escolhida na lista (além do `onChange`). */
+  onPick?: (chosen: string) => void;
+  /** O rótulo já está escrito ao lado: aqui ele fica só para o leitor de tela. */
+  hideLabel?: boolean;
+  /** O nome gravado: enquanto o campo o mostra sem mudança, a lista traz todos. */
+  unfilteredValue?: string;
+  readOnly?: boolean;
+  /** Marca o campo como inválido quando o erro é escrito por quem o usa. */
+  invalid?: boolean;
 };
 
 // A caixa que abre embaixo do campo, a mesma do ticket.
@@ -38,19 +43,21 @@ export function PersonField({
   name,
   value,
   onChange,
-  onBlur,
-  inputRef,
   suggestions,
-  error,
   describedBy,
-  className,
+  onPick,
+  hideLabel = false,
+  unfilteredValue,
+  readOnly = false,
+  invalid = false,
 }: PersonFieldProps) {
   const id = useId();
   const listId = `${id}-list`;
-  const errorId = `${id}-error`;
   const optionId = (index: number) => `${id}-option-${index}`;
   const [open, setOpen] = useState(false);
-  const options = open ? filterSuggestions(suggestions, value) : [];
+  const typed = value === unfilteredValue ? '' : value;
+  // Com um erro ou aviso de quem usa na tela, a lista não abre por cima dele.
+  const options = open && !readOnly && !describedBy ? filterSuggestions(suggestions, typed) : [];
   // A opção ativa vale para a lista em que foi escolhida: lista nova começa sem nenhuma ativa.
   const [cursor, setCursor] = useState({ key: '', index: -1 });
   const key = options.join('\n');
@@ -59,7 +66,8 @@ export function PersonField({
 
   // A opção marcada pelo teclado acompanha a rolagem da lista.
   useEffect(() => {
-    if (active >= 0) document.getElementById(optionId(active))?.scrollIntoView?.({ block: 'nearest' });
+    if (active >= 0)
+      document.getElementById(optionId(active))?.scrollIntoView?.({ block: 'nearest' });
     // `optionId` só depende do `id`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, id]);
@@ -67,6 +75,7 @@ export function PersonField({
   const pick = (chosen: string) => {
     setOpen(false);
     onChange(chosen);
+    onPick?.(chosen);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -92,14 +101,13 @@ export function PersonField({
   };
 
   return (
-    <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
-      <label htmlFor={id} className={LABEL_CLASS}>
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <label htmlFor={id} className={hideLabel ? 'sr-only' : LABEL_CLASS}>
         {label}
       </label>
       <div className="relative">
         <input
           id={id}
-          ref={inputRef}
           name={name}
           value={value}
           role="combobox"
@@ -107,8 +115,9 @@ export function PersonField({
           aria-expanded={expanded}
           aria-controls={listId}
           aria-activedescendant={expanded && active >= 0 ? optionId(active) : undefined}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={cn(describedBy, error && errorId) || undefined}
+          aria-invalid={invalid || undefined}
+          readOnly={readOnly}
+          aria-describedby={describedBy}
           // Lista aberta: o Esc fecha a lista antes do modal (`popupEscape`).
           data-popup-open={expanded}
           autoComplete="off"
@@ -119,14 +128,11 @@ export function PersonField({
           }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
-          onBlur={() => {
-            setOpen(false);
-            onBlur();
-          }}
+          onBlur={() => setOpen(false)}
           className={cn(
             CONTROL_CLASS,
             'h-12',
-            error
+            invalid
               ? 'border-uso'
               : expanded
                 ? 'border-accent ring-3 ring-accent/15'
@@ -164,7 +170,6 @@ export function PersonField({
       <span role="status" className="sr-only">
         {expanded ? `${options.length} ${options.length === 1 ? 'sugestão' : 'sugestões'}` : ''}
       </span>
-      {error && <FieldError id={errorId}>{error}</FieldError>}
     </div>
   );
 }

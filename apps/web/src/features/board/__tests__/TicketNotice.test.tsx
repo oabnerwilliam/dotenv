@@ -54,13 +54,13 @@ describe('TicketNoticeText (modal)', () => {
         />,
       ),
     ).toBe(
-      'Fora do ticket do ambiente (pay-88): batch em PAY-91; menu e jobs em PAY-93. Para trocar o ticket, use Editar.',
+      'Fora do ticket do ambiente (pay-88): batch em PAY-91; menu e jobs em PAY-93. Para trocar o ticket, clique nele em “Ligado a”.',
     );
   });
 
   it('vários tickets: lista todos, com os serviços', () => {
     expect(text(<TicketNoticeText ticketKey={null} notice={several} />)).toBe(
-      'Os serviços estão em tickets diferentes: ui, server e menu em PAY-88; batch em PAY-91. Escolha o ticket em Editar.',
+      'Os serviços estão em tickets diferentes: ui, server e menu em PAY-88; batch em PAY-91. Escolha o ticket em “Ligado a”.',
     );
   });
 });

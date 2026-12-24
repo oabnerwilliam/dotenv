@@ -2,17 +2,14 @@ import { useId, type ReactNode } from 'react';
 
 type EnvSectionProps = {
   title: string;
-  /** Quando outro elemento precisa apontar para o título (`aria-labelledby`). */
-  headingId?: string;
   /** À direita do título. */
   summary?: ReactNode;
   children: ReactNode;
 };
 
 /** Uma seção do modal do ambiente: título na cor do status, uma linha e o conteúdo. */
-export function EnvSection({ title, headingId: given, summary, children }: EnvSectionProps) {
-  const generatedId = useId();
-  const headingId = given ?? generatedId;
+export function EnvSection({ title, summary, children }: EnvSectionProps) {
+  const headingId = useId();
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3.5">

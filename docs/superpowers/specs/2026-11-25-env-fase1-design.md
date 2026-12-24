@@ -78,7 +78,7 @@ supabase/         configuração do Supabase local
 | Tipo de estado | Ferramenta | Exemplos |
 |---|---|---|
 | Dados do servidor | TanStack Query (React Query) | board, `/me`, membros, histórico; ações com `useMutation` |
-| Formulários | React Hook Form com os schemas Zod de `shared` | criar equipe, convite, projeto, editar, reservar, bloquear |
+| Formulários | React Hook Form com os schemas Zod de `shared` | criar equipe, convite, projeto, reservar, bloquear |
 | Estado global do navegador | Zustand | menu lateral recolhido |
 | Estado na URL (depois do `?`) | nuqs | filtros do histórico, ação aberta, coluna destacada |
 
@@ -160,23 +160,25 @@ O último admin não pode ser removido. Convite é só o cadastro do e-mail; o a
 ## 7. Regras de negócio
 
 ### Status exibido
-Calculado nesta ordem: bloqueio aberto → **bloqueado**; senão reserva ativa → **reservado**; senão o campo `uso` → **em uso** ou **livre**. O formulário Editar só alterna entre livre e em uso; reservado e bloqueado só pelas ações. **(proposta)**
+Calculado nesta ordem: bloqueio aberto → **bloqueado**; senão reserva ativa → **reservado**; senão o campo `uso` → **em uso** ou **livre**. O menu do status, no modal do ambiente, só alterna entre livre e em uso (com reserva ou bloqueio, é o uso que fica por baixo); reservado e bloqueado só pelas ações. **(proposta)**
 
 ### Ações por status
 | Status | Ações |
 |---|---|
-| livre | Reservar, Usar, Editar, Bloquear |
-| reservado | Usar, Liberar, Editar, Bloquear |
-| em uso | Liberar, Editar, Bloquear |
-| bloqueado | Desbloquear, Editar |
+| livre | Reservar, Usar, Bloquear |
+| reservado | Usar, Liberar, Bloquear |
+| em uso | Liberar, Bloquear |
+| bloqueado | Desbloquear |
 
-O design não tem Editar em "livre" nem Liberar em "em uso". Sem GitHub/Jira eles são necessários. **(proposta)**
+O design não tem Liberar em "em uso". Sem GitHub/Jira ele é necessário. **(proposta)**
+
+Os dados do ambiente (ticket, status do ticket, Dev, QA, branch e data de deploy de cada serviço, e o uso) não têm ação própria: são editados no próprio modal, um campo por vez, em qualquer status, por qualquer membro (história 30 da fase 2, [ADR 0016](../../adr/0016-edicao-campo-a-campo.md)).
 
 ### Reservar, liberar, bloquear
 - **Reservar:** só ambiente livre. Prazo: 4 horas, 24 horas, 3 dias ou até liberar. Ticket (chave e título) e nota opcionais; o ticket informado passa a ser o do ambiente.
 - **Expiração:** sem tarefa agendada. Ao ler ou alterar o ambiente, e ao aplicar um deploy (fase 2), a API encerra reservas vencidas e grava o evento com o horário do vencimento. Limpa os mesmos campos de "Liberar", salvo se a reserva vence com um aviso de deploy sem resposta (abaixo): aí o ambiente fica **em uso** desde o vencimento, com o ticket das branches.
 - **Deploy em ambiente reservado** (fase 2, história 25): um deploy fora da base durante a reserva não muda status, ticket nem Dev. O board e o modal do ambiente avisam ("Houve um deploy neste ambiente reservado. Foi engano ou ele está em uso?"). No modal, quem reservou ou um admin responde: **"Está em uso"** (é o "Usar") ou **"Foi engano"**, que dispensa aquele aviso sem mudar mais nada e grava o evento; um deploy mais novo faz o aviso voltar.
-- **Usar** (fase 2, história 21): livre ou reservado passa a "em uso" num clique. Ambiente livre: qualquer membro. Reservado: quem reservou ou admin; a reserva acaba no mesmo passo (motivo `used`) e ticket, Dev e QA ficam. Grava o evento `used`. Se o ambiente não tem ticket, ele vem das branches (história 19). **Em uso exige Dev:** vale no "Usar" do ambiente livre e no Editar quando o ambiente passa de livre para em uso; quem já estava em uso sem Dev (marcado por um deploy, por exemplo) continua editável. O reservado passa sem Dev (história 25): a API busca antes o responsável pelo ticket no gerenciador, que vira o Dev se for encontrado: marcado como "Tarefas" quando o ticket segue o gerenciador; num ticket digitado à mão, como "Manual", porque ninguém o atualizaria. O Dev e o QA do ambiente poderem usar o reservado depende da identidade (história 27).
+- **Usar** (fase 2, história 21): livre ou reservado passa a "em uso" num clique. Ambiente livre: qualquer membro. Reservado: quem reservou ou admin; a reserva acaba no mesmo passo (motivo `used`) e ticket, Dev e QA ficam. Grava o evento `used`. Se o ambiente não tem ticket, ele vem das branches (história 19). **Em uso exige Dev:** vale no "Usar" do ambiente livre e no menu do status quando o ambiente passa de livre para em uso; quem já estava em uso sem Dev (marcado por um deploy, por exemplo) continua editável. O reservado passa sem Dev (história 25): a API busca antes o responsável pelo ticket no gerenciador, que vira o Dev se for encontrado: marcado como "Tarefas" quando o ticket segue o gerenciador; num ticket digitado à mão, como "Manual", porque ninguém o atualizaria. O Dev e o QA do ambiente poderem usar o reservado depende da identidade (história 27).
 - **Liberar:** encerra a reserva (quem reservou ou admin) ou o uso manual (qualquer membro). Volta a livre e limpa ticket, Dev e QA. As branches registradas permanecem. Nota opcional.
 - **Bloquear:** motivo (Migração de banco, Deploy quebrado, Manutenção de infra, Outro), descrição obrigatória, previsão opcional e apenas informativa.
 - **Desbloquear:** volta ao status por baixo (reserva ainda válida continua).
@@ -204,7 +206,7 @@ Referência visual: `docs/design/screens/*.html`. Comportamento: `docs/design/do
 | Login | Só "Continuar com Google" |
 | Criar equipe | Só o passo da equipe (nome, slug, primeiro projeto) |
 | Board, drawers | Sem indicador de sync; botão atualizar e atualização automática (30 s e ao focar a aba) |
-| Editar | Ganha branch e data de deploy por serviço; sem valor detectado nem "restaurar" |
+| Editar | Sem formulário: cada dado se edita no modal do ambiente, campo a campo, inclusive a branch e a data de deploy de cada serviço (história 30 da fase 2) |
 | Reservar, Liberar, Bloquear | Sem opções de avisar pessoas; ticket digitado, sem busca no Jira |
 | Configurações | Ambientes, Serviços e Regras (sem regras do Jira e liberação automática) |
 | Estados | Vazio sem "Importar do GitHub"; erro genérico de carregamento no lugar do erro de sync |

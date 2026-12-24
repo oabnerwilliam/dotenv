@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { Button } from '../../components/ui/Button';
 import { ApiError } from '../../lib/api';
 import { displayError, isGone } from '../../lib/mutations';
+import { useSettle } from '../environment/inline/inlineEditsContext';
 import { useRestoreDev, useRestoreService } from './useEnvironmentAction';
 
 type RestoreButtonProps = {
@@ -69,6 +70,7 @@ function RestoreAction({
   const locked = useRef(false);
   // O que não é "o ambiente mudou" (rede, servidor): a pessoa vê e pode tentar de novo.
   const [failure, setFailure] = useState<string | null>(null);
+  const settle = useSettle();
   return (
     <>
       <Button
@@ -78,12 +80,18 @@ function RestoreAction({
         aria-disabled={restore.isPending}
         // O resgate do foco sabe para qual linha voltar.
         data-restore={rescueKey}
-        onClick={() => {
+        onClick={async () => {
           if (locked.current) return;
           locked.current = true;
           setFailure(null);
+          // Um campo alterado salva antes, e a ação leva a versão que ficou.
+          const current = await settle(environment);
+          if (!current) {
+            locked.current = false;
+            return;
+          }
           restore.mutate(
-            { version: environment.version },
+            { version: current.version },
             {
               // No sucesso o botão costuma sumir, mas se continuar na tela volta a valer.
               onSettled: () => {

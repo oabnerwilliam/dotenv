@@ -92,7 +92,7 @@ describe('aviso de deploy no modal', () => {
     expect(await modal.findByText(RESERVED_DEPLOY_NOTICE)).toBeInTheDocument();
     expect(modal.getByText('Deploy em ambiente reservado')).toBeInTheDocument();
     // Os botões dependem de quem é a pessoa: espera o `/me` chegar.
-    await modal.findByRole('button', { name: 'Editar' });
+    await modal.findByRole('button', { name: /^(Bloquear|Desbloquear)$/ });
     if (buttons) expect(await modal.findByRole('button', { name: 'Foi engano' })).toBeVisible();
     else expect(modal.queryByRole('button', { name: 'Foi engano' })).toBeNull();
     expect(modal.queryByRole('button', { name: 'Está em uso' }) !== null).toBe(buttons);
@@ -102,7 +102,7 @@ describe('aviso de deploy no modal', () => {
     useBackend(BOARD_TEMP);
     openModal();
 
-    await screen.findByRole('button', { name: 'Editar' });
+    await screen.findByRole('button', { name: /^(Bloquear|Desbloquear)$/ });
     expect(await note()).toBeNull();
   });
 

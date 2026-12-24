@@ -1,12 +1,18 @@
 import { BLOCK_REASON_LABEL, type EnvironmentView, type Origin } from '@env/shared';
 import { GitBranch } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { Field } from '../../components/ui/Field';
 import { NotInformed } from '../../components/ui/NotInformed';
 import { EnvSection } from './EnvSection';
+import { readField, type TicketValue } from './inline/editableFields';
+import { InlineField } from './inline/InlineField';
+import { TicketEditor } from './inline/TicketEditor';
 import { OriginTag } from './OriginTag';
 
-/** Uma linha de "Ligado a". Sem `value`, o dado não foi informado e não tem origem. */
-type Row = { label: string; value: ReactNode; origin: Origin };
+/** Uma linha de "Ligado a". Sem `value`, o dado não foi informado; sem `origin`, não há dado. */
+type Row = { label: string; value: ReactNode; origin: Origin | null; note?: string };
+
+const describeTicket = ({ title, key }: TicketValue) => [title, key].filter(Boolean).join(' · ');
 
 function rows(environment: EnvironmentView): Row[] {
   const { ticket, services, mainServiceId, reservation, block } = environment;
@@ -15,36 +21,87 @@ function rows(environment: EnvironmentView): Row[] {
   // Reserva e bloqueio só são feitos por pessoas, aqui no app.
   const manual = (label: string, value: ReactNode): Row => ({ label, value, origin: 'manual' });
 
+  const ticketKey = { kind: 'ticket' } as const;
+  const statusKey = { kind: 'ticketStatus' } as const;
+  const hasTicket = Boolean(ticket?.key || ticket?.title);
+  // Ligado ao gerenciador, o status vem de lá.
+  const tracked = ticket?.origin === 'tracker' && Boolean(ticket.key);
+  const status = ticket?.status && <span className="font-mono">{ticket.status}</span>;
+
   const list: Row[] = [
     {
       label: 'Ticket',
-      value: (ticket?.key || ticket?.title) && (
-        <span>
-          {ticket.title && <span className="font-mono font-bold">{ticket.title}</span>}
-          {ticket.key && (
-            <span className="text-fg-soft">
-              {ticket.title ? ' · ' : ''}
-              <span className="font-mono">{ticket.key}</span>
-            </span>
-          )}
-        </span>
+      value: (
+        <InlineField<TicketValue>
+          key={environment.id}
+          field={ticketKey}
+          label="ticket"
+          value={readField(environment, ticketKey) as TicketValue}
+          describe={describeTicket}
+          display={
+            hasTicket ? (
+              <span>
+                {ticket!.title && <span className="font-mono font-bold">{ticket!.title}</span>}
+                {ticket!.key && (
+                  <span className="text-fg-soft">
+                    {ticket!.title ? ' · ' : ''}
+                    <span className="font-mono">{ticket!.key}</span>
+                  </span>
+                )}
+              </span>
+            ) : (
+              <NotInformed />
+            )
+          }
+          editor={(props) => <TicketEditor {...props} />}
+        />
       ),
-      origin: ticketOrigin,
+      origin: hasTicket ? ticketOrigin : null,
     },
     {
       label: 'Status do ticket',
-      value: ticket?.status && <span className="font-mono">{ticket.status}</span>,
-      origin: ticketOrigin,
+      value: tracked ? (
+        status || <NotInformed />
+      ) : (
+        <InlineField<string>
+          key={environment.id}
+          field={statusKey}
+          label="status do ticket"
+          value={readField(environment, statusKey) as string}
+          describe={(value) => value}
+          display={status || <NotInformed />}
+          editor={({ draft, setDraft, sending, invalid, describedBy }) => (
+            <Field
+              label="Status do ticket"
+              hideLabel
+              mono
+              autoComplete="off"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              readOnly={sending}
+              aria-invalid={invalid || undefined}
+              aria-describedby={describedBy}
+            />
+          )}
+        />
+      ),
+      origin: ticket?.status ? ticketOrigin : null,
+      note: tracked ? 'Vem do gerenciador de tarefas.' : undefined,
     },
     {
       label: 'Branch',
-      value: reference?.branch && (
+      value: reference?.branch ? (
         <span className="flex min-w-0 items-center gap-1.5 text-fg-soft">
           <GitBranch aria-hidden="true" size={14} strokeWidth={1.8} className="shrink-0" />
           <span className="min-w-0 font-mono text-[13px] wrap-anywhere">{reference.branch}</span>
         </span>
+      ) : (
+        <NotInformed />
       ),
-      origin: reference?.origin ?? 'manual',
+      origin: reference?.branch ? reference.origin : null,
     },
   ];
 
@@ -58,19 +115,23 @@ export function LinkedSection({ environment }: { environment: EnvironmentView })
   return (
     <EnvSection title="Ligado a">
       {/* Abaixo de 768px, o rótulo fica acima do valor. */}
-      <dl className="grid grid-cols-1 items-baseline gap-x-2 gap-y-1 md:grid-cols-[140px_minmax(0,1fr)] md:gap-y-4">
-        {rows(environment).map(({ label, value, origin }) => (
+      <dl className="grid grid-cols-1 items-baseline gap-x-2 gap-y-1 md:grid-cols-[140px_minmax(0,1fr)]">
+        {rows(environment).map(({ label, value, origin, note }) => (
           // `contents`: o par entra direto na grade do `dl`.
           <div key={label} className="group contents">
             <dt className="text-[13px] text-fg-muted">{label}:</dt>
-            <dd className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 text-[15px] wrap-anywhere max-md:mb-3 max-md:group-last:mb-0">
-              {value ? (
+            <dd className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 text-[15px] wrap-anywhere max-md:mb-3 max-md:group-last:mb-0 md:min-h-11">
+              {value}
+              {origin && (
                 <>
-                  {value} <OriginTag origin={origin} />
+                  {' '}
+                  {/* A origem é do valor gravado: some enquanto se escreve outro. */}
+                  <span className="[[data-inline-editor]~&]:hidden">
+                    <OriginTag origin={origin} />
+                  </span>
                 </>
-              ) : (
-                <NotInformed />
               )}
+              {note && <span className="w-full text-[12.5px] text-fg-muted">{note}</span>}
             </dd>
           </div>
         ))}

@@ -54,7 +54,7 @@ Com `prefers-reduced-motion`, não há animação.
 /p/:projeto/historico
 /p/:projeto/configuracoes
 ```
-Reservar, Bloquear, Liberar e Editar são modais/estado sobre o modal do ambiente ou o board (podem ser sub-rotas `?acao=reservar`).
+Reservar, Bloquear e Liberar são modais sobre o modal do ambiente ou o board (podem ser sub-rotas `?acao=reservar`). Editar não é uma tela: cada dado se edita no próprio modal do ambiente.
 
 ## Bibliotecas recomendadas
 - **Radix UI** (ou Base UI) sem estilo + Tailwind: `Dialog` (modais), `Select`, `Switch`, `RadioGroup`, `Checkbox`/toggle, `Tooltip`, `Popover`. É o caminho para o select estilizado (ver COMPONENTS.md).

@@ -81,7 +81,7 @@ describe('quem vê o botão "Usar"', () => {
     openAt(`/p/atlas/ambientes/${slug}`, me);
 
     await screen.findByRole('dialog', { name: /^Ambiente / });
-    await screen.findByRole('button', { name: 'Editar' });
+    await screen.findByRole('button', { name: /^(Bloquear|Desbloquear)$/ });
     expect(screen.queryByRole('button', { name: 'Usar' }) !== null).toBe(visible);
   });
 });

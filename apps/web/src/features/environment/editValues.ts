@@ -1,14 +1,13 @@
-// Os valores do formulário de edição: o que a pessoa vê e digita, antes de o schema aparar os
-// textos e trocar o vazio por `null`.
+// O corpo do envio de um ambiente (`PATCH …/details`): o ambiente inteiro, antes de o schema aparar
+// os textos e trocar o vazio por `null`.
 import type { editEnvironmentSchema, EnvironmentView } from '@env/shared';
 import type { z } from 'zod';
 
 export type EditValues = z.input<typeof editEnvironmentSchema>;
 
 /**
- * O ambiente como o formulário abre: texto vazio onde não há valor, e a `version` da abertura
- * junto (é ela que a API confere ao salvar). Os serviços seguem a ordem do projeto; a data fica
- * em ISO UTC, e o campo de data converte para o horário local.
+ * O ambiente como corpo do envio: texto vazio onde não há valor, e a `version` junto (é ela que a
+ * API confere ao salvar). Os serviços seguem a ordem do projeto; a data fica em ISO UTC.
  */
 export function toEditValues(environment: EnvironmentView): EditValues {
   return {

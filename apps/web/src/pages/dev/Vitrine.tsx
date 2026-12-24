@@ -522,16 +522,6 @@ function EnvLargeModal() {
                 <span className="font-mono">atlas</span> <span aria-hidden="true">›</span> Board
               </p>
             }
-            footer={
-              <>
-                <Button variant="accent" prompt className="max-md:basis-full">
-                  Salvar alterações
-                </Button>
-                <Button variant="ghost" className="max-md:basis-full">
-                  Cancelar
-                </Button>
-              </>
-            }
           >
             <div className="flex flex-col gap-7 px-4 py-6 md:px-7">
               <div className="flex flex-wrap items-center gap-3">

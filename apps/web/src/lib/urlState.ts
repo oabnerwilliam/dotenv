@@ -12,12 +12,12 @@ export const destaqueParser = parseAsStringLiteral(envStatusSchema.options).with
 });
 
 /**
- * `?acao=<ação>`: o que está aberto no modal do ambiente. `editar` abre o formulário no modal;
- * `reservar`, `liberar` e `bloquear` abrem o modal da ação (desbloquear é um clique, sem modal). Valor desconhecido
- * vira `null`. Quem grava usa `history: 'replace'`, para não encher o histórico.
+ * `?acao=<ação>`: a ação aberta por cima do modal do ambiente. `reservar`, `liberar` e `bloquear`
+ * abrem o modal da ação (desbloquear é um clique, sem modal). Valor desconhecido vira `null`,
+ * inclusive o `editar` de links antigos: os campos se editam no próprio modal. Quem grava usa
+ * `history: 'replace'`, para não encher o histórico.
  */
 export const acaoParser = parseAsStringLiteral([
-  'editar',
   'reservar',
   'liberar',
   'bloquear',

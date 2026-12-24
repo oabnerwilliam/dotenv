@@ -34,6 +34,8 @@ O painel de um ambiente deixa de ser um drawer à direita (560px) e passa a ser 
 3. O status na lateral **só mostra**; não é botão nem menu.
 4. **Sem sincronização** no topo nesta entrega.
 
+**Mudança (história 30 da fase 2, 2026-12-23):** o botão "Editar" e o formulário saíram. Os dados são editados no próprio modal, campo a campo ([ADR 0016](../../adr/0016-edicao-campo-a-campo.md)), e o status passou a ser o botão que troca o uso. As decisões 1 e 3, e o que este documento diz de editar, ficam como registro do que valia antes.
+
 ## Layout
 
 ```

@@ -6,7 +6,6 @@ import { useIsPresent } from 'motion/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import { EnvName } from '../../components/env/EnvName';
-import { Button } from '../../components/ui/Button';
 import { LargeModal } from '../../components/ui/LargeModal';
 import { Tag } from '../../components/ui/Tag';
 import { useMember } from '../../lib/auth';
@@ -17,17 +16,15 @@ import { ReserveModal } from '../actions/ReserveModal';
 import { DivergenceNote } from '../board/ConsistencyLabel';
 import { TICKET_NOTICE_TITLE, TicketNoticeText } from '../board/TicketNotice';
 import { useProject } from '../projects/ProjectScope';
-import { DiscardDialog } from '../../components/ui/DiscardDialog';
 import { CopyLinkButton } from './CopyLinkButton';
 import { DetailsPanel } from './DetailsPanel';
-import { EditForm } from './EditForm';
 import { EnvActions } from './EnvActions';
+import { InlineEditsProvider, useInlineEditsController } from './inline/InlineEdits';
 import { LinkedSection } from './LinkedSection';
 import { Note } from './Note';
 import { ReservedDeployNote } from './ReservedDeployNote';
 import { ServicesTable } from './ServicesTable';
-import { StatusBadge } from './StatusBadge';
-import { firstField, useEditSession } from './useEditSession';
+import { UsageMenu } from './inline/UsageMenu';
 
 type EnvModalProps = {
   environment: EnvironmentView;
@@ -38,9 +35,6 @@ type EnvModalProps = {
   /** X, Esc ou clique no scrim. Chamado uma vez até o endereço mudar. */
   onClose: () => void;
   focusOnClose: () => HTMLElement | null;
-  /** O formulário de editar está aberto (`?acao=editar`). */
-  editing: boolean;
-  onEditingChange: (editing: boolean) => void;
   /** O modal aberto por cima deste (`?acao=reservar`, `liberar` ou `bloquear`). */
   action: 'reservar' | 'liberar' | 'bloquear' | null;
   onActionChange: (action: 'reservar' | 'liberar' | 'bloquear' | null) => void;
@@ -56,8 +50,6 @@ export function EnvModal({
   stale,
   onClose,
   focusOnClose,
-  editing,
-  onEditingChange,
   action,
   onActionChange,
   onChanged,
@@ -121,36 +113,7 @@ export function EnvModal({
     closing.current = false;
   }, [key]);
 
-  const editButton = useRef<HTMLButtonElement>(null);
-  const edit = useEditSession({ environment, onEditingChange, onReload });
-  // O aviso "Descartar alterações?" está aberto.
-  const [asking, setAsking] = useState(false);
-  // "Descartar" fecha o modal: o foco vai ao card, e o aviso não o disputa.
-  const discarding = useRef(false);
-  if (!editing && asking) setAsking(false);
-
-  // O formulário abriu ou fechou: o foco vai ao primeiro campo, ou ao "Editar". Na montagem não
-  // mexe (um link direto abre com o foco em "Fechar").
-  const wasEditing = useRef(editing);
-  useEffect(() => {
-    if (wasEditing.current === editing) return;
-    wasEditing.current = editing;
-    (editing ? firstField(edit.formId) : editButton.current)?.focus();
-  }, [editing, edit.formId]);
-
-  // O foco estava no botão que ficou desativado ou na faixa que sumiu.
-  const conflict = edit.conflict;
-  useEffect(() => {
-    if (conflict) document.querySelector<HTMLElement>('[data-reload]')?.focus();
-  }, [conflict]);
-
-  const announcement = edit.sending
-    ? 'Salvando o ambiente…'
-    : edit.reloading
-      ? 'Recarregando…'
-      : edit.saved && !editing
-        ? 'Ambiente salvo.'
-        : null;
+  const inline = useInlineEditsController(environment, onReload, present);
 
   function close() {
     if (closing.current || !present) return;
@@ -159,199 +122,125 @@ export function EnvModal({
   }
 
   return (
-    <LargeModal
-      open
-      enter={!swapped}
-      form={editing}
-      onOpenChange={(open) => {
-        if (open || !present) return;
-        // Com alteração não salva, pergunta antes de perder o digitado.
-        if (editing && edit.dirty) setAsking(true);
-        else close();
-      }}
-      label={`Ambiente ${name}`}
-      status={status}
-      closeRef={closeButton}
-      focusOnClose={focusOnClose}
-      header={
-        // Só texto: o caminho diz onde a pessoa está, sem navegar.
-        <p className="flex min-w-0 flex-wrap items-center gap-2 text-[13.5px] text-fg-muted wrap-anywhere">
-          <span className="font-mono">{slug}</span>
-          <span aria-hidden="true">›</span>
-          <span>Board</span>
-          <span aria-hidden="true">›</span>
-          <span className="text-fg">
-            <EnvName name={name} size="inline" />
-          </span>
-        </p>
-      }
-      headerActions={<CopyLinkButton path={`/p/${slug}/ambientes/${environment.slug}`} />}
-      // O rodapé existe sempre, para a região viva; só aparece ao editar.
-      footerHidden={!editing}
-      footer={
-        <>
-          {editing && (
-            <>
-              <Button
-                key="save"
-                type="submit"
-                form={edit.formId}
-                variant="accent"
-                prompt
-                // `aria-disabled`, e não `disabled`: o botão não perde o foco durante o envio.
-                aria-disabled={edit.sending}
-                onClick={(event) => edit.sending && event.preventDefault()}
-                className="max-md:basis-full"
-              >
-                Salvar alterações
-              </Button>
-              <Button
-                key="cancel"
-                variant="ghost"
-                onClick={edit.cancel}
-                className="max-md:basis-full"
-              >
-                Cancelar
-              </Button>
-            </>
-          )}
-          {/* Existe antes de ter texto, para o leitor de tela anunciar; vazia, não ocupa espaço. */}
-          <p role="status" className="w-full text-[13.5px] text-fg-muted empty:-mt-2">
-            {announcement}
+    <InlineEditsProvider value={inline.value}>
+      <LargeModal
+        open
+        enter={!swapped}
+        onOpenChange={(open) => {
+          if (open || !present) return;
+          // Sem campo aberto, fecha na hora: um segundo Esc logo depois já acha o endereço novo.
+          if (!inline.value.hasOpen()) close();
+          // Um campo aberto salva antes; se não salvar, o modal fica, com o erro.
+          else void inline.value.settle(environment).then((settled) => settled && close());
+        }}
+        label={`Ambiente ${name}`}
+        status={status}
+        closeRef={closeButton}
+        focusOnClose={focusOnClose}
+        header={
+          // Só texto: o caminho diz onde a pessoa está, sem navegar.
+          <p className="flex min-w-0 flex-wrap items-center gap-2 text-[13.5px] text-fg-muted wrap-anywhere">
+            <span className="font-mono">{slug}</span>
+            <span aria-hidden="true">›</span>
+            <span>Board</span>
+            <span aria-hidden="true">›</span>
+            <span className="text-fg">
+              <EnvName name={name} size="inline" />
+            </span>
           </p>
-        </>
-      }
-    >
-      {/*
+        }
+        headerActions={<CopyLinkButton path={`/p/${slug}/ambientes/${environment.slug}`} />}
+        // Só para o leitor de tela. Existe antes de ter texto, para a mudança ser anunciada.
+        footerHidden
+        footer={<p role="status">{inline.announcement}</p>}
+      >
+        {/*
         Duas colunas a partir de 1024px. Abaixo disso, uma só, na ordem do HTML: nome, status,
         ações, avisos, seções e, por fim, a lateral.
       */}
-      <div className="grid grow grid-cols-1 content-start lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[auto_1fr]">
-        <div className="flex min-w-0 flex-wrap items-center gap-3 px-4 pt-5 md:px-7 md:pt-7 lg:col-start-1 lg:row-start-1">
-          <EnvName name={name} size="lg" status={status} />
-          <Tag>{ENV_TYPE_LABEL[type]}</Tag>
-        </div>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-3 md:px-7 lg:col-start-2 lg:row-start-1 lg:border-l lg:border-line lg:bg-surface-2 lg:px-5 lg:pt-7">
-          <StatusBadge status={status} />
-          {editing && <p className="text-sm text-fg-muted">editando informações</p>}
-        </div>
-        <div className="flex min-w-0 flex-col gap-7 px-4 pt-5 pb-7 md:px-7 lg:col-start-1 lg:row-start-2">
-          {/* `contents`: a caixa só observa o foco, sem entrar no layout. */}
-          <div {...rescueRetry} className="contents">
-            {stale}
+        <div className="grid grow grid-cols-1 content-start lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[auto_1fr]">
+          <div className="flex min-w-0 flex-wrap items-center gap-3 px-4 pt-5 md:px-7 md:pt-7 lg:col-start-1 lg:row-start-1">
+            <EnvName name={name} size="lg" status={status} />
+            <Tag>{ENV_TYPE_LABEL[type]}</Tag>
           </div>
-          {editing ? (
-            <EditForm
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-3 md:px-7 lg:col-start-2 lg:row-start-1 lg:border-l lg:border-line lg:bg-surface-2 lg:px-5 lg:pt-7">
+            <UsageMenu environment={environment} />
+          </div>
+          <div className="flex min-w-0 flex-col gap-7 px-4 pt-5 pb-7 md:px-7 lg:col-start-1 lg:row-start-2">
+            {/* `contents`: a caixa só observa o foco, sem entrar no layout. */}
+            <div {...rescueRetry} className="contents">
+              {stale}
+            </div>
+            <EnvActions
               environment={environment}
-              form={edit.form}
-              formId={edit.formId}
-              onSubmit={edit.submit}
-              conflict={edit.conflict}
-              reloading={edit.reloading}
-              onReload={() => void edit.reload()}
-              failed={edit.failed}
-              timedOut={edit.timedOut}
+              mayRelease={mayRelease}
+              mayUse={mayUse}
+              onActionChange={onActionChange}
+              onChanged={onChanged}
+              fallbackFocus={closeButton}
             />
-          ) : (
-            <>
-              <EnvActions
-                environment={environment}
-                mayRelease={mayRelease}
-                mayUse={mayUse}
-                onActionChange={onActionChange}
-                onChanged={onChanged}
-                onEdit={edit.begin}
-                editButtonRef={editButton}
-              />
-              <div {...rescueNotice} className="contents">
-                {environment.reservedDeployAt && (
-                  <ReservedDeployNote environment={environment} onChanged={onChanged} />
-                )}
-              </div>
-              {status === 'bloqueado' && block && (
-                <Note icon={Lock} title="Ambiente bloqueado">
-                  <p>
-                    <span className="block text-fg">{block.description}</span> Não faça deploy neste
-                    ambiente até o desbloqueio.
-                  </p>
-                </Note>
+            <div {...rescueNotice} className="contents">
+              {environment.reservedDeployAt && (
+                <ReservedDeployNote environment={environment} onChanged={onChanged} />
               )}
-              {consistency && consistency.divergentes.length > 0 && (
-                <Note icon={TriangleAlert} title="Serviços divergentes">
-                  <DivergenceNote environment={environment} full />
-                </Note>
-              )}
-              {environment.ticketNotice && (
-                <Note
-                  icon={TriangleAlert}
-                  title={TICKET_NOTICE_TITLE[environment.ticketNotice.kind]}
-                >
-                  <TicketNoticeText
-                    notice={environment.ticketNotice}
-                    ticketKey={environment.ticket?.key ?? null}
-                  />
-                </Note>
-              )}
-              <LinkedSection environment={environment} />
-              <ServicesTable environment={environment} onChanged={onChanged} />
-            </>
-          )}
-        </div>
-        <div className="flex min-w-0 flex-col gap-4 border-t border-line px-4 py-5 md:px-7 lg:col-start-2 lg:row-start-2 lg:border-t-0 lg:border-l lg:bg-surface-2 lg:p-5">
-          {editing ? (
+            </div>
+            {status === 'bloqueado' && block && (
+              <Note icon={Lock} title="Ambiente bloqueado">
+                <p>
+                  <span className="block text-fg">{block.description}</span> Não faça deploy neste
+                  ambiente até o desbloqueio.
+                </p>
+              </Note>
+            )}
+            {consistency && consistency.divergentes.length > 0 && (
+              <Note icon={TriangleAlert} title="Serviços divergentes">
+                <DivergenceNote environment={environment} full />
+              </Note>
+            )}
+            {environment.ticketNotice && (
+              <Note icon={TriangleAlert} title={TICKET_NOTICE_TITLE[environment.ticketNotice.kind]}>
+                <TicketNoticeText
+                  notice={environment.ticketNotice}
+                  ticketKey={environment.ticket?.key ?? null}
+                />
+              </Note>
+            )}
+            <LinkedSection environment={environment} />
+            <ServicesTable environment={environment} onChanged={onChanged} />
+          </div>
+          <div className="flex min-w-0 flex-col gap-4 border-t border-line px-4 py-5 md:px-7 lg:col-start-2 lg:row-start-2 lg:border-t-0 lg:border-l lg:bg-surface-2 lg:p-5">
+            <DetailsPanel environment={environment} onChanged={onChanged} />
             <p className="text-[12.5px] leading-normal text-fg-muted">
-              O que você alterar fica marcado como <Tag>Manual</Tag>.
+              Campos editados à mão ficam marcados como Manual e os deploys não os sobrescrevem.
             </p>
-          ) : (
-            <>
-              <DetailsPanel environment={environment} onChanged={onChanged} />
-              <p className="text-[12.5px] leading-normal text-fg-muted">
-                Campos editados à mão ficam marcados como Manual e os deploys não os sobrescrevem.
-              </p>
-            </>
-          )}
+          </div>
         </div>
-      </div>
-      {present && asking && (
-        <DiscardDialog
-          discarding={discarding}
-          fallbackFocus={() => editButton.current ?? closeButton.current}
-          onContinue={() => setAsking(false)}
-          onDiscard={() => {
-            discarding.current = true;
-            setAsking(false);
-            close();
-          }}
-        >
-          O que você alterou em <EnvName name={name} size="inline" /> ainda não foi salvo e será
-          perdido.
-        </DiscardDialog>
-      )}
-      {/* Os de cima não animam: saem na hora, com o endereço. */}
-      {present && showAction && action === 'reservar' && (
-        <ReserveModal
-          environment={environment}
-          sectionHeading={closeButton}
-          onClose={() => onActionChange(null)}
-          onChanged={onChanged}
-        />
-      )}
-      {present && showAction && action === 'liberar' && (
-        <ReleaseModal
-          environment={environment}
-          sectionHeading={closeButton}
-          onClose={() => onActionChange(null)}
-          onChanged={onChanged}
-        />
-      )}
-      {present && showAction && action === 'bloquear' && (
-        <BlockModal
-          environment={environment}
-          sectionHeading={closeButton}
-          onClose={() => onActionChange(null)}
-          onChanged={onChanged}
-        />
-      )}
-    </LargeModal>
+        {/* Os de cima não animam: saem na hora, com o endereço. */}
+        {present && showAction && action === 'reservar' && (
+          <ReserveModal
+            environment={environment}
+            sectionHeading={closeButton}
+            onClose={() => onActionChange(null)}
+            onChanged={onChanged}
+          />
+        )}
+        {present && showAction && action === 'liberar' && (
+          <ReleaseModal
+            environment={environment}
+            sectionHeading={closeButton}
+            onClose={() => onActionChange(null)}
+            onChanged={onChanged}
+          />
+        )}
+        {present && showAction && action === 'bloquear' && (
+          <BlockModal
+            environment={environment}
+            sectionHeading={closeButton}
+            onClose={() => onActionChange(null)}
+            onChanged={onChanged}
+          />
+        )}
+      </LargeModal>
+    </InlineEditsProvider>
   );
 }

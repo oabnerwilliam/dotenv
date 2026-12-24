@@ -17,7 +17,6 @@ import {
   boardServices,
   GENERATED_AT,
 } from '../../../test/board';
-import { membersBackend } from '../../../test/members';
 import { ATLAS, projectsBackend } from '../../../test/projects';
 import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
 import { setReducedMotion } from '../../../test/matchMedia';
@@ -93,6 +92,9 @@ afterEach(() => {
     focusManager.setFocused(undefined);
   });
 });
+
+/** Só o travessão: sem valor nem origem. Num campo editável, o nome do botão vem antes. */
+const EMPTY = /^(Editar [^:]+: )?—Não informado$/;
 
 describe('abrir e fechar o modal', () => {
   it('link direto abre o modal, com o board montado atrás e o foco em "Fechar"', async () => {
@@ -368,19 +370,6 @@ describe('durante a saída', () => {
     await noModal();
   });
 
-  it('voltar com "Descartar alterações?" aberto tira o aviso na hora', async () => {
-    const app = await openVega();
-    await app.user.click(within(app.dialog).getByRole('button', { name: 'Editar' }));
-    await app.user.type(screen.getByRole('textbox', { name: 'Título' }), 'x');
-    await app.user.keyboard('{Escape}');
-    await screen.findByRole('alertdialog');
-
-    await act(() => app.router.navigate(-1));
-
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-    await noModal();
-  });
-
   it('voltar com "Reservar" aberto tira o modal de cima na hora', async () => {
     const app = await openVega();
     await app.user.click(within(app.dialog).getByRole('button', { name: 'Reservar' }));
@@ -573,7 +562,7 @@ describe('o conteúdo do modal', () => {
     // O nome aparece no caminho e no título.
     expect(app.panel.getAllByText('Hydra', { selector: 'span.lowercase' })).toHaveLength(2);
     expect(app.panel.getByText('Externo')).toBeInTheDocument();
-    expect(app.panel.getByText('Em uso').closest('p')).toHaveTextContent('Status: Em uso');
+    expect(app.panel.getByText('Em uso').closest('button')).toHaveTextContent('Status: Em uso');
     expect(app.detail('Desde')).toHaveTextContent(when(BOARD_HYDRA.statusSince));
     expect(app.panel.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
       'Ligado a',
@@ -588,10 +577,10 @@ describe('o conteúdo do modal', () => {
       .map((button) => button.textContent!.replace('>', '').trim());
 
   it.each([
-    ['livre', BOARD_VEGA, ['Reservar', 'Editar', 'Bloquear']],
-    ['em uso', BOARD_HYDRA, ['Liberar', 'Editar', 'Bloquear']],
-    ['reservado, por quem pode liberar', BOARD_TEMP, ['Liberar', 'Editar', 'Bloquear']],
-    ['bloqueado', BOARD_HOMOLOG, ['Desbloquear', 'Editar']],
+    ['livre', BOARD_VEGA, ['Reservar', 'Bloquear']],
+    ['em uso', BOARD_HYDRA, ['Liberar', 'Bloquear']],
+    ['reservado, por quem pode liberar', BOARD_TEMP, ['Liberar', 'Bloquear']],
+    ['bloqueado', BOARD_HOMOLOG, ['Desbloquear']],
   ])('ações do ambiente %s, nesta ordem', async (_case, environment, expected) => {
     await openDirect(environment);
 
@@ -615,13 +604,6 @@ describe('o conteúdo do modal', () => {
     }
   });
 
-  it('o status não é clicável', async () => {
-    const app = await openDirect(BOARD_HYDRA);
-
-    const badge = app.panel.getByText('Em uso');
-    expect(badge.closest('button, a, [role="button"]')).toBeNull();
-  });
-
   it('o link copiado é o endereço do ambiente, sem ?destaque', async () => {
     boardBackend([BOARD_HYDRA]);
     const app = openAt('/p/atlas/ambientes/hydra?destaque=uso');
@@ -634,7 +616,7 @@ describe('o conteúdo do modal', () => {
     );
   });
 
-  it('o botão focado some numa atualização: o foco vai a Editar', async () => {
+  it('o botão focado some numa atualização: o foco vai a "Fechar"', async () => {
     const app = await openDirect(BOARD_VEGA);
     const block = app.panel.getByRole('button', { name: 'Bloquear' });
     act(() => block.focus());
@@ -643,7 +625,7 @@ describe('o conteúdo do modal', () => {
     await focusTab();
 
     await app.panel.findByRole('button', { name: 'Desbloquear' });
-    await waitFor(() => expect(app.panel.getByRole('button', { name: 'Editar' })).toHaveFocus());
+    await waitFor(() => expect(closeButton()).toHaveFocus());
   });
 
   it('em uso: Ligado a, Serviços e Detalhes com a origem de cada dado', async () => {
@@ -715,7 +697,7 @@ describe('o conteúdo do modal', () => {
 
     const note = app.panel.getByText('Deploy em outro ticket').parentElement!;
     expect(note).toHaveTextContent(
-      'Fora do ticket do ambiente (AC-88): batch em AC-91. Para trocar o ticket, use Editar.',
+      'Fora do ticket do ambiente (AC-88): batch em AC-91. Para trocar o ticket, clique nele em “Ligado a”.',
     );
     const divergence = app.panel.getByText('Serviços divergentes');
     // O aviso de ticket vem depois do de divergência.
@@ -739,7 +721,7 @@ describe('o conteúdo do modal', () => {
     });
 
     expect(app.panel.getByText('Ticket não preenchido').parentElement!).toHaveTextContent(
-      'Os serviços estão em tickets diferentes: ui e server em AC-88; batch em AC-91. Escolha o ticket em Editar.',
+      'Os serviços estão em tickets diferentes: ui e server em AC-88; batch em AC-91. Escolha o ticket em “Ligado a”.',
     );
   });
 
@@ -751,7 +733,7 @@ describe('o conteúdo do modal', () => {
       'Validar os filtros antes da demonstração. Manual',
     );
     // Vazio não tem origem.
-    expect(app.linked('Status do ticket').textContent).toBe('—Não informado');
+    expect(app.linked('Status do ticket').textContent).toMatch(EMPTY);
     expect(app.detailLabels()).toEqual([
       'Dev',
       'QA',
@@ -829,13 +811,13 @@ describe('o conteúdo do modal', () => {
     });
 
     for (const label of ['Ticket', 'Status do ticket', 'Branch']) {
-      expect(app.linked(label).textContent).toBe('—Não informado');
+      expect(app.linked(label).textContent).toMatch(EMPTY);
     }
     const row = app.section('Serviços').getByRole('rowheader', { name: 'ui' }).closest('tr')!;
     expect(within(row).getAllByText('Não informado')).toHaveLength(2);
     expect(within(row).queryByText('Manual')).not.toBeInTheDocument();
     for (const label of ['Dev', 'QA', 'Último deploy']) {
-      expect(app.detail(label).textContent).toBe('—Não informado');
+      expect(app.detail(label).textContent).toMatch(EMPTY);
     }
   });
 
@@ -911,106 +893,35 @@ describe('o conteúdo do modal', () => {
   });
 });
 
-describe('editar', () => {
-  type App = Awaited<ReturnType<typeof openBoard>>;
-  const editButton = () => screen.getByRole('button', { name: 'Editar' });
-  const saveButton = () => screen.getByRole('button', { name: 'Salvar alterações' });
-  const form = (name: string) =>
-    screen.findByRole('form', { name: `Editar informações de ${name}` });
-  const noForm = () => expect(screen.queryByRole('form')).not.toBeInTheDocument();
-  const discard = () => screen.findByRole('alertdialog', { name: 'Descartar alterações?' });
-  const noDiscard = () =>
-    waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
-  const dev = () => screen.getByRole('combobox', { name: 'Dev' });
-  /** O último scrim é o do aviso, quando ele está aberto. */
-  const lastScrim = () => Array.from(document.querySelectorAll('[data-scrim]')).at(-1)!;
-
-  /** Abre o ambiente pelo card e o formulário pelo "Editar". */
-  async function openForm(environment: EnvironmentView = BOARD_VEGA) {
-    membersBackend();
-    const app = await openBoard();
-    await app.user.click(card(environment.name));
-    await modal(environment.name);
-    await app.user.click(editButton());
-    await form(environment.name);
-    return app;
-  }
+// Os campos se editam no próprio modal (história 30): não há formulário nem botão "Editar".
+describe('sem o formulário de editar', () => {
+  const noEdit = () =>
+    expect(screen.queryByRole('button', { name: 'Editar' })).not.toBeInTheDocument();
 
   it.each(BOARD_ENVIRONMENTS.map((environment) => [environment.status, environment] as const))(
-    '"Editar" aparece no status %s',
+    'não há botão "Editar" no status %s',
     async (_status, environment) => {
       const app = await openDirect(environment);
 
-      expect(app.panel.getByRole('button', { name: 'Editar' })).toBeInTheDocument();
+      noEdit();
+      expect(app.panel.getByRole('button', { name: /^Editar uso:/ })).toBeInTheDocument();
     },
   );
 
-  it('editando, a lateral mostra o status e a nota, e Salvar fica fora do corpo', async () => {
-    await openForm();
-
-    const badge = screen.getByText('Status:', { selector: 'span.sr-only' }).closest('p');
-    expect(badge).toHaveTextContent('Status: Livre');
-    expect(screen.getByText('editando informações')).toBeInTheDocument();
-    const note = screen.getByText(/O que você alterar fica marcado como/);
-    const formElement = screen.getByRole('form');
-    expect(formElement).not.toContainElement(note);
-    expect(formElement).not.toContainElement(saveButton());
-    expect(screen.queryByRole('button', { name: 'Bloquear' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Ligado a' })).not.toBeInTheDocument();
-    // "Detalhes" mostraria o Dev e o QA antigos ao lado dos campos.
-    expect(screen.queryByRole('region', { name: 'Detalhes' })).not.toBeInTheDocument();
-  });
-
-  it('"Editar" abre o formulário e grava ?acao=editar sem empilhar o histórico', async () => {
-    const app = await openForm();
-
-    expect(app.address()).toBe('/p/atlas/ambientes/vega?acao=editar');
-    expect(screen.getByText(/editando informações/)).toBeInTheDocument();
-    expect(screen.queryByRole('group', { name: 'Detalhes do ambiente' })).not.toBeInTheDocument();
-
-    // Sem alteração, o Esc fecha direto: o `?acao` ocupou a entrada do card, e não uma nova.
-    await app.user.keyboard('{Escape}');
-    await noModal();
-    expect(app.address()).toBe('/p/atlas');
-  });
-
-  it('link direto com ?acao=editar abre o formulário', async () => {
-    membersBackend();
+  it('um link antigo com ?acao=editar só abre o modal', async () => {
     boardBackend([BOARD_VEGA]);
     openAt('/p/atlas/ambientes/vega?acao=editar');
 
-    await form('Vega');
-    expect(screen.getByRole('radio', { name: 'Livre' })).toBeChecked();
-  });
-
-  it('?acao com valor desconhecido é ignorado', async () => {
-    boardBackend([BOARD_VEGA]);
-    const app = openAt('/p/atlas/ambientes/vega?acao=apagar');
     await modal('Vega');
 
-    noForm();
-    expect(editButton()).toBeInTheDocument();
-    expect(app.address()).toBe('/p/atlas/ambientes/vega?acao=apagar');
+    noEdit();
+    expect(screen.queryByRole('form')).not.toBeInTheDocument();
   });
 
-  it('fechar o modal tira o acao do endereço, e o card seguinte abre sem formulário', async () => {
-    const app = await openForm();
-
-    await app.user.click(closeButton());
-    await noModal();
-    expect(app.address()).toBe('/p/atlas');
-    await app.user.click(card('Hydra'));
-    await modal('Hydra');
-
-    expect(app.address()).toBe('/p/atlas/ambientes/hydra');
-    noForm();
-  });
-
-  it('aberto por link direto, fechar tira o acao e mantém o destaque', async () => {
-    membersBackend();
+  it('fechar o modal tira o acao do endereço, e mantém o destaque', async () => {
     boardBackend([BOARD_VEGA]);
     const app = openAt('/p/atlas/ambientes/vega?acao=editar&destaque=livre');
-    await form('Vega');
+    await modal('Vega');
 
     await app.user.keyboard('{Escape}');
 
@@ -1025,114 +936,5 @@ describe('editar', () => {
     await screen.findByText('Ambiente não encontrado');
 
     expect(app.address()).toBe('/p/atlas');
-  });
-
-  describe('fechar com o formulário aberto', () => {
-    it.each([
-      ['Esc', async (app: App) => app.user.keyboard('{Escape}')],
-      ['o X', async (app: App) => app.user.click(closeButton())],
-      ['o scrim', async (app: App) => app.user.click(document.querySelector('[data-scrim]')!)],
-    ])('com alteração, %s pergunta antes de descartar', async (_case, close) => {
-      const app = await openForm();
-      await app.user.type(dev(), 'Maria');
-
-      await close(app);
-
-      const alert = await discard();
-      expect(within(alert).getByText(/ainda não foi salvo e será perdido/)).toBeInTheDocument();
-      expect(within(alert).getByRole('button', { name: 'Continuar editando' })).toHaveFocus();
-      expect(app.address()).toBe('/p/atlas/ambientes/vega?acao=editar');
-    });
-
-    it('sem alteração, fecha direto, sem perguntar', async () => {
-      const app = await openForm();
-      await app.user.type(dev(), 'Maria');
-      await app.user.clear(dev());
-
-      // Campo vazio: a lista de membros está aberta, e o primeiro Esc a fecha.
-      await app.user.keyboard('{Escape}');
-      await app.user.keyboard('{Escape}');
-
-      await noModal();
-      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-    });
-
-    it('Esc no aviso continua editando, com o foco de volta no campo e o digitado', async () => {
-      const app = await openForm();
-      await app.user.type(dev(), 'Maria');
-      await app.user.keyboard('{Escape}');
-      await discard();
-
-      await app.user.keyboard('{Escape}');
-
-      await noDiscard();
-      expect(dev()).toHaveValue('Maria');
-      await waitFor(() => expect(dev()).toHaveFocus());
-    });
-
-    it('o scrim do aviso e "Continuar editando" também continuam', async () => {
-      const app = await openForm();
-      await app.user.type(dev(), 'Maria');
-      await app.user.click(closeButton());
-      await discard();
-
-      await app.user.click(lastScrim());
-      await noDiscard();
-      // Quem tinha o foco era o X.
-      await waitFor(() => expect(closeButton()).toHaveFocus());
-
-      await app.user.keyboard('{Escape}');
-      await app.user.click(await screen.findByRole('button', { name: 'Continuar editando' }));
-      await noDiscard();
-      expect(dev()).toHaveValue('Maria');
-    });
-
-    it('"Descartar" fecha o modal, perde o digitado e leva o foco ao card', async () => {
-      const app = await openForm();
-      await app.user.type(dev(), 'Maria');
-      await app.user.keyboard('{Escape}');
-      await discard();
-
-      await app.user.click(screen.getByRole('button', { name: 'Descartar' }));
-
-      await noModal();
-      expect(app.address()).toBe('/p/atlas');
-      await waitFor(() => expect(card('Vega')).toHaveFocus());
-      expect(app.board.edits).toHaveLength(0);
-      await app.user.click(card('Vega'));
-      await modal('Vega');
-      noForm();
-      await app.user.click(editButton());
-      await form('Vega');
-      expect(dev()).toHaveValue('');
-    });
-
-    it('"Cancelar" não pergunta, mesmo com alteração', async () => {
-      const app = await openForm();
-      await app.user.type(dev(), 'Maria');
-
-      await app.user.click(screen.getByRole('button', { name: 'Cancelar' }));
-
-      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-      await waitFor(() => expect(editButton()).toHaveFocus());
-    });
-
-    it('fechar durante o envio pergunta; salvar com o aviso aberto vale o sucesso e leva o foco a "Editar"', async () => {
-      const app = await openForm();
-      const release = app.board.holdEdit();
-      await app.user.type(dev(), 'Maria');
-      await app.user.click(saveButton());
-      await waitFor(() => expect(app.board.edits).toHaveLength(1));
-
-      await app.user.keyboard('{Escape}');
-      await discard();
-      release();
-
-      await noDiscard();
-      await waitFor(() => expect(editButton()).toHaveFocus());
-      expect(screen.getByText('Ambiente salvo.')).toBeInTheDocument();
-      expect(app.address()).toBe('/p/atlas/ambientes/vega');
-      expect(app.board.edits).toHaveLength(1);
-    });
   });
 });

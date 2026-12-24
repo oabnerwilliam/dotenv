@@ -32,18 +32,15 @@ type LargeModalProps = {
    * quando o texto dela muda.
    */
   footerHidden?: boolean;
-  /**
-   * O corpo é um formulário: sem o grupo focável dos detalhes, porque os campos já são
-   * focáveis (e rolam o corpo quando recebem o foco).
-   */
-  form?: boolean;
   /** Troca o destino do foco no fechamento. Sem isto, ele volta para quem abriu. */
   focusOnClose?: (opener: HTMLElement | null) => HTMLElement | null;
   /** O botão "Fechar": recebe o foco na abertura, e serve de reserva a quem usa. */
   closeRef: RefObject<HTMLButtonElement | null>;
 };
 
-const BODY_CLASS = 'flex min-h-0 flex-1 flex-col overflow-y-auto *:shrink-0';
+// `relative`: o que é `absolute` lá dentro (os textos `sr-only`) rola e é cortado com o corpo.
+// Solto, sobraria no modal, e o foco num campo o rolaria, levando o topo e o "Fechar" embora.
+const BODY_CLASS = 'relative flex min-h-0 flex-1 flex-col overflow-y-auto *:shrink-0';
 
 /**
  * Modal largo, em tela cheia abaixo de 768px: o topo e o rodapé ficam, o corpo rola.
@@ -62,7 +59,6 @@ export function LargeModal({
   children,
   footer,
   footerHidden = false,
-  form = false,
   focusOnClose,
   closeRef,
 }: LargeModalProps) {
@@ -122,21 +118,17 @@ export function LargeModal({
                   </IconButton>
                 </Dialog.Close>
               </div>
-              {form ? (
-                <div className={BODY_CLASS}>{children}</div>
-              ) : (
-                // Focável para rolar pelo teclado, mesmo sem nenhum controle dentro. O anel de foco
-                // fica para dentro, senão a borda do modal o corta.
-                <div
-                  role="group"
-                  aria-label="Detalhes do ambiente"
-                  // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-                  tabIndex={0}
-                  className={cn(BODY_CLASS, 'focus-visible:-outline-offset-2')}
-                >
-                  {children}
-                </div>
-              )}
+              {/* Focável para rolar pelo teclado, mesmo sem nenhum controle dentro. O anel de foco
+                  fica para dentro, senão a borda do modal o corta. */}
+              <div
+                role="group"
+                aria-label="Detalhes do ambiente"
+                // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+                tabIndex={0}
+                className={cn(BODY_CLASS, 'focus-visible:-outline-offset-2')}
+              >
+                {children}
+              </div>
               {footer && (
                 <div
                   className={

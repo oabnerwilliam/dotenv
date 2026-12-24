@@ -1,11 +1,14 @@
 // A caixa "Detalhes" da lateral do modal: quem está no ambiente e as datas.
 import { devDetectadoDiverge, type EnvironmentView, type Origin } from '@env/shared';
 import { useId, type ReactNode } from 'react';
+import { PersonField } from '../../components/env/PersonField';
 import { Avatar } from '../../components/ui/Avatar';
 import { NotInformed } from '../../components/ui/NotInformed';
 import { dataHora, tempoRelativo } from '../../lib/tempo';
 import { useRescueFocus } from '../../lib/useRescueFocus';
 import { RestoreDevButton } from '../actions/RestoreButton';
+import { useMembers } from '../members/useMembers';
+import { InlineField } from './inline/InlineField';
 import { OriginTag } from './OriginTag';
 
 type RowProps = {
@@ -20,14 +23,16 @@ type RowProps = {
 
 function Row({ label, value, origin, children }: RowProps) {
   return (
-    <div className="grid min-h-13 grid-cols-[96px_minmax(0,1fr)] content-center items-center gap-x-2.5 gap-y-1.5 border-t border-line-subtle py-1.5 first:border-t-0">
+    // Com o editor aberto, o nome fica em cima e o campo ocupa a largura toda.
+    <div className="group/row grid min-h-13 grid-cols-[96px_minmax(0,1fr)] content-center items-center gap-x-2.5 gap-y-1.5 border-t border-line-subtle py-1.5 first:border-t-0 has-[[data-inline-editor]]:grid-cols-1 has-[[data-inline-editor]]:py-3">
       <dt className="text-[13px] text-fg-muted">{label}</dt>
       <dd className="flex min-w-0 items-center gap-2.5 text-sm wrap-anywhere">
         {value ? (
           <>
             {value}
             {origin && (
-              <span className="ml-auto">
+              // A origem é do valor gravado: some enquanto se escreve outro.
+              <span className="ml-auto group-has-[[data-inline-editor]]/row:hidden">
                 <OriginTag origin={origin} />
               </span>
             )}
@@ -64,6 +69,9 @@ export function DetailsPanel({ environment, onChanged }: DetailsPanelProps) {
       : null,
   );
 
+  const members = useMembers();
+  const memberNames = members.data?.members.map((member) => member.name) ?? [];
+
   const person = (name: string, avatarUrl?: string | null) => (
     <span className="flex min-w-0 items-center gap-2.5">
       <Avatar name={name} src={avatarUrl ?? undefined} status={status} />
@@ -77,19 +85,43 @@ export function DetailsPanel({ environment, onChanged }: DetailsPanelProps) {
         Detalhes
       </h3>
       <dl className="px-4" {...rescue}>
-        {[
-          { role: 'Dev', who: dev },
-          { role: 'QA', who: qa },
-        ].map(({ role, who }) => (
+        {(
+          [
+            { role: 'Dev', kind: 'dev', who: dev },
+            { role: 'QA', kind: 'qa', who: qa },
+          ] as const
+        ).map(({ role, kind, who }) => (
           <Row
             key={role}
             label={role}
             origin={who?.origin}
             value={
               // Focável só por código: é para onde o foco volta depois de "Restaurar".
-              <span tabIndex={-1} data-person={role} className="min-w-0">
-                {who ? person(who.name) : <NotInformed />}
-              </span>
+              <div tabIndex={-1} data-person={role} className="flex min-w-0 grow">
+                <InlineField<string>
+                  key={environment.id}
+                  field={{ kind }}
+                  label={role}
+                  value={who?.name ?? ''}
+                  display={who ? person(who.name) : <NotInformed />}
+                  describe={(name) => name}
+                  editor={({ draft, seen, setDraft, pick, sending, invalid, describedBy }) => (
+                    <PersonField
+                      label={role}
+                      hideLabel
+                      name={kind}
+                      value={draft}
+                      unfilteredValue={seen}
+                      onChange={setDraft}
+                      onPick={pick}
+                      suggestions={memberNames}
+                      readOnly={sending}
+                      invalid={invalid}
+                      describedBy={describedBy}
+                    />
+                  )}
+                />
+              </div>
             }
           >
             {role === 'Dev' && showDetected && (

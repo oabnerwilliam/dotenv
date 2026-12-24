@@ -1,15 +1,39 @@
 import { STATUS_LABEL, type EnvStatus } from '@env/shared';
+import { ChevronDown } from 'lucide-react';
+import type { ComponentProps } from 'react';
+import { cn } from '../../lib/cn';
 
-/** O status do ambiente por extenso. Só mostra: quem muda o status são as ações. */
-export function StatusBadge({ status }: { status: EnvStatus }) {
+type StatusBadgeProps = Omit<ComponentProps<'button'>, 'children'> & {
+  status: EnvStatus;
+  /** Vira um botão, que abre a troca do uso (`UsageMenu`). Sem isto, só mostra. */
+  interactive?: boolean;
+};
+
+/** O status do ambiente por extenso. */
+export function StatusBadge({
+  status,
+  interactive = false,
+  className,
+  ...props
+}: StatusBadgeProps) {
+  const Box = (interactive ? 'button' : 'p') as 'button';
   return (
-    <p
+    <Box
+      {...props}
+      type={interactive ? 'button' : undefined}
       data-status={status}
-      className="inline-flex min-h-11 items-center gap-2.5 rounded-sm border border-(--status)/60 bg-(--status)/16 px-4 text-sm font-semibold text-(--status)"
+      className={cn(
+        'inline-flex min-h-11 items-center gap-2.5 rounded-sm border border-(--status)/60 bg-(--status)/16 px-4 text-sm font-semibold text-(--status)',
+        interactive && 'cursor-pointer hover:bg-(--status)/26',
+        className,
+      )}
     >
       <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-(--status)" />
       <span className="sr-only">Status: </span>
       {STATUS_LABEL[status]}
-    </p>
+      {interactive && (
+        <ChevronDown aria-hidden="true" size={16} strokeWidth={1.8} className="shrink-0" />
+      )}
+    </Box>
   );
 }
