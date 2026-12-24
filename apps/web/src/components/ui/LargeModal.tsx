@@ -38,7 +38,9 @@ type LargeModalProps = {
   closeRef: RefObject<HTMLButtonElement | null>;
 };
 
-const BODY_CLASS = 'flex min-h-0 flex-1 flex-col overflow-y-auto *:shrink-0';
+// `relative`: o que é `absolute` lá dentro (os textos `sr-only`) rola e é cortado com o corpo.
+// Solto, sobraria no modal, e o foco num campo o rolaria, levando o topo e o "Fechar" embora.
+const BODY_CLASS = 'relative flex min-h-0 flex-1 flex-col overflow-y-auto *:shrink-0';
 
 /**
  * Modal largo, em tela cheia abaixo de 768px: o topo e o rodapé ficam, o corpo rola.

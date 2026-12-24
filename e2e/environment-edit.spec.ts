@@ -242,6 +242,59 @@ test('com o envio falhando, o erro fica à vista em 375px e "Tentar de novo" gra
   expect(await changedFields()).toEqual(['dev']);
 });
 
+// O editor muda o desenho, e o segundo clique cai fora dele.
+test('o clique duplo num valor abre o editor, que continua aberto', async ({ page }) => {
+  await openLyra(page);
+
+  for (const [field, control] of [
+    ['Dev', combobox(page, 'Dev')],
+    ['ticket', combobox(page, 'Chave').or(textbox(page, 'Chave'))],
+    ['branch de batch', textbox(page, 'Branch de batch')],
+    ['data de deploy de batch', page.getByLabel('Deploy de batch (horário local)')],
+  ] as const) {
+    await value(page, field).dblclick();
+    await expect(control, field).toBeFocused();
+    // Sair do campo só salva depois de o clique terminar: dá tempo de ele fechar, se for fechar.
+    await page.waitForTimeout(200);
+    await expect(control, field).toBeFocused();
+    await leave(page);
+    await expect(value(page, field), field).toBeVisible();
+  }
+  expect(await events()).toEqual([]);
+});
+
+test('com o campo de uma pessoa aberto, a origem do valor gravado sai de cena', async ({
+  page,
+}) => {
+  await openLyra(page);
+  const tags = page
+    .getByRole('region', { name: 'Detalhes' })
+    .getByText('Manual', { exact: true })
+    .filter({ visible: true });
+  await expect(tags).toHaveCount(2);
+
+  await value(page, 'Dev').click();
+
+  // Fica só a do QA.
+  await expect(tags).toHaveCount(1);
+});
+
+// Só o corpo rola. Com uma sobra no modal, o foco num campo levaria o topo e o "Fechar" embora.
+test('em 375px, abrir um campo não tira o topo do modal da tela', async ({ page }) => {
+  await openLyra(page);
+  await page.setViewportSize({ width: 375, height: 740 });
+
+  for (const field of ['ticket', 'status do ticket', 'branch de batch', 'QA']) {
+    await value(page, field).click();
+    await expect(button(page, 'Fechar'), field).toBeInViewport({ ratio: 1 });
+    const hidden = await envModal(page, 'Lyra').evaluate(
+      (dialog) => dialog.scrollHeight - dialog.clientHeight,
+    );
+    expect(hidden, field).toBe(0);
+    await leave(page);
+  }
+});
+
 test.describe('no toque', () => {
   test.use({ hasTouch: true });
 

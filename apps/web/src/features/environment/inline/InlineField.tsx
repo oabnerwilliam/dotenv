@@ -211,10 +211,17 @@ export function InlineField<T>({
       waiting.current = false;
       leave();
     };
+    // O segundo clique de um clique duplo cai no desenho novo, fora do controle que o primeiro
+    // abriu: sem isto o foco sairia e o campo fecharia. Num `input`, segue selecionando a palavra.
+    const keepFocus = (event: MouseEvent) => {
+      if (event.detail > 1 && !(event.target instanceof HTMLInputElement)) event.preventDefault();
+    };
+    document.addEventListener('mousedown', keepFocus, true);
     document.addEventListener('pointerdown', down, true);
     document.addEventListener('pointerup', up, true);
     document.addEventListener('pointercancel', up, true);
     return () => {
+      document.removeEventListener('mousedown', keepFocus, true);
       document.removeEventListener('pointerdown', down, true);
       document.removeEventListener('pointerup', up, true);
       document.removeEventListener('pointercancel', up, true);
