@@ -44,7 +44,7 @@ import { ticketFromBranches } from './branch-ticket';
 import { deployStateColumns, toDeployState } from './deploy-state';
 import { ENVIRONMENT_VIEW_INCLUDE, toView } from './environment-view';
 import { ExpirationService } from './expiration.service';
-import { releasedColumns } from './release-columns';
+import { forgetFeatureBranches, releasedColumns } from './release-columns';
 import { environmentSlug } from './slug';
 
 // Campo a campo: o que a tabela guardar a mais não vai junto na resposta.
@@ -267,6 +267,9 @@ export class EnvironmentsService {
       });
       // Defesa em profundidade: a trava do projeto já serializa, mas a gravação também confere.
       if (count === 0) throw versionConflict();
+      if (resolved.usage === 'free' && changes.some((change) => change.field === 'usage')) {
+        await forgetFeatureBranches(tx, environment.id);
+      }
 
       for (const service of changedServices(changes, before)) {
         const sent = resolved.services.find((candidate) => candidate.serviceId === service);
@@ -459,6 +462,7 @@ export class EnvironmentsService {
         if (count === 0) throw stateChanged();
       }
       await tx.environment.update({ where: { id: view.id }, data: releasedColumns(now) });
+      await forgetFeatureBranches(tx, view.id);
       await this.events.record(tx, {
         projectId,
         environmentId: view.id,

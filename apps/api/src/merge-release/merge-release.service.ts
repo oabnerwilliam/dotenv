@@ -8,7 +8,7 @@ import { ENV, type Env } from '../config/env';
 import { ConnectionsService } from '../connections/connections.service';
 import { withDeadline } from '../deploy-reader/with-deadline';
 import { heldEnvironmentIds } from '../environments/held-environments';
-import { releasedColumns } from '../environments/release-columns';
+import { forgetFeatureBranches, releasedColumns } from '../environments/release-columns';
 import { EventsService } from '../events/events.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -229,6 +229,7 @@ export class MergeReleaseService {
         data: releasedColumns(now),
       });
       if (count === 0) return;
+      await forgetFeatureBranches(tx, environmentId);
       await this.events.record(tx, {
         projectId,
         environmentId,

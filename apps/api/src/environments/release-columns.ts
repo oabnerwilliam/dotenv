@@ -22,3 +22,17 @@ export function releasedColumns(at: Date): Prisma.EnvironmentUpdateInput {
     version: { increment: 1 },
   };
 }
+
+/**
+ * Esquece a branch de feature lembrada de cada serviço (ADR 0017): o próximo uso do ambiente não
+ * responde pelo anterior. Chamar na mesma transação de todo caminho que o deixa livre.
+ */
+export async function forgetFeatureBranches(
+  tx: Pick<Prisma.TransactionClient, 'environmentService'>,
+  environmentId: string,
+): Promise<void> {
+  await tx.environmentService.updateMany({
+    where: { environmentId },
+    data: { featureBranch: null },
+  });
+}

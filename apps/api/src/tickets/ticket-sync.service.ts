@@ -8,7 +8,7 @@ import { withTimeout } from '../common/with-timeout';
 import { ENV, type Env } from '../config/env';
 import { ConnectionsService } from '../connections/connections.service';
 import { heldEnvironmentIds } from '../environments/held-environments';
-import { releasedColumns } from '../environments/release-columns';
+import { forgetFeatureBranches, releasedColumns } from '../environments/release-columns';
 import { EventsService } from '../events/events.service';
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -305,6 +305,7 @@ export class TicketSyncService {
       data: releasedColumns(now),
     });
     if (count === 0) return;
+    await forgetFeatureBranches(tx, environmentId);
     await this.events.record(tx, {
       projectId,
       environmentId,

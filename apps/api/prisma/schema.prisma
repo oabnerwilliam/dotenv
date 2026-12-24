@@ -354,6 +354,9 @@ model EnvironmentService {
   detectedDeployedAt DateTime? @map("detected_deployed_at") @db.Timestamptz(3)
   detectedCommit     String?   @map("detected_commit")
   detectedOrigin     Origin?   @map("detected_origin")
+  // A última branch fora da base que um deploy colocou aqui; some quando o ambiente fica livre
+  // (história 28 da fase 2, ADR 0017).
+  featureBranch      String?   @map("feature_branch")
 
   environment Environment @relation(fields: [environmentId], references: [id])
   service     Service     @relation(fields: [serviceId], references: [id], onDelete: Cascade)

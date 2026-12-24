@@ -8,7 +8,7 @@ import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ticketFromBranches } from './branch-ticket';
 import { toDeployState } from './deploy-state';
-import { releasedColumns } from './release-columns';
+import { forgetFeatureBranches, releasedColumns } from './release-columns';
 
 export interface ExpirationScope {
   /** O projeto já conferido como sendo da equipe de quem age. */
@@ -186,6 +186,7 @@ export class ExpirationService {
         where: { id: environmentId },
         data: releasedColumns(window.expiresAt),
       });
+      await forgetFeatureBranches(tx, environmentId);
       return undefined;
     }
 
