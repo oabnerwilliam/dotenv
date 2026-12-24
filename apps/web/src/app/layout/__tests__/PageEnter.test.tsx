@@ -212,10 +212,6 @@ describe('PageEnter: primeira abertura', () => {
 
     const region = await screen.findByRole('region', { name: 'Eventos' });
     expect(within(region).getAllByRole('listitem')[0]).toHaveAttribute('data-fall');
-    // Cada dia é um grupo: as primeiras linhas de dois dias não caem juntas.
-    for (const day of region.querySelectorAll('section')) {
-      expect(day).toHaveAttribute('data-fall-group');
-    }
   });
 
   it.each([

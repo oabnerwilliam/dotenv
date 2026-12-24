@@ -97,7 +97,7 @@ function Body({ history, filtered, slug, onClear }: BodyProps) {
         className="overflow-x-auto rounded-lg border border-line bg-bg pb-2"
       >
         {groups.map((group) => (
-          <section key={group.label} data-fall-group="" aria-label={group.label}>
+          <section key={group.label} aria-label={group.label}>
             <h2 className="min-w-[700px] px-4 pt-4 pb-2 text-[13px] font-semibold text-fg-muted">
               {group.label}
             </h2>
