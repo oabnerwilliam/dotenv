@@ -1,6 +1,6 @@
 # Chore 19 — O Build aproveita o CI do PR
 
-**Estado:** plano completo, aguardando aprovação (desenho aprovado em 2026-12-24) · **Branch:** `chore/19-build-aproveita-o-ci-do-pr` · **Tela:** nenhuma · **Origem:** pedido do usuário em 2026-12-24
+**Estado:** concluída · **Branch:** `chore/19-build-aproveita-o-ci-do-pr` · **Tela:** nenhuma · **Origem:** pedido do usuário em 2026-12-24
 
 ## Por quê
 
@@ -81,7 +81,7 @@ Consultas, na ordem (conferidas na API real com o commit do #149):
 3. `git/commits/{sha}` do commit e de `head.sha`: comparar `tree.sha`.
 4. `actions/workflows/ci.yml/runs?head_sha={head}&event=pull_request&per_page=1`: exige `completed` e `success`.
 
-- [ ] **Passo 1: testes que falham.** Um GitHub de mentira (`consultar` que responde por caminho). Casos:
+- [x] **Passo 1: testes que falham.** Um GitHub de mentira (`consultar` que responde por caminho). Casos:
   - `main` verde: `{ por: 'main' }`, sem consultar o PR.
   - `main` `failure` e `cancelled`, com o PR verde: rejeita com `/CI da main/`.
   - `main` em andamento, e também sem execução, com PR idêntico e verde: `{ por: 'pr', numero: 149 }`.
@@ -89,20 +89,20 @@ Consultas, na ordem (conferidas na API real com o commit do #149):
   - árvores diferentes: rejeita com `/difere do PR #149/`.
   - CI do PR `failure`, `in_progress` ou sem execução: rejeita com `/CI do PR #149/`.
   - `consultarGitHub` com 403 e 500: rejeita com `/GitHub respondeu/`.
-- [ ] **Passo 2:** `node --test infra/producao/__tests__/conferir-ci.test.mjs`. Esperado: falha, o módulo não existe.
-- [ ] **Passo 3:** implementar. Como programa, lê `COMMIT`, `REPOSITORIO` e `GH_TOKEN`; imprime por onde conferiu, ou `::error::<motivo>` e sai com 1. Usa `exigir` de `conferir-publico.mjs`.
-- [ ] **Passo 4:** rodar de novo. Esperado: tudo passa.
-- [ ] **Passo 5:** commit `chore: regra do Build que aproveita o CI do PR`.
+- [x] **Passo 2:** `node --test infra/producao/__tests__/conferir-ci.test.mjs`. Esperado: falha, o módulo não existe.
+- [x] **Passo 3:** implementar. Como programa, lê `COMMIT`, `REPOSITORIO` e `GH_TOKEN`; imprime por onde conferiu, ou `::error::<motivo>` e sai com 1. Usa `exigir` de `conferir-publico.mjs`.
+- [x] **Passo 4:** rodar de novo. Esperado: tudo passa.
+- [x] **Passo 5:** commit `chore: regra do Build que aproveita o CI do PR`.
 
 ## Tarefa 2: ligar no Build e documentar
 
 **Arquivos:** modificar `.github/workflows/build.yml`, `infra/producao/__tests__/workflows.test.mjs`, `docs/adr/0011-deploy-por-botao.md`, `docs/operacao/vps.md` (linhas 426 e 497), esta história, `docs/backlog/chore/README.md` e `docs/backlog/README.md`; criar `docs/adr/0018-build-aproveita-o-ci-do-pr.md`.
 
-- [ ] **Passo 1: teste que falha.** Trocar `o Build recusa commit sem CI verde` (que roda o shell antigo) por um que exige, no `build.yml`: `node infra/producao/conferir-ci.mjs` antes do primeiro `docker/build-push-action`, e `actions: read`, `contents: read` e `pull-requests: read` no trabalho `conferir`.
-- [ ] **Passo 2:** `node --test "infra/**/__tests__/*.test.mjs"`. Esperado: só o teste novo falha.
-- [ ] **Passo 3:** no `conferir`, manter "Só sobre a main" e acrescentar `checkout` e `setup-node` (mesmos SHAs do trabalho `imagens`) antes do passo "O CI deste commit passou", que passa a chamar o script com as mesmas três variáveis. Atualizar o comentário do topo.
-- [ ] **Passo 4:** documentos: a regra no ADR 0018, o item 1 do ADR 0011 apontando para ele, o guia e os índices do backlog.
-- [ ] **Passo 5:** `pnpm gates`. Esperado: verde.
-- [ ] **Passo 6:** commit `chore: Build constrói logo após o merge quando o CI do PR testou o mesmo conteúdo`.
+- [x] **Passo 1: teste que falha.** Trocar `o Build recusa commit sem CI verde` (que roda o shell antigo) por um que exige, no `build.yml`: `node infra/producao/conferir-ci.mjs` antes do primeiro `docker/build-push-action`, e `actions: read`, `contents: read` e `pull-requests: read` no trabalho `conferir`.
+- [x] **Passo 2:** `node --test "infra/**/__tests__/*.test.mjs"`. Esperado: só o teste novo falha.
+- [x] **Passo 3:** no `conferir`, manter "Só sobre a main" e acrescentar `checkout` e `setup-node` (mesmos SHAs do trabalho `imagens`) antes do passo "O CI deste commit passou", que passa a chamar o script com as mesmas três variáveis. Atualizar o comentário do topo.
+- [x] **Passo 4:** documentos: a regra no ADR 0018, o item 1 do ADR 0011 apontando para ele, o guia e os índices do backlog.
+- [x] **Passo 5:** `pnpm gates`. Esperado: verde.
+- [x] **Passo 6:** commit `chore: Build constrói logo após o merge quando o CI do PR testou o mesmo conteúdo`.
 
 **Depois do merge:** o primeiro **Build** confirma no log "conferido pelo PR". Quem roda é o usuário.

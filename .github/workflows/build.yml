@@ -24,6 +24,8 @@ jobs:
     timeout-minutes: 5
     permissions:
       actions: read
+      contents: read
+      pull-requests: read
     steps:
       - name: Só sobre a main
         env:
@@ -31,18 +33,24 @@ jobs:
         run: |
           [ "$REF" = refs/heads/main ] || { echo '::error::Rode sobre a main.'; exit 1; }
 
-      - name: O CI deste commit passou
+      - name: Baixar o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Instalar o Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.14.0
+          package-manager-cache: false
+
+      # Sem esperar o CI da `main` quando o do PR já testou o mesmo conteúdo (ADR 0018).
+      - name: O código deste commit passou no CI
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORIO: ${{ github.repository }}
           COMMIT: ${{ github.sha }}
-        run: |
-          resultado=$(gh run list --repo "$REPOSITORIO" --workflow ci.yml --commit "$COMMIT" \
-            --event push --limit 1 --json conclusion --jq '.[0].conclusion')
-          [ "$resultado" = success ] || {
-            echo "::error::O CI desse commit não está verde (${resultado:-sem execução concluída})."
-            exit 1
-          }
+        run: node infra/producao/conferir-ci.mjs
 
   imagens:
     name: Construir e enviar as imagens
