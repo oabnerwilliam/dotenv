@@ -25,5 +25,5 @@ O Build confere o commit da `main` nesta ordem (`infra/producao/conferir-ci.mjs`
 ## Consequências
 
 - O Build pode terminar antes do CI da `main`. Se este falhar depois (teste instável, ou vulnerabilidade publicada nesse intervalo), a versão pode já estar em produção.
-- Um PR aberto contra outra base e redirecionado para a `main` sem push novo não roda o CI de novo: o resultado que vale é o da junção com a base antiga. Só quem tem escrita no repositório faz isso.
+- Um PR aberto contra outra base e redirecionado para a `main` sem push novo não roda o CI de novo: o resultado que vale é o da junção com a base antiga. Ele só chega à `main` com o merge de quem tem escrita no repositório.
 - O trabalho `conferir` passa a ter permissão de leitura do código e dos PRs, além das execuções.
