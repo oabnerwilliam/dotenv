@@ -61,6 +61,7 @@ export class ProjectConnectionsService {
             ...(before.trackerConnectionId !== input.trackerConnectionId && {
               ticketsTriedAt: null,
               ticketsError: null,
+              ticketsReleaseFailed: false,
             }),
           },
           select: { codeConnectionId: true, trackerConnectionId: true },

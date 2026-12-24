@@ -601,6 +601,10 @@ As telas `App-Drawer*` são anteriores ao modal: valem os textos e os estados, n
 - Se a coluna destacada estiver fora da área visível (ao clicar no token ou abrir com `?destaque`), a caixa das colunas rola na horizontal até ela, sem mover o foco nem a página.
 - Botão atualizar: `IconButton` com `RefreshCw`, nome e `title` "Atualizar o board". Durante qualquer busca: `aria-disabled="true"`, ícone girando (parado com `prefers-reduced-motion`) e novos acionamentos ignorados.
 - Linha `role="status"` ao lado do botão, sempre presente. Só na atualização pedida pela pessoa: "Atualizando o board…" e, no sucesso, "Board atualizado." (só para leitor de tela); na falha fica vazia (a faixa avisa). A atualização automática (30 s e ao focar a aba) não anuncia nada (única exceção: o board chegar ao limite, ver "Limite de ambientes no board").
+- **Admin (fase 2, história 28):** o botão confere nas plataformas os PRs mesclados, os deploys e os tickets antes de buscar o board; o ícone gira durante os dois. Membro só busca o board.
+  - **Liberou** (`App-Board-Liberado`): a linha diz ":nome liberado.", ":a e :b liberados." ou ":a, :b e :c liberados." (nomes em `EnvName inline`), visível até o próximo clique ou a saída do board.
+  - **Leitura que falhou** (`App-Board-Leitura-Falhou`): `Banner` laranja abaixo da linha, "Nem tudo foi conferido" / "Não foi possível conferir :lista. Na dúvida, nada é liberado. Tente de novo em instantes.", com "os PRs mesclados", "os deploys" e "os tickets".
+  - **Pedido que falhou:** `Banner` laranja "Não foi possível conferir as leituras" com a mensagem da API; o board é buscado assim mesmo.
 
 ### Colunas e cards
 - Colunas, nesta ordem: "Livres", "Reservados", "Em uso", "Bloqueados" (nomes dos `h2`; colchetes decorativos). Cards na ordem da API (nome). Coluna sem ambientes mostra só o cabeçalho (contagem 0) e "Novo".
@@ -873,6 +877,7 @@ Subpágina `…/leituras`. Desde a história 24 o painel (antes "Leitura do cód
 - **Aba na URL:** `?leitura=codigo|tarefas` (nuqs). Sem o parâmetro, ou com valor desconhecido, abre Código. Trocar de aba usa `history: 'replace'`.
 - **Cada aba tem a própria consulta:** Código usa a do aviso do pipeline; Tarefas, `GET /projects/:project/ticket-reading`. O carregando e o erro de uma não aparecem na outra; a aba fechada nem é consultada.
 - **Atualizar agora** (nas duas abas, só admin): botão `accent` `sm` com o ícone `RefreshCw` à esquerda (`aria-hidden`), no lugar do `>`. Durante o pedido o rótulo vira "Atualizando…", o botão fica desativado e o ícone gira (parado com movimento reduzido); clique duplo envia um pedido só. Ao terminar, a região `status` diz "Leitura atualizada."; se falhar, uma `Banner` com a mensagem da API. Membro vê a nota "Só administradores atualizam a leitura na hora. Ela também roda sozinha."
+- **Na aba Código** (fase 2, história 28) o mesmo botão roda antes a regra do merge. Com liberação, a região `status` diz "Leitura atualizada. :nome liberado." (`App-Config-Leitura-Liberado`); com os PRs ou os deploys não conferidos, a mesma `Banner` "Nem tudo foi conferido" do board.
 
 ### Aba Código (história 07)
 

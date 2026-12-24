@@ -834,3 +834,110 @@ describe('limite de ambientes no board', () => {
     expect(limitLine()).toBeEmptyDOMElement();
   });
 });
+
+describe('"Atualizar o board" confere as leituras', () => {
+  const banner = () => screen.queryByRole('alert');
+
+  async function refreshWith(
+    outcome: Parameters<ReturnType<typeof boardBackend>['answerRefresh']>[0],
+  ) {
+    const app = await openBoard([BOARD_VEGA]);
+    app.board.answerRefresh(outcome);
+    await app.user.click(refresh());
+    await waitFor(() => expect(refresh()).toHaveAttribute('aria-disabled', 'false'));
+    return app;
+  }
+
+  it('admin: pede a conferência e depois recarrega o board', async () => {
+    const app = await openBoard([BOARD_VEGA]);
+    app.board.set([BOARD_VEGA, BOARD_HYDRA]);
+    const release = app.board.holdRefresh();
+
+    await app.user.click(refresh());
+
+    expect(liveLine()).toHaveTextContent('Atualizando o board…');
+    expect(refresh()).toHaveAttribute('aria-disabled', 'true');
+    // O board só é buscado de novo depois de a conferência terminar.
+    expect(app.board.slugs).toHaveLength(1);
+    release();
+    expect(await screen.findByRole('link', { name: 'Hydra' })).toBeInTheDocument();
+    expect(app.board.refreshes).toEqual(['atlas']);
+    expect(within(liveLine()).getByText('Board atualizado.')).toHaveClass('sr-only');
+    expect(banner()).not.toBeInTheDocument();
+    expect(refresh()).toHaveFocus();
+  });
+
+  it.each([
+    [['hom-01'], 'hom-01 liberado.'],
+    [['hom-01', 'hom-02'], 'hom-01 e hom-02 liberados.'],
+    [['hom-01', 'hom-02', 'hom-03'], 'hom-01, hom-02 e hom-03 liberados.'],
+  ])('diz o que liberou: %j', async (released, text) => {
+    await refreshWith({ released, failed: [] });
+
+    await waitFor(() => expect(liveLine()).toHaveTextContent(text));
+    expect(within(liveLine()).queryByText('Board atualizado.')).not.toBeInTheDocument();
+  });
+
+  it('a mensagem de liberado fica depois de uma atualização automática, até o próximo clique', async () => {
+    const app = await refreshWith({ released: ['hom-01'], failed: [] });
+    await waitFor(() => expect(liveLine()).toHaveTextContent('hom-01 liberado.'));
+
+    app.board.set([BOARD_VEGA, BOARD_HYDRA]);
+    await focusTab();
+    expect(await screen.findByRole('link', { name: 'Hydra' })).toBeInTheDocument();
+    expect(liveLine()).toHaveTextContent('hom-01 liberado.');
+
+    app.board.answerRefresh({ released: [], failed: [] });
+    await app.user.click(refresh());
+    await within(liveLine()).findByText('Board atualizado.');
+    expect(liveLine()).not.toHaveTextContent('hom-01');
+  });
+
+  it.each([
+    [['merge'], 'os PRs mesclados'],
+    [['deploys', 'tickets'], 'os deploys e os tickets'],
+    [['merge', 'deploys', 'tickets'], 'os PRs mesclados, os deploys e os tickets'],
+  ] as const)('avisa o que não foi conferido: %j', async (failed, list) => {
+    await refreshWith({ released: [], failed: [...failed] });
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Nem tudo foi conferido');
+    expect(alert).toHaveTextContent(
+      `Não foi possível conferir ${list}. Na dúvida, nada é liberado. Tente de novo em instantes.`,
+    );
+  });
+
+  it('o pedido que falha avisa, e o board é recarregado assim mesmo', async () => {
+    const app = await refreshWith(500);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Não foi possível conferir as leituras');
+    expect(alert).toHaveTextContent('Erro interno.');
+    expect(liveLine()).toHaveTextContent(/^$/);
+    expect(app.board.slugs).toHaveLength(2);
+  });
+
+  it('clique duplo envia um pedido só', async () => {
+    const app = await openBoard([BOARD_VEGA]);
+    const release = app.board.holdRefresh();
+
+    await app.user.dblClick(refresh());
+
+    release();
+    await within(liveLine()).findByText('Board atualizado.');
+    expect(app.board.refreshes).toHaveLength(1);
+  });
+
+  it('membro só recarrega o board', async () => {
+    const board = boardBackend([BOARD_VEGA]);
+    const app = openAt();
+    meAnswers({ ...MEMBER, role: 'member' });
+    await screen.findByRole('button', { name: 'Atualizar o board' });
+
+    await app.user.click(refresh());
+
+    await within(liveLine()).findByText('Board atualizado.');
+    expect(board.refreshes).toEqual([]);
+    expect(board.slugs).toHaveLength(2);
+  });
+});

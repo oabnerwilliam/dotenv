@@ -156,6 +156,14 @@ export class DeployReaderService {
     return this.view(teamId, project.id);
   }
 
+  /** Se alguma instância está lendo agora um serviço do projeto. */
+  async isBeingRead(projectId: string): Promise<boolean> {
+    const claimed = await this.prisma.service.count({
+      where: { projectId, deploysClaimUntil: { gte: this.clock.now() } },
+    });
+    return claimed > 0;
+  }
+
   // Serviços que têm repositório, num projeto ativo com conexão de código de plataforma com
   // leitura, e que nenhuma instância está lendo agora.
   private readable(now: Date) {

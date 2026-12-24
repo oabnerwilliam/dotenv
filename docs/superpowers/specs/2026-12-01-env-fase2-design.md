@@ -156,7 +156,7 @@ Referência visual: `docs/design/screens/*.html`. Onde esta spec divergir do des
 | Configurações > Serviços | Escolher o repositório da conexão; importar |
 | Configurações > Regras | Status do ticket que liberam o ambiente, status automático, liberação automática |
 | Configurações > Aviso do pipeline | Token de ingestão (mostrado uma vez), trechos prontos por plataforma |
-| Board e drawer | Indicador de sync, erro de sync, origem de cada dado, PR/MR, Restaurar |
+| Board e drawer | Indicador de sync, erro de sync, origem de cada dado, PR/MR, Restaurar. Para admin, "Atualizar o board" confere PRs, deploys e tickets e diz o que liberou e o que falhou (história 28) |
 | Reservar e Editar | Busca de ticket na ferramenta da empresa (digitação continua possível) |
 | Estados | Vazio com "Importar"; erro de sync |
 | Sem permissão | Continua sem "Pedir acesso" (fora do escopo) |
@@ -185,6 +185,10 @@ Desligada por padrão, por projeto. Gatilhos que o admin pode ligar, cada um sep
 - o pull/merge request ligado ao ticket é mesclado na branch base.
 
 Liberar automaticamente faz o mesmo que "Liberar" da Fase 1 (limpa ticket, Dev e QA, preserva branches), com evento de origem `tracker` (status do ticket) ou `code` (PR mesclado; o merge vem da plataforma de código, não do pipeline). Só admin altera essas regras (2026-12-10). **Só atinge ambiente "em uso"**; reservado exige liberar à mão. Divergências ou dúvida (ticket sem correspondência clara) **não liberam**: viram aviso na tela.
+
+**Base reimplantada (2026-12-23, história 28, [ADR 0017](../../adr/0017-liberacao-pelo-pr-lembra-a-branch-de-feature.md)):** cada serviço do ambiente guarda a última branch fora da base que um deploy colocou nele. Se o serviço mostra a base vinda de um deploy, a regra do merge confere o PR da branch guardada; a base digitada à mão vale como está. O ambiente só é liberado quando **todos** os PRs conferidos foram mesclados, então um serviço que voltou para a base sem merge o segura. A branch guardada some quando o ambiente fica livre e quando a base é deployada num ambiente livre. Consequência aceita: testar a base no mesmo ambiente depois do merge pode vê-lo liberado durante o teste.
+
+**Sob demanda (2026-12-23, história 28):** além do relógio (a cada 60 s por padrão para o merge), o admin dispara a conferência pelo "Atualizar o board" (deploys, regra do merge e tickets, nessa ordem; a regra do merge não roda sem os deploys lidos) e pelo "Atualizar agora" da aba Código (as duas primeiras). Cada leitura falha sozinha e a tela diz quais não foram conferidas. A resposta sai em até 90 s; o que não terminar continua no servidor. Vale o espaçamento mínimo de 30 s por leitura.
 
 ### Consistência de branches
 Vale a regra da Fase 1 (§7 da spec da Fase 1, atualizada em 2026-12-01): duas branches combinam se têm o mesmo nome ou o mesmo código de ticket, e **um serviço na própria branch base é neutro**: nunca diverge e conta como alinhado. Três serviços no mesmo ticket e um na `main` dão `✓ 4/4`; só diverge quem está numa branch que não é a base e não combina com o grupo. Duas branches de feature com nomes diferentes e sem ticket em comum continuam divergentes: a base só é neutra diante de uma branch com nome próprio (com ou sem ticket).

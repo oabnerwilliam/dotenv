@@ -150,6 +150,22 @@ export const deployReadingSchema = z.object({
 });
 export type DeployReading = z.infer<typeof deployReadingSchema>;
 
+// A conferência pedida pelo admin (fase 2, história 28): os passos, na ordem em que rodam.
+export const refreshStepSchema = z.enum(['merge', 'deploys', 'tickets']);
+export type RefreshStep = z.infer<typeof refreshStepSchema>;
+
+// "Atualizar o board": os nomes dos ambientes liberados e os passos que não foram conferidos.
+export const boardRefreshSchema = z.object({
+  released: z.array(z.string()),
+  failed: z.array(refreshStepSchema),
+});
+export type BoardRefresh = z.infer<typeof boardRefreshSchema>;
+
+// "Atualizar agora" da aba Código: a leitura, mais o que a regra do merge liberou antes dela. Nos
+// passos não conferidos só entram `merge` e `deploys`.
+export const codeRefreshSchema = deployReadingSchema.extend(boardRefreshSchema.shape);
+export type CodeRefresh = z.infer<typeof codeRefreshSchema>;
+
 // A leitura dos tickets no gerenciador de tarefas, uma por projeto (é o que o sistema guarda).
 // `available` é falso quando o projeto não tem conexão de tarefas com leitura. `ticketCount` conta
 // as chaves distintas dos ambientes ativos ligados ao gerenciador. `pending`: ainda não foi lida.

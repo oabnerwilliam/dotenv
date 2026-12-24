@@ -40,3 +40,7 @@ Achado em 2026-12-09: três serviços foram deployados para outra branch pelo av
 ## Vindo da chore 12 (2026-12-11)
 
 - O status automático ([chore 12](../chore/12-deploy-na-base-nao-marca-em-uso.md)) passa `baseBranches: [service.baseBranch]` para `deployMarcaEmUso` (que já aceita lista), mas o filtro que monta `effective` em `ObservationApplier.apply` e o `latest` comparam `observation.branch === baseBranch`. Trocar pela lista do serviço, para o filtro e a regra não divergirem.
+
+## Vindo da história 28 (2026-12-23)
+
+- A liberação pelo PR guarda a última branch de feature de cada serviço ([ADR 0017](../../adr/0017-liberacao-pelo-pr-lembra-a-branch-de-feature.md)). Com várias bases, "fora da base" e `branchDoPr` precisam conferir a lista inteira.

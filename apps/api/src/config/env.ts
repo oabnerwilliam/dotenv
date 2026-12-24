@@ -83,7 +83,7 @@ const envSchema = z
       .number()
       .int()
       .refine((value) => value === 0 || value >= 60, 'Use 0 (desligado) ou 60 segundos ou mais.')
-      .default(300),
+      .default(60),
     NODE_ENV: z.string().optional(),
   })
   // O modo de teste aceita login por senha. Ligado no ar, seria uma porta aberta: a API só sobe

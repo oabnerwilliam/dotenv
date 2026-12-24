@@ -8,7 +8,7 @@ import { withTimeout } from '../common/with-timeout';
 import { ENV, type Env } from '../config/env';
 import { ConnectionsService } from '../connections/connections.service';
 import { heldEnvironmentIds } from '../environments/held-environments';
-import { releasedColumns } from '../environments/release-columns';
+import { forgetFeatureBranches, releasedColumns } from '../environments/release-columns';
 import { EventsService } from '../events/events.service';
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -44,6 +44,17 @@ interface ReleaseRule {
   statuses: string[];
   available: string[] | null;
 }
+
+// O que uma consulta fez além de gravar o que leu: os nomes dos ambientes liberados pela regra e se
+// algo ficou sem conferir.
+interface Report {
+  released: string[];
+  failed: boolean;
+  /** A regra pelo status está ligada e a lista de status não veio. */
+  ruleSkipped: boolean;
+}
+
+const emptyReport = (): Report => ({ released: [], failed: false, ruleSkipped: false });
 
 // Prazo para a plataforma listar os status do projeto.
 const STATUSES_TIMEOUT_MS = 15_000;
@@ -120,6 +131,25 @@ export class TicketSyncService {
    * outra instância lendo, devolve o estado atual sem consultar a plataforma.
    */
   async refresh(teamId: string, slug: string): Promise<TicketReading> {
+    return (await this.readNow(teamId, slug)).reading;
+  }
+
+  /** A mesma leitura, dizendo o que ela liberou e se falhou (história 28). */
+  async refreshWithReleases(
+    teamId: string,
+    slug: string,
+  ): Promise<{ released: string[]; failed: boolean }> {
+    const { reading, report } = await this.readNow(teamId, slug);
+    // Sem consultar agora (espaçamento mínimo), vale a falha da última tentativa, se há o que ler.
+    const stale = reading.status === 'error' && reading.ticketCount > 0;
+    return { released: report.released, failed: report.failed || stale };
+  }
+
+  private async readNow(
+    teamId: string,
+    slug: string,
+  ): Promise<{ reading: TicketReading; report: Report }> {
+    const report = emptyReport();
     const project = await this.projects.findOwned(teamId, slug);
     const now = this.clock.now();
     const recently =
@@ -137,9 +167,12 @@ export class TicketSyncService {
       const linked = await this.prisma.environment.count({
         where: { projectId: project.id, ...LINKED },
       });
-      if (linked > 0) await this.readOne(project);
+      // Outra instância está lendo: ainda não há o que afirmar.
+      if (linked > 0 && !(await this.readOne(project, report))) report.failed = true;
     }
-    return this.view(teamId, project.id);
+    // Sem consultar agora, a regra que ficou sem conferir na última tentativa continua assim.
+    if (recently) report.failed = project.releaseOnStatus && project.ticketsReleaseFailed;
+    return { reading: await this.view(teamId, project.id), report };
   }
 
   /** Uma rodada do agendador: lê os projetos que já passaram do intervalo. Devolve quantos leu. */
@@ -176,7 +209,7 @@ export class TicketSyncService {
 
   // Reserva o projeto (uma instância por vez, garantido pelo banco, pela hora do banco) e o lê,
   // como a leitura de deploys faz com cada serviço. `false` se outra instância o reservou antes.
-  private async readOne(project: ProjectToRead): Promise<boolean> {
+  private async readOne(project: ProjectToRead, report = emptyReport()): Promise<boolean> {
     const now = this.clock.now();
     // Template do `$queryRaw`: os valores vão como parâmetros, nunca colados no SQL.
     const claimed = await this.prisma.$queryRaw<{ claim: Date }[]>`
@@ -190,24 +223,30 @@ export class TicketSyncService {
 
     let error: Reason | null = null;
     try {
-      error = await this.read(project, now);
+      error = await this.read(project, now, report);
     } catch (caught) {
       error = reasonOf(caught);
       this.logger.warn(
         `Falha ao consultar os tickets do projeto ${project.id}: ${(caught as Error).name}.`,
       );
     }
+    if (error) report.failed = true;
     // Sempre libera a reserva e registra a tentativa, se ela ainda é desta consulta.
     await this.prisma.project.updateMany({
       where: { id: project.id, ticketsClaimUntil: claim },
-      data: { ticketsTriedAt: now, ticketsError: error, ticketsClaimUntil: null },
+      data: {
+        ticketsTriedAt: now,
+        ticketsError: error,
+        ticketsReleaseFailed: report.ruleSkipped,
+        ticketsClaimUntil: null,
+      },
     });
     return true;
   }
 
   // Lê as chaves e grava o que mudou. Devolve o motivo da primeira falha (o que deu certo é
   // gravado mesmo assim) ou nulo.
-  private async read(project: ProjectToRead, now: Date): Promise<Reason | null> {
+  private async read(project: ProjectToRead, now: Date, report: Report): Promise<Reason | null> {
     const { id: projectId, teamId, trackerConnectionId } = project;
     if (!trackerConnectionId) return null;
     const linked = await this.prisma.environment.findMany({
@@ -257,7 +296,12 @@ export class TicketSyncService {
     }
     // Uma cópia: respostas que chegarem depois do prazo não entram no meio da gravação.
     const release = await this.releaseRule(project, adapter, connection);
-    await this.save(projectId, teamId, new Map(answers), now, release);
+    // Regra ligada sem a lista de status: ninguém foi conferido para liberar.
+    if (release && release.available === null) {
+      report.failed = true;
+      report.ruleSkipped = true;
+    }
+    report.released.push(...(await this.save(projectId, teamId, new Map(answers), now, release)));
     return failure;
   }
 
@@ -296,15 +340,16 @@ export class TicketSyncService {
     ticketKey: string,
     status: string,
     now: Date,
-  ): Promise<void> {
-    if ((await heldEnvironmentIds(tx, [environmentId], now)).has(environmentId)) return;
+  ): Promise<boolean> {
+    if ((await heldEnvironmentIds(tx, [environmentId], now)).has(environmentId)) return false;
     // A condição repete "em uso" e o ticket: a gravação nunca passa por cima de uma edição que
     // chegou antes.
     const { count } = await tx.environment.updateMany({
       where: { id: environmentId, projectId, usage: 'in_use', ticketKey, ticketOrigin: 'tracker' },
       data: releasedColumns(now),
     });
-    if (count === 0) return;
+    if (count === 0) return false;
+    await forgetFeatureBranches(tx, environmentId);
     await this.events.record(tx, {
       projectId,
       environmentId,
@@ -317,6 +362,7 @@ export class TicketSyncService {
       origin: 'tracker',
       occurredAt: new Date(now.getTime() + 1),
     });
+    return true;
   }
 
   private async save(
@@ -325,8 +371,10 @@ export class TicketSyncService {
     answers: Answers,
     now: Date,
     release: ReleaseRule | null,
-  ) {
-    await this.prisma.$transaction(async (tx) => {
+  ): Promise<string[]> {
+    // Só devolvida se a transação der certo: nada liberado é anunciado sem estar gravado.
+    return this.prisma.$transaction(async (tx) => {
+      const released: string[] = [];
       // Com o projeto travado, nenhuma edição grava entre a leitura abaixo e a gravação: quem
       // trocou o ticket durante a consulta já está gravado e é respeitado.
       await lockProject(tx, teamId, projectId);
@@ -334,6 +382,7 @@ export class TicketSyncService {
         where: { projectId, ...LINKED },
         select: {
           id: true,
+          name: true,
           ticketKey: true,
           ticketTitle: true,
           ticketStatus: true,
@@ -405,7 +454,7 @@ export class TicketSyncService {
           answer.status !== environment.ticketStatus &&
           statusLibera(answer.status, release.statuses, release.available)
         ) {
-          await this.releaseUsed(
+          const freed = await this.releaseUsed(
             tx,
             projectId,
             environment.id,
@@ -413,8 +462,10 @@ export class TicketSyncService {
             answer.status,
             now,
           );
+          if (freed) released.push(environment.name);
         }
       }
+      return released;
     });
   }
 }

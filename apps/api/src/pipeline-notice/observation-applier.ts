@@ -122,6 +122,9 @@ export class ObservationApplier {
     // da base depois de um de feature, no mesmo serviço, tira o serviço da feature: o ambiente
     // voltou ao neutro e a rodada não o marca.
     const latest = new Map<string, { observation: (typeof usable)[number]; baseBranch: string }>();
+    // A última branch fora da base que um deploy colocou em cada serviço, para a liberação pelo PR
+    // (ADR 0017). Fica mesmo que um deploy da base venha depois, na mesma rodada.
+    const features = new Map<string, string>();
     for (const observation of usable) {
       const { environmentId, serviceId } = observation;
       const service = serviceOf.get(serviceId);
@@ -141,6 +144,7 @@ export class ObservationApplier {
       // deploy que valeu: não pode marcar o ambiente "em uso" nem reabrir um que ficou livre.
       if (state !== current.get(key) && !onlySourceSwapped(current.get(key), state)) {
         latest.set(key, { observation, baseBranch: service.baseBranch });
+        if (observation.branch !== service.baseBranch) features.set(key, observation.branch);
       }
       current.set(key, state);
       if (changes.length > 0) pending.push({ observation, changes });
@@ -168,7 +172,11 @@ export class ObservationApplier {
       const before = toDeployStateOf(original.get(key));
       if (state === original.get(key)) continue;
       const [environmentId, serviceId] = key.split(':') as [string, string];
-      const columns = deployStateColumns(state);
+      const feature = features.get(key);
+      const columns = {
+        ...deployStateColumns(state),
+        ...(feature ? { featureBranch: feature } : {}),
+      };
       await tx.environmentService.upsert({
         where: { environmentId_serviceId: { environmentId, serviceId } },
         create: { environmentId, serviceId, ...columns },
@@ -184,6 +192,7 @@ export class ObservationApplier {
     }
 
     await this.markInUse(tx, projectId, effective, pending, bumped, now);
+    await this.forgetOnFree(tx, projectId, latest, now);
     await this.fillTickets(tx, projectId, pending, bumped);
 
     for (const { observation, changes } of pending) {
@@ -198,6 +207,40 @@ export class ObservationApplier {
         dedupeKey: `observation:${observation.id}`,
       });
     }
+  }
+
+  // A base deployada num ambiente que continua livre é o ambiente no neutro: a branch lembrada
+  // daquele serviço é de um uso que já acabou (ADR 0017). Reservado e bloqueado a mantêm.
+  private async forgetOnFree(
+    tx: Prisma.TransactionClient,
+    projectId: string,
+    latest: ReadonlyMap<
+      string,
+      { observation: { environmentId: string; serviceId: string; branch: string }; baseBranch: string }
+    >,
+    now: Date,
+  ): Promise<void> {
+    const onBase = [...latest.values()]
+      .filter(({ observation, baseBranch }) => observation.branch === baseBranch)
+      .map(({ observation }) => observation);
+    if (onBase.length === 0) return;
+    const environmentIds = [...new Set(onBase.map((observation) => observation.environmentId))];
+    const [free, held] = await Promise.all([
+      tx.environment.findMany({
+        where: { id: { in: environmentIds }, projectId, usage: 'free' },
+        select: { id: true },
+      }),
+      heldEnvironmentIds(tx, environmentIds, now),
+    ]);
+    const neutral = new Set(free.map(({ id }) => id).filter((id) => !held.has(id)));
+    const pairs = onBase
+      .filter((observation) => neutral.has(observation.environmentId))
+      .map(({ environmentId, serviceId }) => ({ environmentId, serviceId }));
+    if (pairs.length === 0) return;
+    await tx.environmentService.updateMany({
+      where: { OR: pairs },
+      data: { featureBranch: null },
+    });
   }
 
   // Status automático (história 12). Só olha os ambientes onde um deploy valeu agora e que estão

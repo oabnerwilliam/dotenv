@@ -125,6 +125,32 @@ describe('aba Código das leituras das conexões', () => {
     expect(within(await panel()).getByRole('button', { name: 'Atualizar agora' })).toBeEnabled();
   });
 
+  it('diz o que a regra do merge liberou', async () => {
+    const backend = noticeBackend({ reading: READING });
+    backend.refresh.released = ['hom-01', 'hom-02'];
+    const { user } = await openPage();
+
+    await user.click(within(await panel()).getByRole('button', { name: 'Atualizar agora' }));
+
+    const line = (
+      await within(await panel()).findByText('Leitura atualizada.', { exact: false })
+    ).closest('[role="status"]');
+    expect(line).toHaveTextContent('Leitura atualizada. hom-01 e hom-02 liberados.');
+    expect(within(await panel()).queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('avisa quando os PRs não foram conferidos', async () => {
+    const backend = noticeBackend({ reading: READING });
+    backend.refresh.failed = ['merge'];
+    const { user } = await openPage();
+
+    await user.click(within(await panel()).getByRole('button', { name: 'Atualizar agora' }));
+
+    expect(await within(await panel()).findByRole('alert')).toHaveTextContent(
+      'Não foi possível conferir os PRs mesclados. Na dúvida, nada é liberado.',
+    );
+  });
+
   it('membro vê o estado, mas não o botão', async () => {
     noticeBackend({ reading: READING });
     await openPage('member');

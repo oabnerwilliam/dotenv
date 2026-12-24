@@ -44,7 +44,7 @@ import { ticketFromBranches } from './branch-ticket';
 import { deployStateColumns, toDeployState } from './deploy-state';
 import { ENVIRONMENT_VIEW_INCLUDE, toView } from './environment-view';
 import { ExpirationService } from './expiration.service';
-import { releasedColumns } from './release-columns';
+import { forgetFeatureBranches, releasedColumns } from './release-columns';
 import { environmentSlug } from './slug';
 
 // Campo a campo: o que a tabela guardar a mais não vai junto na resposta.
@@ -267,6 +267,9 @@ export class EnvironmentsService {
       });
       // Defesa em profundidade: a trava do projeto já serializa, mas a gravação também confere.
       if (count === 0) throw versionConflict();
+      if (resolved.usage === 'free' && changes.some((change) => change.field === 'usage')) {
+        await forgetFeatureBranches(tx, environment.id);
+      }
 
       for (const service of changedServices(changes, before)) {
         const sent = resolved.services.find((candidate) => candidate.serviceId === service);
@@ -459,6 +462,7 @@ export class EnvironmentsService {
         if (count === 0) throw stateChanged();
       }
       await tx.environment.update({ where: { id: view.id }, data: releasedColumns(now) });
+      await forgetFeatureBranches(tx, view.id);
       await this.events.record(tx, {
         projectId,
         environmentId: view.id,
@@ -487,7 +491,10 @@ export class EnvironmentsService {
     assertSlug(slug);
     // Antes da transação: a consulta à plataforma não segura a trava do projeto.
     const owned = await this.projects.findOwned(actor.teamId, projectSlug);
-    const followsTracker = await this.tickets.followsTracker(actor.teamId, owned.trackerConnectionId);
+    const followsTracker = await this.tickets.followsTracker(
+      actor.teamId,
+      owned.trackerConnectionId,
+    );
     const assignee = await this.assigneeForUse(actor, owned, slug);
 
     return this.write(actor.teamId, projectSlug, async (tx, projectId, project) => {
@@ -704,7 +711,10 @@ export class EnvironmentsService {
         data: { type: 'unblocked' },
         occurredAt: now,
       });
-      return (await this.loadView(tx, projectId, project, slug)).view;
+      const after = (await this.loadView(tx, projectId, project, slug)).view;
+      // O que ficou por baixo era livre: a branch lembrada é de um uso que já acabou (ADR 0017).
+      if (after.status === 'livre') await forgetFeatureBranches(tx, view.id);
+      return after;
     });
   }
 
@@ -1039,9 +1049,7 @@ function environmentColumns(
     // Escolher o próprio responsável do ticket volta a seguir o ticket; qualquer outro valor,
     // inclusive apagar, é manual.
     data.devOrigin =
-      following && input.devName !== null && input.devName === knownDetected
-        ? 'tracker'
-        : 'manual';
+      following && input.devName !== null && input.devName === knownDetected ? 'tracker' : 'manual';
   } else if (!following && stored.devOrigin === 'tracker') {
     // O ticket deixou de seguir o gerenciador: o Dev fica como está, mas não segue mais ninguém.
     data.devOrigin = 'manual';
