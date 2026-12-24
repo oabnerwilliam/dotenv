@@ -152,6 +152,9 @@ describe('AppShell', () => {
       Object.defineProperty(window, 'scrollY', { value: y, configurable: true });
 
     async function openBoard(path = '/p/atlas') {
+      // O react-router guarda as posições num objeto do módulo, que passaria de um teste para o
+      // outro. Com algo no armazenamento, ele o troca por isso ao montar.
+      sessionStorage.setItem('react-router-scroll-positions', '{}');
       seedSession();
       meAnswers(MEMBER);
       boardBackend();
