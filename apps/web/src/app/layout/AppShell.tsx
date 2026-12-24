@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react';
-import { useMatch } from 'react-router';
+import { ScrollRestoration, useMatch } from 'react-router';
 import {
   ProjectsError,
   ProjectsLoading,
@@ -51,6 +51,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-dvh flex-col">
+      {/* Página nova no topo; ao voltar, onde a pessoa estava. O que só abre algo por cima usa
+          `preventScrollReset`. */}
+      <ScrollRestoration />
       <div aria-hidden="true" className="scanline" />
       <TopNav
         member={member}

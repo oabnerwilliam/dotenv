@@ -52,6 +52,8 @@ export function EnvCard({ env, actions }: EnvCardProps) {
           <Link
             to={{ pathname: `ambientes/${env.slug}`, search }}
             state={FROM_CARD}
+            // O modal abre por cima: o board fica onde está.
+            preventScrollReset
             data-env={env.id}
             // Segunda ativação antes de o modal cobrir o card (clique duplo, Enter repetido): o
             // `Link` ainda compara com o endereço anterior e empilharia outra entrada igual. O

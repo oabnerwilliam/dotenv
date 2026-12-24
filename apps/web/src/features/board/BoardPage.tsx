@@ -110,7 +110,10 @@ export function BoardPage() {
     if (!missing) return;
     heading.current?.focus();
     // `replace`: voltar no histórico não cai de novo no endereço errado.
-    void navigate({ pathname: `/p/${slug}`, search: withoutAcao(search) }, { replace: true });
+    void navigate(
+      { pathname: `/p/${slug}`, search: withoutAcao(search) },
+      { replace: true, preventScrollReset: true },
+    );
   }, [missing, navigate, slug, search]);
 
   function closeModal() {
@@ -119,7 +122,10 @@ export function BoardPage() {
     // dentro do app.
     if ((state as typeof FROM_CARD | null)?.fromCard) void navigate(-1);
     else {
-      void navigate({ pathname: `/p/${slug}`, search: withoutAcao(search) }, { replace: true });
+      void navigate(
+        { pathname: `/p/${slug}`, search: withoutAcao(search) },
+        { replace: true, preventScrollReset: true },
+      );
     }
   }
 
@@ -208,6 +214,7 @@ export function BoardPage() {
                                 search: withAcao(search, 'reservar'),
                               }}
                               state={FROM_CARD}
+                              preventScrollReset
                               aria-label={`Reservar ${env.name}`}
                               className={buttonClass({ variant: 'blue', size: 'sm' })}
                             >

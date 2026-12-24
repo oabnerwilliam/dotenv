@@ -1,5 +1,6 @@
-import { act, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { boardBackend } from '../../../test/board';
 import { setReducedMotion } from '../../../test/matchMedia';
 import { membersBackend } from '../../../test/members';
 import { ATLAS, projectsAnswers, projectsHeld } from '../../../test/projects';
@@ -138,6 +139,109 @@ describe('AppShell', () => {
       scrollTo(200);
 
       expect(isHidden()).toBe(false);
+    });
+  });
+
+  describe('rolagem na troca de página', () => {
+    const sidebarLink = (name: string) =>
+      within(screen.getByRole('complementary', { name: 'Menu lateral' })).getByRole('link', {
+        name,
+      });
+    const title = (name: string) => screen.findByRole('heading', { level: 1, name });
+    const scrolledTo = (y: number) =>
+      Object.defineProperty(window, 'scrollY', { value: y, configurable: true });
+
+    async function openBoard(path = '/p/atlas') {
+      seedSession();
+      meAnswers(MEMBER);
+      boardBackend();
+      const app = renderApp(path);
+      await title('Board');
+      const scroll = vi.spyOn(window, 'scrollTo');
+      return { ...app, scroll };
+    }
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+      // @ts-expect-error devolve o jsdom ao que era antes dos testes
+      delete window.scrollY;
+    });
+
+    it('página nova começa no topo', async () => {
+      const app = await openBoard();
+      scrolledTo(400);
+
+      await app.user.click(sidebarLink('Histórico'));
+      await title('Histórico');
+
+      expect(app.scroll).toHaveBeenLastCalledWith(0, 0);
+    });
+
+    it('voltar recupera a posição em que a pessoa estava', async () => {
+      const app = await openBoard();
+      scrolledTo(400);
+      await app.user.click(sidebarLink('Histórico'));
+      await title('Histórico');
+      scrolledTo(0);
+
+      await act(() => app.router.navigate(-1));
+      await title('Board');
+
+      expect(app.scroll).toHaveBeenLastCalledWith(0, 400);
+    });
+
+    it('abrir e fechar um ambiente não muda a posição do board', async () => {
+      const app = await openBoard();
+      scrolledTo(400);
+
+      await app.user.click(await screen.findByRole('link', { name: 'Vega' }));
+      const dialog = await screen.findByRole('dialog');
+      expect(app.scroll).not.toHaveBeenCalled();
+
+      await app.user.click(within(dialog).getByRole('button', { name: 'Fechar' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      // Fechar é voltar no histórico: a posição "recuperada" é a mesma.
+      expect(app.scroll.mock.calls).not.toContainEqual([0, 0]);
+    });
+
+    it('o botão Reservar do card também não rola', async () => {
+      const app = await openBoard();
+
+      await app.user.click(await screen.findByRole('link', { name: 'Reservar Vega' }));
+      await screen.findByRole('dialog', { name: /Reservar/ });
+
+      expect(app.scroll).not.toHaveBeenCalled();
+    });
+
+    it('fechar o modal aberto por link direto não rola', async () => {
+      const app = await openBoard('/p/atlas/ambientes/vega');
+      const dialog = await screen.findByRole('dialog');
+
+      await app.user.click(within(dialog).getByRole('button', { name: 'Fechar' }));
+      await waitFor(() => expect(app.path()).toBe('/p/atlas'));
+
+      expect(app.scroll).not.toHaveBeenCalled();
+    });
+
+    it('um endereço de ambiente que não existe não rola o board', async () => {
+      const app = await openBoard();
+
+      await act(() =>
+        app.router.navigate('/p/atlas/ambientes/draco', { preventScrollReset: true }),
+      );
+      await waitFor(() => expect(app.path()).toBe('/p/atlas'));
+
+      expect(app.scroll).not.toHaveBeenCalled();
+    });
+
+    it('destacar uma coluna, que só muda a busca, não rola', async () => {
+      const app = await openBoard();
+      const status = await screen.findByRole('group', { name: 'Destacar coluna por status' });
+
+      await app.user.click(within(status).getAllByRole('button')[0]!);
+
+      await waitFor(() => expect(window.location.search).toContain('destaque='));
+      expect(app.scroll).not.toHaveBeenCalled();
     });
   });
 });
