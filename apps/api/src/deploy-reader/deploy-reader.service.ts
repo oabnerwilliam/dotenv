@@ -15,6 +15,7 @@ import {
 } from '../pipeline-notice/observations';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProjectsService } from '../projects/projects.service';
+import { TicketSyncService } from '../tickets/ticket-sync.service';
 import { withDeadline } from './with-deadline';
 
 const MINUTE_MS = 60_000;
@@ -74,6 +75,7 @@ export class DeployReaderService {
     private readonly providers: ProviderRegistry,
     private readonly projects: ProjectsService,
     private readonly applier: ObservationApplier,
+    private readonly tickets: TicketSyncService,
     @Inject(CLOCK) private readonly clock: Clock,
     @Inject(ENV) private readonly env: Env,
   ) {}
@@ -262,7 +264,7 @@ export class DeployReaderService {
   ): Promise<void> {
     const { projectId } = service;
 
-    await this.prisma.$transaction(async (tx) => {
+    const filled = await this.prisma.$transaction(async (tx) => {
       // Com o projeto travado, um aviso do mesmo deploy não chega entre a conferência abaixo e a
       // gravação (ele também trava): vale uma observação só, e um evento só.
       await lockProject(tx, teamId, projectId);
@@ -303,7 +305,7 @@ export class DeployReaderService {
           source: 'code' as const,
           dedupeKey: dedupeKeyOf(projectId, service.id, deployment.externalId),
         }));
-      if (data.length === 0) return;
+      if (data.length === 0) return [];
 
       // `skipDuplicates` vira `ON CONFLICT DO NOTHING`: ler o mesmo deploy de novo não grava nada,
       // e só o que foi gravado agora volta para ser aplicado.
@@ -313,8 +315,10 @@ export class DeployReaderService {
         select: OBSERVATION_FIELDS,
       });
       await pruneObservations(tx, projectId, 'code');
-      await this.applier.apply(tx, projectId, inserted, now);
+      return this.applier.apply(tx, projectId, inserted, now);
     });
+    // Título e status dos tickets preenchidos, sem segurar a leitura (`readFilled` nunca lança).
+    void this.tickets.readFilled(teamId, projectId, filled);
   }
 }
 

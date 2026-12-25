@@ -12,6 +12,7 @@ import { ZodValidationPipe } from '../common/zod.pipe';
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { lockProject } from '../common/lock-project';
+import { TicketSyncService } from '../tickets/ticket-sync.service';
 import { IngestAuthService, unauthorized } from './ingest-auth.service';
 import { OBSERVATION_FIELDS, ObservationApplier } from './observation-applier';
 import { environmentCandidates, onlyMatch, pruneObservations } from './observations';
@@ -31,6 +32,7 @@ export class IngestService {
     private readonly prisma: PrismaService,
     private readonly applier: ObservationApplier,
     private readonly auth: IngestAuthService,
+    private readonly tickets: TicketSyncService,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
@@ -54,7 +56,7 @@ export class IngestService {
     ]);
     const dedupeKey = dedupeKeyOf(projectId, notice, deployedAt);
 
-    const saved = await this.prisma.$transaction(async (tx) => {
+    const { saved, filled } = await this.prisma.$transaction(async (tx) => {
       // Com o projeto travado, o aviso, a leitura da plataforma e a edição manual do mesmo projeto
       // passam uma de cada vez: a troca de gêmeos e a aplicação ao ambiente não se cruzam.
       await lockProject(tx, teamId, projectId).catch((error: unknown) => {
@@ -85,15 +87,18 @@ export class IngestService {
       await pruneObservations(tx, projectId, 'pipeline');
       // O aviso é explícito: vale mais que a leitura da plataforma do mesmo deploy.
       await removeCodeTwins(tx, projectId, serviceId, notice, deployedAt);
-      await this.applier.apply(tx, projectId, inserted, now);
+      const filled = await this.applier.apply(tx, projectId, inserted, now);
       // Reconfere a credencial na própria gravação: se o token foi trocado ou o repositório
       // removido desde a conferência, o aviso é recusado (o erro desfaz a observação).
       if (!(await caller.touch(tx, now))) throw unauthorized();
-      return tx.deployObservation.findUnique({
+      const saved = await tx.deployObservation.findUnique({
         where: { dedupeKey },
         select: { id: true, environmentId: true, serviceId: true },
       });
+      return { saved, filled };
     });
+    // Já gravado: título e status são buscados sem o pipeline esperar (`readFilled` nunca lança).
+    void this.tickets.readFilled(teamId, projectId, filled);
     // Só falta se a observação foi a mais antiga e saiu na limpeza, o que exigiria 500 avisos
     // mais novos no mesmo instante.
     if (!saved) throw new AppError('CONFLICT', 'Não foi possível guardar o aviso. Tente de novo.');

@@ -1,4 +1,5 @@
 import type { PrismaService } from '../../prisma/prisma.service';
+import type { TicketSyncService } from '../../tickets/ticket-sync.service';
 import { IngestAuthService } from '../ingest-auth.service';
 import { IngestService } from '../ingest.service';
 import { generateIngestToken } from '../ingest-token';
@@ -29,7 +30,7 @@ describe('aviso com a credencial trocada no meio do caminho', () => {
       // Como o Prisma: o erro lançado no meio desfaz tudo.
       $transaction: async (work: (client: typeof tx) => Promise<unknown>) => work(tx),
     } as unknown as PrismaService;
-    const applier = { apply: async () => undefined } as unknown as ObservationApplier;
+    const applier = { apply: async () => [] } as unknown as ObservationApplier;
     // A credencial foi aceita, mas na gravação ela já não vale: o token foi trocado (nenhuma linha
     // tem mais o hash usado) ou o repositório foi removido.
     const auth = {
@@ -39,7 +40,8 @@ describe('aviso com a credencial trocada no meio do caminho', () => {
         touch: async () => false,
       }),
     } as unknown as IngestAuthService;
-    const service = new IngestService(prisma, applier, auth, { now: () => new Date() });
+    const tickets = {} as TicketSyncService;
+    const service = new IngestService(prisma, applier, auth, tickets, { now: () => new Date() });
 
     await expect(
       service.receive(`Bearer ${token}`, undefined, {
