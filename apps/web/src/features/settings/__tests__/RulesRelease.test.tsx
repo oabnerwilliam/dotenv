@@ -331,6 +331,24 @@ describe('liberação por status sem a chave ou a conexão', () => {
     expect(app.release().queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('a faixa sobre a chave some quando a chave volta a ser salva', async () => {
+    const app = await openWith({ trackerProjectKey: 'ACME' }, true);
+    await app.user.click(app.byStatus());
+    await app.user.click(await app.release().findByRole('checkbox', { name: 'Concluído' }));
+    const key = app.key().getByRole('textbox');
+    await app.user.clear(key);
+    await app.user.click(app.key().getByRole('button', { name: 'Salvar chave' }));
+    await waitFor(() => expect(app.key().getByRole('status')).toHaveTextContent('Chave salva.'));
+    await app.user.click(app.release().getByRole('button', { name: 'Salvar liberação' }));
+    await app.release().findByRole('alert');
+
+    await app.user.type(key, 'ACME');
+    await app.user.click(app.key().getByRole('button', { name: 'Salvar chave' }));
+
+    await waitFor(() => expect(app.release().queryByRole('alert')).not.toBeInTheDocument());
+    expect(app.byStatus()).toBeChecked();
+  });
+
   it('membro não vê botões e o aviso aparece uma vez só', async () => {
     seedSession();
     meAnswers({ ...MEMBER, role: 'member' });

@@ -569,6 +569,115 @@ describe('RulesPanel: três seções', () => {
     expect(backend.writes).toEqual([]);
   });
 
+  const leave = (app: App) =>
+    app.user.click(
+      within(screen.getByRole('complementary', { name: 'Menu lateral' })).getByRole('link', {
+        name: 'Serviços',
+      }),
+    );
+
+  it('com duas seções alteradas, salvar uma não libera a saída', async () => {
+    const app = await openRules();
+    await app.user.type(keyField(), 'ACME');
+    await app.user.type(app.pattern, 'x');
+    await app.user.click(app.save);
+    await waitFor(() => expect(app.status).toHaveTextContent('Regras salvas.'));
+
+    await leave(app);
+
+    expect(
+      await screen.findByRole('alertdialog', { name: 'Descartar alterações?' }),
+    ).toBeInTheDocument();
+  });
+
+  it('aviso aberto durante o envio de uma seção, com outra alterada: a saída não segue', async () => {
+    const app = await openRules();
+    const held = saveHeld(app.backend);
+    await app.user.type(keyField(), 'ACME');
+    await app.user.type(app.pattern, 'x');
+    await app.user.click(app.save);
+    await leave(app);
+    await screen.findByRole('alertdialog', { name: 'Descartar alterações?' });
+
+    held.release();
+
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Descartar' }),
+      ).not.toHaveAttribute('aria-disabled', 'true'),
+    );
+    expect(app.path()).toBe('/p/atlas/configuracoes/regras');
+  });
+
+  it('Descartar de uma seção não mexe no que se digitou nas outras', async () => {
+    const app = await openRules();
+    await app.user.type(keyField(), 'ACME');
+    await app.user.type(app.pattern, 'x');
+
+    await app.user.click(app.discard);
+
+    expect(app.pattern).toHaveValue(DEFAULT_RULES.ticketRegex);
+    expect(keyField()).toHaveValue('ACME');
+    isOn(saveKey());
+  });
+
+  it('seção com o aviso de conflito não adota a versão que outra seção salvou', async () => {
+    const app = await openRules();
+    await app.user.type(app.pattern, 'x');
+    // Outra pessoa mudou um campo de outra seção.
+    app.backend.set({ rules: { ...DEFAULT_RULES, releaseOnMerge: true } });
+    await app.user.click(app.save);
+    await section('Branches e reserva').findByRole('alert');
+    await app.client.refetchQueries({ queryKey: ['rules'] });
+    await app.user.type(keyField(), 'ACME');
+    await app.user.click(saveKey());
+    await waitFor(() =>
+      expect(section('Projeto no gerenciador').getByRole('status')).toHaveTextContent(
+        'Chave salva.',
+      ),
+    );
+
+    await app.user.click(app.save);
+
+    await waitFor(() => expect(app.backend.writes).toHaveLength(3));
+    expect(bodies(app)[2]).toMatchObject({ version: 0 });
+  });
+
+  it('sem alteração, adotar a versão nova encerra o conflito antigo', async () => {
+    const app = await openRules();
+    await app.user.type(app.pattern, 'x');
+    app.backend.set({ rules: { ...DEFAULT_RULES, defaultDuration: 'D3' } });
+    await app.user.click(app.save);
+    await section('Branches e reserva').findByRole('alert');
+    // A pessoa desfaz à mão, e a consulta traz o atual.
+    await app.user.type(app.pattern, '{Backspace}');
+    await app.client.refetchQueries({ queryKey: ['rules'] });
+    await waitFor(() => expect(app.duration).toHaveTextContent('3 dias'));
+
+    await app.user.type(app.pattern, 'y');
+
+    expect(section('Branches e reserva').queryByRole('alert')).not.toBeInTheDocument();
+    expect(app.pattern).toHaveFocus();
+  });
+
+  it('falha numa seção devolve a vez: as outras voltam a salvar', async () => {
+    const app = await openRules();
+    server.use(http.put(RULES_URL, () => HttpResponse.error(), { once: true }));
+    await app.user.type(keyField(), 'ACME');
+    await app.user.type(app.pattern, 'x');
+    await app.user.click(app.save);
+    await section('Branches e reserva').findByRole('alert');
+
+    isOn(saveKey());
+    await app.user.click(saveKey());
+
+    await waitFor(() =>
+      expect(section('Projeto no gerenciador').getByRole('status')).toHaveTextContent(
+        'Chave salva.',
+      ),
+    );
+  });
+
   it('sair com alteração em qualquer seção pergunta antes', async () => {
     const app = await openRules();
     await app.user.type(keyField(), 'ACME');

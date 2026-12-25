@@ -76,22 +76,29 @@ export function useRulesSection(
   // Uma busca nova só muda o formulário sem alteração: o que está sendo editado nunca é
   // sobrescrito. Alterado, só uma gravação desta tela muda a base, e só se os campos daqui
   // continuam iguais no servidor; senão a versão velha leva ao aviso de "outra pessoa alterou".
+  const { visible: conflicted, clear: clearConflict } = conflict;
   useEffect(() => {
     if (isDirty) {
       if (
         savedByMe &&
-        !conflict.visible &&
+        !conflicted &&
         savedByMe.version > base.current.version &&
         same(only(savedByMe, fields), only(base.current, fields))
       ) {
         base.current = savedByMe;
+        // Um erro sobre o campo de outra seção valia para a base anterior.
+        const others = (Object.keys(savedByMe) as (keyof Rules)[]).filter(
+          (name) => !fields.includes(name),
+        );
+        clearErrors(others);
       }
       return;
     }
     if (latest === base.current || latest.version < base.current.version) return;
     base.current = latest;
     reset(latest);
-  }, [latest, savedByMe, isDirty, conflict.visible, reset, fields]);
+    clearConflict();
+  }, [latest, savedByMe, isDirty, conflicted, reset, clearErrors, clearConflict, fields]);
 
   const id = fields[0]!;
   useEffect(() => onDirtyChange(id, isDirty), [id, isDirty, onDirtyChange]);

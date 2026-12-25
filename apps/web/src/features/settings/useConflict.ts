@@ -1,6 +1,6 @@
 // O aviso "outra pessoa alterou" de um formulário das Configurações: aparece quando a API recusa
 // a gravação por versão velha (409) e some quando a pessoa recarrega os dados atuais.
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 
 type Options<T> = {
   /** Busca os dados atuais; `undefined` quando o item não existe mais. Falha se não houver rede. */
@@ -15,6 +15,12 @@ export function useConflict<T>({ fetchFresh, apply }: Options<T>) {
   // O item sumiu enquanto a pessoa editava: recarregar não traz nada.
   const [gone, setGone] = useState(false);
   const [failed, setFailed] = useState(false);
+
+  const clear = useCallback(() => {
+    setConflict(false);
+    setGone(false);
+    setFailed(false);
+  }, []);
 
   async function reload() {
     if (reloading) return;
@@ -47,10 +53,6 @@ export function useConflict<T>({ fetchFresh, apply }: Options<T>) {
       setGone(false);
       setFailed(false);
     },
-    clear: () => {
-      setConflict(false);
-      setGone(false);
-      setFailed(false);
-    },
+    clear,
   };
 }

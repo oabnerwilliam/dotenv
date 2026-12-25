@@ -565,7 +565,7 @@ Cada painel tem a própria consulta; um não espera o outro. A caixa e o `h2` ap
 O foco nunca termina no `body`. Os `h2` de Ambientes, Serviços e Regras têm `tabIndex={-1}`.
 
 ### Teclado e telas estreitas
-- Ordem do Tab, depois da casca: "Renomear", "Arquivar", ações dos ambientes de cima para baixo, "Novo ambiente", ações dos serviços (subir, descer, Editar, Remover), "Novo serviço", chave, padrão, prazo, "Salvar alterações", "Descartar".
+- Ordem do Tab, depois da casca: "Renomear", "Arquivar", ações dos ambientes de cima para baixo, "Novo ambiente", ações dos serviços (subir, descer, Editar, Remover), "Novo serviço"; nas Regras, seção a seção: chave, "Salvar chave", "Descartar"; os interruptores e os status da liberação, "Salvar liberação", "Descartar"; consistência, padrão, prazo, "Salvar", "Descartar".
 - Colunas conforme a largura do **painel**, não da janela: ambientes a partir de 672px, serviços a partir de 768px. Abaixo disso, cada linha empilha nome, valores com rótulo e ações. Textos longos quebram (nunca cortam). Sem rolagem horizontal em 375px e 320px, nem dentro do painel.
 
 ## Board e modal do ambiente (fase 1)
