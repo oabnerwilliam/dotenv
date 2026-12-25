@@ -7,7 +7,13 @@ import { ATLAS, projectsBackend } from '../../../test/projects';
 import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
 import { server } from '../../../test/server';
 import { seedSession } from '../../../test/session';
-import { DEFAULT_RULES, RULES_STATUSES_URL, settingsBackend } from '../../../test/settings';
+import {
+  CODE_CONNECTION,
+  DEFAULT_RULES,
+  RULES_STATUSES_URL,
+  settingsBackend,
+  TRACKER_CONNECTION,
+} from '../../../test/settings';
 
 const OK: RulesStatuses = {
   state: 'ok',
@@ -39,7 +45,8 @@ async function open(
     byStatus: () =>
       rulesPanel.getByRole('switch', { name: 'Liberar quando o ticket mudar de status' }),
     byMerge: () => rulesPanel.getByRole('switch', { name: 'Liberar quando o PR/MR for mesclado' }),
-    save: () => rulesPanel.getByRole('button', { name: 'Salvar alterações' }),
+    saveKey: () => rulesPanel.getByRole('button', { name: 'Salvar chave' }),
+    save: () => rulesPanel.getByRole('button', { name: 'Salvar liberação' }),
     rulesPanel,
   };
 }
@@ -64,7 +71,7 @@ describe('liberação automática', () => {
       app.rulesPanel.getByRole('textbox', { name: 'Chave do projeto no gerenciador de tarefas' }),
       'ACME',
     );
-    await app.user.click(app.save());
+    await app.user.click(app.saveKey());
 
     await waitFor(() => expect(app.backend.writes).toHaveLength(1));
     expect(app.backend.writes[0]!.body).toMatchObject({
@@ -164,7 +171,7 @@ describe('liberação automática', () => {
     ).toBeChecked();
   });
 
-  it('chave digitada ainda não salva: pede para salvar antes de listar', async () => {
+  it('chave só digitada na outra seção não muda a lista: vale a salva', async () => {
     const app = await open({ releaseOnStatus: true, trackerProjectKey: 'ACME' }, OK);
     await app.rulesPanel.findByRole('group', { name: 'Status que liberam' });
 
@@ -174,10 +181,9 @@ describe('liberação automática', () => {
     await app.user.clear(key);
     await app.user.type(key, 'VEGA');
 
-    expect(
-      await app.rulesPanel.findByText('Salve as regras para listar os status desta chave.'),
-    ).toBeInTheDocument();
-    expect(app.rulesPanel.queryByRole('checkbox')).toBeNull();
+    const group = app.rulesPanel.getByRole('group', { name: 'Status que liberam' });
+    expect(within(group).getAllByRole('checkbox')).toHaveLength(OK.statuses.length);
+    expect(app.backend.reads.statuses).toBe(1);
   });
 
   it('o servidor recusa ligar sem status: o erro aparece junto dos chips', async () => {
@@ -217,8 +223,123 @@ describe('liberação automática', () => {
     expect(await app.rulesPanel.findByText(/Só administradores alteram as regras/)).toBeVisible();
     expect(app.byStatus()).toBeDisabled();
     expect(app.byMerge()).toBeDisabled();
-    expect(app.rulesPanel.queryByRole('button', { name: 'Salvar alterações' })).toBeNull();
+    expect(app.rulesPanel.queryByRole('button', { name: /Salvar|Descartar/ })).toBeNull();
     expect(app.rulesPanel.getByRole('checkbox', { name: 'Concluído' })).toBeChecked();
     expect(app.backend.reads.statuses).toBe(0);
+  });
+});
+
+describe('liberação por status sem a chave ou a conexão', () => {
+  const NO_KEY = 'Salve a chave do projeto em “Projeto no gerenciador” para ligar.';
+  const NO_TRACKER =
+    'Este projeto ainda não tem conexão de tarefas. Escolha uma em Configurações > Projeto.';
+
+  async function openWith(rules: Partial<Rules>, tracker: boolean) {
+    seedSession();
+    meAnswers({ ...MEMBER, role: 'admin' });
+    projectsBackend([ATLAS]);
+    const backend = settingsBackend({
+      rules: { ...DEFAULT_RULES, ...rules },
+      statuses: OK,
+      connections: { code: CODE_CONNECTION, tracker: tracker ? TRACKER_CONNECTION : null },
+    });
+    const app = renderApp('/p/atlas/configuracoes/regras');
+    await screen.findByRole('heading', { level: 2, name: 'Liberação automática' });
+    const inside = (name: string) => within(screen.getByRole('region', { name }));
+    return {
+      ...app,
+      backend,
+      release: () => inside('Liberação automática'),
+      key: () => inside('Projeto no gerenciador'),
+      byStatus: () =>
+        inside('Liberação automática').getByRole('switch', {
+          name: 'Liberar quando o ticket mudar de status',
+        }),
+    };
+  }
+
+  /** Desativado sem sair do Tab, com o motivo lido junto. */
+  const isLocked = (toggle: HTMLElement, reason: string) => {
+    expect(toggle).toHaveAttribute('aria-disabled', 'true');
+    expect(toggle).toBeEnabled();
+    expect(toggle).toHaveAccessibleDescription(reason);
+  };
+
+  it('sem chave salva, fica desativado mesmo com a chave digitada; salva, liga e mostra os status', async () => {
+    const app = await openWith({}, true);
+    await waitFor(() => isLocked(app.byStatus(), NO_KEY));
+
+    await app.user.click(app.byStatus());
+    expect(app.byStatus()).not.toBeChecked();
+
+    await app.user.type(app.key().getByRole('textbox'), 'ACME');
+    isLocked(app.byStatus(), NO_KEY);
+
+    await app.user.click(app.key().getByRole('button', { name: 'Salvar chave' }));
+
+    await waitFor(() => expect(app.byStatus()).not.toHaveAttribute('aria-disabled'));
+    expect(app.release().queryByText(NO_KEY)).not.toBeInTheDocument();
+    await app.user.click(app.byStatus());
+    const group = await app.release().findByRole('group', { name: 'Status que liberam' });
+    expect(within(group).getAllByRole('checkbox')).toHaveLength(OK.statuses.length);
+  });
+
+  it.each([
+    ['com a chave salva', { trackerProjectKey: 'ACME' }],
+    ['sem a chave, vale o motivo da conexão', {}],
+  ])('sem conexão de tarefas (%s), fica desativado com o motivo', async (_case, rules) => {
+    const app = await openWith(rules, false);
+
+    await waitFor(() => isLocked(app.byStatus(), NO_TRACKER));
+    expect(app.release().queryByText(NO_KEY)).not.toBeInTheDocument();
+  });
+
+  it('já ligado num projeto que perdeu a conexão, continua podendo ser desligado', async () => {
+    const app = await openWith(
+      { releaseOnStatus: true, releaseStatuses: ['Concluído'], trackerProjectKey: 'ACME' },
+      false,
+    );
+    await waitFor(() => expect(app.backend.reads.statuses).toBe(1));
+    expect(app.byStatus()).not.toHaveAttribute('aria-disabled');
+
+    await app.user.click(app.byStatus());
+
+    expect(app.byStatus()).not.toBeChecked();
+    // Ainda não salvo: dá para voltar atrás.
+    expect(app.byStatus()).not.toHaveAttribute('aria-disabled');
+    await app.user.click(app.release().getByRole('button', { name: 'Salvar liberação' }));
+    await waitFor(() => expect(app.backend.writes).toHaveLength(1));
+    expect(app.backend.writes[0]!.body).toMatchObject({ releaseOnStatus: false });
+  });
+
+  it('ligado sem salvar e a chave apagada na outra seção: a liberação diz por que não salva', async () => {
+    const app = await openWith({ trackerProjectKey: 'ACME' }, true);
+    await app.user.click(app.byStatus());
+    await app.user.click(await app.release().findByRole('checkbox', { name: 'Concluído' }));
+    await app.user.clear(app.key().getByRole('textbox'));
+    await app.user.click(app.key().getByRole('button', { name: 'Salvar chave' }));
+    await waitFor(() => expect(app.key().getByRole('status')).toHaveTextContent('Chave salva.'));
+
+    await app.user.click(app.release().getByRole('button', { name: 'Salvar liberação' }));
+
+    const banner = await app.release().findByRole('alert');
+    expect(banner).toHaveTextContent('Não foi possível salvar a liberação');
+    expect(banner).toHaveTextContent('Informe a chave do projeto para listar os status.');
+    expect(app.backend.writes).toHaveLength(1);
+
+    await app.user.click(app.byStatus());
+    expect(app.release().queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('membro não vê botões e o aviso aparece uma vez só', async () => {
+    seedSession();
+    meAnswers({ ...MEMBER, role: 'member' });
+    projectsBackend([ATLAS]);
+    settingsBackend();
+    renderApp('/p/atlas/configuracoes/regras');
+
+    expect(await screen.findAllByText(/Só administradores alteram as regras/)).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: /Salvar|Descartar/ })).toBeNull();
+    expect(screen.queryByText(NO_KEY)).not.toBeInTheDocument();
   });
 });

@@ -20,16 +20,20 @@ async function openPage(page: SettingsPageSlug = 'regras') {
 
 const panel = () => screen.getByRole('region', { name: 'Regras' });
 
+/** Uma das três seções da página, pelo título. */
+const section = (name: string) => within(screen.getByRole('region', { name }));
+
+// A maior parte dos testes mexe na seção "Branches e reserva", que tem os três tipos de campo.
 function controls() {
-  const rules = within(panel());
+  const rules = section('Branches e reserva');
   return {
     consistency: rules.getByRole('switch', {
       name: 'Validar consistência de branch entre os serviços',
     }),
     pattern: rules.getByRole('textbox', { name: 'Padrão do código do ticket na branch' }),
     duration: rules.getByRole('combobox', { name: 'Prazo padrão da reserva' }),
-    save: rules.getByRole('button', { name: 'Salvar alterações' }),
-    discard: rules.getByRole('button', { name: 'Descartar' }),
+    save: rules.getByRole('button', { name: 'Salvar branches e reserva' }),
+    discard: rules.getByRole('button', { name: 'Descartar branches e reserva' }),
     status: rules.getByRole('status'),
     banner: () => rules.queryByRole('alert'),
   };
@@ -241,7 +245,7 @@ describe('RulesPanel', () => {
     expect(app.backend.writes).toEqual([]);
   });
 
-  it('Salvar envia as três regras e volta a desativar, com o foco no botão', async () => {
+  it('Salvar envia todas as regras e volta a desativar, com o foco no botão', async () => {
     const app = await openRules();
     await app.user.click(app.consistency);
     await app.user.clear(app.pattern);
@@ -432,6 +436,153 @@ describe('RulesPanel', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Projeto não encontrado' }),
     ).toBeInTheDocument();
+  });
+});
+
+describe('RulesPanel: três seções', () => {
+  const TITLES = ['Projeto no gerenciador', 'Liberação automática', 'Branches e reserva'];
+  const keyField = () =>
+    section('Projeto no gerenciador').getByRole('textbox', {
+      name: 'Chave do projeto no gerenciador de tarefas',
+    });
+  const saveKey = () =>
+    section('Projeto no gerenciador').getByRole('button', { name: 'Salvar chave' });
+  const release = () => section('Liberação automática');
+  const byMerge = () =>
+    release().getByRole('switch', { name: 'Liberar quando o PR/MR for mesclado' });
+  const saveRelease = () => release().getByRole('button', { name: 'Salvar liberação' });
+  const bodies = (app: App) =>
+    app.backend.writes.map(({ body }) => body as Rules & { version: number });
+
+  it('mostra os três títulos, na ordem em que um depende do outro', async () => {
+    await openRules();
+
+    expect(
+      within(panel())
+        .getAllByRole('heading', { level: 2 })
+        .map((heading) => heading.textContent),
+    ).toEqual(TITLES);
+  });
+
+  it('salvar uma seção envia o que está salvo nas outras, sem perder o que se digitou nelas', async () => {
+    const app = await openRules();
+    await app.user.type(keyField(), 'ACME');
+    await app.user.type(app.pattern, 'x');
+    await app.user.click(byMerge());
+
+    await app.user.click(saveRelease());
+
+    await waitFor(() =>
+      expect(release().getByRole('status')).toHaveTextContent('Liberação salva.'),
+    );
+    expect(bodies(app)).toEqual([{ ...DEFAULT_RULES, releaseOnMerge: true, version: 0 }]);
+    expect(keyField()).toHaveValue('ACME');
+    expect(app.pattern).toHaveValue(`${DEFAULT_RULES.ticketRegex}x`);
+    isOn(saveKey(), app.save);
+  });
+
+  it('salvar outra seção em seguida leva a versão nova e o que a primeira salvou', async () => {
+    const app = await openRules();
+    await app.user.type(keyField(), 'ACME');
+    await app.user.type(app.pattern, 'x');
+
+    await app.user.click(saveKey());
+    await waitFor(() =>
+      expect(section('Projeto no gerenciador').getByRole('status')).toHaveTextContent(
+        'Chave salva.',
+      ),
+    );
+    await app.user.click(app.save);
+
+    await waitFor(() => expect(app.status).toHaveTextContent('Regras salvas.'));
+    expect(within(panel()).queryByRole('alert')).not.toBeInTheDocument();
+    expect(bodies(app)[1]).toEqual({
+      ...DEFAULT_RULES,
+      trackerProjectKey: 'ACME',
+      ticketRegex: `${DEFAULT_RULES.ticketRegex}x`,
+      version: 1,
+    });
+  });
+
+  it('com um envio em andamento, os botões das outras seções esperam', async () => {
+    const app = await openRules();
+    const held = saveHeld(app.backend);
+    await app.user.type(keyField(), 'ACME');
+    await app.user.type(app.pattern, 'x');
+
+    await app.user.click(app.save);
+    await waitFor(() => expect(app.status).toHaveTextContent('Salvando as regras…'));
+
+    isOff(saveKey());
+    await app.user.click(saveKey());
+    await app.user.type(keyField(), '{Enter}');
+    expect(section('Projeto no gerenciador').getByRole('status')).toBeEmptyDOMElement();
+    held.release();
+    await waitFor(() => expect(app.status).toHaveTextContent('Regras salvas.'));
+    expect(held.bodies).toHaveLength(1);
+    isOn(saveKey());
+  });
+
+  it('outro admin mudou o campo que está em edição: salvar outra seção não o sobrescreve', async () => {
+    const app = await openRules();
+    await app.user.type(app.pattern, 'x');
+    app.backend.set({ rules: { ...DEFAULT_RULES, ticketRegex: 'HY-\\d+' } });
+    await app.client.refetchQueries({ queryKey: ['rules'] });
+    await app.user.type(keyField(), 'ACME');
+    await app.user.click(saveKey());
+    await waitFor(() =>
+      expect(section('Projeto no gerenciador').getByRole('status')).toHaveTextContent(
+        'Chave salva.',
+      ),
+    );
+
+    await app.user.click(app.save);
+
+    const banner = await section('Branches e reserva').findByRole('alert');
+    expect(banner).toHaveTextContent('Outra pessoa alterou as regras');
+    expect(section('Projeto no gerenciador').queryByRole('alert')).not.toBeInTheDocument();
+    await app.user.click(within(banner).getByRole('button', { name: 'Recarregar' }));
+    await waitFor(() => expect(app.pattern).toHaveValue('HY-\\d+'));
+    expect(keyField()).toHaveValue('ACME');
+  });
+
+  it('apagar a chave com a liberação por status salva como ligada é recusado no campo da chave', async () => {
+    const backend = settingsBackend({
+      rules: {
+        ...DEFAULT_RULES,
+        releaseOnStatus: true,
+        releaseStatuses: ['Concluído'],
+        trackerProjectKey: 'ACME',
+      },
+    });
+    const app = await openPage();
+    await within(panel()).findByRole('textbox', { name: 'Padrão do código do ticket na branch' });
+
+    await app.user.clear(keyField());
+    await app.user.click(saveKey());
+
+    await waitFor(() => expect(keyField()).toHaveAttribute('aria-invalid', 'true'));
+    expect(keyField()).toHaveAccessibleDescription(
+      expect.stringContaining('Informe a chave do projeto para listar os status.'),
+    );
+    expect(keyField()).toHaveFocus();
+    expect(backend.writes).toEqual([]);
+  });
+
+  it('sair com alteração em qualquer seção pergunta antes', async () => {
+    const app = await openRules();
+    await app.user.type(keyField(), 'ACME');
+
+    await app.user.click(
+      within(screen.getByRole('complementary', { name: 'Menu lateral' })).getByRole('link', {
+        name: 'Serviços',
+      }),
+    );
+
+    expect(
+      await screen.findByRole('alertdialog', { name: 'Descartar alterações?' }),
+    ).toBeInTheDocument();
+    expect(app.path()).toBe('/p/atlas/configuracoes/regras');
   });
 });
 
