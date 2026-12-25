@@ -72,7 +72,7 @@ Só primitivos e tokens existentes (`Button`, `IconButton`, `Field`, `Select`, `
 - Nome do ambiente: `<EnvName size="inline">`. Nome do serviço: mono 600 13px, como digitado. Posição: mono 13px `fg-muted`, `aria-hidden` (a `<ol>` já informa).
 - Botão de incluir: `Button variant="ghost"` com `w-full border-dashed` e `Plus` 16 (`AddButton`). No limite (prop `blocked`, em serviços e em ambientes): `aria-disabled="true"`, acionamentos ignorados e, abaixo, o motivo em `text-[13.5px] text-fg-muted`, ligado por `aria-describedby`.
 - Vazio: `border-t border-line-subtle pt-4 text-sm text-fg-muted` (o `EmptyState` de página não é usado dentro de painel).
-- Regras: formulário `flex flex-col gap-4`; `Select` numa caixa `max-w-[260px]`; botões em `flex flex-wrap gap-2` (Salvar `flex-auto md:flex-none`); linha de situação como a do convite (`Check` em `livre` no sucesso).
+- Regras: três `Panel` com `h2` (`gap-5` entre eles), cada um com um formulário `flex flex-col gap-4`; `Select` numa caixa `max-w-[260px]`; botões em `flex flex-wrap gap-2` (Salvar `flex-auto md:flex-none`); linha de situação como a do convite (`Check` em `livre` no sucesso). O interruptor desativado usa `readOnly` do `Switch`, com o motivo em 12,5px `fg-muted` ligado por `describedBy`.
 - Esqueletos: ambientes e serviços com três linhas (barra 96×14, tag 56×22, barra 40%, bloco 88×44); regras com duas barras de 48px de altura na largura toda e uma de 260px.
 
 ## EnvName (nome do ambiente)
