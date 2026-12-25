@@ -217,6 +217,48 @@ export class TicketSyncService {
     return read;
   }
 
+  /**
+   * A busca imediata: lê já os tickets dos ambientes que acabaram de ganhar a chave, para o título
+   * e o status chegarem junto dela. Chamar depois do commit de quem a gravou. Não reserva o projeto
+   * nem registra a tentativa: o pedido de leitura (`ticketsTriedAt` nulo) continua, e a rodada
+   * seguinte do agendador lê o projeto inteiro mesmo que esta falhe. Sem regra de liberação: um
+   * ticket recém-preenchido não tem status anterior. Nunca lança.
+   */
+  async readFilled(teamId: string, projectId: string, environmentIds: string[]): Promise<void> {
+    // Consulta automática desligada vale para esta também.
+    if (this.env.TRACKER_SYNC_INTERVAL_SECONDS === 0 || environmentIds.length === 0) return;
+    try {
+      const project = await this.prisma.project.findFirst({
+        where: {
+          id: projectId,
+          teamId,
+          archivedAt: null,
+          trackerConnection: { provider: { in: this.providers.readableTrackerProviderIds() } },
+        },
+        select: { trackerConnectionId: true },
+      });
+      if (!project?.trackerConnectionId) return;
+      const keys = await this.linkedKeys(projectId, environmentIds);
+      if (keys.length === 0) return;
+
+      const { adapter, connection } = await this.connections.openTrackerProvider(
+        teamId,
+        project.trackerConnectionId,
+      );
+      const { answers, failure } = await this.readKeys(adapter, connection, keys);
+      if (failure) {
+        this.logger.warn(
+          `Falha ao buscar os tickets recém-preenchidos do projeto ${projectId}: ${failure}.`,
+        );
+      }
+      await this.save(projectId, teamId, answers, this.clock.now(), null, { only: environmentIds });
+    } catch (caught) {
+      this.logger.warn(
+        `Falha ao buscar os tickets recém-preenchidos do projeto ${projectId}: ${(caught as Error).name}.`,
+      );
+    }
+  }
+
   // Reserva o projeto (uma instância por vez, garantido pelo banco, pela hora do banco) e o lê,
   // como a leitura de deploys faz com cada serviço. `false` se outra instância o reservou antes.
   private async readOne(project: ProjectToRead, report = emptyReport()): Promise<boolean> {
@@ -265,17 +307,41 @@ export class TicketSyncService {
   ): Promise<Reason | null> {
     const { id: projectId, teamId, trackerConnectionId } = project;
     if (!trackerConnectionId) return null;
-    const linked = await this.prisma.environment.findMany({
-      where: { projectId, ...LINKED },
-      select: { ticketKey: true },
-    });
-    const keys = [...new Set(linked.map((env) => env.ticketKey).filter((key) => key !== null))];
+    const keys = await this.linkedKeys(projectId);
     if (keys.length === 0) return null;
 
     const { adapter, connection } = await this.connections.openTrackerProvider(
       teamId,
       trackerConnectionId,
     );
+    const { answers, failure } = await this.readKeys(adapter, connection, keys);
+    const release = await this.releaseRule(project, adapter, connection);
+    // Regra ligada sem a lista de status: ninguém foi conferido para liberar.
+    if (release && release.available === null) {
+      report.failed = true;
+      report.ruleSkipped = true;
+    }
+    const attempt = { claim, keys: new Set(keys), error: failure, ruleSkipped: report.ruleSkipped };
+    report.released.push(...(await this.save(projectId, teamId, answers, now, release, attempt)));
+    return failure;
+  }
+
+  // As chaves distintas dos ambientes ligados do projeto, ou só dos pedidos.
+  private async linkedKeys(projectId: string, only?: string[]): Promise<string[]> {
+    const linked = await this.prisma.environment.findMany({
+      where: { projectId, ...LINKED, ...(only ? { id: { in: only } } : {}) },
+      select: { ticketKey: true },
+    });
+    return [...new Set(linked.map((env) => env.ticketKey).filter((key) => key !== null))];
+  }
+
+  // Pergunta cada chave à plataforma, três por vez, dentro do prazo. Volta o que chegou e o motivo
+  // da primeira falha.
+  private async readKeys(
+    adapter: TrackerProvider,
+    connection: ProviderConnection,
+    keys: string[],
+  ): Promise<{ answers: Answers; failure: Reason | null }> {
     const answers: Answers = new Map();
     let failure: Reason | null = null;
     const readAll = async () => {
@@ -311,17 +377,7 @@ export class TicketSyncService {
       failure ??= 'unavailable';
     }
     // Uma cópia: respostas que chegarem depois do prazo não entram no meio da gravação.
-    const release = await this.releaseRule(project, adapter, connection);
-    // Regra ligada sem a lista de status: ninguém foi conferido para liberar.
-    if (release && release.available === null) {
-      report.failed = true;
-      report.ruleSkipped = true;
-    }
-    const attempt = { claim, keys: new Set(keys), error: failure, ruleSkipped: report.ruleSkipped };
-    report.released.push(
-      ...(await this.save(projectId, teamId, new Map(answers), now, release, attempt)),
-    );
-    return failure;
+    return { answers: new Map(answers), failure };
   }
 
   // A regra de liberação do projeto, ou nulo se está desligada ou incompleta. A lista de status vem
@@ -390,7 +446,8 @@ export class TicketSyncService {
     answers: Answers,
     now: Date,
     release: ReleaseRule | null,
-    attempt: Attempt,
+    // A consulta do projeto registra a tentativa; a busca imediata só grava os ambientes pedidos.
+    scope: Attempt | { only: string[] },
   ): Promise<string[]> {
     // Só devolvida se a transação der certo: nada liberado é anunciado sem estar gravado.
     return this.prisma.$transaction(async (tx) => {
@@ -399,7 +456,7 @@ export class TicketSyncService {
       // trocou o ticket durante a consulta já está gravado e é respeitado.
       await lockProject(tx, teamId, projectId);
       const environments = await tx.environment.findMany({
-        where: { projectId, ...LINKED },
+        where: { projectId, ...LINKED, ...('only' in scope ? { id: { in: scope.only } } : {}) },
         select: {
           id: true,
           name: true,
@@ -485,20 +542,21 @@ export class TicketSyncService {
           if (freed) released.push(environment.name);
         }
       }
+      if ('only' in scope) return released;
       // Um deploy ou o "Usar" pode ter gravado um ticket novo enquanto a consulta andava, e pedido
       // outra leitura: esse pedido continua valendo. Uma chave que falhou estava na lista, então
       // não conta (senão a plataforma seria consultada em laço).
       const entered = environments.some(
-        ({ ticketKey }) => ticketKey !== null && !attempt.keys.has(ticketKey),
+        ({ ticketKey }) => ticketKey !== null && !scope.keys.has(ticketKey),
       );
       // Ainda com o projeto travado: gravada depois, apagaria o pedido de um deploy que chegasse
       // no meio.
       await tx.project.updateMany({
-        where: { id: projectId, ticketsClaimUntil: attempt.claim },
+        where: { id: projectId, ticketsClaimUntil: scope.claim },
         data: {
           ticketsTriedAt: entered ? null : now,
-          ticketsError: attempt.error,
-          ticketsReleaseFailed: attempt.ruleSkipped,
+          ticketsError: scope.error,
+          ticketsReleaseFailed: scope.ruleSkipped,
           ticketsClaimUntil: null,
         },
       });

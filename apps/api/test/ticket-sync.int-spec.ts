@@ -5,6 +5,7 @@ import { ProviderRegistry } from '../src/adapters/registry';
 import { IdentityVerifier } from '../src/auth/identity-verifier';
 import { JWKS } from '../src/auth/token-verifier';
 import { CLOCK, type Clock } from '../src/common/clock';
+import { ENV, type Env } from '../src/config/env';
 import { BASE_URL_RESOLVER } from '../src/connections/connections.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { TicketSyncService } from '../src/tickets/ticket-sync.service';
@@ -563,6 +564,106 @@ describe('consulta periódica dos tickets ligados', () => {
       expect(await reload(env.id)).toMatchObject({ devName: null, devDetected: null });
     });
   });
+  // Chore 08: quem acabou de gravar a chave pede a leitura só daqueles ambientes, sem esperar o
+  // agendador.
+  describe('busca imediata do ticket recém-preenchido', () => {
+    const readFilled = (ids: string[], teamId = teams.a.team.id) =>
+      sync.readFilled(teamId, teams.a.project.id, ids);
+    const filled = async (slug: string, ticketKey: string) => {
+      const created = await environment(slug, ticketKey);
+      return prisma.environment.update({
+        where: { id: created.id },
+        data: { ticketTitle: null, ticketStatus: null },
+      });
+    };
+
+    beforeEach(async () => {
+      await connectTracker(send, teams.a.admin, teams.a.project.slug);
+      fakeTickets.byKey['TAREFA-1'] = {
+        ...fakeTicket('TAREFA-1', 'Corrigir o relatório'),
+        assignee: 'Alex Souza',
+      };
+      fakeTickets.byKey['TAREFA-2'] = fakeTicket('TAREFA-2', 'Exportar a planilha');
+    });
+
+    it('grava título, status e Dev só dos ambientes pedidos', async () => {
+      const asked = await filled('atlas', 'TAREFA-1');
+      const other = await filled('vega', 'TAREFA-2');
+
+      await readFilled([asked.id]);
+
+      expect(fakeTickets.reads).toEqual(['TAREFA-1']);
+      expect(await reload(asked.id)).toMatchObject({
+        ticketTitle: 'Corrigir o relatório',
+        ticketStatus: 'Em teste',
+        devName: 'Alex Souza',
+        devOrigin: 'tracker',
+        version: asked.version + 1,
+      });
+      expect(await reload(other.id)).toMatchObject({ ticketTitle: null, version: other.version });
+      const events = await edited();
+      expect(events).toHaveLength(1);
+      expect(events[0]).toMatchObject({ environmentId: asked.id, origin: 'tracker' });
+    });
+
+    // A rede de segurança: o pedido de leitura do projeto continua para o agendador.
+    it('não registra a tentativa nem usa a reserva do projeto', async () => {
+      const env = await filled('atlas', 'TAREFA-1');
+
+      await readFilled([env.id]);
+
+      expect(await project()).toMatchObject({ ticketsTriedAt: null, ticketsClaimUntil: null });
+      expect(await sync.readDue()).toBe(1);
+    });
+
+    it('plataforma com erro não lança e deixa a chave', async () => {
+      const env = await filled('atlas', 'TAREFA-1');
+      fakeTickets.down = true;
+
+      await expect(readFilled([env.id])).resolves.toBeUndefined();
+
+      expect(await reload(env.id)).toMatchObject({
+        ticketKey: 'TAREFA-1',
+        ticketTitle: null,
+        version: env.version,
+      });
+      expect(await project()).toMatchObject({ ticketsError: null });
+    });
+
+    it('plataforma presa desiste no prazo, sem lançar', async () => {
+      const env = await filled('atlas', 'TAREFA-1');
+      fakeTickets.duringRead = () => new Promise<void>(() => {});
+      sync.readTimeoutMs = 200;
+      try {
+        await expect(readFilled([env.id])).resolves.toBeUndefined();
+      } finally {
+        sync.readTimeoutMs = 90_000;
+      }
+      expect((await reload(env.id)).ticketTitle).toBeNull();
+    });
+
+    it('não consulta com a equipe errada', async () => {
+      const env = await filled('atlas', 'TAREFA-1');
+
+      await readFilled([env.id], teams.b.team.id);
+
+      expect(fakeTickets.reads).toEqual([]);
+      expect((await reload(env.id)).ticketTitle).toBeNull();
+    });
+
+    it('com a consulta automática desligada, não consulta', async () => {
+      const env = await filled('atlas', 'TAREFA-1');
+      const config = app.get<Env>(ENV);
+      config.TRACKER_SYNC_INTERVAL_SECONDS = 0;
+      try {
+        await readFilled([env.id]);
+      } finally {
+        config.TRACKER_SYNC_INTERVAL_SECONDS = 300;
+      }
+      expect(fakeTickets.reads).toEqual([]);
+    });
+  });
+
   describe('liberação pelo status do ticket (história 12)', () => {
     const DONE = 'Concluído';
 
