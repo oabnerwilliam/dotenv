@@ -296,6 +296,51 @@ describe('consulta periódica dos tickets ligados', () => {
     expect(await edited()).toHaveLength(0);
   });
 
+  const project = () => prisma.project.findUniqueOrThrow({ where: { id: teams.a.project.id } });
+
+  // Chore 09: a consulta que já andava não tinha a chave que entrou no meio; ao terminar, ela não
+  // pode apagar o pedido de nova leitura.
+  it('ticket que entra durante a consulta é lido na rodada seguinte', async () => {
+    await connectTracker(send, teams.a.admin, teams.a.project.slug);
+    await environment('atlas', 'TAREFA-1');
+    const late = await environment('vega', null);
+    fakeTickets.byKey['TAREFA-2'] = fakeTicket('TAREFA-2', 'Exportar a planilha');
+    // O que um deploy faz: grava a chave e pede a leitura do projeto.
+    fakeTickets.duringRead = async () => {
+      fakeTickets.duringRead = null;
+      await prisma.environment.update({
+        where: { id: late.id },
+        data: { ticketKey: 'TAREFA-2', ticketTitle: null, ticketStatus: null },
+      });
+      await prisma.project.update({
+        where: { id: teams.a.project.id },
+        data: { ticketsTriedAt: null },
+      });
+    };
+
+    expect(await sync.readDue()).toBe(1);
+    expect(await project()).toMatchObject({ ticketsTriedAt: null, ticketsClaimUntil: null });
+
+    expect(await sync.readDue()).toBe(1);
+    expect(await reload(late.id)).toMatchObject({
+      ticketTitle: 'Exportar a planilha',
+      ticketStatus: 'Em teste',
+    });
+    expect(await project()).toMatchObject({ ticketsTriedAt: START });
+  });
+
+  // Só chave que não estava na consulta conta como "entrou no meio": uma recusada estava, e pedir
+  // nova leitura por ela consultaria a plataforma em laço.
+  it('chave que a plataforma não acha não pede nova leitura', async () => {
+    await connectTracker(send, teams.a.admin, teams.a.project.slug);
+    await environment('atlas', 'TAREFA-9');
+
+    expect(await sync.readDue()).toBe(1);
+
+    expect(await project()).toMatchObject({ ticketsTriedAt: START });
+    expect(await sync.readDue()).toBe(0);
+  });
+
   it('plataforma fora do ar grava o motivo e não muda nada', async () => {
     await connectTracker(send, teams.a.admin, teams.a.project.slug);
     const env = await environment('atlas', 'TAREFA-1');

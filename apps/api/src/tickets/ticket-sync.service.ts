@@ -59,6 +59,16 @@ const emptyReport = (): Report => ({ released: [], failed: false, ruleSkipped: f
 // Prazo para a plataforma listar os status do projeto.
 const STATUSES_TIMEOUT_MS = 15_000;
 
+// O que a consulta do projeto registra da própria tentativa, junto do que gravou nos ambientes.
+interface Attempt {
+  /** A reserva desta consulta. */
+  claim: Date;
+  /** As chaves que ela foi ler. */
+  keys: ReadonlySet<string>;
+  error: Reason | null;
+  ruleSkipped: boolean;
+}
+
 // O que a plataforma disse de cada chave: o título, o status e o responsável (já limpos) ou nulo se
 // o ticket não existe mais. Chave que falhou não entra.
 type Answers = Map<
@@ -223,7 +233,7 @@ export class TicketSyncService {
 
     let error: Reason | null = null;
     try {
-      error = await this.read(project, now, report);
+      error = await this.read(project, now, claim, report);
     } catch (caught) {
       error = reasonOf(caught);
       this.logger.warn(
@@ -231,7 +241,8 @@ export class TicketSyncService {
       );
     }
     if (error) report.failed = true;
-    // Sempre libera a reserva e registra a tentativa, se ela ainda é desta consulta.
+    // Sempre libera a reserva e registra a tentativa, se ela ainda é desta consulta. Quem chegou a
+    // gravar já fez isso dentro da transação, e aqui não acha mais a reserva.
     await this.prisma.project.updateMany({
       where: { id: project.id, ticketsClaimUntil: claim },
       data: {
@@ -246,7 +257,12 @@ export class TicketSyncService {
 
   // Lê as chaves e grava o que mudou. Devolve o motivo da primeira falha (o que deu certo é
   // gravado mesmo assim) ou nulo.
-  private async read(project: ProjectToRead, now: Date, report: Report): Promise<Reason | null> {
+  private async read(
+    project: ProjectToRead,
+    now: Date,
+    claim: Date,
+    report: Report,
+  ): Promise<Reason | null> {
     const { id: projectId, teamId, trackerConnectionId } = project;
     if (!trackerConnectionId) return null;
     const linked = await this.prisma.environment.findMany({
@@ -301,7 +317,10 @@ export class TicketSyncService {
       report.failed = true;
       report.ruleSkipped = true;
     }
-    report.released.push(...(await this.save(projectId, teamId, new Map(answers), now, release)));
+    const attempt = { claim, keys: new Set(keys), error: failure, ruleSkipped: report.ruleSkipped };
+    report.released.push(
+      ...(await this.save(projectId, teamId, new Map(answers), now, release, attempt)),
+    );
     return failure;
   }
 
@@ -371,6 +390,7 @@ export class TicketSyncService {
     answers: Answers,
     now: Date,
     release: ReleaseRule | null,
+    attempt: Attempt,
   ): Promise<string[]> {
     // Só devolvida se a transação der certo: nada liberado é anunciado sem estar gravado.
     return this.prisma.$transaction(async (tx) => {
@@ -465,6 +485,23 @@ export class TicketSyncService {
           if (freed) released.push(environment.name);
         }
       }
+      // Um deploy ou o "Usar" pode ter gravado um ticket novo enquanto a consulta andava, e pedido
+      // outra leitura: esse pedido continua valendo. Uma chave que falhou estava na lista, então
+      // não conta (senão a plataforma seria consultada em laço).
+      const entered = environments.some(
+        ({ ticketKey }) => ticketKey !== null && !attempt.keys.has(ticketKey),
+      );
+      // Ainda com o projeto travado: gravada depois, apagaria o pedido de um deploy que chegasse
+      // no meio.
+      await tx.project.updateMany({
+        where: { id: projectId, ticketsClaimUntil: attempt.claim },
+        data: {
+          ticketsTriedAt: entered ? null : now,
+          ticketsError: attempt.error,
+          ticketsReleaseFailed: attempt.ruleSkipped,
+          ticketsClaimUntil: null,
+        },
+      });
       return released;
     });
   }
