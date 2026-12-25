@@ -733,7 +733,6 @@ describe('consulta periódica dos tickets ligados', () => {
         ...fakeTicket('TAREFA-1', 'Corrigir o relatório'),
         assignee: 'Alex Souza',
       };
-      fakeTickets.byKey['TAREFA-2'] = fakeTicket('TAREFA-2', 'Exportar a planilha');
     });
 
     // O outro tem a mesma chave: gravá-lo aqui, sem a regra de liberação, faria a consulta
