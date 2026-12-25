@@ -185,7 +185,8 @@ describe('ticket ligado ao gerenciador', () => {
 
       expect(res.status).toBe(200);
       expect(await ticketOf()).toMatchObject({ ticketKey: 'TAREFA-1', ticketOrigin: 'tracker' });
-      // Só a chave: título e status vêm da consulta periódica, não de uma leitura na hora.
+      // Só a chave: com a consulta automática desligada (o padrão dos testes) não há busca na hora
+      // (a busca ligada está em `ticket-sync.int-spec.ts`).
       expect(fakeTickets.reads).toEqual([]);
       const project = await prisma.project.findUniqueOrThrow({ where: { id: teams.a.project.id } });
       expect(project.ticketsTriedAt).toBeNull();

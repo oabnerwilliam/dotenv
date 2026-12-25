@@ -70,12 +70,16 @@ export class ObservationApplier {
     private readonly expiration: ExpirationService,
   ) {}
 
+  /**
+   * Devolve os ambientes que ganharam um ticket ligado ao gerenciador: quem chama busca o título e
+   * o status deles depois do commit (`TicketSyncService.readFilled`).
+   */
   async apply(
     tx: Prisma.TransactionClient,
     projectId: string,
     observations: SavedObservation[],
     now: Date,
-  ): Promise<void> {
+  ): Promise<string[]> {
     const usable = observations
       .filter(
         (
@@ -91,7 +95,7 @@ export class ObservationApplier {
       )
       // Na ordem em que aconteceram: a mais nova fica por último e vence.
       .sort((a, b) => a.deployedAt.getTime() - b.deployedAt.getTime());
-    if (usable.length === 0) return;
+    if (usable.length === 0) return [];
 
     const environmentIds = [...new Set(usable.map((observation) => observation.environmentId))];
     const serviceIds = [...new Set(usable.map((observation) => observation.serviceId))];
@@ -193,7 +197,7 @@ export class ObservationApplier {
 
     await this.markInUse(tx, projectId, effective, pending, bumped, now);
     await this.forgetOnFree(tx, projectId, latest, now);
-    await this.fillTickets(tx, projectId, pending, bumped);
+    const filled = await this.fillTickets(tx, projectId, pending, bumped);
 
     for (const { observation, changes } of pending) {
       await this.events.record(tx, {
@@ -207,6 +211,7 @@ export class ObservationApplier {
         dedupeKey: `observation:${observation.id}`,
       });
     }
+    return filled;
   }
 
   // A base deployada num ambiente que continua livre é o ambiente no neutro: a branch lembrada
@@ -216,7 +221,10 @@ export class ObservationApplier {
     projectId: string,
     latest: ReadonlyMap<
       string,
-      { observation: { environmentId: string; serviceId: string; branch: string }; baseBranch: string }
+      {
+        observation: { environmentId: string; serviceId: string; branch: string };
+        baseBranch: string;
+      }
     >,
     now: Date,
   ): Promise<void> {
@@ -302,19 +310,20 @@ export class ObservationApplier {
   // Ticket pela branch deployada (história 19): só nos ambientes cujo visível (branch ou data)
   // mudou agora, e só se estiverem sem ticket. Um deploy que só mudou o detectado (serviço manual)
   // não conta: nada visível mudou. As branches já gravadas acima são lidas de novo, na transação.
-  // Com uma conexão de tarefas que a API sabe ler, o ticket segue o gerenciador (`tracker`) e a
-  // consulta periódica (história 11) traz título e status na próxima rodada do agendador.
+  // Com uma conexão de tarefas que a API sabe ler, o ticket segue o gerenciador (`tracker`): os ids
+  // desses ambientes voltam, para a busca imediata do título e do status, e a consulta periódica
+  // (história 11) fica pedida como rede de segurança.
   private async fillTickets(
     tx: Prisma.TransactionClient,
     projectId: string,
     pending: { observation: SavedObservation & { environmentId: string }; changes: Change[] }[],
     bumped: ReadonlySet<string>,
-  ): Promise<void> {
+  ): Promise<string[]> {
     // Candidatos: os eventos que mudaram o visível. A mudança de uso (`usage`) sozinha não conta.
     const changedVisible = pending.filter((entry) =>
       entry.changes.some((change) => change.field === 'branch' || change.field === 'deployedAt'),
     );
-    if (changedVisible.length === 0) return;
+    if (changedVisible.length === 0) return [];
 
     const environmentIds = [
       ...new Set(changedVisible.map((entry) => entry.observation.environmentId)),
@@ -360,7 +369,7 @@ export class ObservationApplier {
         observation.branch === baseOf.get(observation.serviceId);
       if (!onlyBaseDate) lastVisibleEvent.set(observation.environmentId, entry);
     }
-    if (lastVisibleEvent.size === 0) return;
+    if (lastVisibleEvent.size === 0) return [];
 
     const extract = createTicketExtractor(project.ticketRegex);
     const provider = project.trackerConnection?.provider;
@@ -370,7 +379,7 @@ export class ObservationApplier {
       rows.map((row) => [`${row.environmentId}:${row.serviceId}`, row.branch]),
     );
 
-    let filled = false;
+    const filled: string[] = [];
     for (const environment of environments) {
       const entry = lastVisibleEvent.get(environment.id);
       if (!entry) continue;
@@ -410,13 +419,13 @@ export class ObservationApplier {
       });
       if (count === 0) continue;
       entry.changes.push({ field: 'ticketKey', from: null, to: key });
-      filled = true;
+      filled.push(environment.id);
     }
 
     // A consulta dos tickets passa a valer já: o agendador pega o projeto na próxima volta.
-    if (filled && followsTracker) {
-      await tx.project.update({ where: { id: projectId }, data: { ticketsTriedAt: null } });
-    }
+    if (filled.length === 0 || !followsTracker) return [];
+    await tx.project.update({ where: { id: projectId }, data: { ticketsTriedAt: null } });
+    return filled;
   }
 }
 

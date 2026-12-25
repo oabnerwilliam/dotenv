@@ -1,6 +1,6 @@
 # Fix 09 — A consulta de tickets não apaga o pedido de nova leitura
 
-**Estado:** a implementar · **Branch:** `fix/f2-ticketsync-reset-no-meio` · **Depende de:** 11, 19 · **Spec:** fase 2, ticket do gerenciador · **Tela:** sem mudança · **Origem:** relato do usuário em 2026-12-10 · **Irmã de:** [chore 08](08-titulo-do-ticket-junto-da-chave.md)
+**Estado:** concluída (2026-12-25, [PR #157](https://github.com/oabnerwilliam/dotenv/pull/157)) · **Branch:** `fix/f2-titulo-ticket-junto-da-chave` (no PR da [08](08-titulo-do-ticket-junto-da-chave.md)) · **Depende de:** 11, 19 · **Spec:** fase 2, ticket do gerenciador · **Tela:** sem mudança · **Origem:** relato do usuário em 2026-12-10 · **Irmã de:** [chore 08](08-titulo-do-ticket-junto-da-chave.md)
 
 ## O problema
 
@@ -45,9 +45,9 @@ A mesma corrida existe na troca da conexão de tarefas (`project-connections.ser
 
 ## Critérios de aceite
 
-- [ ] Ticket que entra durante uma consulta é lido na rodada seguinte do agendador, sem esperar o intervalo cheio.
-- [ ] Falha da plataforma continua respeitando o intervalo.
-- [ ] Portões verdes e parecer do revisor.
+- [x] Ticket que entra durante uma consulta é lido na rodada seguinte do agendador, sem esperar o intervalo cheio.
+- [x] Falha da plataforma continua respeitando o intervalo.
+- [x] Portões verdes e parecer do revisor.
 
 ## Plano de implementação
 

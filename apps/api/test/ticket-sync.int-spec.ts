@@ -5,13 +5,22 @@ import { ProviderRegistry } from '../src/adapters/registry';
 import { IdentityVerifier } from '../src/auth/identity-verifier';
 import { JWKS } from '../src/auth/token-verifier';
 import { CLOCK, type Clock } from '../src/common/clock';
+import { ENV, type Env } from '../src/config/env';
 import { BASE_URL_RESOLVER } from '../src/connections/connections.service';
+import { DeployReaderService } from '../src/deploy-reader/deploy-reader.service';
+import { EnvironmentsService } from '../src/environments/environments.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { TicketSyncService } from '../src/tickets/ticket-sync.service';
 import { createApp } from './create-app';
 import { apiClient } from './support/api-client';
 import { createIdentityStub, createTestAuth } from './support/auth';
-import { fakeProviders, fakeStatuses, fakeTicket, fakeTickets } from './support/fake-providers';
+import {
+  fakeDeployments,
+  fakeProviders,
+  fakeStatuses,
+  fakeTicket,
+  fakeTickets,
+} from './support/fake-providers';
 import { resetDb } from './support/reset-db';
 import { connectTracker } from './support/tracker';
 import { createTwoTeams } from './support/two-teams';
@@ -60,6 +69,7 @@ describe('consulta periódica dos tickets ligados', () => {
     now = START;
     fakeTickets.reset();
     fakeStatuses.reset();
+    fakeDeployments.byRepository = {};
     fakeTickets.byKey = { 'TAREFA-1': fakeTicket('TAREFA-1', 'Corrigir o relatório') };
   });
 
@@ -93,6 +103,7 @@ describe('consulta periódica dos tickets ligados', () => {
   }
   const reload = (id: string) => prisma.environment.findUniqueOrThrow({ where: { id } });
   const edited = () => prisma.event.findMany({ where: { type: 'edited' } });
+  const project = () => prisma.project.findUniqueOrThrow({ where: { id: teams.a.project.id } });
 
   it('atualiza título e status, sobe a versão e grava "Editado" com origem Tarefas', async () => {
     await connectTracker(send, teams.a.admin, teams.a.project.slug);
@@ -125,55 +136,26 @@ describe('consulta periódica dos tickets ligados', () => {
     });
   });
 
-  // História 19: o deploy numa branch com ticket preenche o ambiente vazio, e com a conexão de
-  // tarefas o ticket segue o gerenciador; a consulta seguinte traz título e status.
-  it('ticket vindo de um deploy segue o gerenciador e é lido na próxima rodada', async () => {
-    await connectTracker(send, teams.a.admin, teams.a.project.slug);
-    const env = await prisma.environment.create({
-      data: { projectId: teams.a.project.id, name: 'atlas', slug: 'atlas', type: 'internal' },
-    });
-    await prisma.service.create({
-      data: { projectId: teams.a.project.id, name: 'api', baseBranch: 'main', order: 0 },
-    });
-    // A rodada anterior acabou de passar: sem o deploy, o projeto só voltaria daqui a 5 minutos.
-    await prisma.project.update({
-      where: { id: teams.a.project.id },
-      data: { ticketsTriedAt: START },
-    });
-    const generated = await send(
-      teams.a.admin,
-      'post',
-      `/projects/${teams.a.project.slug}/pipeline-notice/token`,
-      { replace: true },
-    );
-    expect(generated.status).toBe(200);
-    const notice = await request(app.getHttpServer())
-      .post('/ingest/deploys')
-      .set('Authorization', `Bearer ${generated.body.token as string}`)
-      .send({ environment: 'atlas', service: 'api', branch: 'feat/TAREFA-1-relatorio' });
-    expect(notice.status).toBe(202);
+  // A plataforma de tarefas só responde quando o teste mandar.
+  function holdPlatform() {
+    let answer!: () => void;
+    const gate = new Promise<void>((resolve) => (answer = resolve));
+    fakeTickets.duringRead = () => gate;
+    return answer;
+  }
 
-    expect(await reload(env.id)).toMatchObject({
-      ticketKey: 'TAREFA-1',
-      ticketTitle: null,
-      ticketStatus: null,
-      ticketOrigin: 'tracker',
-    });
-    expect(
-      (await prisma.project.findUniqueOrThrow({ where: { id: teams.a.project.id } }))
-        .ticketsTriedAt,
-    ).toBeNull();
+  // A busca imediata dos deploys corre em segundo plano: devolve como esperar a que foi disparada.
+  function watchBackground() {
+    const spy = jest.spyOn(sync, 'readFilled');
+    return async () => {
+      expect(spy).toHaveBeenCalled();
+      await Promise.all(spy.mock.results.map((result) => result.value as Promise<void>));
+    };
+  }
+  afterEach(() => jest.restoreAllMocks());
 
-    expect(await sync.readDue()).toBe(1);
-    expect(await reload(env.id)).toMatchObject({
-      ticketTitle: 'Corrigir o relatório',
-      ticketStatus: 'Em teste',
-      ticketOrigin: 'tracker',
-    });
-  });
-
-  // Chore 07: o redeploy da mesma branch só muda a data; o ticket apagado à mão volta mesmo assim.
-  it('redeploy idêntico com o ticket apagado à mão: o ticket volta e a consulta é pedida de novo', async () => {
+  // Um ambiente vazio, um serviço e o aviso do pipeline de uma branch com ticket.
+  async function pipeline() {
     await connectTracker(send, teams.a.admin, teams.a.project.slug);
     const env = await prisma.environment.create({
       data: { projectId: teams.a.project.id, name: 'atlas', slug: 'atlas', type: 'internal' },
@@ -188,7 +170,7 @@ describe('consulta periódica dos tickets ligados', () => {
       { replace: true },
     );
     expect(generated.status).toBe(200);
-    const notify = (deployedAt: string) =>
+    const notify = (extra: object = {}) =>
       request(app.getHttpServer())
         .post('/ingest/deploys')
         .set('Authorization', `Bearer ${generated.body.token as string}`)
@@ -196,12 +178,62 @@ describe('consulta periódica dos tickets ligados', () => {
           environment: 'atlas',
           service: 'api',
           branch: 'feat/TAREFA-1-relatorio',
-          commit: 'abc1234',
-          deployedAt,
+          ...extra,
         });
-    expect((await notify('2026-12-06T11:00:00Z')).status).toBe(202);
+    return { env, notify };
+  }
+
+  const read = { ticketTitle: 'Corrigir o relatório', ticketStatus: 'Em teste' };
+  const onlyKey = {
+    ticketKey: 'TAREFA-1',
+    ticketTitle: null,
+    ticketStatus: null,
+    ticketOrigin: 'tracker',
+  };
+
+  // História 19 e chore 08: o deploy preenche a chave, e o título e o status são buscados na hora.
+  it('ticket de um aviso: responde sem esperar a plataforma, e o título chega sem o agendador', async () => {
+    const { env, notify } = await pipeline();
+    // A rodada anterior acabou de passar: sem o deploy, o projeto só voltaria daqui a 5 minutos.
+    await prisma.project.update({
+      where: { id: teams.a.project.id },
+      data: { ticketsTriedAt: START },
+    });
+    const finished = watchBackground();
+    const answer = holdPlatform();
+
+    expect((await notify()).status).toBe(202);
+    expect(await reload(env.id)).toMatchObject(onlyKey);
+
+    answer();
+    await finished();
+    expect(await reload(env.id)).toMatchObject({ ...read, ticketOrigin: 'tracker' });
+    // A rodada seguinte ainda lê o projeto inteiro.
+    expect((await project()).ticketsTriedAt).toBeNull();
+  });
+
+  it('plataforma de tarefas fora do ar não impede o aviso, e o agendador tenta depois', async () => {
+    const { env, notify } = await pipeline();
+    const finished = watchBackground();
+    fakeTickets.down = true;
+
+    expect((await notify()).status).toBe(202);
+    await finished();
+    expect(await reload(env.id)).toMatchObject(onlyKey);
+
+    fakeTickets.down = false;
     expect(await sync.readDue()).toBe(1);
-    expect(await reload(env.id)).toMatchObject({ ticketKey: 'TAREFA-1', ticketStatus: 'Em teste' });
+    expect(await reload(env.id)).toMatchObject(read);
+  });
+
+  // Chore 07: o redeploy da mesma branch só muda a data; o ticket apagado à mão volta mesmo assim.
+  it('redeploy idêntico com o ticket apagado à mão: o ticket volta e é buscado de novo', async () => {
+    const { env, notify } = await pipeline();
+    const finished = watchBackground();
+    const at = (deployedAt: string) => ({ commit: 'abc1234', deployedAt });
+    expect((await notify(at('2026-12-06T11:00:00Z'))).status).toBe(202);
+    await finished();
+    expect(await reload(env.id)).toMatchObject({ ticketKey: 'TAREFA-1', ...read });
 
     // A pessoa apaga o ticket, mantém as branches e o deploy da mesma branch e commit se repete.
     await prisma.environment.update({
@@ -212,22 +244,143 @@ describe('consulta periódica dos tickets ligados', () => {
       where: { id: teams.a.project.id },
       data: { ticketsTriedAt: START },
     });
-    expect((await notify('2026-12-06T12:00:00Z')).status).toBe(202);
+    expect((await notify(at('2026-12-06T12:00:00Z'))).status).toBe(202);
+    await finished();
 
-    expect(await reload(env.id)).toMatchObject({
-      ticketKey: 'TAREFA-1',
-      ticketTitle: null,
-      ticketStatus: null,
-      ticketOrigin: 'tracker',
+    expect(await reload(env.id)).toMatchObject({ ticketKey: 'TAREFA-1', ...read });
+    expect((await project()).ticketsTriedAt).toBeNull();
+  });
+
+  it('ticket da leitura do código também é buscado sem o agendador', async () => {
+    const tracker = await connectTracker(send, teams.a.admin, teams.a.project.slug);
+    const code = await send(teams.a.admin, 'post', '/connections', {
+      kind: 'code',
+      provider: 'falsa_codigo',
+      name: 'Código da equipe',
+      baseUrl: null,
+      token: 'valido',
     });
-    expect(
-      (await prisma.project.findUniqueOrThrow({ where: { id: teams.a.project.id } }))
-        .ticketsTriedAt,
-    ).toBeNull();
-    expect(await sync.readDue()).toBe(1);
-    expect(await reload(env.id)).toMatchObject({
-      ticketTitle: 'Corrigir o relatório',
-      ticketStatus: 'Em teste',
+    expect(code.status).toBe(201);
+    const chosen = await send(
+      teams.a.admin,
+      'put',
+      `/projects/${teams.a.project.slug}/connections`,
+      { codeConnectionId: code.body.id as string, trackerConnectionId: tracker },
+    );
+    expect(chosen.status).toBe(200);
+    const env = await prisma.environment.create({
+      data: { projectId: teams.a.project.id, name: 'atlas', slug: 'atlas', type: 'internal' },
+    });
+    await prisma.service.create({
+      data: {
+        projectId: teams.a.project.id,
+        name: 'api',
+        repositoryExternalId: 'acme/atlas-server',
+        baseBranch: 'main',
+        order: 0,
+      },
+    });
+    fakeDeployments.byRepository['acme/atlas-server'] = [
+      {
+        externalId: '1',
+        environment: 'atlas',
+        branch: 'feat/TAREFA-1-relatorio',
+        commit: 'a'.repeat(40),
+        deployedAt: '2026-12-09T11:30:00.000Z',
+      },
+    ];
+    const finished = watchBackground();
+
+    expect(await app.get(DeployReaderService).readDue()).toBe(1);
+    await finished();
+
+    expect(await reload(env.id)).toMatchObject({ ticketKey: 'TAREFA-1', ...read });
+  });
+
+  // Chore 08: o "Usar" espera um pouco pelo título e pelo status do ticket que ele preenche.
+  describe('"Usar" um ambiente sem ticket', () => {
+    let environments: EnvironmentsService;
+    let env: { id: string; version: number };
+
+    beforeEach(async () => {
+      environments = app.get(EnvironmentsService);
+      await connectTracker(send, teams.a.admin, teams.a.project.slug);
+      env = await prisma.environment.create({
+        data: {
+          projectId: teams.a.project.id,
+          name: 'atlas',
+          slug: 'atlas',
+          type: 'internal',
+          devName: 'Ana',
+        },
+      });
+      const service = await prisma.service.create({
+        data: { projectId: teams.a.project.id, name: 'api', baseBranch: 'main', order: 0 },
+      });
+      await prisma.environmentService.create({
+        data: {
+          environmentId: env.id,
+          serviceId: service.id,
+          branch: 'feat/TAREFA-1-relatorio',
+        },
+      });
+    });
+    afterEach(() => {
+      environments.useWaitMs = 3_000;
+    });
+
+    const use = () =>
+      send(teams.a.member, 'post', `/projects/${teams.a.project.slug}/environments/atlas/use`, {
+        expectedReservationId: null,
+        version: env.version,
+      });
+
+    it('responde já com o título e o status', async () => {
+      const res = await use();
+
+      expect(res.status).toBe(200);
+      expect(res.body.ticket).toMatchObject({
+        key: 'TAREFA-1',
+        title: 'Corrigir o relatório',
+        status: 'Em teste',
+      });
+      // A versão devolvida é a gravada: a próxima ação da pessoa não cai em conflito.
+      expect(res.body.version).toBe((await reload(env.id)).version);
+    });
+
+    it('plataforma lenta: responde só com a chave, e o título é gravado depois', async () => {
+      environments.useWaitMs = 200;
+      const finished = watchBackground();
+      const answer = holdPlatform();
+
+      const res = await use();
+
+      expect(res.status).toBe(200);
+      expect(res.body.ticket).toMatchObject({ key: 'TAREFA-1', title: null, status: null });
+      answer();
+      await finished();
+      expect(await reload(env.id)).toMatchObject(read);
+    });
+
+    it('plataforma fora do ar não impede o "Usar"', async () => {
+      fakeTickets.down = true;
+
+      const res = await use();
+
+      expect(res.status).toBe(200);
+      expect(res.body.ticket).toMatchObject({ key: 'TAREFA-1', title: null });
+      expect(await reload(env.id)).toMatchObject({ usage: 'in_use', ...onlyKey });
+    });
+
+    it('ambiente arquivado enquanto a busca corre: o "Usar" feito ainda responde', async () => {
+      fakeTickets.duringRead = async () => {
+        await prisma.environment.update({ where: { id: env.id }, data: { archivedAt: START } });
+      };
+
+      const res = await use();
+
+      expect(res.status).toBe(200);
+      expect(res.body.ticket).toMatchObject({ key: 'TAREFA-1' });
     });
   });
 
@@ -294,6 +447,49 @@ describe('consulta periódica dos tickets ligados', () => {
     await sync.readDue();
     expect(await reload(env.id)).toMatchObject({ ticketKey: 'AC-7', ticketTitle: 'Outro' });
     expect(await edited()).toHaveLength(0);
+  });
+
+  // Chore 09: a consulta que já andava não tinha a chave que entrou no meio; ao terminar, ela não
+  // pode apagar o pedido de nova leitura.
+  it('ticket que entra durante a consulta é lido na rodada seguinte', async () => {
+    await connectTracker(send, teams.a.admin, teams.a.project.slug);
+    await environment('atlas', 'TAREFA-1');
+    const late = await environment('vega', null);
+    fakeTickets.byKey['TAREFA-2'] = fakeTicket('TAREFA-2', 'Exportar a planilha');
+    // O que um deploy faz: grava a chave e pede a leitura do projeto.
+    fakeTickets.duringRead = async () => {
+      fakeTickets.duringRead = null;
+      await prisma.environment.update({
+        where: { id: late.id },
+        data: { ticketKey: 'TAREFA-2', ticketTitle: null, ticketStatus: null },
+      });
+      await prisma.project.update({
+        where: { id: teams.a.project.id },
+        data: { ticketsTriedAt: null },
+      });
+    };
+
+    expect(await sync.readDue()).toBe(1);
+    expect(await project()).toMatchObject({ ticketsTriedAt: null, ticketsClaimUntil: null });
+
+    expect(await sync.readDue()).toBe(1);
+    expect(await reload(late.id)).toMatchObject({
+      ticketTitle: 'Exportar a planilha',
+      ticketStatus: 'Em teste',
+    });
+    expect(await project()).toMatchObject({ ticketsTriedAt: START });
+  });
+
+  // Só chave que não estava na consulta conta como "entrou no meio": uma recusada estava, e pedir
+  // nova leitura por ela consultaria a plataforma em laço.
+  it('chave que a plataforma não acha não pede nova leitura', async () => {
+    await connectTracker(send, teams.a.admin, teams.a.project.slug);
+    await environment('atlas', 'TAREFA-9');
+
+    expect(await sync.readDue()).toBe(1);
+
+    expect(await project()).toMatchObject({ ticketsTriedAt: START });
+    expect(await sync.readDue()).toBe(0);
   });
 
   it('plataforma fora do ar grava o motivo e não muda nada', async () => {
@@ -518,6 +714,107 @@ describe('consulta periódica dos tickets ligados', () => {
       expect(await reload(env.id)).toMatchObject({ devName: null, devDetected: null });
     });
   });
+  // Chore 08: quem acabou de gravar a chave pede a leitura só daqueles ambientes, sem esperar o
+  // agendador.
+  describe('busca imediata do ticket recém-preenchido', () => {
+    const readFilled = (ids: string[], teamId = teams.a.team.id) =>
+      sync.readFilled(teamId, teams.a.project.id, ids);
+    const filled = async (slug: string, ticketKey: string) => {
+      const created = await environment(slug, ticketKey);
+      return prisma.environment.update({
+        where: { id: created.id },
+        data: { ticketTitle: null, ticketStatus: null },
+      });
+    };
+
+    beforeEach(async () => {
+      await connectTracker(send, teams.a.admin, teams.a.project.slug);
+      fakeTickets.byKey['TAREFA-1'] = {
+        ...fakeTicket('TAREFA-1', 'Corrigir o relatório'),
+        assignee: 'Alex Souza',
+      };
+    });
+
+    // O outro tem a mesma chave: gravá-lo aqui, sem a regra de liberação, faria a consulta
+    // periódica não ver a mudança de status dele, e ele nunca seria liberado.
+    it('grava título, status e Dev só dos ambientes pedidos', async () => {
+      const asked = await filled('atlas', 'TAREFA-1');
+      const other = await filled('vega', 'TAREFA-1');
+
+      await readFilled([asked.id]);
+
+      expect(fakeTickets.reads).toEqual(['TAREFA-1']);
+      expect(await reload(asked.id)).toMatchObject({
+        ticketTitle: 'Corrigir o relatório',
+        ticketStatus: 'Em teste',
+        devName: 'Alex Souza',
+        devOrigin: 'tracker',
+        version: asked.version + 1,
+      });
+      expect(await reload(other.id)).toMatchObject({ ticketTitle: null, version: other.version });
+      const events = await edited();
+      expect(events).toHaveLength(1);
+      expect(events[0]).toMatchObject({ environmentId: asked.id, origin: 'tracker' });
+    });
+
+    // A rede de segurança: o pedido de leitura do projeto continua para o agendador.
+    it('não registra a tentativa nem usa a reserva do projeto', async () => {
+      const env = await filled('atlas', 'TAREFA-1');
+
+      await readFilled([env.id]);
+
+      expect(await project()).toMatchObject({ ticketsTriedAt: null, ticketsClaimUntil: null });
+      expect(await sync.readDue()).toBe(1);
+    });
+
+    it('plataforma com erro não lança e deixa a chave', async () => {
+      const env = await filled('atlas', 'TAREFA-1');
+      fakeTickets.down = true;
+
+      await expect(readFilled([env.id])).resolves.toBeUndefined();
+
+      expect(await reload(env.id)).toMatchObject({
+        ticketKey: 'TAREFA-1',
+        ticketTitle: null,
+        version: env.version,
+      });
+      expect(await project()).toMatchObject({ ticketsError: null });
+    });
+
+    it('plataforma presa desiste no prazo, sem lançar', async () => {
+      const env = await filled('atlas', 'TAREFA-1');
+      fakeTickets.duringRead = () => new Promise<void>(() => {});
+      sync.readTimeoutMs = 200;
+      try {
+        await expect(readFilled([env.id])).resolves.toBeUndefined();
+      } finally {
+        sync.readTimeoutMs = 90_000;
+      }
+      expect((await reload(env.id)).ticketTitle).toBeNull();
+    });
+
+    it('não consulta com a equipe errada', async () => {
+      const env = await filled('atlas', 'TAREFA-1');
+
+      await readFilled([env.id], teams.b.team.id);
+
+      expect(fakeTickets.reads).toEqual([]);
+      expect((await reload(env.id)).ticketTitle).toBeNull();
+    });
+
+    it('com a consulta automática desligada, não consulta', async () => {
+      const env = await filled('atlas', 'TAREFA-1');
+      const config = app.get<Env>(ENV);
+      config.TRACKER_SYNC_INTERVAL_SECONDS = 0;
+      try {
+        await readFilled([env.id]);
+      } finally {
+        config.TRACKER_SYNC_INTERVAL_SECONDS = 300;
+      }
+      expect(fakeTickets.reads).toEqual([]);
+    });
+  });
+
   describe('liberação pelo status do ticket (história 12)', () => {
     const DONE = 'Concluído';
 
