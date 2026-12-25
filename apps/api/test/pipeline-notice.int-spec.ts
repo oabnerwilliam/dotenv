@@ -1233,6 +1233,34 @@ describe('aviso do pipeline', () => {
         expect(await ticketOf(env.id)).toMatchObject({ ticketKey: null, ticketStatus: 'Em teste' });
       });
 
+      it('ticket apagado na edição leva o status, e o redeploy da mesma branch o preenche', async () => {
+        const { token, env } = await setup({ branch: NOTICE.branch, deployedAt: new Date(T1) });
+        const { version } = await prisma.environment.update({
+          where: { id: env.id },
+          data: { ticketKey: 'ABC-12', ticketStatus: 'Em teste', ticketOrigin: 'tracker' },
+        });
+        const service = await prisma.service.findFirstOrThrow({ where: { name: 'api' } });
+        // Como o modal envia depois de "Digitar à mão" e de apagar a chave: o status vai junto.
+        const edit = await send(
+          teams.a.member,
+          'patch',
+          `/projects/${teams.a.project.slug}/environments/lyra/details`,
+          {
+            version,
+            usage: 'free',
+            ticket: { key: null, title: null, status: 'Em teste' },
+            devName: null,
+            qaName: null,
+            services: [{ serviceId: service.id, branch: NOTICE.branch, deployedAt: T1 }],
+          },
+        );
+        expect(edit.status).toBe(200);
+        expect(edit.body.ticket).toBeNull();
+
+        await notify(token, { ...NOTICE, deployedAt: T2 });
+        expect(await ticketOf(env.id)).toMatchObject({ ticketKey: 'ABC-12', ticketStatus: null });
+      });
+
       it('serviços em tickets diferentes: não preenche e o board mostra os tickets', async () => {
         const { token, env } = await setup();
         const web = await seedService('web', 0);

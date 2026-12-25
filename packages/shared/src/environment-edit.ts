@@ -84,6 +84,17 @@ export function resolveDeploys(
 }
 
 /**
+ * Apagar o ticket (chave e título) leva o status junto. O modal edita o status num campo à parte, e
+ * ele sobraria sozinho: para o deploy, um status ainda é um ticket (`ticketParaPreencher`), e o
+ * ambiente nunca mais receberia o da branch. O status digitado num ambiente sem ticket fica.
+ */
+export function dropOrphanStatus(before: EnvironmentView, input: EditEnvironment): EditEnvironment {
+  const had = blank(before.ticket?.key) || blank(before.ticket?.title);
+  if (!had || blank(input.ticket.key) || blank(input.ticket.title)) return input;
+  return { ...input, ticket: { ...input.ticket, status: null } };
+}
+
+/**
  * O que mudou de `before` para `input`, na ordem: uso, ticket (chave, título, status), Dev, QA e,
  * por serviço na ordem do projeto, branch e depois data. Sem mudança devolve `[]`.
  */

@@ -4,6 +4,7 @@ import {
   editEnvironmentSchema,
   resolveDeploys,
   diffEnvironment,
+  dropOrphanStatus,
   type EditEnvironment,
   type EnvironmentServiceView,
   type EnvironmentView,
@@ -149,7 +150,7 @@ export const BOARD_ENVIRONMENTS = [BOARD_HOMOLOG, BOARD_HYDRA, BOARD_TEMP, BOARD
 
 /** O ambiente depois da edição, como a API o devolveria (só o que a tela mostra). */
 function applyEdit(before: EnvironmentView, input: EditEnvironment): EnvironmentView {
-  const resolved = resolveDeploys(before, input, new Date(GENERATED_AT));
+  const resolved = dropOrphanStatus(before, resolveDeploys(before, input, new Date(GENERATED_AT)));
   const sent = new Map(resolved.services.map((service) => [service.serviceId, service]));
   const { key, title, status } = resolved.ticket;
   const services = before.services.map((service) => {

@@ -14,6 +14,7 @@ import {
   type EnvironmentView,
   type Origin,
   diffEnvironment,
+  dropOrphanStatus,
   expiresAtFor,
   needsDevToUse,
   type ReleaseInput,
@@ -253,7 +254,7 @@ export class EnvironmentsService {
         extractTicket: createTicketExtractor(project.ticketRegex),
       };
       const before = toView(environment, viewProject, now);
-      const resolved = resolveDeploys(before, sent, now);
+      const resolved = dropOrphanStatus(before, resolveDeploys(before, sent, now));
       // "Em uso exige Dev": só na passagem de livre para em uso (quem já estava em uso sem Dev salva).
       if (needsDevToUse(before.usage, resolved.usage, resolved.devName)) {
         throw new AppError('VALIDATION', USE_NEEDS_DEV, { devName: USE_NEEDS_DEV });
