@@ -33,6 +33,7 @@ Como pessoa da equipe, quero que o ambiente ganhe sozinho o ticket da branch que
 - **Aviso derivado, sem coluna nova:** `EnvironmentView` ganha `ticketNotice` calculado no `toView` com o extrator do projeto, que já é criado uma vez por resposta.
 - **Editar sem mexer no ticket mantém a origem dele:** hoje, editar só o Dev de um ambiente cujo ticket veio de um deploy passaria o ticket a `manual`. `ticketToSave` passa a manter a origem gravada (`pipeline`/`code`) quando chave, título e status chegam iguais e sem ligação.
 - **Vazio é sem chave, sem título e sem status** (revisão): um status digitado sozinho também é ticket e não é apagado.
+- **Apagar o ticket na edição leva o status** (correção de 2026-12-25): com os campos separados no modal (história 30 e o `#156`), apagar chave e título deixava o status gravado, e o deploy seguinte não preenchia o ticket. A API o apaga quando o ambiente tinha chave ou título e a edição tira os dois (`dropOrphanStatus`). Ambiente que já estava assim precisa ter o status apagado à mão.
 - **Versão:** o preenchimento sobe a `version` também no caso raro em que a branch vai e volta na mesma rodada e o visível termina igual (revisão).
 - **Restaurar** (história 10) não preenche o ticket: é ação de pessoa, e quem restaura pode editar o ticket na mesma hora.
 

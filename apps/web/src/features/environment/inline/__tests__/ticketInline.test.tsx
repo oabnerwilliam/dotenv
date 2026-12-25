@@ -134,6 +134,18 @@ describe('ticket', () => {
     });
   });
 
+  it('apagar chave e título leva o status junto', async () => {
+    const app = await open(BOARD_HYDRA);
+    await app.user.click(ticketValue());
+    await app.user.clear(await key());
+    await app.user.clear(title());
+
+    await app.leave();
+
+    await waitFor(() => expect(ticketValue()).toHaveAccessibleName(/Não informado/));
+    expect(statusValue()).toHaveAccessibleName(/Não informado/);
+  });
+
   it('ligado, abre com o foco em "Digitar à mão", e o Esc desfaz só o campo', async () => {
     const app = await open(LINKED);
 

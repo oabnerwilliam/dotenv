@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   diffEnvironment,
+  dropOrphanStatus,
   type EditEnvironment,
   editEnvironmentSchema,
   type EnvironmentView,
@@ -320,5 +321,36 @@ describe('resolveDeploys', () => {
       web(resolveDeploys(comBranches, comWeb('feat/atl-2', '2026-11-29T12:00:00Z'), AGORA))
         .deployedAt,
     ).toBe(AGORA.toISOString());
+  });
+});
+
+describe('dropOrphanStatus', () => {
+  const comTicket = (key: string | null, title: string | null): EnvironmentView => ({
+    ...antes,
+    ticket: { key, title, status: 'Em revisão', origin: 'manual' },
+  });
+  const enviado = (key: string | null, title: string | null): EditEnvironment => ({
+    ...igual,
+    ticket: { key, title, status: 'Em revisão', linked: false },
+  });
+  const status = (before: EnvironmentView, input: EditEnvironment) =>
+    dropOrphanStatus(before, input).ticket.status;
+
+  it.each([
+    ['chave e título', 'AC-1', 'Frete'],
+    ['só a chave', 'AC-1', null],
+    ['só o título', null, 'Frete'],
+  ])('apagar o ticket (%s) leva o status junto', (_nome, key, title) => {
+    expect(status(comTicket(key, title), enviado(null, null))).toBeNull();
+  });
+
+  it('com chave ou título o status fica', () => {
+    expect(status(comTicket('AC-1', 'Frete'), enviado('AC-1', null))).toBe('Em revisão');
+    expect(status(comTicket('AC-1', 'Frete'), enviado(null, 'Frete'))).toBe('Em revisão');
+  });
+
+  it('status digitado sozinho, num ambiente sem ticket, fica', () => {
+    expect(status(antes, enviado(null, null))).toBe('Em revisão');
+    expect(status(comTicket(null, null), enviado(null, null))).toBe('Em revisão');
   });
 });

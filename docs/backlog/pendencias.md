@@ -60,6 +60,7 @@ Na revisão de 2026-12-01, as anteriores viraram as histórias 18 a 21.
 
 | Origem | Pendência | Onde |
 |---|---|---|
+| Correção do status do ticket (revisão), 2026-12-25 | Trocar a chave do ticket **à mão** no modal mantém o status do ticket anterior (ticket com "Em teste", "Digitar à mão" e outra chave: o novo fica "Em teste"). Decidir se a troca de chave também apaga o status. | `editableFields.ts` e `dropOrphanStatus`: próxima história que mexer na edição do ticket |
 | Decisão do usuário, 2026-12-04 | Dar regras aos tipos de ambiente (interno, externo, base), hoje só rótulos. Candidata natural: avisar quando um ambiente **base** tem serviço fora da branch principal (a fase 2 já sabe a branch base de cada serviço). Só vira história quando o usuário decidir quais regras quer. | Spec da fase 1, §6 ("Tipo do ambiente") |
 
 ## Descartadas das revisões antigas (PRs #3 a #11)

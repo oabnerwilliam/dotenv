@@ -696,7 +696,7 @@ Nomes de serviço e branches em mono, como gravados. A referência é a branch d
 ### Editar no modal do ambiente (fase 2, história 30)
 Não há botão "Editar" nem formulário: cada dado é um campo que se edita onde está (ADR 0016). Componentes: COMPONENTS.md > "Campos editáveis do ambiente". Endereço antigo com `?acao=editar` só abre o modal.
 
-**O que se edita.** Ticket (chave e título, num editor só), status do ticket (só sem ligação com o gerenciador; ligado, é texto com "Vem do gerenciador de tarefas."), Dev, QA, a branch e a data de deploy de cada serviço, e o uso (pelo status). A linha "Branch" de "Ligado a", a nota da reserva e o motivo e a previsão do bloqueio são só leitura. Sem branch, a data não se edita. Vazio também abre.
+**O que se edita.** Ticket (chave e título, num editor só), status do ticket (só sem ligação com o gerenciador; ligado, é texto com "Vem do gerenciador de tarefas."), Dev, QA, a branch e a data de deploy de cada serviço, e o uso (pelo status). A linha "Branch" de "Ligado a", a nota da reserva e o motivo e a previsão do bloqueio são só leitura. Sem branch, a data não se edita. Vazio também abre. Apagar o ticket (chave e título) apaga o status junto.
 
 **Valor fechado.** É um botão com nome "Editar :campo: :valor" (o valor que se vê faz parte do nome). Alvo de 44px. Com cursor, fundo e borda no hover; no toque, e abaixo de `md`, o valor fica sublinhado com traço. O clique ou Enter troca o valor pelo editor, com o foco no controle (texto selecionado).
 
