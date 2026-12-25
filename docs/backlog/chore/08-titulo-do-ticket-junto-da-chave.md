@@ -1,6 +1,6 @@
 # Chore 08 — Título e status do ticket chegam junto da chave
 
-**Estado:** a implementar · **Branch:** `fix/f2-titulo-ticket-junto-da-chave` (leva junto a [09](09-ticketsync-reset-no-meio.md)) · **Depende de:** 11, 19, 21 · **Spec:** fase 2, ticket do gerenciador · **Tela:** sem mudança · **Origem:** relato do usuário em 2026-12-10
+**Estado:** concluída (2026-12-25, [PR #157](https://github.com/oabnerwilliam/dotenv/pull/157)) · **Branch:** `fix/f2-titulo-ticket-junto-da-chave` (leva junto a [09](09-ticketsync-reset-no-meio.md)) · **Depende de:** 11, 19, 21 · **Spec:** fase 2, ticket do gerenciador · **Tela:** sem mudança · **Origem:** relato do usuário em 2026-12-10
 
 ## O problema
 
@@ -43,9 +43,14 @@ Num deploy que preenche o ticket pela branch (história 19), a tela mostra prime
 - Histórico: título e status continuam no evento próprio "Editado" (Tarefas), como na consulta periódica.
 - Conexão que a API não sabe ler: segue o comportamento atual (não há título automático), sem aviso novo na tela.
 
-## Em aberto (perguntar antes de implementar)
+## Em aberto
 
-O ticket que o "Usar" preenche não deixa rastro no Histórico (o evento `used` só leva `kind`; pendência da história 21, em [`pendencias.md`](../pendencias.md)). Proposta: deixar fora deste PR, porque muda o formato do evento. Se entrar, a linha sai de `pendencias.md`.
+Nada. A pergunta que estava aqui (o ticket preenchido pelo "Usar" não aparecia no Histórico) já estava resolvida no código: desde o [PR #145](https://github.com/oabnerwilliam/dotenv/pull/145) o evento `used` leva a chave, e o Histórico a mostra.
+
+## Decidido na implementação (2026-12-25)
+
+- **Releitura do "Usar":** se ela falhar (ambiente arquivado enquanto a busca corria), a resposta é a do ambiente como o "Usar" gravou, sem erro.
+- **Vencimento de reserva:** o ticket que o vencimento preenche (história 25) não ganha a busca na hora. Registrado em [`pendencias.md`](../pendencias.md); a correção da 09 garante a leitura na volta seguinte do agendador.
 
 ## Plano de implementação
 
@@ -63,9 +68,9 @@ Cada etapa em TDD (teste falhando, implementação mínima, teste passando) e um
 
 ## Critérios de aceite
 
-- [ ] Depois de um deploy que preenche o ticket, título e status são buscados na hora, sem esperar o agendador.
-- [ ] O aviso do pipeline não espera a plataforma de tarefas.
-- [ ] O "Usar" devolve o ambiente com título e status quando a plataforma responde em até 3 s.
-- [ ] Falha ou lentidão da plataforma não impede gravar a chave, o aviso nem o "Usar".
-- [ ] Testes de integração cobrem o caso feliz, o lento e o com erro.
-- [ ] Portões verdes e parecer do revisor.
+- [x] Depois de um deploy que preenche o ticket, título e status são buscados na hora, sem esperar o agendador.
+- [x] O aviso do pipeline não espera a plataforma de tarefas.
+- [x] O "Usar" devolve o ambiente com título e status quando a plataforma responde em até 3 s.
+- [x] Falha ou lentidão da plataforma não impede gravar a chave, o aviso nem o "Usar".
+- [x] Testes de integração cobrem o caso feliz, o lento e o com erro.
+- [x] Portões verdes e parecer do revisor.

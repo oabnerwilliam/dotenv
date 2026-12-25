@@ -15,8 +15,8 @@ Quando um item nasce de uma ideia ainda sem plano, entra como **esqueleto de pla
 | [05 `safeFetch` cancelável e reserva pela hora do banco](05-safefetch-e-reserva.md) | chore | concluída |
 | [06 Ajustes de interface](06-ajustes-de-interface.md) | chore (só front) | a planejar |
 | [07 Redeploy é deploy novo; "mesmo deploy" só dentro da janela](07-redeploy-e-mesmo-deploy.md) | fix | concluída |
-| [08 Título e status do ticket chegam junto da chave](08-titulo-do-ticket-junto-da-chave.md) | chore | a implementar |
-| [09 A consulta de tickets não apaga o pedido de nova leitura](09-ticketsync-reset-no-meio.md) | fix | a implementar |
+| [08 Título e status do ticket chegam junto da chave](08-titulo-do-ticket-junto-da-chave.md) | chore | concluída |
+| [09 A consulta de tickets não apaga o pedido de nova leitura](09-ticketsync-reset-no-meio.md) | fix | concluída |
 | [10 Sem resumo "1/1 alinhado" com um só serviço](10-sem-resumo-com-um-servico.md) | chore | a implementar |
 | [11 Paginação dos "Deploys recentes"](11-paginacao-dos-deploys-recentes.md) | chore | a implementar |
 | [12 Deploy na branch base não marca o ambiente "em uso"](12-deploy-na-base-nao-marca-em-uso.md) | fix | concluída |
@@ -33,7 +33,7 @@ Quando um item nasce de uma ideia ainda sem plano, entra como **esqueleto de pla
 - **08 e 09** são irmãs: as duas vêm do relato de 2026-12-10 sobre a consulta de tickets e dependem das histórias 11 e 19 da fase 2.
 - **07, 09, 10, 12 e 13** corrigem ou ajustam comportamentos da fase 2; as dependências exatas de cada uma estão no cabeçalho do arquivo. A **13** fecha o limite conhecido da **07** (leitura de redeploy depois do aviso).
 - **11** (paginação) vinha **depois** da [navegação 02](../navegacao/02-configuracoes-em-subpaginas.md), já concluída: o parâmetro `?avisos=` fica na subpágina "Aviso do pipeline".
-- **Ordem de execução:** a fila de próximas tarefas, entre todas as trilhas, está no [README do backlog](../README.md#próximas-tarefas) (08 e 09 na posição 1; 11 na 5; 10 na 6).
+- **Ordem de execução:** a fila de próximas tarefas, entre todas as trilhas, está no [README do backlog](../README.md#próximas-tarefas) (11 na 5; 10 na 6).
 - **06** inclui uma mudança visual grande nos cards do board: o design é ajustado e volta para o usuário aprovar antes de implementar.
 - **03 e 04** dependem da história 05 da fase 2 (aviso do pipeline); a 04 depende da 03.
 - **05** depende da história 07 da fase 2 (leitura de deploys).
