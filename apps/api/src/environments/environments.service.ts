@@ -35,10 +35,12 @@ import type { Member as Actor } from '../auth/request';
 import { AppError } from '../common/app-error';
 import { CLOCK, type Clock } from '../common/clock';
 import { lockProject } from '../common/lock-project';
+import { withTimeout } from '../common/with-timeout';
 import { EventsService } from '../events/events.service';
 import { Prisma, type Project } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProjectsService } from '../projects/projects.service';
+import { TicketSyncService } from '../tickets/ticket-sync.service';
 import { TicketsService } from '../tickets/tickets.service';
 import { ticketFromBranches } from './branch-ticket';
 import { deployStateColumns, toDeployState } from './deploy-state';
@@ -66,6 +68,9 @@ const RESERVED_ARCHIVE = 'Este ambiente está reservado. Libere a reserva antes 
 const BLOCKED_ARCHIVE = 'Este ambiente está bloqueado. Desbloqueie antes de arquivar.';
 const TICKET_NOT_FOUND = 'Este ticket não foi encontrado no gerenciador de tarefas.';
 
+// Quanto o "Usar" espera o título e o status do ticket que acabou de preencher (chore 08).
+const USE_TICKET_WAIT_MS = 3_000;
+
 // O ticket como será gravado, com a origem: `tracker` segue o gerenciador.
 interface TicketToSave {
   key: string | null;
@@ -83,12 +88,16 @@ interface TicketToSave {
 // pelo `projectId` obtido e por `archivedAt: null`.
 @Injectable()
 export class EnvironmentsService {
+  /** Prazo dessa espera. Os testes o encurtam. */
+  useWaitMs = USE_TICKET_WAIT_MS;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly projects: ProjectsService,
     private readonly events: EventsService,
     private readonly expiration: ExpirationService,
     private readonly tickets: TicketsService,
+    private readonly ticketSync: TicketSyncService,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
@@ -481,6 +490,9 @@ export class EnvironmentsService {
    *
    * "Em uso exige Dev" vale para o livre. No reservado (história 25), o Dev vazio é o responsável
    * do ticket no gerenciador; sem resposta, o ambiente entra em uso sem Dev.
+   *
+   * O ticket das branches ligado ao gerenciador volta já com título e status, se a plataforma
+   * responder em até `useWaitMs`; senão, só com a chave, e a busca continua em segundo plano.
    */
   async use(
     actor: Actor,
@@ -497,7 +509,7 @@ export class EnvironmentsService {
     );
     const assignee = await this.assigneeForUse(actor, owned, slug);
 
-    return this.write(actor.teamId, projectSlug, async (tx, projectId, project) => {
+    const done = await this.write(actor.teamId, projectSlug, async (tx, projectId, project) => {
       const { view } = await this.loadView(tx, projectId, project, slug);
       const reservation = view.reservation;
 
@@ -545,7 +557,7 @@ export class EnvironmentsService {
             : {}),
         },
       });
-      // Com o gerenciador ligado, a consulta periódica traz o título e o status logo.
+      // Rede de segurança da busca abaixo: a consulta periódica lê o projeto na próxima volta.
       if (key && followsTracker) {
         await tx.project.update({ where: { id: projectId }, data: { ticketsTriedAt: null } });
       }
@@ -572,8 +584,22 @@ export class EnvironmentsService {
           occurredAt: new Date(now.getTime() + 1),
         });
       }
-      return (await this.loadView(tx, projectId, project, slug)).view;
+      return {
+        view: (await this.loadView(tx, projectId, project, slug)).view,
+        filled: key && followsTracker ? view.id : null,
+      };
     });
+    if (!done.filled) return done.view;
+
+    // Depois do commit. `readFilled` nunca lança: o `catch` é só o prazo estourado.
+    const reading = this.ticketSync.readFilled(actor.teamId, owned.id, [done.filled]);
+    await withTimeout(reading, this.useWaitMs).catch(() => undefined);
+    // O "Usar" já está gravado: se a releitura falhar (arquivado nesse meio-tempo), vale o que ele
+    // gravou.
+    return this.loadView(this.prisma, owned.id, owned, slug).then(
+      (fresh) => fresh.view,
+      () => done.view,
+    );
   }
 
   // O responsável do ticket para o "Usar" num reservado sem Dev, com a chave perguntada. `null`

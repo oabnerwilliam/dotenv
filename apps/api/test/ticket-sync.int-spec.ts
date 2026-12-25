@@ -8,6 +8,7 @@ import { CLOCK, type Clock } from '../src/common/clock';
 import { ENV, type Env } from '../src/config/env';
 import { BASE_URL_RESOLVER } from '../src/connections/connections.service';
 import { DeployReaderService } from '../src/deploy-reader/deploy-reader.service';
+import { EnvironmentsService } from '../src/environments/environments.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { TicketSyncService } from '../src/tickets/ticket-sync.service';
 import { createApp } from './create-app';
@@ -294,6 +295,93 @@ describe('consulta periódica dos tickets ligados', () => {
     await finished();
 
     expect(await reload(env.id)).toMatchObject({ ticketKey: 'TAREFA-1', ...read });
+  });
+
+  // Chore 08: o "Usar" espera um pouco pelo título e pelo status do ticket que ele preenche.
+  describe('"Usar" um ambiente sem ticket', () => {
+    let environments: EnvironmentsService;
+    let env: { id: string; version: number };
+
+    beforeEach(async () => {
+      environments = app.get(EnvironmentsService);
+      await connectTracker(send, teams.a.admin, teams.a.project.slug);
+      env = await prisma.environment.create({
+        data: {
+          projectId: teams.a.project.id,
+          name: 'atlas',
+          slug: 'atlas',
+          type: 'internal',
+          devName: 'Ana',
+        },
+      });
+      const service = await prisma.service.create({
+        data: { projectId: teams.a.project.id, name: 'api', baseBranch: 'main', order: 0 },
+      });
+      await prisma.environmentService.create({
+        data: {
+          environmentId: env.id,
+          serviceId: service.id,
+          branch: 'feat/TAREFA-1-relatorio',
+        },
+      });
+    });
+    afterEach(() => {
+      environments.useWaitMs = 3_000;
+    });
+
+    const use = () =>
+      send(teams.a.member, 'post', `/projects/${teams.a.project.slug}/environments/atlas/use`, {
+        expectedReservationId: null,
+        version: env.version,
+      });
+
+    it('responde já com o título e o status', async () => {
+      const res = await use();
+
+      expect(res.status).toBe(200);
+      expect(res.body.ticket).toMatchObject({
+        key: 'TAREFA-1',
+        title: 'Corrigir o relatório',
+        status: 'Em teste',
+      });
+      // A versão devolvida é a gravada: a próxima ação da pessoa não cai em conflito.
+      expect(res.body.version).toBe((await reload(env.id)).version);
+    });
+
+    it('plataforma lenta: responde só com a chave, e o título é gravado depois', async () => {
+      environments.useWaitMs = 200;
+      const finished = watchBackground();
+      const answer = holdPlatform();
+
+      const res = await use();
+
+      expect(res.status).toBe(200);
+      expect(res.body.ticket).toMatchObject({ key: 'TAREFA-1', title: null, status: null });
+      answer();
+      await finished();
+      expect(await reload(env.id)).toMatchObject(read);
+    });
+
+    it('plataforma fora do ar não impede o "Usar"', async () => {
+      fakeTickets.down = true;
+
+      const res = await use();
+
+      expect(res.status).toBe(200);
+      expect(res.body.ticket).toMatchObject({ key: 'TAREFA-1', title: null });
+      expect(await reload(env.id)).toMatchObject({ usage: 'in_use', ...onlyKey });
+    });
+
+    it('ambiente arquivado enquanto a busca corre: o "Usar" feito ainda responde', async () => {
+      fakeTickets.duringRead = async () => {
+        await prisma.environment.update({ where: { id: env.id }, data: { archivedAt: START } });
+      };
+
+      const res = await use();
+
+      expect(res.status).toBe(200);
+      expect(res.body.ticket).toMatchObject({ key: 'TAREFA-1' });
+    });
   });
 
   it('sem mudança não grava nada nem sobe a versão', async () => {
