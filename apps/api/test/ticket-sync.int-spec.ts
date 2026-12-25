@@ -736,9 +736,11 @@ describe('consulta periódica dos tickets ligados', () => {
       fakeTickets.byKey['TAREFA-2'] = fakeTicket('TAREFA-2', 'Exportar a planilha');
     });
 
+    // O outro tem a mesma chave: gravá-lo aqui, sem a regra de liberação, faria a consulta
+    // periódica não ver a mudança de status dele, e ele nunca seria liberado.
     it('grava título, status e Dev só dos ambientes pedidos', async () => {
       const asked = await filled('atlas', 'TAREFA-1');
-      const other = await filled('vega', 'TAREFA-2');
+      const other = await filled('vega', 'TAREFA-1');
 
       await readFilled([asked.id]);
 
