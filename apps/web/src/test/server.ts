@@ -48,8 +48,10 @@ export const server = setupServer(
     HttpResponse.json({
       token: { exists: false, prefix: null, createdAt: null, lastUsedAt: null },
       endpoint: 'https://api.acme.example/ingest/deploys',
-      observations: [],
       snippets: [],
     }),
+  ),
+  http.get(`${PROJECT_URL}/deploy-observations`, () =>
+    HttpResponse.json({ items: [], page: 1, pageSize: 5, total: 0, pages: 1 }),
   ),
 );

@@ -147,7 +147,7 @@ function NoticeBody({
         headingRef={repositoriesHeading}
       />
 
-      <NoticeList observations={view.observations} headingId={ids.notices} />
+      <NoticeList headingId={ids.notices} />
       <Snippets snippets={view.snippets} headingId={ids.snippets} />
 
       {replacing && (

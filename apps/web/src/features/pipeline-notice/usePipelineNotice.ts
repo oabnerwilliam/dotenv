@@ -1,15 +1,16 @@
-// O aviso do pipeline do projeto: o estado do token, os últimos avisos e os trechos.
+// O aviso do pipeline do projeto: o estado do token, os deploys recentes e os trechos.
 import {
   codeRefreshSchema,
   ingestRepositorySchema,
   ingestTokenCreatedSchema,
   type AddIngestRepository,
+  observationPageSchema,
   pipelineNoticeViewSchema,
   type GenerateIngestToken,
   type IngestTokenCreated,
   type PipelineNoticeView,
 } from '@env/shared';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { ApiError, apiFetch, isNotFound, SLOW_REQUEST_TIMEOUT_MS } from '../../lib/api';
 import { useSession } from '../../lib/auth';
@@ -49,6 +50,34 @@ export function usePipelineNotice() {
   // `errorUpdateCount` continua acima de zero durante a nova tentativa, então a faixa de erro
   // fica na tela com o botão desativado.
   return { ...query, failedToLoad: !query.data && query.errorUpdateCount > 0 };
+}
+
+/**
+ * Uma página dos deploys recentes. Enquanto a pedida não chega, a anterior continua na tela
+ * (`isPlaceholderData`), para a lista não piscar nem encolher.
+ */
+export function useDeployObservations(page: number) {
+  const { userId, queryClient } = useNoticeCache();
+  const { slug } = useProject();
+  const query = useQuery({
+    queryKey: queryKeys.deployObservations(userId, slug, page),
+    queryFn: async ({ signal }) => {
+      try {
+        const path = `/projects/${slug}/deploy-observations?page=${page}`;
+        return await apiFetch(path, observationPageSchema, { signal });
+      } catch (error) {
+        if (isNotFound(error)) {
+          void queryClient.invalidateQueries({ queryKey: queryKeys.projects(userId) });
+        }
+        throw error;
+      }
+    },
+    placeholderData: keepPreviousData,
+    enabled: userId !== null,
+  });
+  // Uma página que falhou não mostra outra no lugar, nem durante a nova tentativa.
+  const failedToLoad = query.errorUpdateCount > 0 && (!query.data || query.isPlaceholderData);
+  return { ...query, failedToLoad };
 }
 
 /**

@@ -38,7 +38,7 @@ describe('painel Aviso do pipeline', () => {
     expect(area.getByText(/Nenhum token gerado/)).toBeInTheDocument();
     expect(area.getByRole('button', { name: 'Gerar token' })).toBeEnabled();
     expect(area.queryByRole('button', { name: 'Gerar de novo' })).not.toBeInTheDocument();
-    expect(area.getByText(/Nenhum deploy registrado ainda/)).toBeInTheDocument();
+    expect(await area.findByText(/Nenhum deploy registrado ainda/)).toBeInTheDocument();
     expect(area.getByRole('radio', { name: 'Plataforma A' })).toBeChecked();
   });
 
@@ -57,8 +57,8 @@ describe('painel Aviso do pipeline', () => {
     noticeBackend({ token: HAS_TOKEN, observations: OBSERVATIONS });
     await openPage();
 
-    const items = await within(panel()).findAllByRole('listitem');
-    const list = within(panel()).getByRole('list', { name: 'Deploys recentes' });
+    const list = await within(panel()).findByRole('list', { name: 'Deploys recentes' });
+    const items = within(list).getAllByRole('listitem');
     expect(items).toHaveLength(2);
     expect(list).toBe(items[0]?.closest('ul'));
     expect(within(items[0]!).getByText('feat/ABC-12-frete')).toBeInTheDocument();
@@ -237,7 +237,7 @@ describe('painel Aviso do pipeline', () => {
     expect(await area.findByText('envp_ab12…')).toBeInTheDocument();
     expect(area.getByText(/Só administradores geram o token/)).toBeInTheDocument();
     expect(area.queryByRole('button', { name: /Gerar/ })).not.toBeInTheDocument();
-    expect(area.getAllByRole('listitem')).toHaveLength(2);
+    expect(await area.findAllByRole('listitem')).toHaveLength(2);
   });
 
   describe('trechos', () => {
@@ -294,7 +294,6 @@ describe('painel Aviso do pipeline', () => {
           return HttpResponse.json({
             token: HAS_TOKEN,
             endpoint: 'https://api.acme.example/ingest/deploys',
-            observations: [],
             reading: { available: false, services: [] },
             snippets: [],
             identity: IDENTITY_OFF,
@@ -317,7 +316,6 @@ describe('painel Aviso do pipeline', () => {
             : HttpResponse.json({
                 token: HAS_TOKEN,
                 endpoint: 'https://api.acme.example/ingest/deploys',
-                observations: [],
                 reading: { available: false, services: [] },
                 snippets: [],
                 identity: IDENTITY_OFF,
