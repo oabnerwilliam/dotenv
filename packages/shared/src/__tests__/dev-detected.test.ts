@@ -58,6 +58,38 @@ describe('aplicarResponsavel', () => {
   });
 });
 
+describe('aplicarResponsavel com o Dev sem seguir o ticket', () => {
+  it('não preenche o Dev vazio: só guarda o detectado', () => {
+    const result = aplicarResponsavel(state(), 'Alex Souza', false);
+    expect(result.state).toEqual({ name: null, origin: 'manual', detected: 'Alex Souza' });
+    expect(result.changes).toEqual([]);
+  });
+
+  it('Dev que veio do ticket e ficou diferente fica com o nome e vira manual, com Restaurar', () => {
+    const current = state({ name: 'Alex Souza', origin: 'tracker', detected: 'Alex Souza' });
+    const result = aplicarResponsavel(current, 'Bia Lima', false);
+    expect(result.state).toEqual({ name: 'Alex Souza', origin: 'manual', detected: 'Bia Lima' });
+    expect(result.changes).toEqual([]);
+    const { name, origin, detected } = result.state;
+    expect(devDetectadoDiverge(name, origin, detected)).toBe(true);
+  });
+
+  it('Dev igual ao responsável continua em origem tarefas', () => {
+    const current = state({ name: 'Alex Souza', origin: 'tracker', detected: 'Alex Souza' });
+    expect(aplicarResponsavel(current, 'Alex Souza', false)).toEqual({
+      state: current,
+      changes: [],
+    });
+  });
+
+  it('ticket que ficou sem responsável não apaga o Dev', () => {
+    const current = state({ name: 'Alex Souza', origin: 'tracker', detected: 'Alex Souza' });
+    const result = aplicarResponsavel(current, null, false);
+    expect(result.state).toEqual({ name: 'Alex Souza', origin: 'manual', detected: null });
+    expect(result.changes).toEqual([]);
+  });
+});
+
 describe('restaurarDev', () => {
   it('volta ao detectado e à origem tarefas', () => {
     const current = state({ name: 'Bia Lima', detected: 'Alex Souza' });

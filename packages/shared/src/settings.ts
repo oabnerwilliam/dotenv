@@ -198,6 +198,12 @@ export const rulesSchema = z
       .max(RELEASE_STATUSES_MAX, `Escolha no máximo ${RELEASE_STATUSES_MAX} status.`),
     releaseOnMerge: z.boolean({ error: 'Informe se a liberação pelo PR está ligada.' }),
     trackerProjectKey: trackerProjectKeySchema,
+    // As automações que preenchem o ambiente sozinhas (fase 2, história 26). Ligadas por padrão.
+    autoMarkInUse: z.boolean({ error: 'Informe se o deploy marca o ambiente em uso.' }),
+    autoFillTicket: z.boolean({ error: 'Informe se o ticket pela branch está ligado.' }),
+    autoFollowAssignee: z.boolean({
+      error: 'Informe se o Dev acompanha o responsável do ticket.',
+    }),
   })
   .superRefine((rules, context) => {
     // Ligar sem escolher o que dispara seria uma regra que nunca age.
@@ -230,6 +236,9 @@ export const rulesResponseSchema = z.object({
   releaseStatuses: z.array(z.string()),
   releaseOnMerge: z.boolean(),
   trackerProjectKey: z.string(),
+  autoMarkInUse: z.boolean(),
+  autoFillTicket: z.boolean(),
+  autoFollowAssignee: z.boolean(),
   version: z.number().int(),
   suggestedTicketRegex: z.string().nullable(),
 });
