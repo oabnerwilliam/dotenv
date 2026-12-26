@@ -34,12 +34,12 @@ As histórias sem plano têm só um **esqueleto de planejamento** (ver o [README
 | [23 Ligar deploys guardados a ambientes e serviços novos](23-ligar-observacoes-guardadas.md) | a implementar |
 | [24 Leituras das conexões (código e tarefas, em abas)](24-leituras-das-conexoes.md) | concluída |
 | [25 Deploy em ambiente reservado vira aviso](25-deploy-em-ambiente-reservado.md) | concluída |
-| [26 Liga/desliga das automações por projeto](26-liga-desliga-das-automacoes.md) | a implementar |
+| [26 Liga/desliga das automações por projeto](26-liga-desliga-das-automacoes.md) | concluída |
 | [27 Identidade do membro nas plataformas e "atribuir a mim"](27-identidade-e-atribuir-a-mim.md) | a planejar |
 | [28 "Atualizar o board" roda as leituras e a regra do merge](28-atualizar-board-roda-leituras.md) | concluída |
 | [29 Regras em seções, com a liberação automática no topo](29-regras-em-secoes.md) | concluída |
 | [30 Editar os campos direto no modal do ambiente](30-edicao-no-modal.md) | concluída |
 
-**Ordem de execução:** a fila de próximas tarefas, que junta a fase 2, a navegação e as chores, está no [README do backlog](../README.md#próximas-tarefas). Desta fase, entra nela a 26 (a 21 foi entregue em 2026-12-22, a 25 em 2026-12-23, a 30 em 2026-12-24 e a 29 em 2026-12-25); 13 a 17, 22, 23 e 27 ficam fora da fila por enquanto.
+**Ordem de execução:** a fila de próximas tarefas, que junta a fase 2, a navegação e as chores, está no [README do backlog](../README.md#próximas-tarefas). Nenhuma desta fase está nela agora (a 21 foi entregue em 2026-12-22, a 25 em 2026-12-23, a 30 em 2026-12-24, a 29 em 2026-12-25 e a 26 em 2026-12-26); 13 a 17, 22, 23 e 27 ficam fora da fila por enquanto.
 
 A 18 deixou de existir: virou a 23 em 2026-12-09. A divisão e a ordem de execução estão no [roteiro](../../superpowers/plans/2026-12-04-env-fase2.md), seção "Divisão do restante".
