@@ -24,6 +24,9 @@ const RESPONSE_FIELDS = {
   releaseStatuses: true,
   releaseOnMerge: true,
   trackerProjectKey: true,
+  autoMarkInUse: true,
+  autoFillTicket: true,
+  autoFollowAssignee: true,
   rulesVersion: true,
 } satisfies Prisma.ProjectSelect;
 
@@ -67,6 +70,9 @@ export class RulesService {
         releaseStatuses: project.releaseStatuses,
         releaseOnMerge: project.releaseOnMerge,
         trackerProjectKey: project.trackerProjectKey,
+        autoMarkInUse: project.autoMarkInUse,
+        autoFillTicket: project.autoFillTicket,
+        autoFollowAssignee: project.autoFollowAssignee,
         rulesVersion: project.rulesVersion,
       },
       await this.suggest(teamId, trackerConnectionId),

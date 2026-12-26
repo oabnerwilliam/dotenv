@@ -10,6 +10,7 @@ import {
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { IdentityVerifier } from '../src/auth/identity-verifier';
+import { ProviderRegistry } from '../src/adapters/registry';
 import { JWKS } from '../src/auth/token-verifier';
 import { generateIngestToken, hashIngestToken } from '../src/pipeline-notice/ingest-token';
 import { PrismaService } from '../src/prisma/prisma.service';
@@ -650,9 +651,9 @@ describe('aviso do pipeline', () => {
     const T2 = '2026-12-06T11:00:00Z';
     const T3 = '2026-12-06T12:00:00Z';
 
-    async function setup(row: object | null = null) {
+    async function setup(row: object | null = null, environment: object = {}) {
       const token = await tokenOfA();
-      const env = await seedEnvironment();
+      const env = await seedEnvironment(environment);
       const service = await seedService('api', 1);
       if (row) {
         await prisma.environmentService.create({
@@ -674,7 +675,8 @@ describe('aviso do pipeline', () => {
     };
 
     it('serviço vazio recebe branch e data, com a origem do aviso, um evento sem autor e versão nova', async () => {
-      const { token, env, service } = await setup();
+      // Ambiente em uso: o livre não recebe ticket (história 26).
+      const { token, env, service } = await setup(null, { usage: 'in_use' });
       await notify(token, { ...NOTICE, commit: 'abc1234', deployedAt: T2 });
 
       expect(await rowOf(env.id, service.id)).toMatchObject({
@@ -1185,7 +1187,101 @@ describe('aviso do pipeline', () => {
       });
     });
 
+    describe('automações do projeto (história 26)', () => {
+      const LONG_AGO = new Date('2026-12-01T00:00:00Z');
+      const envOf = (id: string) => prisma.environment.findUniqueOrThrow({ where: { id } });
+      const turnOff = (option: object, projectId = teams.a.project.id) =>
+        prisma.project.update({ where: { id: projectId }, data: option });
+
+      async function seeded(extra: object = {}) {
+        const token = await tokenOfA();
+        const env = await seedEnvironment({ usageSince: LONG_AGO, ...extra });
+        const service = await seedService('api', 1);
+        return { token, env, service };
+      }
+
+      it('deploy não marca "em uso" com a opção desligada: branch e data mudam, e o ticket não vem', async () => {
+        const { token, env, service } = await seeded();
+        await turnOff({ autoMarkInUse: false });
+
+        await notify(token, { ...NOTICE, deployedAt: T2 });
+
+        expect(await rowOf(env.id, service.id)).toMatchObject({ branch: NOTICE.branch });
+        expect(await envOf(env.id)).toMatchObject({
+          usage: 'free',
+          usageSince: LONG_AGO,
+          // Livre não recebe ticket, mesmo com "ticket pela branch" ligado.
+          ticketKey: null,
+        });
+        const [event] = await prisma.event.findMany();
+        expect(JSON.stringify(event!.data)).not.toContain('"usage"');
+        expect(JSON.stringify(event!.data)).not.toContain('ticketKey');
+      });
+
+      it('ticket pela branch desligado: o ambiente entra em uso sem ticket e a consulta não é pedida', async () => {
+        const { token, env, service } = await seeded();
+        const tried = new Date(T1);
+        // Uma conexão que a API sabe ler: com o ticket ligado, ela zeraria `ticketsTriedAt`.
+        const tracker = await prisma.connection.create({
+          data: {
+            teamId: teams.a.team.id,
+            kind: 'tracker',
+            provider: app.get(ProviderRegistry).readableTrackerProviderIds()[0]!,
+            name: 'Tarefas',
+            credentialCipher: 'x',
+          },
+        });
+        await turnOff({
+          autoFillTicket: false,
+          trackerConnectionId: tracker.id,
+          ticketsTriedAt: tried,
+        });
+
+        await notify(token, { ...NOTICE, deployedAt: T2 });
+
+        expect(await rowOf(env.id, service.id)).toMatchObject({ branch: NOTICE.branch });
+        expect(await envOf(env.id)).toMatchObject({ usage: 'in_use', ticketKey: null });
+        const project = await prisma.project.findUniqueOrThrow({ where: { id: teams.a.project.id } });
+        expect(project.ticketsTriedAt).toEqual(tried);
+      });
+
+      it('deploy antigo relido num ambiente livre não preenche o ticket', async () => {
+        const { token, env } = await seeded({ usageSince: new Date(T3) });
+
+        await notify(token, { ...NOTICE, deployedAt: T2 });
+
+        expect(await envOf(env.id)).toMatchObject({ usage: 'free', ticketKey: null });
+      });
+
+      it('livre por baixo de um bloqueio não está livre: recebe o ticket', async () => {
+        const { token, env } = await seeded();
+        await prisma.block.create({
+          data: {
+            environmentId: env.id,
+            userId: teams.a.member.id,
+            reason: 'infra',
+            description: 'Troca do banco.',
+          },
+        });
+
+        await notify(token, { ...NOTICE, deployedAt: T2 });
+
+        expect(await envOf(env.id)).toMatchObject({ usage: 'free', ticketKey: 'ABC-12' });
+      });
+
+      it('as opções de um projeto não valem para o de outra equipe', async () => {
+        const { token, env } = await seeded();
+        await turnOff({ autoMarkInUse: false, autoFillTicket: false }, teams.b.project.id);
+
+        await notify(token, { ...NOTICE, deployedAt: T2 });
+
+        expect(await envOf(env.id)).toMatchObject({ usage: 'in_use', ticketKey: 'ABC-12' });
+      });
+    });
+
     describe('ticket pela branch deployada (história 19)', () => {
+      // O livre não recebe ticket (história 26): estes testes partem de um ambiente em uso.
+      const used = (row: object | null = null) => setup(row, { usage: 'in_use' });
       const ticketOf = (id: string) =>
         prisma.environment.findUniqueOrThrow({
           where: { id },
@@ -1193,7 +1289,7 @@ describe('aviso do pipeline', () => {
         });
 
       it('ambiente sem ticket recebe o da branch, com a origem do aviso; o board o mostra', async () => {
-        const { token, env } = await setup();
+        const { token, env } = await used();
         await notify(token, { ...NOTICE, deployedAt: T2 });
 
         expect(await ticketOf(env.id)).toEqual({
@@ -1209,7 +1305,7 @@ describe('aviso do pipeline', () => {
       });
 
       it('nunca troca o ticket que já existe, nem o que um deploy preencheu; o board avisa', async () => {
-        const { token, env } = await setup();
+        const { token, env } = await used();
         await prisma.environment.update({
           where: { id: env.id },
           data: { ticketKey: 'ABC-1', ticketTitle: 'Frete grátis' },
@@ -1237,7 +1333,7 @@ describe('aviso do pipeline', () => {
       });
 
       it('status digitado sozinho também é ticket: o deploy não o apaga', async () => {
-        const { token, env } = await setup();
+        const { token, env } = await used();
         await prisma.environment.update({
           where: { id: env.id },
           data: { ticketStatus: 'Em teste' },
@@ -1247,7 +1343,7 @@ describe('aviso do pipeline', () => {
       });
 
       it('ticket apagado na edição leva o status, e o redeploy da mesma branch o preenche', async () => {
-        const { token, env } = await setup({ branch: NOTICE.branch, deployedAt: new Date(T1) });
+        const { token, env } = await used({ branch: NOTICE.branch, deployedAt: new Date(T1) });
         const { version } = await prisma.environment.update({
           where: { id: env.id },
           data: { ticketKey: 'ABC-12', ticketStatus: 'Em teste', ticketOrigin: 'tracker' },
@@ -1260,7 +1356,7 @@ describe('aviso do pipeline', () => {
           `/projects/${teams.a.project.slug}/environments/lyra/details`,
           {
             version,
-            usage: 'free',
+            usage: 'in_use',
             ticket: { key: null, title: null, status: 'Em teste' },
             devName: null,
             qaName: null,
@@ -1275,7 +1371,7 @@ describe('aviso do pipeline', () => {
       });
 
       it('serviços em tickets diferentes: não preenche e o board mostra os tickets', async () => {
-        const { token, env } = await setup();
+        const { token, env } = await used();
         const web = await seedService('web', 0);
         await prisma.environmentService.create({
           data: { environmentId: env.id, serviceId: web.id, branch: 'feat/ABC-13' },
@@ -1293,7 +1389,7 @@ describe('aviso do pipeline', () => {
       });
 
       it('serviço na própria base não conta; branch sem ticket não preenche', async () => {
-        const { token, env } = await setup();
+        const { token, env } = await used();
         const web = await seedService('web', 0);
         await prisma.environmentService.create({
           data: { environmentId: env.id, serviceId: web.id, branch: 'main' },
@@ -1306,7 +1402,7 @@ describe('aviso do pipeline', () => {
       });
 
       it('deploy que não muda a branch visível (manual protegido) não preenche', async () => {
-        const { token, env } = await setup({ branch: 'feat/sem-ticket', deployedAt: new Date(T1) });
+        const { token, env } = await used({ branch: 'feat/sem-ticket', deployedAt: new Date(T1) });
         await notify(token, { ...NOTICE, deployedAt: T2 });
         expect(await ticketOf(env.id)).toMatchObject({ ticketKey: null });
       });
@@ -1316,13 +1412,13 @@ describe('aviso do pipeline', () => {
           where: { id: teams.a.project.id },
           data: { ticketRegex: String.raw`FRETE_\d+` },
         });
-        const { token, env } = await setup();
+        const { token, env } = await used();
         await notify(token, { ...NOTICE, branch: 'feat/ABC-12-frete_7', deployedAt: T2 });
         expect(await ticketOf(env.id)).toMatchObject({ ticketKey: 'FRETE_7' });
       });
 
       it('reservado não recebe o ticket (história 25); o ambiente de outra equipe também não', async () => {
-        const { token, env } = await setup();
+        const { token, env } = await used();
         await prisma.reservation.create({
           data: { environmentId: env.id, userId: teams.a.member.id, expiresAt: null },
         });
@@ -1331,7 +1427,7 @@ describe('aviso do pipeline', () => {
 
         expect(await board()).toMatchObject({
           status: 'reservado',
-          usage: 'free',
+          usage: 'in_use',
           ticket: null,
         });
         expect(await ticketOf(other.id)).toMatchObject({ ticketKey: null });

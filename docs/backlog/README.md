@@ -1,6 +1,6 @@
 # Backlog — visão geral
 
-**Atualizado em:** 2026-12-25 (chore 11 concluída) · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
+**Atualizado em:** 2026-12-26 (26 da fase 2 concluída) · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
 
 ## Como as pastas se chamam
 
@@ -40,7 +40,7 @@ Não tem tarefas, testes detalhados nem critérios de aceite fechados: isso entr
 | Trilha | Concluídas | A implementar | Em planejamento | Total |
 |---|---|---|---|---|
 | Fase 1 | 20 | 0 | 0 | 21 (a 12 foi substituída pela infra em VPS) |
-| Fase 2 | 20 | 2 | 7 | 29 (a 18 não existe) |
+| Fase 2 | 21 | 1 | 7 | 29 (a 18 não existe) |
 | Fase 3 | 8 | 0 | 1 | 9 |
 | Fase 4 | 5 | 0 | 0 | 5 (a 01 foi dividida em 01a, 01b e 01c) |
 | Manutenção | 15 | 1 | 3 | 19 |
@@ -59,8 +59,7 @@ Ordem geral de prioridade entre as trilhas, definida pelo usuário em 2026-12-11
 |---|---|---|---|
 | 1 | Onboarding · [01 Textos e dicas](onboarding/01-textos-e-dicas.md) | a implementar | Plano aprovado em 2026-12-23. A 29 já foi entregue; começa conferindo as permissões com um token real e pelas telas. |
 | 2 | Onboarding · [02 Guia do admin e tour do membro](onboarding/02-guia-e-tour.md) | a implementar | Plano aprovado em 2026-12-23. Depois da 01. |
-| 3 | Fase 2 · [26 Liga/desliga das automações por projeto](fase-2/26-liga-desliga-das-automacoes.md) | a implementar | Plano aprovado em 2026-12-11; conferir antes a seção "Antes de implementar" (mudanças da 25 e da 29). |
-| 4 | Chore · [10 Sem resumo "1/1 alinhado" com um só serviço](chore/10-sem-resumo-com-um-servico.md) | a implementar | Decidido em 2026-12-10 (opção B). |
+| 3 | Chore · [10 Sem resumo "1/1 alinhado" com um só serviço](chore/10-sem-resumo-com-um-servico.md) | a implementar | Decidido em 2026-12-10 (opção B). |
 
 ### Fora da fila (sem ordem definida)
 
@@ -78,7 +77,7 @@ Ainda não entraram na ordem de prioridade; entram quando o usuário decidir.
 
 [Pasta](fase-2/) · [Índice da fase](fase-2/README.md) · Spec: [fase 2](../superpowers/specs/2026-12-01-env-fase2-design.md)
 
-**Concluídas (20):**
+**Concluídas (21):**
 
 | # | História |
 |---|---|
@@ -99,15 +98,15 @@ Ainda não entraram na ordem de prioridade; entram quando o usuário decidir.
 | 21 | Botão "Usar" no modal do ambiente (com a regra "em uso exige Dev") |
 | 24 | Leituras das conexões (código e tarefas, em abas) |
 | 25 | Deploy em ambiente reservado vira aviso |
+| 26 | Liga/desliga das automações por projeto ([PR #161](https://github.com/oabnerwilliam/dotenv/pull/161)) |
 | 28 | "Atualizar o board" roda as leituras e a regra do merge (admin) |
 | 29 | Regras em seções, com a liberação automática no topo ([PR #159](https://github.com/oabnerwilliam/dotenv/pull/159)) |
 | 30 | Editar os campos direto no modal do ambiente ([PR #156](https://github.com/oabnerwilliam/dotenv/pull/156)) |
 
-**Faltam (9):** a coluna **Fila** é a posição em [Próximas tarefas](#próximas-tarefas).
+**Faltam (8):** a coluna **Fila** é a posição em [Próximas tarefas](#próximas-tarefas).
 
 | # | História | Estado | Fila |
 |---|---|---|---|
-| [26](fase-2/26-liga-desliga-das-automacoes.md) | Liga/desliga das automações por projeto | a implementar | 3 |
 | [23](fase-2/23-ligar-observacoes-guardadas.md) | Ligar deploys guardados a ambientes e serviços novos | a implementar | — |
 | [27](fase-2/27-identidade-e-atribuir-a-mim.md) | Identidade do membro nas plataformas e "atribuir a mim" (a nav 04 já foi entregue) | a planejar | — |
 | [22](fase-2/22-varias-branches-base.md) | Várias branches base por serviço | a planejar | — |
@@ -163,7 +162,7 @@ Seis histórias **em sequência** (cada PR depende do anterior), mais a 07 (sem 
 
 | # | Item | Tipo | Estado | Fila |
 |---|---|---|---|---|
-| [10](chore/10-sem-resumo-com-um-servico.md) | Sem resumo "1/1 alinhado" quando o ambiente tem um só serviço | chore | a implementar | 4 |
+| [10](chore/10-sem-resumo-com-um-servico.md) | Sem resumo "1/1 alinhado" quando o ambiente tem um só serviço | chore | a implementar | 3 |
 | [06](chore/06-ajustes-de-interface.md) | Ajustes de interface (tabela de deploys, dicas dos campos, cards compactos do board) | chore | a planejar | — |
 | [14](chore/14-limite-por-token-de-ingestao.md) | Limite por token de ingestão e poda do Histórico | chore | a planejar | — |
 | [17](chore/17-movimento-nos-modais.md) | Mesmo movimento nos outros modais | chore | a planejar | — |
@@ -194,8 +193,8 @@ Duas histórias **em sequência**.
 
 | # | História | Estado | Fila |
 |---|---|---|---|
-| [01](onboarding/01-textos-e-dicas.md) | Textos e dicas nas telas, com o passo a passo dos tokens | a implementar | 2 |
-| [02](onboarding/02-guia-e-tour.md) | Guia de primeiros passos do admin e tour do membro | a implementar | 3 |
+| [01](onboarding/01-textos-e-dicas.md) | Textos e dicas nas telas, com o passo a passo dos tokens | a implementar | 1 |
+| [02](onboarding/02-guia-e-tour.md) | Guia de primeiros passos do admin e tour do membro | a implementar | 2 |
 
 ---
 

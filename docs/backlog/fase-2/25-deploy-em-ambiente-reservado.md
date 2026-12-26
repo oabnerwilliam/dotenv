@@ -4,6 +4,8 @@
 
 Como pessoa da equipe, quero que um deploy num ambiente reservado não mude o ambiente por conta própria, mas me avise, para eu dizer se foi engano ou se o ambiente já está em uso, sem digitar tudo de novo.
 
+> **Desde a [26](26-liga-desliga-das-automacoes.md):** o ticket pela branch (no "Usar" e no vencimento) respeita "Preencher o ticket pela branch"; o responsável buscado na hora respeita "Dev acompanha o responsável" e, desligada, só fica como detectado, com "Restaurar".
+
 ## O problema
 
 Hoje, um deploy num ambiente reservado atualiza branches e datas (certo), não muda o status (certo), mas **preenche o ticket pela branch** e a consulta ao gerenciador traz título, status e Dev, sem ninguém confirmar. E, quando a reserva vence, o ambiente volta a **livre** e perde ticket, Dev e QA, mesmo com a branch rodando.

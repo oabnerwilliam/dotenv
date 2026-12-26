@@ -49,6 +49,9 @@ export const DEFAULT_RULES: Rules = {
   releaseStatuses: [],
   releaseOnMerge: false,
   trackerProjectKey: '',
+  autoMarkInUse: true,
+  autoFillTicket: true,
+  autoFollowAssignee: true,
 };
 
 export const HYDRA_ENV: Environment = {

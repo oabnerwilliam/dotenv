@@ -496,16 +496,17 @@ Rota `/p/:projeto/configuracoes`, dentro da casca. `PageHeader` com `~/projetos/
 - Recusa por reserva ou bloqueio aberto: o modal fica aberto, a faixa mostra a explicação da API, o botão principal volta a ficar ativo e a linha continua na lista. O texto do artboard é um exemplo: a mensagem final vem das histórias 09 e 10.
 - Já arquivado ou já removido (404): a faixa mostra "Ambiente não encontrado." ou "Serviço não encontrado.", a lista é atualizada atrás e o botão principal continua desativado. O modal mantém o nome de quando abriu.
 
-### Painel "Regras" (três seções, fase 2, história 29)
-Três caixas (`Panel` com `h2`), nesta ordem, cada uma com o seu formulário e o seu salvar. A ordem é a da dependência: a liberação por status precisa da chave do projeto salva.
+### Painel "Regras" (quatro seções, fase 2, histórias 29 e 26)
+Quatro caixas (`Panel` com `h2`), nesta ordem, cada uma com o seu formulário e o seu salvar. A ordem das duas primeiras é a da dependência: a liberação por status precisa da chave do projeto salva.
 
 | Seção (`h2`) | O que tem | Botão | Enviando | Salvo | Falha geral |
 |---|---|---|---|---|---|
 | "Projeto no gerenciador" | campo "Chave do projeto no gerenciador de tarefas" (mono; dica "Os status vêm deste projeto no gerenciador de tarefas. Exemplo: ACME") | "Salvar chave" | "Salvando a chave…" | "Chave salva." | "Não foi possível salvar a chave" |
 | "Liberação automática" | os dois interruptores e os status | "Salvar liberação" | "Salvando a liberação…" | "Liberação salva." | "Não foi possível salvar a liberação" |
+| "Automações" | os três interruptores (ver "Painel Regras: automações") | "Salvar automações" | "Salvando as automações…" | "Automações salvas." | "Não foi possível salvar as automações" |
 | "Branches e reserva" | chave "Validar consistência de branch entre os serviços"; campo "Padrão do código do ticket na branch" (mono; dica "Usado para achar o ticket quando as branches têm nomes diferentes"); `Select` "Prazo padrão da reserva" (largura máx. 260; "4 horas", "24 horas", "3 dias", "Até liberar") | "Salvar" (nome acessível "Salvar branches e reserva") | "Salvando as regras…" | "Regras salvas." | "Não foi possível salvar as regras" |
 
-- **Botões:** `> Salvar…` (accent) e "Descartar" (ghost). O nome acessível do "Descartar" diz a seção: "Descartar chave", "Descartar liberação", "Descartar branches e reserva".
+- **Botões:** `> Salvar…` (accent) e "Descartar" (ghost). O nome acessível do "Descartar" diz a seção: "Descartar chave", "Descartar liberação", "Descartar automações", "Descartar branches e reserva".
 - **Cada seção envia só o que é dela:** o pedido leva as regras salvas com os campos da seção por cima. O que está digitado em outra seção não é enviado nem perdido.
 - **Sem alteração:** os dois botões desativados só por `aria-disabled` (não perdem o foco) e ignoram acionamentos; Enter no campo não envia.
 - **Alterado:** os dois ativos. Voltar à mão ao valor salvo desativa de novo. "Descartar" volta ao salvo, limpa erros e faixa, e o foco fica no botão.
@@ -516,7 +517,21 @@ Três caixas (`Panel` com `h2`), nesta ordem, cada uma com o seu formulário e o
 - **Outra pessoa alterou:** 409 mostra "Outra pessoa alterou as regras", com "Recarregar", na seção que enviou. Depois de salvar uma seção, as outras que estiverem alteradas só passam à versão nova se os campos delas não mudaram no servidor.
 - Uma atualização em segundo plano só muda a seção sem alteração.
 - **Sair com alteração não salva** (navegação 02), em qualquer seção: um link para outra página (o menu lateral, o seletor de projeto) abre o aviso "Descartar alterações?", com "O que você alterou nas regras ainda não foi salvo e será perdido.". "Continuar editando" (foco inicial; Esc e scrim fazem o mesmo) fica na página, com o digitado, e o foco volta a quem o tinha (ou ao `h1`, se vinha do painel do menu recolhido). "Descartar" segue para a página escolhida, com o foco como se não houvesse aviso (no subitem; no `h1`, vindo do menu recolhido). Durante o envio, "Descartar" fica desativado (`aria-disabled`); se a gravação terminar com o aviso aberto, a saída segue sozinha. Sem alteração, nada pergunta. Recarregar ou fechar a aba não pergunta.
-- **Carregando e falha ao carregar:** uma caixa só, com o esqueleto ou a faixa (ver "Estados por painel"); as três caixas aparecem com as regras carregadas.
+- **Carregando e falha ao carregar:** uma caixa só, com o esqueleto ou a faixa (ver "Estados por painel"); as quatro caixas aparecem com as regras carregadas.
+
+### Painel "Regras": automações (fase 2, história 26)
+Texto de abertura: "Ligadas por padrão. Desligar não desfaz o que já foi preenchido." Três chaves (`Switch`), todas ligadas em projeto novo, cada uma com a dica logo abaixo e ligada a ela por `aria-describedby`:
+
+| Chave | Dica |
+|---|---|
+| "Deploy marca o ambiente livre como em uso" | sem dica |
+| "Preencher o ticket pela branch do deploy" | "Só em ambiente que não está livre e ainda sem ticket. Vale no deploy, no “Usar” e no fim de uma reserva." |
+| "Dev acompanha o responsável do ticket" | "Desligado, o responsável aparece ao lado do Dev, com Restaurar." |
+
+- Desligar vale do próximo deploy ou da próxima consulta em diante; religar não reprocessa o passado.
+- Só admin altera. Membro vê as três desativadas, sem os botões.
+- No modal do ambiente nada muda de forma: com o Dev desligado, o responsável diferente do Dev aparece no bloco de detectado que já existe, com "Restaurar" (também com o Dev vazio).
+- Telas: `App-Config-Regras-Automacoes` (uma chave desligada e em foco) e `-Automacoes-Somente-Leitura` (membro).
 
 ### Painel "Regras": liberação automática (fase 2, histórias 12 e 29)
 Texto de abertura: desligada por padrão; só libera ambiente **em uso**; reservado e bloqueado ficam como estão; na dúvida nada é liberado; toda liberação vai para o Histórico.
@@ -529,7 +544,7 @@ Texto de abertura: desligada por padrão; só libera ambiente **em uso**; reserv
   - A lista é a da chave salva (o servidor a busca pela chave gravada).
 - **"Liberar quando o PR/MR for mesclado"** (chave), com a dica: libera quando o pull request (ou merge request) de todos os serviços fora da branch base foi mesclado na base, depois de o ambiente ficar em uso; sem PR ou em dúvida, não libera.
 - Erros do servidor (ligar sem status, chave fora do formato) aparecem no campo e levam o foco a ele.
-- **Só admin altera as regras** (decisão de 2026-12-10, a liberação age sobre ambientes de outras pessoas). Membro vê as três seções com tudo desativado, sem os botões e sem o motivo, os status escolhidos como chips marcados (a lista da plataforma é só do admin) e, uma vez, abaixo das caixas, "Só administradores alteram as regras. Você pode ver como estão.".
+- **Só admin altera as regras** (decisão de 2026-12-10, a liberação age sobre ambientes de outras pessoas). Membro vê as seções com tudo desativado, sem os botões e sem o motivo, os status escolhidos como chips marcados (a lista da plataforma é só do admin) e, uma vez, abaixo das caixas, "Só administradores alteram as regras. Você pode ver como estão.".
 - Telas: `App-Config-Regras-Liberacao` (ligada, com um status não encontrado) e `-Liberacao-Desligada` (sem chave salva), já em três caixas. As demais `App-Config-Regras-*` mostram os estados de antes da história 29, numa caixa só: valem os textos e os estados, não a divisão.
 
 ### Estados por painel
@@ -565,7 +580,7 @@ Cada painel tem a própria consulta; um não espera o outro. A caixa e o `h2` ap
 O foco nunca termina no `body`. Os `h2` de Ambientes, Serviços e Regras têm `tabIndex={-1}`.
 
 ### Teclado e telas estreitas
-- Ordem do Tab, depois da casca: "Renomear", "Arquivar", ações dos ambientes de cima para baixo, "Novo ambiente", ações dos serviços (subir, descer, Editar, Remover), "Novo serviço"; nas Regras, seção a seção: chave, "Salvar chave", "Descartar"; os interruptores e os status da liberação, "Salvar liberação", "Descartar"; consistência, padrão, prazo, "Salvar", "Descartar".
+- Ordem do Tab, depois da casca: "Renomear", "Arquivar", ações dos ambientes de cima para baixo, "Novo ambiente", ações dos serviços (subir, descer, Editar, Remover), "Novo serviço"; nas Regras, seção a seção: chave, "Salvar chave", "Descartar"; os interruptores e os status da liberação, "Salvar liberação", "Descartar"; as três automações, "Salvar automações", "Descartar"; consistência, padrão, prazo, "Salvar", "Descartar".
 - Colunas conforme a largura do **painel**, não da janela: ambientes a partir de 672px, serviços a partir de 768px. Abaixo disso, cada linha empilha nome, valores com rótulo e ações. Textos longos quebram (nunca cortam). Sem rolagem horizontal em 375px e 320px, nem dentro do painel.
 
 ## Board e modal do ambiente (fase 1)
@@ -936,7 +951,7 @@ Dois modais novos, abertos por um botão "Importar da plataforma" nos painéis S
 
 Com o ticket ligado ao gerenciador (origem Tarefas), o Dev é o responsável (`assignee`) do ticket, relido a cada consulta periódica; o QA continua só manual (depende da subtask de homologação, que muda de projeto para projeto).
 
-- **Modos do Dev:** automático (`Tag` "Tarefas"; a troca de responsável no gerenciador muda o Dev e grava "Editado" com origem Tarefas) e manual (`Tag` "Manual"; o responsável fica só como detectado). Editar o Dev leva ao manual, a não ser que o novo nome seja o do responsável; "Restaurar" volta ao automático. Desligar o ticket do gerenciador mantém o nome e passa o Dev a manual.
+- **Modos do Dev:** automático (`Tag` "Tarefas"; a troca de responsável no gerenciador muda o Dev e grava "Editado" com origem Tarefas) e manual (`Tag` "Manual"; o responsável fica só como detectado). Editar o Dev leva ao manual, a não ser que o novo nome seja o do responsável; "Restaurar" volta ao automático. Desligar o ticket do gerenciador mantém o nome e passa o Dev a manual. Com "Dev acompanha o responsável do ticket" desligado em Regras (história 26), a consulta nunca muda o nome: quando o responsável passa a diferir, o Dev vira "Manual" e o responsável aparece como detectado.
 - **Bloco do detectado**, na linha do Dev do modal: só aparece com o Dev manual diferente do responsável. Mesmo desenho do detectado de deploy (borda esquerda `line-strong`): "Responsável do ticket" em `fg-muted` 12px, o nome com a `Tag` "Tarefas" e o botão "Restaurar" (rótulo acessível "Restaurar o Dev do ticket"). No sucesso o foco vai ao nome do Dev.
 - **Dev apagado à mão** não volta sozinho enquanto o responsável for o mesmo; volta quando ele mudar.
 

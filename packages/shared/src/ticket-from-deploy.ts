@@ -3,6 +3,7 @@
 // outro ticket, ou os serviços estão em tickets diferentes, a tela avisa. Regra pura, sem banco.
 import { z } from 'zod';
 import { BRANCH_MAX } from './consistency';
+import type { EnvStatus } from './status';
 
 /** Um ticket encontrado nas branches e os serviços que estão nele, na ordem dos serviços. */
 export interface BranchTicket {
@@ -59,6 +60,12 @@ export function ticketParaPreencher(
 ): string | null {
   return vazio(ticket) && tickets.length === 1 ? tickets[0]!.key : null;
 }
+
+/**
+ * O deploy preenche o ticket de um ambiente neste status exibido? Livre quer dizer que ninguém está
+ * usando (Liberar já apaga ticket, Dev e QA), então um deploy antigo lido de novo não o preenche.
+ */
+export const deployPreencheTicket = (status: EnvStatus): boolean => status !== 'livre';
 
 /** O aviso da tela: outro ticket nas branches, ou vários com o ambiente vazio. */
 export function avisoDeTicket(

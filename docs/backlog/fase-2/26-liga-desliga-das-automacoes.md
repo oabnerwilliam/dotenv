@@ -1,6 +1,6 @@
 # 26 — Liga/desliga das automações por projeto
 
-**Estado:** a implementar (plano aprovado em 2026-12-11) · **Branch:** `feat/f2-26-liga-desliga-das-automacoes` · **Depende de:** chore 07 (concluída; não bloqueou: a janela do "mesmo deploy" não vira opção); nav 02 (concluída) · **Spec:** fase 2, §7 (Configurações > Regras), §8 (status automático); história 19 (ticket pela branch), história 20 (Dev pelo ticket) · **Tela:** alterada (Configurações > Regras) · **Decidido em 2026-12-11** (era pendência; plano em 2026-12-11)
+**Estado:** concluída (2026-12-26, [PR #161](https://github.com/oabnerwilliam/dotenv/pull/161); plano aprovado em 2026-12-11, revisto em 2026-12-26) · **Branch:** `feat/f2-26-liga-desliga-das-automacoes` · **Depende de:** chore 07 (concluída; não bloqueou: a janela do "mesmo deploy" não vira opção); nav 02 (concluída) · **Spec:** fase 2, §7 (Configurações > Regras), §8 (status automático); história 19 (ticket pela branch), história 20 (Dev pelo ticket) · **Tela:** alterada (Configurações > Regras) · **Decidido em 2026-12-11** (era pendência; plano em 2026-12-11)
 
 Como admin de um projeto, quero ligar ou desligar as automações que preenchem o ambiente sozinhas, para a equipe que prefere controlar algo à mão não ter que desfazer o que o sistema fez.
 
@@ -10,6 +10,13 @@ Duas histórias passaram à frente e mudam o que este plano supõe:
 
 - **[29](29-regras-em-secoes.md):** a página Regras vira três seções, cada uma com o seu salvar. "Automações" entra como uma **quarta seção**, entre "Liberação automática" e "Branches e reserva", com botão próprio ("Salvar automações"), e não no formulário e no "Salvar" únicos da decisão 1. Ajustar a tarefa 6.
 - **[25](25-deploy-em-ambiente-reservado.md):** o deploy já não preenche o ticket com reserva aberta, e a passagem de reservado para "em uso" preenche, tanto no "Usar" quanto no vencimento com deploy sem resposta. Decidir se o interruptor "ticket pela branch" vale nessa passagem (proposta: vale; o ponto é `ticketFromBranches`, em `environments/branch-ticket.ts`) e se "Dev acompanha o responsável" vale na busca do responsável feita pelo "Usar" (`assigneeForUse`, em `environments.service.ts`). Ajustar os testes da tarefa 4: o caso "deploy em ambiente reservado ainda preenche" já não existe, e `fillTickets` já ignora ambientes com reserva aberta.
+
+### Revisto em 2026-12-26 (usuário)
+
+- **Ticket pela branch desligado não preenche em lugar nenhum:** nem no deploy, nem no "Usar", nem no vencimento com deploy sem resposta.
+- **Dev desligado no "Usar" de um reservado sem Dev:** o ambiente entra em uso sem Dev; o responsável é buscado e fica só como detectado, com "Restaurar".
+- **Seção própria** (29): "Automações", entre "Liberação automática" e "Branches e reserva", com "Salvar automações".
+- A pendência da chore 08 (ticket do vencimento sem a busca na hora) toca em `expiration.service.ts`, mas aumenta o escopo: fica em `pendencias.md`.
 
 ## Decisões
 
@@ -86,11 +93,11 @@ Textos propostos (ajustáveis no design):
 - "Preencher o ticket pela branch do deploy" · dica: "Só em ambiente que não está livre e ainda sem ticket."
 - "Dev acompanha o responsável do ticket" · dica: "Desligado, o responsável aparece ao lado do Dev, com Restaurar."
 
-- [ ] **Passo 1:** ler `DESIGN.md`, `SCREENS.md`, `COMPONENTS.md`, `tokens.css`, `App-Config-Regras-Liberacao.html` e `-Liberacao-Desligada.html`.
-- [ ] **Passo 2:** atualizar spec e histórias.
-- [ ] **Passo 3:** desenhar a tela e atualizar `SCREENS.md`.
-- [ ] **Passo 4:** `pnpm lint` sem erro.
-- [ ] **Passo 5:** commit `docs(fase 2): automações ligáveis em Regras`.
+- [x] **Passo 1:** ler `DESIGN.md`, `SCREENS.md`, `COMPONENTS.md`, `tokens.css`, `App-Config-Regras-Liberacao.html` e `-Liberacao-Desligada.html`.
+- [x] **Passo 2:** atualizar spec e histórias.
+- [x] **Passo 3:** desenhar a tela e atualizar `SCREENS.md`.
+- [x] **Passo 4:** `pnpm lint` sem erro.
+- [x] **Passo 5:** commit `docs(fase 2): automações ligáveis em Regras`.
 
 ### Tarefa 2: Contrato e regras puras (`packages/shared`)
 
@@ -108,12 +115,12 @@ export function aplicarResponsavel(current: DevState, assignee: string | null, s
 export function deployPreencheTicket(status: EnvStatus): boolean;
 ```
 
-- [ ] **Passo 1: testes que falham:**
+- [x] **Passo 1: testes que falham:**
   - `rulesSchema` recusa a falta de cada booleano e aceita os três; `rulesResponseSchema` os exige.
   - `aplicarResponsavel(..., false)`: Dev manual vazio continua vazio e o detectado muda; Dev `tracker` "Alex" com responsável "Bia" fica "Alex", origem `manual`, detectado "Bia", sem mudanças; Dev `tracker` igual ao responsável fica `tracker`; `devDetectadoDiverge` passa a `true` no caso "Alex"/"Bia"; sem o terceiro argumento, todos os testes atuais passam iguais.
   - `deployPreencheTicket`: `false` para livre; `true` para uso, reservado, bloqueado.
-- [ ] **Passo 2:** `pnpm --filter @env/shared test` e ver falhar; **Passo 3:** implementar; **Passo 4:** ver passar.
-- [ ] **Passo 5:** commit `feat(shared): opções das automações nas regras`.
+- [x] **Passo 2:** `pnpm --filter @env/shared test` e ver falhar; **Passo 3:** implementar; **Passo 4:** ver passar.
+- [x] **Passo 5:** commit `feat(shared): opções das automações nas regras`.
 
 ### Tarefa 3: Banco e API das regras
 
@@ -122,9 +129,9 @@ export function deployPreencheTicket(status: EnvStatus): boolean;
 - Modificar: `apps/api/src/rules/rules.service.ts` (`RESPONSE_FIELDS`, `get`, `update`).
 - Teste: `apps/api/test/rules.int-spec.ts`.
 
-- [ ] **Passo 1: testes que falham:** GET devolve os três `true` para projeto novo; admin grava cada um desligado, a versão sobe e o GET devolve o gravado; membro recebe 403 no PUT; versão velha recebe 409; corpo sem os campos recebe 400; gravar num projeto não muda outro.
-- [ ] **Passo 2:** ver falhar; **Passo 3:** implementar; **Passo 4:** ver passar.
-- [ ] **Passo 5:** commit `feat(api): automações do projeto nas regras`.
+- [x] **Passo 1: testes que falham:** GET devolve os três `true` para projeto novo; admin grava cada um desligado, a versão sobe e o GET devolve o gravado; membro recebe 403 no PUT; versão velha recebe 409; corpo sem os campos recebe 400; gravar num projeto não muda outro.
+- [x] **Passo 2:** ver falhar; **Passo 3:** implementar; **Passo 4:** ver passar.
+- [x] **Passo 5:** commit `feat(api): automações do projeto nas regras`.
 
 ### Tarefa 4: Deploy respeita as opções
 
@@ -132,13 +139,13 @@ export function deployPreencheTicket(status: EnvStatus): boolean;
 - Modificar: `apps/api/src/pipeline-notice/observation-applier.ts`: ler `autoMarkInUse`, `autoFillTicket` (e o que `fillTickets` já lê do projeto) uma vez; `markInUse` sai cedo com a opção desligada; `fillTickets` sai cedo com a opção desligada e, ligada, só preenche onde `deployPreencheTicket(status)` (status exibido: `usage` lido de novo na transação + `heldEnvironmentIds`). Atualizar o comentário do topo.
 - Teste: `apps/api/test/pipeline-notice.int-spec.ts` (ou `deploy-reader.int-spec.ts`, onde já estão os casos de status automático e ticket pela branch; seguir o arquivo que os cobre hoje).
 
-- [ ] **Passo 1: testes que falham:**
+- [x] **Passo 1: testes que falham:**
   - `autoMarkInUse` desligado: deploy em ambiente livre muda branch e data, o ambiente continua livre, sem mudança de uso no evento.
   - `autoFillTicket` desligado: deploy em ambiente em uso sem ticket muda a branch e não preenche o ticket; `ticketsTriedAt` não é zerado.
   - Ligado: deploy antigo (anterior a `usageSince`) em ambiente livre não preenche o ticket; deploy em ambiente reservado continua sem preencher (25); deploy em livre com `autoMarkInUse` ligado passa a "em uso" e preenche, como hoje.
   - `autoMarkInUse` desligado e `autoFillTicket` ligado: ambiente livre não recebe ticket.
-- [ ] **Passo 2:** ver falhar; **Passo 3:** implementar; **Passo 4:** rodar os testes de integração da API que tocam deploy e ticket e ver passar.
-- [ ] **Passo 5:** commit `feat(api): deploy respeita as automações do projeto`.
+- [x] **Passo 2:** ver falhar; **Passo 3:** implementar; **Passo 4:** rodar os testes de integração da API que tocam deploy e ticket e ver passar.
+- [x] **Passo 5:** commit `feat(api): deploy respeita as automações do projeto`.
 
 ### Tarefa 5: Consulta dos tickets respeita o Dev
 
@@ -146,9 +153,9 @@ export function deployPreencheTicket(status: EnvStatus): boolean;
 - Modificar: `apps/api/src/tickets/ticket-sync.service.ts` (ler `autoFollowAssignee` do projeto, já travado em `save`; passar para `aplicarResponsavel`; a gravação já cobre a troca de origem, pois grava `devOrigin` sempre).
 - Teste: `apps/api/test/ticket-sync.int-spec.ts` e, para o "Restaurar", o teste de integração que já o cobre (`environment-edit` ou `tickets`, onde estiver).
 
-- [ ] **Passo 1: testes que falham:** com a opção desligada, ambiente com Dev vazio e ticket com responsável fica sem Dev e com o detectado gravado, sem evento; Dev "tarefas" com responsável novo fica com o nome, vira manual, detectado novo, sem evento; "Restaurar" depois põe o responsável com origem "tarefas" e grava o evento; título e status do ticket continuam sendo atualizados; ligada, nada muda.
-- [ ] **Passo 2:** ver falhar; **Passo 3:** implementar; **Passo 4:** ver passar.
-- [ ] **Passo 5:** commit `feat(api): Dev só segue o ticket com a automação ligada`.
+- [x] **Passo 1: testes que falham:** com a opção desligada, ambiente com Dev vazio e ticket com responsável fica sem Dev e com o detectado gravado, sem evento; Dev "tarefas" com responsável novo fica com o nome, vira manual, detectado novo, sem evento; "Restaurar" depois põe o responsável com origem "tarefas" e grava o evento; título e status do ticket continuam sendo atualizados; ligada, nada muda.
+- [x] **Passo 2:** ver falhar; **Passo 3:** implementar; **Passo 4:** ver passar.
+- [x] **Passo 5:** commit `feat(api): Dev só segue o ticket com a automação ligada`.
 
 ### Tarefa 6: Bloco "Automações" em Regras
 
@@ -157,23 +164,34 @@ export function deployPreencheTicket(status: EnvStatus): boolean;
 - Modificar: `apps/web/src/features/settings/RulesPanel.tsx` (valores padrão do formulário, envio, posição do bloco antes de "Liberação automática").
 - Teste: `apps/web/src/features/settings/__tests__/RulesPanel.test.tsx` (ou um `RulesAutomations.test.tsx` novo, como o `RulesRelease.test.tsx`).
 
-- [ ] **Passo 1: testes que falham:** os três interruptores aparecem ligados com os rótulos e dicas; desligar um marca o formulário como alterado e "Salvar" envia os três no `PUT /projects/atlas/rules`; membro vê os três desativados; sair com alteração não salva pergunta "Descartar alterações?"; só com teclado (Tab e Espaço).
-- [ ] **Passo 2:** ver falhar; **Passo 3:** implementar; **Passo 4:** `vitest run` do pacote web.
-- [ ] **Passo 5:** commit `feat(web): automações ligáveis em Regras`.
+- [x] **Passo 1: testes que falham:** os três interruptores aparecem ligados com os rótulos e dicas; desligar um marca o formulário como alterado e "Salvar" envia os três no `PUT /projects/atlas/rules`; membro vê os três desativados; sair com alteração não salva pergunta "Descartar alterações?"; só com teclado (Tab e Espaço).
+- [x] **Passo 2:** ver falhar; **Passo 3:** implementar; **Passo 4:** `vitest run` do pacote web.
+- [x] **Passo 5:** commit `feat(web): automações ligáveis em Regras`.
 
 ### Tarefa 7: Ponta a ponta
 
 **Arquivos:** `e2e/settings.spec.ts` e `e2e/deploy-apply.spec.ts`.
 
-- [ ] **Passo 1:** `settings.spec.ts`: admin desliga "Deploy marca o ambiente livre como em uso", salva, recarrega e continua desligado. `deploy-apply.spec.ts`: com a opção desligada, um aviso do pipeline num ambiente livre muda a branch no drawer e o status continua "livre".
-- [ ] **Passo 2:** `pnpm gates --all e2e/settings.spec.ts e2e/deploy-apply.spec.ts e2e/ticket-from-deploy.spec.ts` (migração e `packages/shared` mudaram).
-- [ ] **Passo 3:** commit `test(e2e): automações do projeto`.
+- [x] **Passo 1:** `settings.spec.ts`: admin desliga "Deploy marca o ambiente livre como em uso", salva, recarrega e continua desligado. `deploy-apply.spec.ts`: com a opção desligada, um aviso do pipeline num ambiente livre muda a branch no drawer e o status continua "livre".
+- [x] **Passo 2:** `pnpm gates --all e2e/settings.spec.ts e2e/deploy-apply.spec.ts e2e/ticket-from-deploy.spec.ts` (migração e `packages/shared` mudaram).
+- [x] **Passo 3:** commit `test(e2e): automações do projeto`.
 
 ### Tarefa 8: Conferência, revisão e entrega
 
-- [ ] **Passo 1:** usar o app no navegador (Playwright), desktop e 375px, só com teclado: desligar e religar cada opção, clique duplo em Salvar, recarregar no meio, membro vendo a página, conflito de versão com outra aba. Screenshots em `test-results/homologacao/`.
-- [ ] **Passo 2:** chamar o `revisor` com esta história e o diff; dar destino a cada sugestão.
-- [ ] **Passo 3:** marcar `**Estado:** concluída` aqui e nos READMEs; push, PR `feat(fase 2): liga/desliga das automações por projeto`, CI verde, comentário de pareceres, merge com squash.
+- [x] **Passo 1:** usar o app no navegador (Playwright), desktop e 375px, só com teclado: desligar e religar cada opção, clique duplo em Salvar, recarregar no meio, membro vendo a página, conflito de versão com outra aba. Screenshots em `test-results/homologacao/`.
+- [x] **Passo 2:** chamar o `revisor` com esta história e o diff; dar destino a cada sugestão.
+- [x] **Passo 3:** marcar `**Estado:** concluída` aqui e nos READMEs; push, PR `feat(fase 2): liga/desliga das automações por projeto`, CI verde, comentário de pareceres, merge com squash.
+
+## Entregue (2026-12-26)
+
+Diferenças do plano: a tela é uma seção própria (`AutomationSection.tsx`, por causa da 29), e não um `fieldset` no formulário único; "Preencher o ticket pela branch" vale também no "Usar" e no vencimento de reserva; no "Usar" com o Dev desligado o responsável só fica como detectado.
+
+Como o ticket pela branch passou a exigir ambiente que não está livre, testes antigos de API e de ponta a ponta que esperavam ticket num ambiente livre passaram a partir de um ambiente em uso.
+
+**Revisão (aprovada, sem bloqueante nem importante) e destino de cada sugestão:**
+- Corrigido no PR: a frase do `SCREENS.md` ("a consulta nunca muda o nome"); a spec diz que "deploy marca em uso" não vale no fim de uma reserva; comentário longo em `RulesPanel.tsx`.
+- Registrado em [`pendencias.md`](../pendencias.md): religar "Dev acompanha" não preenche o Dev que ficou vazio; o aviso sem `deployedAt` no mesmo minuto da liberação.
+- Não entrou: a busca na hora no vencimento (pendência da chore 08).
 
 ## Fora desta história
 

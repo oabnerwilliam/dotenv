@@ -154,7 +154,7 @@ Referência visual: `docs/design/screens/*.html`. Onde esta spec divergir do des
 | Configurações > Projeto | Escolher a conexão de código e a de tarefas |
 | Configurações > Ambientes | Ambiente no pipeline; **Importar da plataforma** |
 | Configurações > Serviços | Escolher o repositório da conexão; importar |
-| Configurações > Regras | Status do ticket que liberam o ambiente, status automático, liberação automática |
+| Configurações > Regras | Status do ticket que liberam o ambiente, automações (status automático, ticket pela branch e Dev pelo ticket, que se ligam e desligam), liberação automática |
 | Configurações > Aviso do pipeline | Token de ingestão (mostrado uma vez), trechos prontos por plataforma |
 | Board e drawer | Indicador de sync, erro de sync, origem de cada dado, PR/MR, Restaurar. Para admin, "Atualizar o board" confere PRs, deploys e tickets e diz o que liberou e o que falhou (história 28) |
 | Reservar e o ticket no modal | Busca de ticket na ferramenta da empresa (digitação continua possível) |
@@ -173,6 +173,8 @@ Continua a ordem da Fase 1: bloqueio aberto → bloqueado; reserva ativa → res
 - Se o ambiente está **reservado** ou **bloqueado**, o deploy só atualiza branches e datas; não muda o status.
 - Com **reserva aberta**, o deploy também não preenche o ticket pela branch. O reservado mostra um aviso, que quem reservou ou um admin responde com "Está em uso" ou "Foi engano"; sem resposta, a reserva vencida deixa o ambiente "em uso" (história 25; fase 1, §7). Sob bloqueio não há aviso nem ticket pela branch enquanto houver reserva por baixo; o aviso aparece ao desbloquear.
 - Se o ambiente está "em uso" por edição **manual**, o deploy atualiza branches e datas; o `uso` manual permanece.
+
+**Liga/desliga (história 26, decidido em 2026-12-11 e 2026-12-26).** Três automações vêm ligadas por padrão e o admin pode desligar cada uma, por projeto: (1) o deploy passar o ambiente livre a "em uso"; (2) preencher o ticket pela branch, no deploy, no "Usar" e no fim de uma reserva com deploy sem resposta; (3) o Dev acompanhar o responsável do ticket. Desligar vale dali em diante e não desfaz nada. Com a terceira desligada, o responsável continua sendo lido e aparece ao lado do Dev, com "Restaurar". O ticket pela branch, ligado ou não, só entra em ambiente que não está livre. A primeira opção fala só do ambiente **livre**: um reservado cuja reserva vence com deploy sem resposta continua passando a "em uso" (história 25).
 
 ### Status do ticket: os nomes de cada plataforma
 O .env **não traduz** status para categorias neutras. Mostra e guarda o nome exato que a plataforma usa (Jira: `Em teste`; Taiga: `Ready for test`; Azure Boards: `Resolved`), para a pessoa reconhecer. As regras também falam em nomes reais: o admin escolhe, numa lista que o adaptador traz da plataforma (chips de múltipla escolha, como já previsto no design), os status que disparam cada automação.

@@ -3,6 +3,7 @@ import {
   avisoDeTicket,
   BRANCH_MAX,
   createTicketExtractor,
+  deployPreencheTicket,
   environmentViewSchema,
   ticketParaPreencher,
   ticketsDasBranches,
@@ -104,5 +105,14 @@ describe('ticketNotice na visão', () => {
       tickets: dois,
     });
     expect(() => shape.parse({ kind: 'outro', tickets: [] })).toThrow();
+  });
+});
+
+describe('deployPreencheTicket', () => {
+  it('só preenche em ambiente que não está livre', () => {
+    expect(deployPreencheTicket('livre')).toBe(false);
+    expect(deployPreencheTicket('uso')).toBe(true);
+    expect(deployPreencheTicket('reservado')).toBe(true);
+    expect(deployPreencheTicket('bloqueado')).toBe(true);
   });
 });

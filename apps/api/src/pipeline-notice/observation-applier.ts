@@ -3,6 +3,7 @@ import {
   type Change,
   createTicketExtractor,
   deployMarcaEmUso,
+  deployPreencheTicket,
   type DeployState,
   ticketParaPreencher,
   ticketsDasBranches,
@@ -61,7 +62,11 @@ interface EffectiveDeploy {
 // Depois, o ambiente sem ticket cujo visível mudou (branch ou data: um redeploy da mesma branch só
 // muda a data) recebe o ticket das branches, se elas apontam para um só (história 19, regra em
 // `ticketParaPreencher`). A mudança entra no evento do último deploy que mudou o visível dele.
-// Ambiente reservado, mesmo com bloqueio por cima, não recebe ticket pela branch (história 25).
+// Ambiente reservado, mesmo com bloqueio por cima, não recebe ticket pela branch (história 25), nem
+// o ambiente livre: ninguém o está usando (história 26, `deployPreencheTicket`).
+//
+// O admin pode desligar o status automático e o ticket pela branch (história 26). As opções são lidas
+// uma vez, com o projeto travado: salvar as regras no meio de uma rodada vale para a próxima.
 @Injectable()
 export class ObservationApplier {
   constructor(
@@ -99,7 +104,16 @@ export class ObservationApplier {
 
     const environmentIds = [...new Set(usable.map((observation) => observation.environmentId))];
     const serviceIds = [...new Set(usable.map((observation) => observation.serviceId))];
-    const [environments, services, rows] = await Promise.all([
+    const [project, environments, services, rows] = await Promise.all([
+      tx.project.findUniqueOrThrow({
+        where: { id: projectId },
+        select: {
+          autoMarkInUse: true,
+          autoFillTicket: true,
+          ticketRegex: true,
+          trackerConnection: { select: { provider: true } },
+        },
+      }),
       tx.environment.findMany({
         where: { id: { in: environmentIds }, projectId, archivedAt: null },
         select: { id: true },
@@ -195,9 +209,13 @@ export class ObservationApplier {
       });
     }
 
-    await this.markInUse(tx, projectId, effective, pending, bumped, now);
+    if (project.autoMarkInUse) {
+      await this.markInUse(tx, projectId, effective, pending, bumped, now);
+    }
     await this.forgetOnFree(tx, projectId, latest, now);
-    const filled = await this.fillTickets(tx, projectId, pending, bumped);
+    const filled = project.autoFillTicket
+      ? await this.fillTickets(tx, projectId, project, pending, bumped, now)
+      : [];
 
     for (const { observation, changes } of pending) {
       await this.events.record(tx, {
@@ -316,8 +334,10 @@ export class ObservationApplier {
   private async fillTickets(
     tx: Prisma.TransactionClient,
     projectId: string,
+    project: { ticketRegex: string; trackerConnection: { provider: string } | null },
     pending: { observation: SavedObservation & { environmentId: string }; changes: Change[] }[],
     bumped: ReadonlySet<string>,
+    now: Date,
   ): Promise<string[]> {
     // Candidatos: os eventos que mudaram o visível. A mudança de uso (`usage`) sozinha não conta.
     const changedVisible = pending.filter((entry) =>
@@ -328,11 +348,7 @@ export class ObservationApplier {
     const environmentIds = [
       ...new Set(changedVisible.map((entry) => entry.observation.environmentId)),
     ];
-    const [project, environments, services, rows] = await Promise.all([
-      tx.project.findUniqueOrThrow({
-        where: { id: projectId },
-        select: { ticketRegex: true, trackerConnection: { select: { provider: true } } },
-      }),
+    const [environments, held, services, rows] = await Promise.all([
       // Quem reservou diz o ticket: um deploy não o preenche por ele. As reservas vencidas já
       // foram encerradas acima.
       tx.environment.findMany({
@@ -342,8 +358,10 @@ export class ObservationApplier {
           archivedAt: null,
           reservations: { none: { endedAt: null } },
         },
-        select: { id: true, ticketKey: true, ticketTitle: true, ticketStatus: true },
+        select: { id: true, usage: true, ticketKey: true, ticketTitle: true, ticketStatus: true },
       }),
+      // Lido depois de `markInUse`. Sem reserva aberta (acima), só um bloqueio segura o ambiente.
+      heldEnvironmentIds(tx, environmentIds, now),
       tx.service.findMany({
         where: { projectId },
         select: { id: true, name: true, baseBranch: true, order: true },
@@ -383,6 +401,8 @@ export class ObservationApplier {
     for (const environment of environments) {
       const entry = lastVisibleEvent.get(environment.id);
       if (!entry) continue;
+      const inUse = environment.usage === 'free' ? 'livre' : 'uso';
+      if (!deployPreencheTicket(held.has(environment.id) ? 'bloqueado' : inUse)) continue;
       const key = ticketParaPreencher(
         {
           key: environment.ticketKey,

@@ -32,6 +32,9 @@ const rules = {
   releaseStatuses: [],
   releaseOnMerge: false,
   trackerProjectKey: '',
+  autoMarkInUse: true,
+  autoFillTicket: true,
+  autoFollowAssignee: true,
 };
 
 const issuesOf = (schema: ZodType, value: unknown) =>
@@ -276,6 +279,17 @@ describe('rulesSchema', () => {
       ['defaultDuration', 'Escolha o prazo.'],
       ['validateConsistency', 'Informe se a consistência deve ser validada.'],
     ]);
+  });
+
+  it.each([
+    ['autoMarkInUse', 'Informe se o deploy marca o ambiente em uso.'],
+    ['autoFillTicket', 'Informe se o ticket pela branch está ligado.'],
+    ['autoFollowAssignee', 'Informe se o Dev acompanha o responsável do ticket.'],
+  ])('exige a automação %s, ligada ou desligada', (field, message) => {
+    expect(issuesOf(rulesSchema, { ...rules, [field]: undefined })).toEqual([[field, message]]);
+    expect(rulesSchema.parse({ ...rules, [field]: false })).toEqual({ ...rules, [field]: false });
+    const saved = { ...rules, version: 0, suggestedTicketRegex: null };
+    expect(issuesOf(rulesResponseSchema, { ...saved, [field]: undefined })).toHaveLength(1);
   });
 });
 

@@ -158,6 +158,7 @@ export class ExpirationService {
         project: {
           select: {
             ticketRegex: true,
+            autoFillTicket: true,
             trackerConnection: { select: { provider: true } },
             services: {
               select: { id: true, name: true, baseBranch: true },
@@ -190,17 +191,20 @@ export class ExpirationService {
       return undefined;
     }
 
-    // Ticket só se o ambiente não tem um; Dev e QA ficam como estão. O Dev que faltar vem depois,
-    // pela consulta periódica: quem lê o board não espera a plataforma.
-    const key = ticketFromBranches(
-      {
-        key: environment.ticketKey,
-        title: environment.ticketTitle,
-        status: environment.ticketStatus,
-      },
-      services,
-      project.ticketRegex,
-    );
+    // Ticket só se o ambiente não tem um e com o "ticket pela branch" ligado (história 26); Dev e QA
+    // ficam como estão. O Dev que faltar vem depois, pela consulta periódica: quem lê o board não
+    // espera a plataforma.
+    const key = project.autoFillTicket
+      ? ticketFromBranches(
+          {
+            key: environment.ticketKey,
+            title: environment.ticketTitle,
+            status: environment.ticketStatus,
+          },
+          services,
+          project.ticketRegex,
+        )
+      : null;
     const provider = project.trackerConnection?.provider;
     const followsTracker =
       !!provider && this.providers.readableTrackerProviderIds().includes(provider);

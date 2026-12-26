@@ -344,6 +344,21 @@ describe('deploy em ambiente reservado', () => {
       });
     });
 
+    it('com o ticket pela branch desligado, o vencimento deixa "em uso" sem ticket', async () => {
+      await prisma.project.update({
+        where: { id: teams.a.project.id },
+        data: { autoFillTicket: false },
+      });
+      await reservedNoTicket();
+      clockNow = LATER;
+      await deploy();
+      clockNow = AFTER;
+
+      expect(await board()).toMatchObject({ status: 'uso', ticket: null, dev: { name: 'Ana' } });
+      expect((await expiredEvent()).data).toMatchObject({ outcome: 'in_use' });
+      expect((await expiredEvent()).data).not.toHaveProperty('ticketKey');
+    });
+
     it('o ticket já informado não é trocado, e o evento não o cita', async () => {
       await reserve('ACME-1', 'H4');
       clockNow = LATER;

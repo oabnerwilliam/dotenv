@@ -27,8 +27,21 @@ function result(before: DevState, state: DevState): DevApplication {
  * sempre o acompanha. O Dev visível o acompanha quando a origem é `tracker`, ou quando está vazio
  * (origem `manual`) e o responsável mudou desde o último detectado: quem apagou o Dev à mão não o
  * vê voltar sozinho. Dev manual preenchido nunca é tocado.
+ *
+ * `segue` é a opção "Dev acompanha o responsável do ticket" do projeto (história 26). Desligada, o
+ * nome nunca muda: o Dev que vinha do ticket e passou a diferir vira `manual`, para a tela oferecer
+ * "Restaurar".
  */
-export function aplicarResponsavel(current: DevState, assignee: string | null): DevApplication {
+export function aplicarResponsavel(
+  current: DevState,
+  assignee: string | null,
+  segue = true,
+): DevApplication {
+  if (!segue) {
+    const drifted = current.origin === 'tracker' && current.name !== assignee;
+    const origin = drifted ? 'manual' : current.origin;
+    return result(current, { ...current, origin, detected: assignee });
+  }
   const follows =
     current.origin === 'tracker' ||
     (current.origin === 'manual' && current.name === null && assignee !== current.detected);

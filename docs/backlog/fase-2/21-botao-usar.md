@@ -6,6 +6,8 @@ Decidido em 2026-12-09 (era a 20). Plano escrito em 2026-12-22.
 
 Como pessoa da equipe, quero marcar um ambiente como "em uso" direto do modal do ambiente, inclusive o que eu reservei, para não passar por Liberar e perder ticket, Dev e QA.
 
+> **Desde a [26](26-liga-desliga-das-automacoes.md):** o ticket pela branch na passagem para "em uso" respeita a opção do projeto. Com "Deploy marca o ambiente livre como em uso" desligado, o deploy não marca ambiente nenhum, com ou sem Dev.
+
 ## Direção
 
 - Botão "Usar" nas ações do modal do ambiente para ambiente **livre** ou **reservado**.
