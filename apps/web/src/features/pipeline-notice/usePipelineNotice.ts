@@ -1,15 +1,18 @@
-// O aviso do pipeline do projeto: o estado do token, os últimos avisos e os trechos.
+// O aviso do pipeline do projeto: o estado do token, os deploys recentes e os trechos.
 import {
   codeRefreshSchema,
   ingestRepositorySchema,
   ingestTokenCreatedSchema,
   type AddIngestRepository,
+  observationPageSchema,
+  type ObservationPage,
   pipelineNoticeViewSchema,
   type GenerateIngestToken,
   type IngestTokenCreated,
   type PipelineNoticeView,
 } from '@env/shared';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
 import { z } from 'zod';
 import { ApiError, apiFetch, isNotFound, SLOW_REQUEST_TIMEOUT_MS } from '../../lib/api';
 import { useSession } from '../../lib/auth';
@@ -49,6 +52,46 @@ export function usePipelineNotice() {
   // `errorUpdateCount` continua acima de zero durante a nova tentativa, então a faixa de erro
   // fica na tela com o botão desativado.
   return { ...query, failedToLoad: !query.data && query.errorUpdateCount > 0 };
+}
+
+/**
+ * Uma página dos deploys recentes. Enquanto a pedida não chega, a anterior continua na tela
+ * (`isPlaceholderData`), para a lista não piscar nem encolher.
+ */
+export function useDeployObservations(page: number) {
+  const { userId, queryClient } = useNoticeCache();
+  const { slug } = useProject();
+  const query = useQuery({
+    queryKey: queryKeys.deployObservations(userId, slug, page),
+    queryFn: async ({ signal }) => {
+      try {
+        const path = `/projects/${slug}/deploy-observations?page=${page}`;
+        return await apiFetch(path, observationPageSchema, { signal });
+      } catch (error) {
+        if (isNotFound(error)) {
+          void queryClient.invalidateQueries({ queryKey: queryKeys.projects(userId) });
+        }
+        throw error;
+      }
+    },
+    placeholderData: keepPreviousData,
+    enabled: userId !== null,
+  });
+  // Uma página que falhou não mostra outra no lugar, nem durante a nova tentativa.
+  const failedToLoad = query.errorUpdateCount > 0 && (!query.data || query.isPlaceholderData);
+  // A API respondeu outra página (a pedida passa do fim): a resposta vai para o número dela, e o
+  // pedido é esquecido, para nenhum número guardar os dados de outro.
+  const adopt = useCallback(
+    (answer: ObservationPage) => {
+      queryClient.setQueryData(queryKeys.deployObservations(userId, slug, answer.page), answer);
+      queryClient.removeQueries({
+        queryKey: queryKeys.deployObservations(userId, slug, page),
+        exact: true,
+      });
+    },
+    [queryClient, userId, slug, page],
+  );
+  return { ...query, failedToLoad, adopt };
 }
 
 /**

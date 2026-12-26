@@ -1,6 +1,6 @@
 # Backlog — visão geral
 
-**Atualizado em:** 2026-12-25 (chores 08 e 09 concluídas) · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
+**Atualizado em:** 2026-12-25 (chore 11 concluída) · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
 
 ## Como as pastas se chamam
 
@@ -43,7 +43,7 @@ Não tem tarefas, testes detalhados nem critérios de aceite fechados: isso entr
 | Fase 2 | 20 | 2 | 7 | 29 (a 18 não existe) |
 | Fase 3 | 8 | 0 | 1 | 9 |
 | Fase 4 | 5 | 0 | 0 | 5 (a 01 foi dividida em 01a, 01b e 01c) |
-| Manutenção | 14 | 2 | 3 | 19 |
+| Manutenção | 15 | 1 | 3 | 19 |
 | Navegação | 5 | 0 | 0 | 5 |
 | Onboarding | 0 | 2 | 0 | 2 |
 
@@ -60,8 +60,7 @@ Ordem geral de prioridade entre as trilhas, definida pelo usuário em 2026-12-11
 | 1 | Onboarding · [01 Textos e dicas](onboarding/01-textos-e-dicas.md) | a implementar | Plano aprovado em 2026-12-23. A 29 já foi entregue; começa conferindo as permissões com um token real e pelas telas. |
 | 2 | Onboarding · [02 Guia do admin e tour do membro](onboarding/02-guia-e-tour.md) | a implementar | Plano aprovado em 2026-12-23. Depois da 01. |
 | 3 | Fase 2 · [26 Liga/desliga das automações por projeto](fase-2/26-liga-desliga-das-automacoes.md) | a implementar | Plano aprovado em 2026-12-11; conferir antes a seção "Antes de implementar" (mudanças da 25 e da 29). |
-| 4 | Chore · [11 Paginação dos "Deploys recentes"](chore/11-paginacao-dos-deploys-recentes.md) | a implementar | Plano aprovado em 2026-12-10. A nav 02, de que dependia, já foi entregue: a paginação fica na subpágina "Aviso do pipeline". |
-| 5 | Chore · [10 Sem resumo "1/1 alinhado" com um só serviço](chore/10-sem-resumo-com-um-servico.md) | a implementar | Decidido em 2026-12-10 (opção B). |
+| 4 | Chore · [10 Sem resumo "1/1 alinhado" com um só serviço](chore/10-sem-resumo-com-um-servico.md) | a implementar | Decidido em 2026-12-10 (opção B). |
 
 ### Fora da fila (sem ordem definida)
 
@@ -158,14 +157,13 @@ Seis histórias **em sequência** (cada PR depende do anterior), mais a 07 (sem 
 
 [Pasta](chore/)
 
-**Concluídas (14):** 01 Portões locais recortados · 02 Limpeza de pendências · 03 Trecho do GitHub Actions usa a action `notify-deploy` · 04 Action v2 (só a base do .env) · 05 `safeFetch` cancelável e reserva pela hora do banco · 12 Deploy na branch base não marca o ambiente "em uso" ([PR #99](https://github.com/oabnerwilliam/dotenv/pull/99)) · 07 Redeploy é deploy novo; "mesmo deploy" só dentro da janela ([PR #101](https://github.com/oabnerwilliam/dotenv/pull/101)) · 13 Leitura de redeploy depois de um aviso do mesmo commit ([PR #103](https://github.com/oabnerwilliam/dotenv/pull/103)) · 15 Modal do ambiente no lugar do drawer ([PR #131](https://github.com/oabnerwilliam/dotenv/pull/131)) · 16 Modal do ambiente centralizado e animado ([PR #133](https://github.com/oabnerwilliam/dotenv/pull/133)) · 18 Movimento na troca de rotas · [19 O Build aproveita o CI do PR](chore/19-build-aproveita-o-ci-do-pr.md) · [08 Título e status do ticket junto da chave](chore/08-titulo-do-ticket-junto-da-chave.md) e [09 Consulta de tickets não apaga o pedido de nova leitura](chore/09-ticketsync-reset-no-meio.md) ([PR #157](https://github.com/oabnerwilliam/dotenv/pull/157)).
+**Concluídas (15):** 01 Portões locais recortados · 02 Limpeza de pendências · 03 Trecho do GitHub Actions usa a action `notify-deploy` · 04 Action v2 (só a base do .env) · 05 `safeFetch` cancelável e reserva pela hora do banco · 12 Deploy na branch base não marca o ambiente "em uso" ([PR #99](https://github.com/oabnerwilliam/dotenv/pull/99)) · 07 Redeploy é deploy novo; "mesmo deploy" só dentro da janela ([PR #101](https://github.com/oabnerwilliam/dotenv/pull/101)) · 13 Leitura de redeploy depois de um aviso do mesmo commit ([PR #103](https://github.com/oabnerwilliam/dotenv/pull/103)) · 15 Modal do ambiente no lugar do drawer ([PR #131](https://github.com/oabnerwilliam/dotenv/pull/131)) · 16 Modal do ambiente centralizado e animado ([PR #133](https://github.com/oabnerwilliam/dotenv/pull/133)) · 18 Movimento na troca de rotas · [19 O Build aproveita o CI do PR](chore/19-build-aproveita-o-ci-do-pr.md) · [08 Título e status do ticket junto da chave](chore/08-titulo-do-ticket-junto-da-chave.md) e [09 Consulta de tickets não apaga o pedido de nova leitura](chore/09-ticketsync-reset-no-meio.md) ([PR #157](https://github.com/oabnerwilliam/dotenv/pull/157)) · [11 Paginação dos "Deploys recentes"](chore/11-paginacao-dos-deploys-recentes.md) ([PR #160](https://github.com/oabnerwilliam/dotenv/pull/160)).
 
-**Faltam (5):**
+**Faltam (4):**
 
 | # | Item | Tipo | Estado | Fila |
 |---|---|---|---|---|
-| [11](chore/11-paginacao-dos-deploys-recentes.md) | Paginação dos "Deploys recentes" (5 por página; na subpágina "Aviso do pipeline") | chore | a implementar | 5 |
-| [10](chore/10-sem-resumo-com-um-servico.md) | Sem resumo "1/1 alinhado" quando o ambiente tem um só serviço | chore | a implementar | 6 |
+| [10](chore/10-sem-resumo-com-um-servico.md) | Sem resumo "1/1 alinhado" quando o ambiente tem um só serviço | chore | a implementar | 4 |
 | [06](chore/06-ajustes-de-interface.md) | Ajustes de interface (tabela de deploys, dicas dos campos, cards compactos do board) | chore | a planejar | — |
 | [14](chore/14-limite-por-token-de-ingestao.md) | Limite por token de ingestão e poda do Histórico | chore | a planejar | — |
 | [17](chore/17-movimento-nos-modais.md) | Mesmo movimento nos outros modais | chore | a planejar | — |

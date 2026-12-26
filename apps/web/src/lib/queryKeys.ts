@@ -25,6 +25,9 @@ export const queryKeys = {
     ['import-environments', userId, slug] as const,
   pipelineNotice: (userId: string | null, slug: string) =>
     ['pipeline-notice', userId, slug] as const,
+  // Sob a raiz do aviso do pipeline: quem invalida o painel invalida também as páginas.
+  deployObservations: (userId: string | null, slug: string, page: number) =>
+    ['pipeline-notice', userId, slug, 'observations', page] as const,
   ticketReading: (userId: string | null, slug: string) => ['ticket-reading', userId, slug] as const,
   // Os filtros fazem parte da chave: cada combinação tem a sua lista.
   history: (

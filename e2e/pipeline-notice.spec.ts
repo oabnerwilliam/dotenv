@@ -344,3 +344,113 @@ test('os repositórios autorizados cabem em desktop e em 375px, com alvos de 44p
     });
   }
 });
+
+/** `count` deploys no projeto Atlas, `feat/ABC-1` o mais antigo, um por minuto depois de `from`. */
+async function seedDeploys(count: number, from = 0) {
+  await withTestDb(async (client) => {
+    await client.query(
+      `INSERT INTO deploy_observations
+         (id, team_id, project_id, environment_name, service_name, branch, deployed_at,
+          received_at, dedupe_key)
+       SELECT gen_random_uuid(), p.team_id, p.id, 'lyra', 'api', 'feat/ABC-' || n,
+              now() - interval '1 day' + n * interval '1 minute',
+              now() - interval '1 day' + n * interval '1 minute', 'e2e-' || n
+       FROM projects p, generate_series($1::int, $2::int) AS n`,
+      [from + 1, from + count],
+    );
+  });
+}
+
+test('deploys recentes por página: teclado, URL e lista que muda', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await createTeam(page);
+  await seedDeploys(47);
+  await openPanel(page);
+
+  const list = panel(page).getByRole('list', { name: 'Deploys recentes' });
+  const nav = panel(page).getByRole('navigation', { name: 'Paginação dos deploys recentes' });
+  const pageButton = (name: string) => nav.getByRole('button', { name, exact: true });
+  const range = (text: string) => expect(panel(page).getByText(text)).toBeVisible();
+
+  await range('Mostrando 1–5 de 47 deploys');
+  await expect(list.getByRole('listitem')).toHaveCount(5);
+  await expect(list.getByRole('listitem').first()).toContainText('feat/ABC-47');
+
+  // Os números em mono, e a atual com o fundo de destaque: o jsdom não vê o CSS.
+  await expect(pageButton('Página 1').locator('span')).toHaveCSS('font-family', /JetBrains Mono/);
+  await expect(pageButton('Página 1')).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(pageButton('Página 2')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+
+  // Só com teclado: o foco fica no botão.
+  await pageButton('Próxima').focus();
+  await page.keyboard.press('Enter');
+  await range('Mostrando 6–10 de 47 deploys');
+  await expect(pageButton('Próxima')).toBeFocused();
+  await expect(page).toHaveURL(/\?avisos=2$/);
+
+  // Recarregar mantém a página.
+  await page.reload();
+  await range('Mostrando 6–10 de 47 deploys');
+  await expect(pageButton('Página 2')).toHaveAttribute('aria-current', 'page');
+
+  // Na ponta, o foco passa ao número.
+  await pageButton('Página 10').click();
+  await range('Mostrando 46–47 de 47 deploys');
+  await pageButton('Anterior').click();
+  await range('Mostrando 41–45 de 47 deploys');
+  await pageButton('Próxima').focus();
+  await page.keyboard.press('Space');
+  await expect(pageButton('Página 10')).toBeFocused();
+
+  // Clique duplo com a resposta lenta anda uma página só.
+  await openPanel(page);
+  await range('Mostrando 1–5 de 47 deploys');
+  await page.route('**/deploy-observations?page=*', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    await route.continue();
+  });
+  await pageButton('Próxima').dblclick();
+  await expect(list).toHaveAttribute('aria-busy', 'true');
+  await panel(page).screenshot({ path: 'test-results/homologacao/deploys-trocando.png' });
+  await range('Mostrando 6–10 de 47 deploys');
+  await expect(page).toHaveURL(/\?avisos=2$/);
+  await page.unroute('**/deploy-observations?page=*');
+
+  // Valor inválido e além do fim.
+  await page.goto('/p/atlas/configuracoes/aviso-do-pipeline?avisos=abc');
+  await range('Mostrando 1–5 de 47 deploys');
+  await page.goto('/p/atlas/configuracoes/aviso-do-pipeline?avisos=999');
+  await range('Mostrando 46–47 de 47 deploys');
+  await expect(page).toHaveURL(/\?avisos=10$/);
+
+  // Deploys novos chegando durante a navegação: a conta se atualiza na página seguinte.
+  await seedDeploys(3, 47);
+  await pageButton('Anterior').click();
+  await range('Mostrando 41–45 de 50 deploys');
+
+  await page.goto('/p/atlas/configuracoes/aviso-do-pipeline?avisos=5');
+  await range('Mostrando 21–25 de 50 deploys');
+  await expectAccessibleScreen(page, 'deploys paginados');
+
+  // Quem decide a forma é a largura do painel: com o menu lateral aberto em 768px ele é estreito.
+  const widths = [
+    { name: 'desktop', width: 1280, short: false },
+    { name: '768px', width: 768, short: true },
+    { name: '375px', width: 375, short: true },
+  ];
+  for (const { name, width, short } of widths) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(pageButton('Página 4')).toBeVisible({ visible: !short });
+    await expect(nav.getByText('Página 5 de 10')).toBeVisible({ visible: short });
+    await expectNoHorizontalScroll(page, `deploys paginados, ${name}`);
+    await expectTargetSizes(nav, `paginação, ${name}`);
+    for (const item of await nav.getByRole('button').all()) {
+      if (await item.isVisible()) {
+        expect((await item.boundingBox())!.width).toBeGreaterThanOrEqual(43.9);
+      }
+    }
+    await pageButton('Próxima').focus();
+    await panel(page).screenshot({ path: `test-results/homologacao/deploys-${name}.png` });
+    await nav.screenshot({ path: `test-results/homologacao/paginacao-${name}.png` });
+  }
+});

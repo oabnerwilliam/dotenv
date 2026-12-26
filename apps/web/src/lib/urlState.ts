@@ -1,5 +1,5 @@
 // O estado que mora no endereço (nuqs): um parser por parâmetro. Valor desconhecido vira `null`.
-import { envStatusSchema, eventTypeSchema, slugSchema } from '@env/shared';
+import { envStatusSchema, eventTypeSchema, OBSERVATIONS_MAX_PAGE, slugSchema } from '@env/shared';
 import { createParser, parseAsStringLiteral } from 'nuqs';
 import { PERIODOS } from '../features/history/periodo';
 
@@ -44,6 +44,19 @@ export const historyParsers = {
     history: 'replace',
   }),
 };
+
+/**
+ * `?avisos=<n>`: a página dos "Deploys recentes". Só dígitos; outro valor vale a primeira. Acima do
+ * teto da API vale o teto, que ela responde com a última página. Quem grava usa
+ * `history: 'replace'`: trocar de página não enche o histórico do navegador.
+ */
+export const avisosParser = createParser<number>({
+  parse: (value) =>
+    /^[1-9]\d*$/.test(value) ? Math.min(Number(value), OBSERVATIONS_MAX_PAGE) : null,
+  serialize: String,
+})
+  .withDefault(1)
+  .withOptions({ shallow: false, history: 'replace' });
 
 /**
  * `?leitura=codigo|tarefas`: a aba aberta nas "Leituras das conexões". Sem o parâmetro, ou com um

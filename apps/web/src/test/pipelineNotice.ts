@@ -1,19 +1,22 @@
 // O aviso do pipeline fictício e uma API de mentira para os testes de tela.
-import type {
-  AddIngestRepository,
-  DeployObservation,
-  DeployReading,
-  IngestRepository,
-  IngestTokenState,
-  PipelineIdentity,
-  PipelineNoticeView,
-  PipelineSnippet,
-  RefreshStep,
+import {
+  OBSERVATIONS_PAGE_SIZE,
+  type AddIngestRepository,
+  type DeployObservation,
+  type DeployReading,
+  type IngestRepository,
+  type IngestTokenState,
+  type ObservationPage,
+  type PipelineIdentity,
+  type PipelineNoticeView,
+  type PipelineSnippet,
+  type RefreshStep,
 } from '@env/shared';
 import { http, HttpResponse } from 'msw';
 import { server } from './server';
 
 export const NOTICE_URL = 'http://localhost:3333/projects/:project/pipeline-notice';
+export const OBSERVATIONS_URL = 'http://localhost:3333/projects/:project/deploy-observations';
 export const ENDPOINT = 'https://api.acme.example/ingest/deploys';
 
 export const NO_TOKEN: IngestTokenState = {
@@ -70,6 +73,28 @@ export const OBSERVATIONS: DeployObservation[] = [
     source: 'code',
   },
 ];
+
+/** `count` deploys, do mais novo (`feat/ABC-1`) ao mais antigo. */
+export const manyObservations = (count: number): DeployObservation[] =>
+  Array.from({ length: count }, (_, i) => ({
+    ...OBSERVATIONS[0]!,
+    id: `d${i + 1}`,
+    branch: `feat/ABC-${i + 1}`,
+  }));
+
+/** A página pedida, como a API responde: além do fim vem a última. */
+export function observationPage(all: DeployObservation[], requested = 1): ObservationPage {
+  const pages = Math.max(1, Math.ceil(all.length / OBSERVATIONS_PAGE_SIZE));
+  const page = Math.min(requested, pages);
+  const first = (page - 1) * OBSERVATIONS_PAGE_SIZE;
+  return {
+    items: all.slice(first, first + OBSERVATIONS_PAGE_SIZE),
+    page,
+    pageSize: OBSERVATIONS_PAGE_SIZE,
+    total: all.length,
+    pages,
+  };
+}
 
 // A leitura da plataforma de código: sem conexão, e com três serviços em estados diferentes.
 export const READING_OFF: DeployReading = { available: false, services: [] };
@@ -137,22 +162,29 @@ export const identityOn = (
 
 export const NEW_TOKEN = `envp_${'N'.repeat(43)}`;
 
-type Notice = Partial<PipelineNoticeView>;
+type Notice = Partial<PipelineNoticeView> & { observations?: DeployObservation[] };
 
 /** Uma API que guarda o estado do token e dos avisos e conta o que recebeu. */
-export function noticeBackend(initial: Notice = {}) {
+export function noticeBackend({ observations = [], ...initial }: Notice = {}) {
   const data: PipelineNoticeView = {
     token: NO_TOKEN,
     endpoint: ENDPOINT,
-    observations: [],
     reading: READING_OFF,
     snippets: SNIPPETS,
     identity: IDENTITY_OFF,
     ...initial,
   };
+  // Os deploys ficam à parte, como na API. `failing`: as páginas que respondem erro.
+  // `hold`: enquanto houver, as respostas das páginas esperam por ela.
+  const deploys: {
+    all: DeployObservation[];
+    failing: Set<number>;
+    hold: Promise<void> | null;
+  } = { all: observations, failing: new Set(), hold: null };
   const calls = {
     generate: 0,
     reads: 0,
+    pages: [] as number[],
     refresh: 0,
     generateBodies: [] as unknown[],
     add: 0,
@@ -175,6 +207,15 @@ export function noticeBackend(initial: Notice = {}) {
     http.get(NOTICE_URL, () => {
       calls.reads += 1;
       return HttpResponse.json(data);
+    }),
+    http.get(OBSERVATIONS_URL, async ({ request }) => {
+      const page = Number(new URL(request.url).searchParams.get('page') ?? 1);
+      calls.pages.push(page);
+      await deploys.hold;
+      if (deploys.failing.has(page)) {
+        return HttpResponse.json({ code: 'INTERNAL', message: 'Erro interno.' }, { status: 500 });
+      }
+      return HttpResponse.json(observationPage(deploys.all, page));
     }),
     http.post('http://localhost:3333/projects/:project/deploy-reading/refresh', async () => {
       calls.refresh += 1;
@@ -234,5 +275,5 @@ export function noticeBackend(initial: Notice = {}) {
       return HttpResponse.json({ token: NEW_TOKEN, state: data.token });
     }),
   );
-  return { calls, data, refresh, addFailure };
+  return { calls, data, deploys, refresh, addFailure };
 }

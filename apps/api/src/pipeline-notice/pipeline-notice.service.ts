@@ -3,7 +3,9 @@ import {
   type GenerateIngestToken,
   type IngestTokenCreated,
   type IngestTokenState,
-  OBSERVATIONS_SHOWN,
+  OBSERVATIONS_MAX_PAGE,
+  OBSERVATIONS_PAGE_SIZE,
+  type ObservationPage,
   type PipelineNoticeView,
 } from '@env/shared';
 import { Inject, Injectable, Logger } from '@nestjs/common';
@@ -67,19 +69,13 @@ export class PipelineNoticeService {
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
-  /** O estado do token, os últimos avisos e os trechos do projeto. Qualquer membro vê. */
+  /** O estado do token, a leitura do código e os trechos do projeto. Qualquer membro vê. */
   async get(teamId: string, slug: string, origin: RequestOrigin): Promise<PipelineNoticeView> {
     const project = await this.projects.findOwned(teamId, slug);
-    const [token, observations, reading, repositories] = await Promise.all([
+    const [token, reading, repositories] = await Promise.all([
       this.prisma.ingestToken.findFirst({
         where: { projectId: project.id, teamId },
         select: TOKEN_FIELDS,
-      }),
-      this.prisma.deployObservation.findMany({
-        where: { projectId: project.id, teamId },
-        orderBy: [{ receivedAt: 'desc' }, { id: 'desc' }],
-        take: OBSERVATIONS_SHOWN,
-        select: OBSERVATION_FIELDS,
       }),
       this.reader.view(teamId, project.id),
       this.prisma.ingestRepository.findMany({
@@ -98,7 +94,6 @@ export class PipelineNoticeService {
     return {
       token: toState(token),
       endpoint,
-      observations: observations.map(toObservation),
       reading,
       snippets: buildPipelineSnippets(
         endpoint,
@@ -111,6 +106,36 @@ export class PipelineNoticeService {
         providers: available ? providers.map(({ id, label }) => ({ id, label })) : [],
         repositories: available ? repositories.map((row) => toRepository(row, this.registry)) : [],
       },
+    };
+  }
+
+  /**
+   * Uma página dos deploys do projeto, do mais novo ao mais antigo. Qualquer membro vê. Pedida
+   * além do fim (a limpeza das mais antigas encolheu o total), vem a última, com o número dela.
+   */
+  async observations(teamId: string, slug: string, requested: number): Promise<ObservationPage> {
+    const project = await this.projects.findOwned(teamId, slug);
+    const where = { projectId: project.id, teamId };
+    const total = await this.prisma.deployObservation.count({ where });
+    // O teto é o mesmo da query: nunca anunciar uma página que seria recusada ao ser pedida.
+    const pages = Math.min(
+      Math.max(1, Math.ceil(total / OBSERVATIONS_PAGE_SIZE)),
+      OBSERVATIONS_MAX_PAGE,
+    );
+    const page = Math.min(requested, pages);
+    const rows = await this.prisma.deployObservation.findMany({
+      where,
+      orderBy: [{ receivedAt: 'desc' }, { id: 'desc' }],
+      skip: (page - 1) * OBSERVATIONS_PAGE_SIZE,
+      take: OBSERVATIONS_PAGE_SIZE,
+      select: OBSERVATION_FIELDS,
+    });
+    return {
+      items: rows.map(toObservation),
+      page,
+      pageSize: OBSERVATIONS_PAGE_SIZE,
+      total,
+      pages,
     };
   }
 

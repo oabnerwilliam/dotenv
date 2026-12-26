@@ -12,8 +12,8 @@ export const NOTICE_BRANCH_MAX = 255;
 // e leitura da plataforma): um token vazado não enche o banco nem apaga as leituras, e muitos deploys
 // lidos não apagam os avisos.
 export const OBSERVATIONS_PER_SOURCE = 500;
-// Quantas a tela mostra.
-export const OBSERVATIONS_SHOWN = 20;
+// Quantos deploys a tela mostra por página.
+export const OBSERVATIONS_PAGE_SIZE = 5;
 
 // Repositórios que o admin autoriza a avisar o projeto pela identidade do job (sem token). O
 // cabeçalho diz a qual projeto o aviso se destina: o JWT diz o repositório, não o projeto.
@@ -124,6 +124,34 @@ export const deployObservationSchema = z.object({
 });
 export type DeployObservation = z.infer<typeof deployObservationSchema>;
 
+// A última página possível: tudo o que um projeto guarda, das duas origens.
+export const OBSERVATIONS_MAX_PAGE = Math.ceil(
+  (OBSERVATIONS_PER_SOURCE * observationSourceSchema.options.length) / OBSERVATIONS_PAGE_SIZE,
+);
+
+// A query de `GET /projects/:project/deploy-observations`. Só dígitos, sem zero à esquerda: nada
+// que o banco não deva receber passa daqui.
+export const observationPageQuerySchema = z.object({
+  page: z
+    .string()
+    .regex(/^[1-9]\d{0,5}$/, 'A página precisa ser um número inteiro a partir de 1.')
+    .transform(Number)
+    .pipe(z.number().max(OBSERVATIONS_MAX_PAGE, 'Essa página não existe.'))
+    .default(1),
+});
+export type ObservationPageQuery = z.infer<typeof observationPageQuerySchema>;
+
+// Uma página dos deploys recentes, do mais novo ao mais antigo. `page` é a devolvida: pedida além
+// do fim, vem a última.
+export const observationPageSchema = z.object({
+  items: z.array(deployObservationSchema),
+  page: z.number().int().min(1),
+  pageSize: z.number().int().min(1),
+  total: z.number().int().nonnegative(),
+  pages: z.number().int().min(1),
+});
+export type ObservationPage = z.infer<typeof observationPageSchema>;
+
 // Por que a última leitura de um serviço falhou: o mesmo vocabulário do estado da conexão.
 export const deployReadingReasonSchema = z.enum([
   'invalid_credential',
@@ -225,7 +253,6 @@ export const pipelineNoticeViewSchema = z.object({
   token: ingestTokenStateSchema,
   // O endereço que o pipeline chama.
   endpoint: z.string(),
-  observations: z.array(deployObservationSchema),
   reading: deployReadingSchema,
   snippets: z.array(pipelineSnippetSchema),
   identity: pipelineIdentitySchema,
