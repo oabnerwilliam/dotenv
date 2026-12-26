@@ -455,6 +455,11 @@ export class TicketSyncService {
       // Com o projeto travado, nenhuma edição grava entre a leitura abaixo e a gravação: quem
       // trocou o ticket durante a consulta já está gravado e é respeitado.
       await lockProject(tx, teamId, projectId);
+      // Lido com o projeto travado: as regras salvas no meio da consulta já valem.
+      const { autoFollowAssignee } = await tx.project.findUniqueOrThrow({
+        where: { id: projectId },
+        select: { autoFollowAssignee: true },
+      });
       const environments = await tx.environment.findMany({
         where: { projectId, ...LINKED, ...('only' in scope ? { id: { in: scope.only } } : {}) },
         select: {
@@ -484,7 +489,8 @@ export class TicketSyncService {
             to: answer.status,
           });
         }
-        // O Dev: o detectado acompanha o responsável; o visível só quando a regra manda.
+        // O Dev: o detectado acompanha o responsável; o visível só quando a regra manda, e nunca com
+        // "Dev acompanha o responsável" desligado (história 26).
         const dev = aplicarResponsavel(
           {
             name: environment.devName,
@@ -492,6 +498,7 @@ export class TicketSyncService {
             detected: environment.devDetected,
           },
           answer.assignee,
+          autoFollowAssignee,
         );
         changes.push(...dev.changes);
         const devDetectedChanged = dev.state.detected !== environment.devDetected;

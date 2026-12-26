@@ -728,6 +728,79 @@ describe('consulta periódica dos tickets ligados', () => {
       expect(await reload(env.id)).toMatchObject({ devName: null, devDetected: null });
     });
   });
+
+  // História 26: o responsável continua sendo lido, mas o Dev não muda sozinho.
+  describe('com "Dev acompanha o responsável" desligado', () => {
+    const assign = (assignee: string | null) => {
+      fakeTickets.byKey = {
+        'TAREFA-1': { ...fakeTicket('TAREFA-1', 'Corrigir o relatório'), assignee },
+      };
+    };
+    const turnOff = (projectId = teams.a.project.id) =>
+      prisma.project.update({ where: { id: projectId }, data: { autoFollowAssignee: false } });
+    const devChanges = async () =>
+      (await edited()).filter((event) => JSON.stringify(event.data).includes('"dev"'));
+
+    it('Dev vazio continua vazio; título e status seguem atualizados', async () => {
+      await connectTracker(send, teams.a.admin, teams.a.project.slug);
+      await turnOff();
+      const env = await environment('atlas', 'TAREFA-1');
+      assign('Alex Souza');
+
+      await sync.readDue();
+
+      expect(await reload(env.id)).toMatchObject({
+        ticketTitle: 'Corrigir o relatório',
+        ticketStatus: 'Em teste',
+        devName: null,
+        devOrigin: 'manual',
+        devDetected: 'Alex Souza',
+      });
+      expect(await devChanges()).toHaveLength(0);
+    });
+
+    it('Dev que vinha do ticket fica com o nome, vira manual e o "Restaurar" o atualiza', async () => {
+      await connectTracker(send, teams.a.admin, teams.a.project.slug);
+      const env = await environment('atlas', 'TAREFA-1');
+      assign('Alex Souza');
+      await sync.readDue();
+      await turnOff();
+
+      advance(6 * MINUTE);
+      assign('Bia Lima');
+      await sync.readDue();
+
+      const drifted = await reload(env.id);
+      expect(drifted).toMatchObject({
+        devName: 'Alex Souza',
+        devOrigin: 'manual',
+        devDetected: 'Bia Lima',
+      });
+      // Só o primeiro preenchimento, de antes de desligar, virou evento.
+      expect(await devChanges()).toHaveLength(1);
+
+      const restored = await send(
+        teams.a.member,
+        'post',
+        `/projects/${teams.a.project.slug}/environments/atlas/dev/restore`,
+        { version: drifted.version },
+      );
+      expect(restored.status).toBe(200);
+      expect(await reload(env.id)).toMatchObject({ devName: 'Bia Lima', devOrigin: 'tracker' });
+      expect(await devChanges()).toHaveLength(2);
+    });
+
+    it('a opção de outra equipe não vale aqui', async () => {
+      await connectTracker(send, teams.a.admin, teams.a.project.slug);
+      await turnOff(teams.b.project.id);
+      const env = await environment('atlas', 'TAREFA-1');
+      assign('Alex Souza');
+
+      await sync.readDue();
+
+      expect(await reload(env.id)).toMatchObject({ devName: 'Alex Souza', devOrigin: 'tracker' });
+    });
+  });
   // Chore 08: quem acabou de gravar a chave pede a leitura só daqueles ambientes, sem esperar o
   // agendador.
   describe('busca imediata do ticket recém-preenchido', () => {
