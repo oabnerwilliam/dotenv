@@ -1,6 +1,6 @@
 # 26 — Liga/desliga das automações por projeto
 
-**Estado:** a implementar (plano aprovado em 2026-12-11) · **Branch:** `feat/f2-26-liga-desliga-das-automacoes` · **Depende de:** chore 07 (concluída; não bloqueou: a janela do "mesmo deploy" não vira opção); nav 02 (concluída) · **Spec:** fase 2, §7 (Configurações > Regras), §8 (status automático); história 19 (ticket pela branch), história 20 (Dev pelo ticket) · **Tela:** alterada (Configurações > Regras) · **Decidido em 2026-12-11** (era pendência; plano em 2026-12-11)
+**Estado:** em andamento (plano aprovado em 2026-12-11; revisto em 2026-12-26) · **Branch:** `feat/f2-26-liga-desliga-das-automacoes` · **Depende de:** chore 07 (concluída; não bloqueou: a janela do "mesmo deploy" não vira opção); nav 02 (concluída) · **Spec:** fase 2, §7 (Configurações > Regras), §8 (status automático); história 19 (ticket pela branch), história 20 (Dev pelo ticket) · **Tela:** alterada (Configurações > Regras) · **Decidido em 2026-12-11** (era pendência; plano em 2026-12-11)
 
 Como admin de um projeto, quero ligar ou desligar as automações que preenchem o ambiente sozinhas, para a equipe que prefere controlar algo à mão não ter que desfazer o que o sistema fez.
 
@@ -10,6 +10,13 @@ Duas histórias passaram à frente e mudam o que este plano supõe:
 
 - **[29](29-regras-em-secoes.md):** a página Regras vira três seções, cada uma com o seu salvar. "Automações" entra como uma **quarta seção**, entre "Liberação automática" e "Branches e reserva", com botão próprio ("Salvar automações"), e não no formulário e no "Salvar" únicos da decisão 1. Ajustar a tarefa 6.
 - **[25](25-deploy-em-ambiente-reservado.md):** o deploy já não preenche o ticket com reserva aberta, e a passagem de reservado para "em uso" preenche, tanto no "Usar" quanto no vencimento com deploy sem resposta. Decidir se o interruptor "ticket pela branch" vale nessa passagem (proposta: vale; o ponto é `ticketFromBranches`, em `environments/branch-ticket.ts`) e se "Dev acompanha o responsável" vale na busca do responsável feita pelo "Usar" (`assigneeForUse`, em `environments.service.ts`). Ajustar os testes da tarefa 4: o caso "deploy em ambiente reservado ainda preenche" já não existe, e `fillTickets` já ignora ambientes com reserva aberta.
+
+### Revisto em 2026-12-26 (usuário)
+
+- **Ticket pela branch desligado não preenche em lugar nenhum:** nem no deploy, nem no "Usar", nem no vencimento com deploy sem resposta.
+- **Dev desligado no "Usar" de um reservado sem Dev:** o ambiente entra em uso sem Dev; o responsável é buscado e fica só como detectado, com "Restaurar".
+- **Seção própria** (29): "Automações", entre "Liberação automática" e "Branches e reserva", com "Salvar automações".
+- A pendência da chore 08 (ticket do vencimento sem a busca na hora) toca em `expiration.service.ts`, mas aumenta o escopo: fica em `pendencias.md`.
 
 ## Decisões
 

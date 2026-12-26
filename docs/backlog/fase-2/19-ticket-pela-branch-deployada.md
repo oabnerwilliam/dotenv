@@ -4,6 +4,8 @@
 
 Como pessoa da equipe, quero que o ambiente ganhe sozinho o ticket da branch que foi deployada nele, para não precisar digitá-lo e para a liberação pelo status do ticket (história 12) ter um ticket para acompanhar.
 
+> **Desde a [26](26-liga-desliga-das-automacoes.md):** não preenche em ambiente livre e respeita a opção "Preencher o ticket pela branch" do projeto.
+
 ## O que a história faz
 
 1. **Preenche o ticket vazio.** Quando um deploy (aviso do pipeline ou leitura da plataforma) muda a branch visível de um serviço, a API procura o ticket nas branches visíveis dos serviços do ambiente, com a regex do projeto. Se o ambiente está **sem ticket** e os serviços apontam para **um único ticket**, ele é gravado no ambiente.
