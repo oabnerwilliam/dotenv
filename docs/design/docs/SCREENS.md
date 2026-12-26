@@ -820,7 +820,7 @@ Painel novo no fim de Configurações, depois de "Regras". Só reusa tokens e co
 
 | Estado | Artboard | O que mostra |
 |---|---|---|
-| Com token | `App-Config-Aviso` | Endereço (mono) e token (prefixo + "gerado em", "usado há"), botão "Gerar de novo" (laranja), "Avisos recentes" (até 20), "Como configurar o pipeline" |
+| Com token | `App-Config-Aviso` | Endereço (mono) e token (prefixo + "gerado em", "usado há"), botão "Gerar de novo" (laranja), "Deploys recentes" (5 por página), "Como configurar o pipeline" |
 | Sem token | `App-Config-Aviso-Vazio` | "Nenhum token gerado" e botão primário "Gerar token"; lista vazia com explicação; trechos continuam visíveis |
 | Token novo | `App-Config-Aviso-Token-Novo` | Caixa "Token gerado. Copie agora." com o valor completo e "Copiar token"; some ao recarregar ou sair da tela |
 | Membro | `App-Config-Aviso-Somente-Leitura` | Sem botão de gerar; nota "Só administradores geram o token" |
@@ -832,6 +832,22 @@ Painel novo no fim de Configurações, depois de "Regras". Só reusa tokens e co
 - **Copiar token:** o valor aparece uma vez; "Copiar token" confirma com "Copiado.". O token não é guardado no navegador além do estado da tela.
 - **Foco:** ao gerar, o foco vai para a caixa do token novo; ao confirmar a troca, o modal fecha e o foco segue para ela também; ao cancelar, volta ao botão "Gerar de novo".
 - **375px:** tudo em coluna; endereço e token quebram linha; os trechos rolam na horizontal.
+
+### Deploys recentes, por página (chore 11)
+
+A lista tem consulta própria (`GET /projects/:project/deploy-observations?page=N`): a falha dela não derruba o resto do painel. 5 por página, do mais novo ao mais antigo, com a `Pagination` (ver COMPONENTS.md). Estados em `App-Config-Aviso-Deploys`; a tela inteira, na primeira de várias páginas, em `App-Config-Aviso`.
+
+| Estado | O que mostra |
+|---|---|
+| Carregando | esqueleto de 5 linhas ("Carregando deploys recentes") |
+| Falha | faixa "Não foi possível carregar os deploys recentes" com "Tentar de novo"; se o total já era conhecido, a paginação continua, para voltar |
+| Vazia | o texto de sempre, sem faixa nem paginação |
+| Uma página | a lista e "Mostrando 1–2 de 2 deploys", sem paginação |
+| Várias | lista, "Mostrando 6–10 de 47 deploys" (`role="status"`) e a paginação |
+| Trocando | a página atual esmaecida (`aria-busy`) e os botões sem responder, até a outra chegar |
+
+- **URL:** `?avisos=N` (nuqs, `history: 'replace'`); a primeira não aparece. Valor inválido vale a primeira; além do fim, a API responde a última e a URL é corrigida.
+- **Foco:** fica no botão acionado; na ponta, passa ao número. Quando a faixa de falha some com o foco no "Tentar de novo", ele vai ao título "Deploys recentes".
 
 ### Repositórios autorizados (fase 4, história 02)
 

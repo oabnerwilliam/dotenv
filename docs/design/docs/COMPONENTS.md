@@ -183,6 +183,13 @@ Abas de uma mesma tela (história 24: "Leituras das conexões"). Montado sobre o
 - Painel: `flex flex-col gap-4`, nomeado pela aba.
 - A aba escolhida pode morar na URL (`?leitura=codigo|tarefas`, nuqs, `history: 'replace'`).
 
+## Pagination (`components/ui/Pagination`)
+"Anterior", os números e "Próxima" (chore 11, "Deploys recentes"). `<nav>` nomeado por quem usa (`label`); os números têm `aria-label="Página N"` e o atual, `aria-current="page"`. Com uma página só não aparece.
+- Botões: `ghost` `row` (44px, `min-w-11`), número em mono; o atual em `accent` com `accent/12`.
+- Quais números (`pageWindow`, em `packages/shared`): até 7 páginas, todas; com mais, a primeira, a última, a atual e uma de cada lado, com `…` (`aria-hidden`) onde pula; um salto de uma página só mostra o número.
+- Forma curta, quando o **contêiner** tem menos de 576px (`@max-xl`): só a primeira, a atual e a última, "Anterior" e "Próxima" só com a seta (o nome fica para o leitor de tela) e o texto "Página 5 de 20" embaixo.
+- Desativado por `aria-disabled` (o foco não se perde): nas pontas e enquanto a página carrega (`busy`). Chegando numa ponta pelo botão dela, o foco passa ao número da página.
+
 ## Tabela / lista
 Nas Configurações as linhas empilham em vez de rolar (ver "Configurações do projeto"). Cabeçalho 12px `fg-muted`; linhas 52–56px com borda superior `line-subtle`; hover `bg-surface`. Em largura estreita: caixa `overflow-x-auto` com `min-w-[620px]`. Histórico: `grid-cols-[56px_128px_1fr_84px]` (hora mono, ambiente, evento, origem em Tag), agrupado por dia ("Hoje · quarta, 25 nov").
 
