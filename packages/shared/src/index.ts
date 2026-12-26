@@ -15,6 +15,7 @@ export * from './history';
 export * from './import';
 export * from './join-request';
 export * from './members';
+export * from './pagination';
 export * from './pipeline-notice';
 export * from './projects';
 export * from './reservation';

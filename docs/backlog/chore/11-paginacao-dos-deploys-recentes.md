@@ -53,6 +53,15 @@ A lista "Deploys recentes" do painel do aviso do pipeline tem até 20 linhas, ca
 - `pnpm gates` e uso no navegador (Playwright), desktop e 375px, só com teclado, tentando quebrar: clique duplo em "Próxima", recarregar em outra página, `?avisos=999`, `?avisos=abc`, deploys novos chegando durante a navegação.
 - Revisor no fim.
 
+### Revisão do plano antes de implementar (2026-12-25, sessão autônoma)
+
+O plano continua válido. Desde 2026-12-10 o painel ganhou os "Repositórios autorizados" (fase 4, 02) e a leitura do código foi para a subpágina "Leituras das conexões"; nenhum dos dois muda o que está acima. Ajustes:
+
+- **Pendência trazida de `pendencias.md`** (portões da história 29): em `apps/api/test/pipeline-notice.int-spec.ts`, "sem token: estado vazio..." e "com token: só o prefixo..." estouraram os 5 s do Jest numa rodada completa com a máquina carregada. A suíte ganha um prazo maior.
+- **Página acima do teto na URL** (`?avisos=999`): a API recusa acima de 200, então a tela limita o número a 200 antes de pedir e recebe a última página, como qualquer outro "além do fim".
+- **A forma curta da paginação** vale pela largura do painel (consulta de contêiner), e não pelo `md` da janela: com o menu lateral aberto em 768px o painel é mais estreito que a janela. Nela, "Anterior" e "Próxima" mostram só a seta, com o nome para o leitor de tela.
+- A [chore 06](06-ajustes-de-interface.md) quer trocar a mesma lista por uma tabela: não conflita.
+
 ## Limites conhecidos (a registrar no PR)
 
 - A paginação é por **posição** (`skip`/`take`), não por cursor: se chegarem deploys novos enquanto a pessoa navega, a página seguinte pode repetir uma linha da anterior. A lista é só consulta, com no máximo 1.000 linhas, então o efeito é pequeno; o Histórico usa cursor porque cresce sem limite. Se incomodar, a [história 13](../fase-2/13-sync-na-interface.md) ou uma chore troca por cursor.

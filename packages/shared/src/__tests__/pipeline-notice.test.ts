@@ -103,7 +103,7 @@ describe('respostas', () => {
     expect(deployNoticeResultSchema.parse(value)).toEqual(value);
   });
 
-  it('a visão da tela traz o estado do token, os avisos e os trechos, nunca o token', () => {
+  it('a visão da tela traz o estado do token, a leitura e os trechos, nunca o token', () => {
     const view = {
       token: {
         exists: true,
@@ -112,20 +112,6 @@ describe('respostas', () => {
         lastUsedAt: null,
       },
       endpoint: 'https://api.acme.example/ingest/deploys',
-      observations: [
-        {
-          id: 'o1',
-          receivedAt: '2026-12-06T10:00:00.000Z',
-          deployedAt: '2026-12-06T09:59:00.000Z',
-          environment: 'lyra',
-          service: 'api',
-          branch: 'main',
-          commit: null,
-          environmentMatched: true,
-          serviceMatched: false,
-          source: 'code',
-        },
-      ],
       reading: {
         available: true,
         services: [
@@ -167,7 +153,9 @@ describe('respostas', () => {
     };
     expect(pipelineNoticeViewSchema.parse(view)).toEqual(view);
     // Uma resposta sem `identity` (API antiga) não passa.
-    expect(pipelineNoticeViewSchema.safeParse({ ...view, identity: undefined }).success).toBe(false);
+    expect(pipelineNoticeViewSchema.safeParse({ ...view, identity: undefined }).success).toBe(
+      false,
+    );
     expect(
       pipelineNoticeViewSchema.parse({
         ...view,
@@ -274,7 +262,9 @@ describe('repositórios autorizados a avisar', () => {
         provider: 'a',
         name: 'a'.repeat(INGEST_REPOSITORY_NAME_MAX + 1),
       }),
-    ).toEqual([['name', `O repositório pode ter no máximo ${INGEST_REPOSITORY_NAME_MAX} caracteres.`]]);
+    ).toEqual([
+      ['name', `O repositório pode ter no máximo ${INGEST_REPOSITORY_NAME_MAX} caracteres.`],
+    ]);
     expect(issuesOf(addIngestRepositorySchema, { provider: 'a', name: 'acme/a\u0007pi' })).toEqual([
       ['name', 'O repositório tem caracteres que não são permitidos.'],
     ]);

@@ -4,7 +4,7 @@ import {
   ingestTokenCreatedSchema,
   INGEST_TOKEN_PATTERN,
   OBSERVATIONS_PER_SOURCE,
-  OBSERVATIONS_SHOWN,
+  observationPageSchema,
   pipelineNoticeViewSchema,
 } from '@env/shared';
 import type { INestApplication } from '@nestjs/common';
@@ -23,6 +23,10 @@ type Person = { supabaseId: string };
 
 const UNAUTHORIZED = { code: 'UNAUTHENTICATED', message: 'Token de ingestão inválido.' };
 const NOTICE = { environment: 'lyra', service: 'api', branch: 'feat/ABC-12-frete' };
+
+// A suíte sobe o app e zera o banco a cada teste: numa rodada completa com a máquina carregada,
+// 5 s não bastaram (portões da história 29).
+jest.setTimeout(20_000);
 
 describe('aviso do pipeline', () => {
   const identity = createIdentityStub();
@@ -75,6 +79,11 @@ describe('aviso do pipeline', () => {
 
   const view = (person: Person, slug: string) =>
     send(person, 'get', `/projects/${slug}/pipeline-notice`);
+  // A primeira página dos deploys recentes.
+  const recent = async (person: Person, slug: string) => {
+    const res = await send(person, 'get', `/projects/${slug}/deploy-observations`);
+    return observationPageSchema.parse(res.body).items;
+  };
   // Por padrão troca o token (`replace: true`); os testes da primeira geração mandam o corpo.
   const generate = (person: Person, slug: string, body: object = { replace: true }) =>
     send(person, 'post', `/projects/${slug}/pipeline-notice/token`, body);
@@ -126,7 +135,7 @@ describe('aviso do pipeline', () => {
         lastUsedAt: null,
       });
       expect(body.endpoint).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/ingest\/deploys$/);
-      expect(body.observations).toEqual([]);
+      expect(await recent(teams.a.member, teams.a.project.slug)).toEqual([]);
       expect(body.snippets).toHaveLength(4);
       // O trecho da action pública (`notify-deploy`) leva só a base, porque a action acrescenta o
       // caminho do aviso; os trechos de curl levam o endereço completo.
@@ -152,8 +161,9 @@ describe('aviso do pipeline', () => {
       expect(body.token.exists).toBe(true);
       expect(body.token.prefix).toBe(token.slice(0, 9));
       expect(body.token.lastUsedAt).not.toBeNull();
-      expect(body.observations.map((item) => item.branch)).toEqual(['main', 'feat/ABC-12-frete']);
-      expect(body.observations[0]).toMatchObject({
+      const items = await recent(teams.a.admin, teams.a.project.slug);
+      expect(items.map((item) => item.branch)).toEqual(['main', 'feat/ABC-12-frete']);
+      expect(items[0]).toMatchObject({
         environment: 'lyra',
         service: 'api',
         commit: null,
@@ -161,25 +171,6 @@ describe('aviso do pipeline', () => {
         serviceMatched: true,
       });
       expect(res.text).not.toContain(token);
-    });
-
-    it(`mostra no máximo ${OBSERVATIONS_SHOWN} avisos`, async () => {
-      const { project, team } = teams.a;
-      await prisma.deployObservation.createMany({
-        data: Array.from({ length: OBSERVATIONS_SHOWN + 5 }, (_, i) => ({
-          teamId: team.id,
-          projectId: project.id,
-          environmentName: 'lyra',
-          serviceName: 'api',
-          branch: `b${i}`,
-          deployedAt: new Date(),
-          dedupeKey: `k${i}`,
-        })),
-      });
-      const res = await view(teams.a.member, project.slug);
-      expect(pipelineNoticeViewSchema.parse(res.body).observations).toHaveLength(
-        OBSERVATIONS_SHOWN,
-      );
     });
 
     it('projeto de outra equipe ou inexistente: não encontrado', async () => {
@@ -193,8 +184,7 @@ describe('aviso do pipeline', () => {
     it('não mostra os avisos de uma equipe para a outra', async () => {
       const token = await tokenOfA();
       await notify(token);
-      const res = await view(teams.b.admin, teams.b.project.slug);
-      expect(pipelineNoticeViewSchema.parse(res.body).observations).toEqual([]);
+      expect(await recent(teams.b.admin, teams.b.project.slug)).toEqual([]);
     });
 
     it('sem sessão: 401', async () => {
@@ -650,8 +640,7 @@ describe('aviso do pipeline', () => {
         const token = await tokenOfA();
         const branch = '<img src=x onerror=alert(1)>';
         expect((await notify(token, { ...NOTICE, branch })).status).toBe(202);
-        const res = await view(teams.a.admin, teams.a.project.slug);
-        expect(pipelineNoticeViewSchema.parse(res.body).observations[0]?.branch).toBe(branch);
+        expect((await recent(teams.a.admin, teams.a.project.slug))[0]?.branch).toBe(branch);
       });
     });
   });
@@ -722,7 +711,10 @@ describe('aviso do pipeline', () => {
     });
 
     it('valor manual não muda, nem a versão; o board traz o detectado à parte', async () => {
-      const { token, env, service } = await setup({ branch: 'feat/ABC-1', deployedAt: new Date(T1) });
+      const { token, env, service } = await setup({
+        branch: 'feat/ABC-1',
+        deployedAt: new Date(T1),
+      });
       await notify(token, { ...NOTICE, deployedAt: T2 });
 
       expect(await rowOf(env.id, service.id)).toMatchObject({
@@ -735,7 +727,11 @@ describe('aviso do pipeline', () => {
       expect((await board()).services[0]).toMatchObject({
         branch: 'feat/ABC-1',
         origin: 'manual',
-        detected: { branch: NOTICE.branch, deployedAt: '2026-12-06T11:00:00.000Z', origin: 'pipeline' },
+        detected: {
+          branch: NOTICE.branch,
+          deployedAt: '2026-12-06T11:00:00.000Z',
+          origin: 'pipeline',
+        },
       });
     });
 
@@ -864,7 +860,12 @@ describe('aviso do pipeline', () => {
         expect(await prisma.event.count()).toBe(events + 1);
         expect((await lastEvent()).data).toMatchObject({
           changes: [
-            { field: 'deployedAt', service: 'api', from: T2.replace('Z', '.000Z'), to: T3.replace('Z', '.000Z') },
+            {
+              field: 'deployedAt',
+              service: 'api',
+              from: T2.replace('Z', '.000Z'),
+              to: T3.replace('Z', '.000Z'),
+            },
             { field: 'usage', from: 'free', to: 'in_use' },
             { field: 'ticketKey', from: null, to: 'ABC-12' },
           ],
@@ -956,10 +957,17 @@ describe('aviso do pipeline', () => {
           },
         });
 
-        await notify(token, { ...NOTICE, service: 'web', branch: 'main', commit: 'def5678', deployedAt: T3 });
+        await notify(token, {
+          ...NOTICE,
+          service: 'web',
+          branch: 'main',
+          commit: 'def5678',
+          deployedAt: T3,
+        });
 
-        expect(await prisma.environmentService.findFirstOrThrow({ where: { serviceId: web.id } }))
-          .toMatchObject({ deployedAt: new Date(T3) });
+        expect(
+          await prisma.environmentService.findFirstOrThrow({ where: { serviceId: web.id } }),
+        ).toMatchObject({ deployedAt: new Date(T3) });
         expect(await envOf(env.id)).toMatchObject({ usage: 'free', ...noTicket });
       });
 
@@ -1125,7 +1133,9 @@ describe('aviso do pipeline', () => {
         expect((await board()).services[0]).toMatchObject({ branch: 'main' });
         const [event] = await prisma.event.findMany();
         expect(event!.data).toMatchObject({
-          changes: expect.arrayContaining([{ service: 'api', field: 'branch', from: null, to: 'main' }]),
+          changes: expect.arrayContaining([
+            { service: 'api', field: 'branch', from: null, to: 'main' },
+          ]),
         });
         expect(event!.data).toMatchObject({
           changes: expect.not.arrayContaining([expect.objectContaining({ field: 'usage' })]),
@@ -1205,7 +1215,10 @@ describe('aviso do pipeline', () => {
           data: { ticketKey: 'ABC-1', ticketTitle: 'Frete grátis' },
         });
         await notify(token, { ...NOTICE, deployedAt: T2 });
-        expect(await ticketOf(env.id)).toMatchObject({ ticketKey: 'ABC-1', ticketOrigin: 'manual' });
+        expect(await ticketOf(env.id)).toMatchObject({
+          ticketKey: 'ABC-1',
+          ticketOrigin: 'manual',
+        });
         expect((await board()).ticketNotice).toEqual({
           kind: 'other',
           tickets: [{ key: 'ABC-12', services: ['api'] }],

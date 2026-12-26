@@ -2,6 +2,7 @@ import {
   apiErrorSchema,
   deployReadingSchema,
   ingestTokenCreatedSchema,
+  observationPageSchema,
   pipelineNoticeViewSchema,
 } from '@env/shared';
 import type { INestApplication } from '@nestjs/common';
@@ -831,7 +832,9 @@ describe('leitura de deploys da plataforma de código', () => {
 
     const res = await send(teams.a.member, 'get', `/projects/${slug()}/pipeline-notice`);
     const view = pipelineNoticeViewSchema.parse(res.body);
-    expect(view.observations.map((item) => item.source)).toEqual(['code']);
+    const list = await send(teams.a.member, 'get', `/projects/${slug()}/deploy-observations`);
+    const { items } = observationPageSchema.parse(list.body);
+    expect(items.map((item) => item.source)).toEqual(['code']);
     expect(view.reading.available).toBe(true);
     expect(view.reading.services.map((service) => [service.name, service.status])).toEqual([
       ['api', 'ok'],
