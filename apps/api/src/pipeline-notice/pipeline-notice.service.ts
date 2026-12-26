@@ -117,8 +117,7 @@ export class PipelineNoticeService {
     const project = await this.projects.findOwned(teamId, slug);
     const where = { projectId: project.id, teamId };
     const total = await this.prisma.deployObservation.count({ where });
-    // O teto cobre uma sobra passageira: dois avisos ao mesmo tempo podem passar do limite até o
-    // próximo, e uma página acima dele seria recusada ao ser pedida.
+    // O teto é o mesmo da query: nunca anunciar uma página que seria recusada ao ser pedida.
     const pages = Math.min(
       Math.max(1, Math.ceil(total / OBSERVATIONS_PAGE_SIZE)),
       OBSERVATIONS_MAX_PAGE,

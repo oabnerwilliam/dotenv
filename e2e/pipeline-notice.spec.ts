@@ -376,6 +376,11 @@ test('deploys recentes por página: teclado, URL e lista que muda', async ({ pag
   await expect(list.getByRole('listitem')).toHaveCount(5);
   await expect(list.getByRole('listitem').first()).toContainText('feat/ABC-47');
 
+  // Os números em mono, e a atual com o fundo de destaque: o jsdom não vê o CSS.
+  await expect(pageButton('Página 1').locator('span')).toHaveCSS('font-family', /JetBrains Mono/);
+  await expect(pageButton('Página 1')).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(pageButton('Página 2')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+
   // Só com teclado: o foco fica no botão.
   await pageButton('Próxima').focus();
   await page.keyboard.press('Enter');

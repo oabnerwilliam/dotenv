@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { ATLAS, projectsBackend } from '../../../test/projects';
 import { HAS_TOKEN, manyObservations, noticeBackend } from '../../../test/pipelineNotice';
@@ -133,6 +133,50 @@ describe('deploys recentes, por página', () => {
 
     await range('Mostrando 6–8 de 8 deploys');
     await waitFor(() => expect(router.state.location.search).toBe('?avisos=2'));
+  });
+
+  it('acertada a URL, a lista não apaga nem some se a nova busca falhar', async () => {
+    const api = backend();
+    api.deploys.failing.add(3);
+    const { router } = await openPage('?avisos=7');
+
+    // A pedida (7) responde com a 3; buscar a 3 de novo é que falha.
+    await within(panel()).findByText('Não foi possível atualizar os deploys recentes');
+    expect(router.state.location.search).toBe('?avisos=3');
+    expect(branches()).toEqual(names(11, 12));
+    expect(list()).toHaveAttribute('aria-busy', 'false');
+  });
+
+  it('voltar a um número que já esteve além do fim busca de novo, sem pular por cache', async () => {
+    const api = backend();
+    const { router } = await openPage('?avisos=7');
+    await waitFor(() => expect(router.state.location.search).toBe('?avisos=3'));
+
+    api.deploys.failing.add(7);
+    await act(() => router.navigate('/p/atlas/configuracoes/aviso-do-pipeline?avisos=7'));
+
+    await within(panel()).findByText('Não foi possível carregar os deploys recentes');
+    expect(router.state.location.search).toBe('?avisos=7');
+  });
+
+  it('a atualização falha: mantém os dados, avisa e dá para tentar de novo', async () => {
+    const api = noticeBackend({ observations: manyObservations(2) });
+    const { user } = await openPage();
+    await range('Mostrando 1–2 de 2 deploys');
+
+    api.deploys.failing.add(1);
+    await user.click(within(panel()).getByRole('button', { name: 'Gerar token' }));
+
+    await within(panel()).findByText('Não foi possível atualizar os deploys recentes');
+    expect(branches()).toEqual(names(1, 2));
+
+    api.deploys.failing.clear();
+    await user.click(within(panel()).getByRole('button', { name: 'Tentar de novo' }));
+    await waitFor(() =>
+      expect(
+        within(panel()).queryByText('Não foi possível atualizar os deploys recentes'),
+      ).not.toBeInTheDocument(),
+    );
   });
 
   it('um deploy só na última página', async () => {

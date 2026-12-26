@@ -185,7 +185,7 @@ Abas de uma mesma tela (história 24: "Leituras das conexões"). Montado sobre o
 
 ## Pagination (`components/ui/Pagination`)
 "Anterior", os números e "Próxima" (chore 11, "Deploys recentes"). `<nav>` nomeado por quem usa (`label`); os números têm `aria-label="Página N"` e o atual, `aria-current="page"`. Com uma página só não aparece.
-- Botões: `ghost` `row` (44px, `min-w-11`), número em mono; o atual em `accent` com `accent/12`.
+- Botões: `ghost` `row` (44px, `min-w-11`), número em mono; o atual na variante `current` (`accent` com fundo `accent/12`).
 - Quais números (`pageWindow`, em `packages/shared`): até 7 páginas, todas; com mais, a primeira, a última, a atual e uma de cada lado, com `…` (`aria-hidden`) onde pula; um salto de uma página só mostra o número.
 - Forma curta, quando o **contêiner** tem menos de 576px (`@max-xl`): só a primeira, a atual e a última, "Anterior" e "Próxima" só com a seta (o nome fica para o leitor de tela) e o texto "Página 5 de 20" embaixo.
 - Desativado por `aria-disabled` (o foco não se perde): nas pontas e enquanto a página carrega (`busy`). Chegando numa ponta pelo botão dela, o foco passa ao número da página.

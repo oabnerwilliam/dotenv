@@ -28,11 +28,16 @@ export function NoticeList({ headingId }: { headingId: string }) {
   if (data && data.pages !== knownPages) setKnownPages(data.pages);
   const pages = data?.pages ?? knownPages;
 
-  // Pedida além do fim, a API devolve a última: a URL passa a dizer a que está na tela.
-  const answered = data && !isPlaceholderData && !isFetching ? data.page : null;
+  // Pedida além do fim, a API devolve a última: a URL passa a dizer a que está na tela. Só com
+  // uma resposta que acabou de dar certo, e não com o que sobrou de antes.
+  const settled = data && !isPlaceholderData && !isFetching && !isError;
+  const redirect = settled && data.page !== page ? data : null;
+  const { adopt } = query;
   useEffect(() => {
-    if (answered !== null && answered !== page) void setPage(answered);
-  }, [answered, page, setPage]);
+    if (!redirect) return;
+    adopt(redirect);
+    void setPage(redirect.page);
+  }, [redirect, adopt, setPage]);
 
   const busy = isPlaceholderData && !failedToLoad;
   const shown = failedToLoad ? undefined : data;

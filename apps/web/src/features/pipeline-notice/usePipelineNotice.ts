@@ -5,12 +5,14 @@ import {
   ingestTokenCreatedSchema,
   type AddIngestRepository,
   observationPageSchema,
+  type ObservationPage,
   pipelineNoticeViewSchema,
   type GenerateIngestToken,
   type IngestTokenCreated,
   type PipelineNoticeView,
 } from '@env/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
 import { z } from 'zod';
 import { ApiError, apiFetch, isNotFound, SLOW_REQUEST_TIMEOUT_MS } from '../../lib/api';
 import { useSession } from '../../lib/auth';
@@ -77,7 +79,19 @@ export function useDeployObservations(page: number) {
   });
   // Uma página que falhou não mostra outra no lugar, nem durante a nova tentativa.
   const failedToLoad = query.errorUpdateCount > 0 && (!query.data || query.isPlaceholderData);
-  return { ...query, failedToLoad };
+  // A API respondeu outra página (a pedida passa do fim): a resposta vai para o número dela, e o
+  // pedido é esquecido, para nenhum número guardar os dados de outro.
+  const adopt = useCallback(
+    (answer: ObservationPage) => {
+      queryClient.setQueryData(queryKeys.deployObservations(userId, slug, answer.page), answer);
+      queryClient.removeQueries({
+        queryKey: queryKeys.deployObservations(userId, slug, page),
+        exact: true,
+      });
+    },
+    [queryClient, userId, slug, page],
+  );
+  return { ...query, failedToLoad, adopt };
 }
 
 /**

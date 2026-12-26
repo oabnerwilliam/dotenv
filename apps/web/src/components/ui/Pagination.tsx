@@ -73,13 +73,12 @@ export function Pagination({ label, page, pages, busy = false, onPage }: Paginat
               aria-disabled={busy}
               onClick={() => go(item)}
               className={cn(
-                buttonClass({ variant: item === page ? 'accent' : 'ghost', ...BUTTON }),
-                'font-mono',
-                item === page && 'bg-accent/12',
+                buttonClass({ variant: item === page ? 'current' : 'ghost', ...BUTTON }),
                 item !== page && item !== 1 && item !== pages && '@max-xl:hidden',
               )}
             >
-              {item}
+              {/* Num filho: no botão, o `font-sans` dele venceria. */}
+              <span className="font-mono">{item}</span>
             </button>
           ),
         )}

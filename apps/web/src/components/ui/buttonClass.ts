@@ -14,6 +14,9 @@ const VARIANTS = {
     'border-bloqueado bg-bloqueado/8 text-bloqueado not-disabled:not-aria-disabled:hover:bg-bloqueado not-disabled:not-aria-disabled:hover:text-bg',
   ghost:
     'border-line-strong bg-transparent text-fg-soft not-disabled:not-aria-disabled:hover:bg-surface-hover-2',
+  // O item marcado de um grupo (a página atual): o fundo vem na variante, porque um `bg-*` posto
+  // por `className` perde para o da variante.
+  current: 'border-accent bg-accent/12 text-accent',
 };
 
 // A margem lateral fica no tamanho: o `cn` não resolve duas classes de padding. `row` são as
