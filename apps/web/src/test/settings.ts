@@ -104,6 +104,14 @@ export const CODE_CONNECTION: ProjectConnectionRef = {
   providerName: 'Plataforma A',
 };
 
+/** A conexão de tarefas, para os testes em que a liberação por status pode ser ligada. */
+export const TRACKER_CONNECTION: ProjectConnectionRef = {
+  id: 'c2',
+  name: 'Tarefas da Acme',
+  provider: 'plataforma_b',
+  providerName: 'Plataforma B',
+};
+
 type Settings = {
   services?: Service[];
   environments?: Environment[];

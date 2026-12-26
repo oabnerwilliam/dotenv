@@ -496,30 +496,41 @@ Rota `/p/:projeto/configuracoes`, dentro da casca. `PageHeader` com `~/projetos/
 - Recusa por reserva ou bloqueio aberto: o modal fica aberto, a faixa mostra a explicação da API, o botão principal volta a ficar ativo e a linha continua na lista. O texto do artboard é um exemplo: a mensagem final vem das histórias 09 e 10.
 - Já arquivado ou já removido (404): a faixa mostra "Ambiente não encontrado." ou "Serviço não encontrado.", a lista é atualizada atrás e o botão principal continua desativado. O modal mantém o nome de quando abriu.
 
-### Painel "Regras"
-- Ordem: chave "Validar consistência de branch entre os serviços"; campo "Padrão do código do ticket na branch" (mono; dica "Usado para achar o ticket quando as branches têm nomes diferentes"); `Select` "Prazo padrão da reserva" (largura máx. 260; opções "4 horas", "24 horas", "3 dias", "Até liberar"); faixa de erro; `> Salvar alterações` (accent) e "Descartar" (ghost); linha de situação. Tudo dentro do painel.
+### Painel "Regras" (três seções, fase 2, história 29)
+Três caixas (`Panel` com `h2`), nesta ordem, cada uma com o seu formulário e o seu salvar. A ordem é a da dependência: a liberação por status precisa da chave do projeto salva.
+
+| Seção (`h2`) | O que tem | Botão | Enviando | Salvo | Falha geral |
+|---|---|---|---|---|---|
+| "Projeto no gerenciador" | campo "Chave do projeto no gerenciador de tarefas" (mono; dica "Os status vêm deste projeto no gerenciador de tarefas. Exemplo: ACME") | "Salvar chave" | "Salvando a chave…" | "Chave salva." | "Não foi possível salvar a chave" |
+| "Liberação automática" | os dois interruptores e os status | "Salvar liberação" | "Salvando a liberação…" | "Liberação salva." | "Não foi possível salvar a liberação" |
+| "Branches e reserva" | chave "Validar consistência de branch entre os serviços"; campo "Padrão do código do ticket na branch" (mono; dica "Usado para achar o ticket quando as branches têm nomes diferentes"); `Select` "Prazo padrão da reserva" (largura máx. 260; "4 horas", "24 horas", "3 dias", "Até liberar") | "Salvar" (nome acessível "Salvar branches e reserva") | "Salvando as regras…" | "Regras salvas." | "Não foi possível salvar as regras" |
+
+- **Botões:** `> Salvar…` (accent) e "Descartar" (ghost). O nome acessível do "Descartar" diz a seção: "Descartar chave", "Descartar liberação", "Descartar branches e reserva".
+- **Cada seção envia só o que é dela:** o pedido leva as regras salvas com os campos da seção por cima. O que está digitado em outra seção não é enviado nem perdido.
 - **Sem alteração:** os dois botões desativados só por `aria-disabled` (não perdem o foco) e ignoram acionamentos; Enter no campo não envia.
 - **Alterado:** os dois ativos. Voltar à mão ao valor salvo desativa de novo. "Descartar" volta ao salvo, limpa erros e faixa, e o foco fica no botão.
-- **Salvando:** os dois desativados; "Salvando as regras…". Os campos continuam editáveis; o que for alterado durante o envio fica como alteração não salva.
-- **Salvo:** "Regras salvas." com `Check` em `livre`; o foco fica onde estava; a linha some na próxima alteração ou envio.
-- **Erro no campo:** abaixo da dica, com o foco no campo: "Informe o padrão do ticket.", "O padrão pode ter no máximo 100 caracteres.", "Este padrão é inválido ou não é suportado.", "Este padrão é complexo demais. Simplifique.". Erro do prazo ("Escolha o prazo.") abaixo do `Select`.
-- **Falha geral:** `Banner` laranja acima dos botões, "Não foi possível salvar as regras", com a mensagem da API (sem resposta: "Confira sua conexão e tente de novo."). O digitado fica; os botões voltam a ficar ativos.
-- Uma atualização em segundo plano só muda o formulário se ele não tiver alteração.
-- **Sair com alteração não salva** (navegação 02): um link para outra página (o menu lateral, o seletor de projeto) abre o aviso "Descartar alterações?", com "O que você alterou nas regras ainda não foi salvo e será perdido.". "Continuar editando" (foco inicial; Esc e scrim fazem o mesmo) fica na página, com o digitado, e o foco volta a quem o tinha (ou ao `h1`, se vinha do painel do menu recolhido). "Descartar" segue para a página escolhida, com o foco como se não houvesse aviso (no subitem; no `h1`, vindo do menu recolhido). Durante o envio, "Descartar" fica desativado (`aria-disabled`); se a gravação terminar com o aviso aberto, a saída segue sozinha. Sem alteração, nada pergunta. Recarregar ou fechar a aba não pergunta.
-- "Sem conexão de tarefas" diz "Escolha uma em Configurações > Projeto." só como texto: o formulário está em edição.
+- **Salvando:** os botões de todas as seções ficam desativados (um envio por vez); a linha de situação aparece só na seção que envia. Os campos continuam editáveis; o que for alterado durante o envio fica como alteração não salva.
+- **Salvo:** a confirmação da seção com `Check` em `livre`; o foco fica onde estava; a linha some na próxima alteração ou envio.
+- **Erro no campo:** abaixo da dica, com o foco no campo: "Informe o padrão do ticket.", "O padrão pode ter no máximo 100 caracteres.", "Este padrão é inválido ou não é suportado.", "Este padrão é complexo demais. Simplifique.". Erro do prazo ("Escolha o prazo.") abaixo do `Select`. Apagar a chave com a liberação por status salva como ligada é recusado no campo da chave.
+- **Falha geral:** `Banner` laranja acima dos botões da seção, com a mensagem da API (sem resposta: "Confira sua conexão e tente de novo."). Um erro num campo de outra seção também aparece aqui. O digitado fica; os botões voltam a ficar ativos.
+- **Outra pessoa alterou:** 409 mostra "Outra pessoa alterou as regras", com "Recarregar", na seção que enviou. Depois de salvar uma seção, as outras que estiverem alteradas só passam à versão nova se os campos delas não mudaram no servidor.
+- Uma atualização em segundo plano só muda a seção sem alteração.
+- **Sair com alteração não salva** (navegação 02), em qualquer seção: um link para outra página (o menu lateral, o seletor de projeto) abre o aviso "Descartar alterações?", com "O que você alterou nas regras ainda não foi salvo e será perdido.". "Continuar editando" (foco inicial; Esc e scrim fazem o mesmo) fica na página, com o digitado, e o foco volta a quem o tinha (ou ao `h1`, se vinha do painel do menu recolhido). "Descartar" segue para a página escolhida, com o foco como se não houvesse aviso (no subitem; no `h1`, vindo do menu recolhido). Durante o envio, "Descartar" fica desativado (`aria-disabled`); se a gravação terminar com o aviso aberto, a saída segue sozinha. Sem alteração, nada pergunta. Recarregar ou fechar a aba não pergunta.
+- **Carregando e falha ao carregar:** uma caixa só, com o esqueleto ou a faixa (ver "Estados por painel"); as três caixas aparecem com as regras carregadas.
 
-### Painel "Regras": liberação automática (fase 2, história 12)
-Um `fieldset` "Liberação automática" no fim do formulário, depois do prazo e antes dos botões, com a mesma gravação (`Salvar alterações`) e a mesma versão do restante. Desligada por padrão. Texto de abertura: só libera ambiente **em uso**; reservado e bloqueado ficam como estão; na dúvida nada é liberado; toda liberação vai para o Histórico.
-- **"Liberar quando o ticket mudar de status"** (chave). Ligada, abre um bloco recuado (borda à esquerda) com o campo **"Chave do projeto no gerenciador de tarefas"** (mono; dica com exemplo) e o grupo **"Status que liberam"**: chips de múltipla escolha (`role="checkbox"`, `h-11`, mono, marcados com `Check` e cor `livre`), um por status da plataforma, na ordem dela. Os nomes são exatos, sem traduzir.
+### Painel "Regras": liberação automática (fase 2, histórias 12 e 29)
+Texto de abertura: desligada por padrão; só libera ambiente **em uso**; reservado e bloqueado ficam como estão; na dúvida nada é liberado; toda liberação vai para o Histórico.
+- **"Liberar quando o ticket mudar de status"** (chave). **Desativada** (`aria-disabled`, continua no Tab, com o motivo em `aria-describedby` logo abaixo) sem chave salva ("Salve a chave do projeto em “Projeto no gerenciador” para ligar.") ou sem conexão de tarefas ("Este projeto ainda não tem conexão de tarefas. Escolha uma em Configurações > Projeto.", que vence quando faltam as duas). Chave só digitada na primeira seção não libera. Ligada e salva, pode sempre ser desligada.
+  - Ligada, abre um bloco recuado (borda à esquerda) com o grupo **"Status que liberam"**: chips de múltipla escolha (`role="checkbox"`, `h-11`, mono, marcados com `Check` e cor `livre`), um por status da plataforma, na ordem dela. Os nomes são exatos, sem traduzir.
   - **Status escolhido que a plataforma não tem mais** (renomeado ou removido): chip laranja com "não encontrado" e uma linha `role="status"` com o nome: "Um status escolhido não existe mais na plataforma: X. Ele não libera nada até você escolher outro e salvar." Desmarcá-lo o remove.
   - **Carregando a lista:** três esqueletos de chip e "Carregando os status…".
   - **Lista indisponível:** linha laranja "Não foi possível listar os status agora. Nada é liberado por status enquanto a lista não vier." e o botão "Tentar de novo".
-  - **Sem conexão de tarefas ou sem chave:** a dica diz o que falta ("Escolha a conexão de tarefas do projeto para listar os status." / "Informe a chave do projeto para listar os status."), sem chips.
-  - A lista só é pedida com a chave preenchida e salva (o servidor a busca pela chave gravada).
+  - **Sem conexão de tarefas ou sem chave** (ligada de antes): o motivo no lugar dos chips.
+  - A lista é a da chave salva (o servidor a busca pela chave gravada).
 - **"Liberar quando o PR/MR for mesclado"** (chave), com a dica: libera quando o pull request (ou merge request) de todos os serviços fora da branch base foi mesclado na base, depois de o ambiente ficar em uso; sem PR ou em dúvida, não libera.
-- Erros do servidor (ligar sem status, ligar sem chave, chave fora do formato) aparecem no campo e levam o foco a ele.
-- **Só admin altera as regras** (decisão de 2026-12-10, a liberação age sobre ambientes de outras pessoas). Membro vê o painel com tudo desativado, sem os botões, a nota "Só administradores alteram as regras. Você pode ver como estão." e os status escolhidos como chips marcados (a lista da plataforma é só do admin).
-- Telas: `App-Config-Regras-Liberacao` (ligada, com um status não encontrado), `-Liberacao-Desligada`, `-Liberacao-Carregando`, `-Liberacao-Sem-Lista`, `-Liberacao-Sem-Conexao`.
+- Erros do servidor (ligar sem status, chave fora do formato) aparecem no campo e levam o foco a ele.
+- **Só admin altera as regras** (decisão de 2026-12-10, a liberação age sobre ambientes de outras pessoas). Membro vê as três seções com tudo desativado, sem os botões e sem o motivo, os status escolhidos como chips marcados (a lista da plataforma é só do admin) e, uma vez, abaixo das caixas, "Só administradores alteram as regras. Você pode ver como estão.".
+- Telas: `App-Config-Regras-Liberacao` (ligada, com um status não encontrado) e `-Liberacao-Desligada` (sem chave salva), já em três caixas. As demais `App-Config-Regras-*` mostram os estados de antes da história 29, numa caixa só: valem os textos e os estados, não a divisão.
 
 ### Estados por painel
 Cada painel tem a própria consulta; um não espera o outro. A caixa e o `h2` aparecem sempre.
@@ -554,7 +565,7 @@ Cada painel tem a própria consulta; um não espera o outro. A caixa e o `h2` ap
 O foco nunca termina no `body`. Os `h2` de Ambientes, Serviços e Regras têm `tabIndex={-1}`.
 
 ### Teclado e telas estreitas
-- Ordem do Tab, depois da casca: "Renomear", "Arquivar", ações dos ambientes de cima para baixo, "Novo ambiente", ações dos serviços (subir, descer, Editar, Remover), "Novo serviço", chave, padrão, prazo, "Salvar alterações", "Descartar".
+- Ordem do Tab, depois da casca: "Renomear", "Arquivar", ações dos ambientes de cima para baixo, "Novo ambiente", ações dos serviços (subir, descer, Editar, Remover), "Novo serviço"; nas Regras, seção a seção: chave, "Salvar chave", "Descartar"; os interruptores e os status da liberação, "Salvar liberação", "Descartar"; consistência, padrão, prazo, "Salvar", "Descartar".
 - Colunas conforme a largura do **painel**, não da janela: ambientes a partir de 672px, serviços a partir de 768px. Abaixo disso, cada linha empilha nome, valores com rótulo e ações. Textos longos quebram (nunca cortam). Sem rolagem horizontal em 375px e 320px, nem dentro do painel.
 
 ## Board e modal do ambiente (fase 1)

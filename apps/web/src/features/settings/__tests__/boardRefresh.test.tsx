@@ -89,7 +89,7 @@ const ACTIONS: [string, SettingsPageSlug, (app: App) => Promise<void>][] = [
           name: 'Validar consistência de branch entre os serviços',
         }),
       );
-      await user.click(rules.getByRole('button', { name: 'Salvar alterações' }));
+      await user.click(rules.getByRole('button', { name: 'Salvar branches e reserva' }));
     },
   ],
 ];

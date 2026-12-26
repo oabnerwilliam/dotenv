@@ -3,6 +3,8 @@ import { useId, type ComponentProps, type ReactNode, type Ref } from 'react';
 type PanelProps = Pick<ComponentProps<'section'>, 'onFocus' | 'onBlur'> & {
   /** Recebe o `id` do título, para nomear a lista que fica no painel. */
   children: (headingId: string) => ReactNode;
+  /** Sem a caixa: só o agrupamento nomeado, para quem tem as próprias caixas dentro. */
+  plain?: boolean;
 } & (
     | {
         title: ReactNode;
@@ -19,17 +21,28 @@ type PanelProps = Pick<ComponentProps<'section'>, 'onFocus' | 'onBlur'> & {
   );
 
 /** A caixa de uma seção da tela, nomeada pelo título. */
-export function Panel({ title, headingRef, labelledBy, children, ...focusEvents }: PanelProps) {
+export function Panel({
+  title,
+  headingRef,
+  labelledBy,
+  plain = false,
+  children,
+  ...focusEvents
+}: PanelProps) {
   const ownId = useId();
   const headingId = labelledBy ?? ownId;
 
   return (
     <section
       {...focusEvents}
-      data-fall=""
-      data-fall-group=""
+      data-fall={plain ? undefined : ''}
+      data-fall-group={plain ? undefined : ''}
       aria-labelledby={headingId}
-      className="flex w-full max-w-[1000px] flex-col gap-4 rounded-lg border border-line bg-surface-2 p-5"
+      className={
+        plain
+          ? 'flex w-full max-w-[1000px] flex-col gap-5'
+          : 'flex w-full max-w-[1000px] flex-col gap-4 rounded-lg border border-line bg-surface-2 p-5'
+      }
     >
       {labelledBy === undefined && (
         <h2

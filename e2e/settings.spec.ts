@@ -116,9 +116,9 @@ test('criar 4 serviços e 2 ambientes, salvar uma regra e recarregar mantém tud
     .click();
   await rules.getByRole('combobox', { name: 'Prazo padrão da reserva' }).click();
   await page.getByRole('option', { name: '3 dias' }).click();
-  await button(page, 'Salvar alterações').click();
-  await expect(rules.getByRole('status')).toHaveText('Regras salvas.');
-  await expect(button(page, 'Salvar alterações')).toBeFocused();
+  await button(page, 'Salvar branches e reserva').click();
+  await expect(panel(page, 'Branches e reserva').getByRole('status')).toHaveText('Regras salvas.');
+  await expect(button(page, 'Salvar branches e reserva')).toBeFocused();
 
   await page.reload();
 
@@ -127,7 +127,7 @@ test('criar 4 serviços e 2 ambientes, salvar uma regra e recarregar mantém tud
     rules.getByRole('switch', { name: 'Validar consistência de branch entre os serviços' }),
   ).not.toBeChecked();
   await expect(rules.getByRole('combobox')).toHaveText('3 dias');
-  await expect(button(page, 'Salvar alterações')).toHaveAttribute('aria-disabled', 'true');
+  await expect(button(page, 'Salvar branches e reserva')).toHaveAttribute('aria-disabled', 'true');
   await goTo(page, 'servicos', 'Serviços');
   await expect(rows(page, 'Serviços')).toHaveText([
     /ui.*acme\/atlas-ui.*main/,
@@ -162,6 +162,78 @@ test('criar 4 serviços e 2 ambientes, salvar uma regra e recarregar mantém tud
   await expect(title(page, 'Serviços')).toBeFocused();
   await page.reload();
   await expect(rows(page, 'Serviços')).toHaveCount(3);
+});
+
+/**
+ * Uma conexão de tarefas fictícia no projeto. A plataforma não existe no teste: a lista de status
+ * é respondida aqui, e o resto (conexões e regras) vem da API de verdade.
+ */
+async function linkTracker(page: Page, statuses: string[]) {
+  await withTestDb(async (client) => {
+    await client.query(`
+      WITH c AS (
+        INSERT INTO connections (id, team_id, kind, provider, name, base_url, credential_cipher)
+        SELECT gen_random_uuid(), team_id, 'tracker', 'plataforma_t', 'Tarefas da Acme',
+               'https://tarefas.acme.example', 'x'
+        FROM projects
+        RETURNING id
+      )
+      UPDATE projects SET tracker_connection_id = (SELECT id FROM c)`);
+  });
+  await page.route('http://localhost:3333/projects/atlas/rules/statuses', (route) =>
+    route.fulfill({ json: { state: 'ok', statuses, notFound: [] } }),
+  );
+}
+
+test('em 375px, pelo teclado: salva a chave, liga a liberação, escolhe um status e mantém', async ({
+  page,
+}) => {
+  const shot = (name: string) =>
+    page.screenshot({ path: `test-results/homologacao/29-regras/${name}.png`, fullPage: true });
+  await openSettings(page);
+  await linkTracker(page, ['Em teste', 'Concluído', 'Closed']);
+  await page.setViewportSize({ width: 375, height: 740 });
+  await goTo(page, 'regras', 'Regras');
+
+  const keyPanel = panel(page, 'Projeto no gerenciador');
+  const release = panel(page, 'Liberação automática');
+  const byStatus = release.getByRole('switch', { name: 'Liberar quando o ticket mudar de status' });
+  await expect(byStatus).toHaveAttribute('aria-disabled', 'true');
+  await expect(byStatus).toHaveAccessibleDescription(
+    'Salve a chave do projeto em “Projeto no gerenciador” para ligar.',
+  );
+  await expectScreenSettled(page);
+  await shot('1-sem-chave-375');
+
+  const key = textbox(keyPanel, 'Chave do projeto no gerenciador de tarefas');
+  await key.focus();
+  await page.keyboard.type('ACME');
+  await page.keyboard.press('Enter');
+  await expect(keyPanel.getByRole('status')).toHaveText('Chave salva.');
+  await expect(byStatus).not.toHaveAttribute('aria-disabled');
+
+  await byStatus.focus();
+  await page.keyboard.press('Space');
+  const chip = release.getByRole('checkbox', { name: 'Concluído' });
+  await chip.focus();
+  await page.keyboard.press('Space');
+  await button(release, 'Salvar liberação').focus();
+  await page.keyboard.press('Enter');
+  await expect(release.getByRole('status')).toHaveText('Liberação salva.');
+  await expect(button(release, 'Salvar liberação')).toBeFocused();
+  await shot('2-liberacao-salva-375');
+  await expectTargetSizes(panel(page, 'Regras'), 'regras, 375px');
+  await expectNoOverflow(panel(page, 'Regras'), 'regras, 375px');
+
+  await page.reload();
+
+  await expect(key).toHaveValue('ACME');
+  await expect(byStatus).toBeChecked();
+  await expect(chip).toBeChecked();
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await expectScreenSettled(page);
+  await shot('3-recarregado-1280');
+  await expectAccessibleScreen(page, 'regras com a liberação ligada');
 });
 
 test('sair das Regras com alteração não salva pergunta antes de descartar', async ({ page }) => {
@@ -312,7 +384,7 @@ test('em 1280px e 375px, tela e modais são acessíveis e não rolam na horizont
   await expectNoOverflowAtWidths(page, 'Regras');
   const rules = panel(page, 'Regras');
   await textbox(rules, 'Padrão do código do ticket na branch').fill('(');
-  await button(page, 'Salvar alterações').click();
+  await button(page, 'Salvar branches e reserva').click();
   await expect(textbox(rules, 'Padrão do código do ticket na branch')).toBeFocused();
   await expectScreen(page, 'regras com erro');
 });
@@ -362,7 +434,7 @@ test('outra pessoa alterou o serviço e as regras: o envio é recusado e Recarre
       `UPDATE projects SET default_duration = 'D3', rules_version = rules_version + 1`,
     );
   });
-  await rules.getByRole('button', { name: 'Salvar alterações' }).click();
+  await rules.getByRole('button', { name: 'Salvar branches e reserva' }).click();
 
   await expect(rules.getByRole('alert')).toContainText('Outra pessoa alterou as regras');
   await expect(
