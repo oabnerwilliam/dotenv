@@ -40,7 +40,7 @@ Não tem tarefas, testes detalhados nem critérios de aceite fechados: isso entr
 | Trilha | Concluídas | A implementar | Em planejamento | Total |
 |---|---|---|---|---|
 | Fase 1 | 20 | 0 | 0 | 21 (a 12 foi substituída pela infra em VPS) |
-| Fase 2 | 19 | 3 | 7 | 29 (a 18 não existe) |
+| Fase 2 | 20 | 2 | 7 | 29 (a 18 não existe) |
 | Fase 3 | 8 | 0 | 1 | 9 |
 | Fase 4 | 5 | 0 | 0 | 5 (a 01 foi dividida em 01a, 01b e 01c) |
 | Manutenção | 14 | 2 | 3 | 19 |
@@ -57,12 +57,11 @@ Ordem geral de prioridade entre as trilhas, definida pelo usuário em 2026-12-11
 
 | # | Trilha e história | Estado | O que tem pela frente |
 |---|---|---|---|
-| 1 | Fase 2 · [29 Regras em seções](fase-2/29-regras-em-secoes.md) | a implementar | Plano aprovado em 2026-12-23. Antes da 26, que ganha uma seção na mesma página. |
-| 2 | Onboarding · [01 Textos e dicas](onboarding/01-textos-e-dicas.md) | a implementar | Plano aprovado em 2026-12-23. Depois da 29; começa conferindo as permissões com um token real e pelas telas. |
-| 3 | Onboarding · [02 Guia do admin e tour do membro](onboarding/02-guia-e-tour.md) | a implementar | Plano aprovado em 2026-12-23. Depois da 01. |
-| 4 | Fase 2 · [26 Liga/desliga das automações por projeto](fase-2/26-liga-desliga-das-automacoes.md) | a implementar | Plano aprovado em 2026-12-11; conferir antes a seção "Antes de implementar" (mudanças da 25 e da 29). |
-| 5 | Chore · [11 Paginação dos "Deploys recentes"](chore/11-paginacao-dos-deploys-recentes.md) | a implementar | Plano aprovado em 2026-12-10. A nav 02, de que dependia, já foi entregue: a paginação fica na subpágina "Aviso do pipeline". |
-| 6 | Chore · [10 Sem resumo "1/1 alinhado" com um só serviço](chore/10-sem-resumo-com-um-servico.md) | a implementar | Decidido em 2026-12-10 (opção B). |
+| 1 | Onboarding · [01 Textos e dicas](onboarding/01-textos-e-dicas.md) | a implementar | Plano aprovado em 2026-12-23. A 29 já foi entregue; começa conferindo as permissões com um token real e pelas telas. |
+| 2 | Onboarding · [02 Guia do admin e tour do membro](onboarding/02-guia-e-tour.md) | a implementar | Plano aprovado em 2026-12-23. Depois da 01. |
+| 3 | Fase 2 · [26 Liga/desliga das automações por projeto](fase-2/26-liga-desliga-das-automacoes.md) | a implementar | Plano aprovado em 2026-12-11; conferir antes a seção "Antes de implementar" (mudanças da 25 e da 29). |
+| 4 | Chore · [11 Paginação dos "Deploys recentes"](chore/11-paginacao-dos-deploys-recentes.md) | a implementar | Plano aprovado em 2026-12-10. A nav 02, de que dependia, já foi entregue: a paginação fica na subpágina "Aviso do pipeline". |
+| 5 | Chore · [10 Sem resumo "1/1 alinhado" com um só serviço](chore/10-sem-resumo-com-um-servico.md) | a implementar | Decidido em 2026-12-10 (opção B). |
 
 ### Fora da fila (sem ordem definida)
 
@@ -80,7 +79,7 @@ Ainda não entraram na ordem de prioridade; entram quando o usuário decidir.
 
 [Pasta](fase-2/) · [Índice da fase](fase-2/README.md) · Spec: [fase 2](../superpowers/specs/2026-12-01-env-fase2-design.md)
 
-**Concluídas (19):**
+**Concluídas (20):**
 
 | # | História |
 |---|---|
@@ -102,14 +101,14 @@ Ainda não entraram na ordem de prioridade; entram quando o usuário decidir.
 | 24 | Leituras das conexões (código e tarefas, em abas) |
 | 25 | Deploy em ambiente reservado vira aviso |
 | 28 | "Atualizar o board" roda as leituras e a regra do merge (admin) |
+| 29 | Regras em seções, com a liberação automática no topo ([PR #159](https://github.com/oabnerwilliam/dotenv/pull/159)) |
 | 30 | Editar os campos direto no modal do ambiente ([PR #156](https://github.com/oabnerwilliam/dotenv/pull/156)) |
 
-**Faltam (10):** a coluna **Fila** é a posição em [Próximas tarefas](#próximas-tarefas).
+**Faltam (9):** a coluna **Fila** é a posição em [Próximas tarefas](#próximas-tarefas).
 
 | # | História | Estado | Fila |
 |---|---|---|---|
-| [29](fase-2/29-regras-em-secoes.md) | Regras em seções, com a liberação automática no topo | a implementar | 2 |
-| [26](fase-2/26-liga-desliga-das-automacoes.md) | Liga/desliga das automações por projeto | a implementar | 5 |
+| [26](fase-2/26-liga-desliga-das-automacoes.md) | Liga/desliga das automações por projeto | a implementar | 3 |
 | [23](fase-2/23-ligar-observacoes-guardadas.md) | Ligar deploys guardados a ambientes e serviços novos | a implementar | — |
 | [27](fase-2/27-identidade-e-atribuir-a-mim.md) | Identidade do membro nas plataformas e "atribuir a mim" (a nav 04 já foi entregue) | a planejar | — |
 | [22](fase-2/22-varias-branches-base.md) | Várias branches base por serviço | a planejar | — |

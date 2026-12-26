@@ -1,6 +1,6 @@
 # 29 — Regras em seções, com a liberação automática no topo
 
-**Estado:** a implementar (plano aprovado em 2026-12-23) · **Branch:** `feat/f2-29-regras-em-secoes` · **Depende de:** 12 (concluída) · **Vem antes de:** 26 · **Spec:** fase 2, §7 (Configurações > Regras) · **Tela:** alterada (Configurações > Regras) · **Só front** (sem mudança na API, no contrato ou no banco) · **Pedido do usuário em 2026-12-23**
+**Estado:** concluída (2026-12-25, [PR #159](https://github.com/oabnerwilliam/dotenv/pull/159); plano aprovado em 2026-12-23) · **Branch:** `feat/f2-29-regras-em-secoes` · **Depende de:** 12 (concluída) · **Vem antes de:** 26 · **Spec:** fase 2, §7 (Configurações > Regras) · **Tela:** alterada (Configurações > Regras) · **Só front** (sem mudança na API, no contrato ou no banco) · **Pedido do usuário em 2026-12-23**
 
 Como admin de um projeto, quero salvar cada grupo de regras no seu lugar, na ordem em que um depende do outro, para entender que a liberação por status precisa da chave do projeto salva.
 
@@ -26,6 +26,14 @@ Os status só podem ser listados depois de a chave do projeto estar **salva**, m
 - Motivos, exatos: "Salve a chave do projeto em “Projeto no gerenciador” para ligar." e "Este projeto ainda não tem conexão de tarefas. Escolha uma em Configurações > Projeto.".
 - Confirmações: "Chave salva.", "Liberação salva." e "Regras salvas.".
 - A história 26 entra como seção "Automações", entre "Liberação automática" e "Branches e reserva".
+
+### Ajustes aprovados antes de implementar (2026-12-25)
+
+- Cada seção tem um formulário só com os seus campos (no lugar do `keepDirtyValues` previsto na tarefa 2).
+- Mudança de outro admin nos campos de uma seção alterada vira aviso de conflito, sem sobrescrever.
+- Apagar a chave com a liberação salva como ligada: o erro aparece na própria seção da chave.
+- Sem chave e sem conexão de tarefas, o motivo mostrado é o da conexão.
+- Visual: três caixas, escolhido entre dois protótipos.
 
 ## Plano de implementação
 
@@ -53,8 +61,8 @@ Os status só podem ser listados depois de a chave do projeto estar **salva**, m
 
 ### Tarefa 1 — Telas
 
-- [ ] Atualizar `docs/design/screens/App-Config-Regras-Liberacao.html` e `-Liberacao-Desligada.html` (três seções; interruptor desativado com o motivo; desktop e 375px), `SCREENS.md` ("Painel Regras") e `COMPONENTS.md`.
-- [ ] Commit: `docs(design): regras em três seções`
+- [x] Atualizar `docs/design/screens/App-Config-Regras-Liberacao.html` e `-Liberacao-Desligada.html` (três seções; interruptor desativado com o motivo; desktop e 375px), `SCREENS.md` ("Painel Regras") e `COMPONENTS.md`.
+- [x] Commit: `docs(design): regras em três seções`
 
 ### Tarefa 2 — Seções
 
@@ -72,12 +80,12 @@ useRulesSection(fields: readonly (keyof Rules)[], options: {
 });
 ```
 
-- [ ] Testes (falhando): os três títulos, nesta ordem; salvar uma seção envia o `PUT` com os valores salvos das outras, e o rascunho delas continua na tela; salvar outra em seguida usa a `version` nova, sem conflito; envio em andamento desativa os demais botões; interruptor desativado com o motivo sem chave salva, com chave só digitada e sem conexão; habilita depois de "Salvar chave" e os status aparecem; ligado continua desligável; conflito e erro de campo na seção certa; sair com qualquer seção alterada pergunta; membro sem botões.
-- [ ] Implementar (conferir `reset(…, { keepDirtyValues: true })` na versão instalada do React Hook Form); testes em PASS.
-- [ ] Commit: `feat(web): regras em seções com salvar próprio`
+- [x] Testes (falhando): os três títulos, nesta ordem; salvar uma seção envia o `PUT` com os valores salvos das outras, e o rascunho delas continua na tela; salvar outra em seguida usa a `version` nova, sem conflito; envio em andamento desativa os demais botões; interruptor desativado com o motivo sem chave salva, com chave só digitada e sem conexão; habilita depois de "Salvar chave" e os status aparecem; ligado continua desligável; conflito e erro de campo na seção certa; sair com qualquer seção alterada pergunta; membro sem botões.
+- [x] Implementar (conferir `reset(…, { keepDirtyValues: true })` na versão instalada do React Hook Form); testes em PASS.
+- [x] Commit: `feat(web): regras em seções com salvar próprio`
 
 ### Tarefa 3 — Ponta a ponta e entrega
 
-- [ ] `e2e/settings.spec.ts`: salvar a chave, ligar a liberação, escolher um status, salvar e recarregar; os testes de conflito, saída e axe passam a usar as seções.
-- [ ] `pnpm gates e2e/settings.spec.ts`; conferir no navegador (desktop e 375px, só teclado), com capturas em `test-results/homologacao/` para o PR.
-- [ ] Índices do backlog e estado desta história; na [26](26-liga-desliga-das-automacoes.md), conferir que o bloco "Automações" virou seção.
+- [x] `e2e/settings.spec.ts`: salvar a chave, ligar a liberação, escolher um status, salvar e recarregar; os testes de conflito, saída e axe passam a usar as seções.
+- [x] `pnpm gates e2e/settings.spec.ts`; conferir no navegador (desktop e 375px, só teclado), com capturas em `test-results/homologacao/` para o PR.
+- [x] Índices do backlog e estado desta história; na [26](26-liga-desliga-das-automacoes.md), conferir que o bloco "Automações" virou seção.
