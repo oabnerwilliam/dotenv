@@ -236,6 +236,44 @@ test('em 375px, pelo teclado: salva a chave, liga a liberação, escolhe um stat
   await expectAccessibleScreen(page, 'regras com a liberação ligada');
 });
 
+test('em 375px, pelo teclado: desliga uma automação, salva e ela continua desligada', async ({
+  page,
+}) => {
+  await openSettings(page);
+  await page.setViewportSize({ width: 375, height: 740 });
+  await goTo(page, 'regras', 'Regras');
+  const automations = panel(page, 'Automações');
+  const mark = automations.getByRole('switch', {
+    name: 'Deploy marca o ambiente livre como em uso',
+  });
+  await expect(mark).toBeChecked();
+
+  await mark.focus();
+  await page.keyboard.press('Space');
+  await button(automations, 'Salvar automações').focus();
+  await page.keyboard.press('Enter');
+  await expect(automations.getByRole('status')).toHaveText('Automações salvas.');
+  await expect(button(automations, 'Salvar automações')).toBeFocused();
+
+  await page.reload();
+
+  await expect(mark).not.toBeChecked();
+  await expectTargetSizes(panel(page, 'Regras'), 'automações, 375px');
+  await expectNoOverflow(panel(page, 'Regras'), 'automações, 375px');
+  await expectScreenSettled(page);
+  await page.screenshot({
+    path: 'test-results/homologacao/26-automacoes/regras-375.png',
+    fullPage: true,
+  });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await expectScreenSettled(page);
+  await page.screenshot({
+    path: 'test-results/homologacao/26-automacoes/regras-1280.png',
+    fullPage: true,
+  });
+  await expectAccessibleScreen(page, 'regras com uma automação desligada');
+});
+
 test('sair das Regras com alteração não salva pergunta antes de descartar', async ({ page }) => {
   await openSettings(page);
   await goTo(page, 'regras', 'Regras');

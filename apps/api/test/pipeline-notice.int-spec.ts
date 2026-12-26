@@ -10,6 +10,7 @@ import {
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { IdentityVerifier } from '../src/auth/identity-verifier';
+import { ProviderRegistry } from '../src/adapters/registry';
 import { JWKS } from '../src/auth/token-verifier';
 import { generateIngestToken, hashIngestToken } from '../src/pipeline-notice/ingest-token';
 import { PrismaService } from '../src/prisma/prisma.service';
@@ -1225,7 +1226,7 @@ describe('aviso do pipeline', () => {
           data: {
             teamId: teams.a.team.id,
             kind: 'tracker',
-            provider: 'jira',
+            provider: app.get(ProviderRegistry).readableTrackerProviderIds()[0]!,
             name: 'Tarefas',
             credentialCipher: 'x',
           },

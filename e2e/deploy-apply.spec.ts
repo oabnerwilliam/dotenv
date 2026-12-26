@@ -7,9 +7,9 @@ import {
   expectTargetSizes,
   VIEWPORTS,
 } from './support/a11y';
-import { resetDb } from './support/db';
+import { resetDb, withTestDb } from './support/db';
 import { loginAs } from './support/login';
-import { seedProject } from './support/seed';
+import { ageEnvironments, seedProject } from './support/seed';
 
 const OWNER = { email: 'dono@acme.example', name: 'Dona Acme' };
 const INGEST_URL = 'http://localhost:3333/ingest/deploys';
@@ -22,7 +22,8 @@ test.beforeEach(async () => {
 const heading = (page: Page, name: string) => page.getByRole('heading', { level: 1, name });
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
-async function setup(page: Page) {
+/** `before` roda com o projeto semeado e antes dos avisos do pipeline. */
+async function setup(page: Page, before?: () => Promise<unknown>) {
   await loginAs(page, OWNER);
   await page.goto('/onboarding/equipe');
   await page.getByRole('textbox', { name: 'Nome da equipe' }).fill('Acme');
@@ -35,6 +36,8 @@ async function setup(page: Page) {
     services: [{ name: 'api' }, { name: 'web' }],
     environments: [{ name: 'lyra', branches: { web: 'feat/ABC-1' } }],
   });
+  await ageEnvironments();
+  await before?.();
 
   // O token é gerado pela tela, como o admin faria.
   await page.goto('/p/atlas/configuracoes/aviso-do-pipeline');
@@ -92,6 +95,22 @@ test('o aviso preenche o serviço vazio; o manual mostra o detectado e restaura 
   await page.goto('/p/atlas/historico');
   await expect(page.getByText(/branch de\s*api/).first()).toBeVisible();
   await expect(page.getByText(/Editado por Dona Acme/).first()).toBeVisible();
+});
+
+// História 26: com a automação desligada, o deploy só atualiza a branch.
+test('com o deploy sem marcar "em uso", o aviso muda a branch e o ambiente continua livre', async ({
+  page,
+}) => {
+  await setup(page, () =>
+    withTestDb(async (client) => {
+      await client.query('UPDATE projects SET auto_mark_in_use = false');
+    }),
+  );
+  await page.goto('/p/atlas/ambientes/lyra');
+  const envModal = page.getByRole('dialog', { name: 'Ambiente lyra' });
+
+  await expect(row(page, 'api')).toContainText('feat/ABC-12');
+  await expect(envModal.getByRole('button', { name: 'Editar uso: Livre' })).toBeVisible();
 });
 
 test('o modal com o detectado cabe em desktop e em 375px, com alvos de 44px', async ({ page }) => {

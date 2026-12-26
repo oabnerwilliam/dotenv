@@ -10,7 +10,7 @@ import {
 } from './support/a11y';
 import { resetDb } from './support/db';
 import { loginAs } from './support/login';
-import { seedProject } from './support/seed';
+import { ageEnvironments, seedProject } from './support/seed';
 
 const OWNER = { email: 'dono@acme.example', name: 'Dona Acme' };
 const INGEST_URL = 'http://localhost:3333/ingest/deploys';
@@ -36,6 +36,8 @@ async function setup(page: Page): Promise<(service: string, branch: string) => P
     services: [{ name: 'api' }, { name: 'web' }],
     environments: [{ name: 'lyra' }],
   });
+  // Livre há um tempo: o deploy o marca "em uso", e só então o ticket entra (história 26).
+  await ageEnvironments();
 
   await page.goto('/p/atlas/configuracoes/aviso-do-pipeline');
   await button(page, 'Gerar token').click();

@@ -109,6 +109,16 @@ export async function seedProject({
   });
 }
 
+/**
+ * Os ambientes passam a estar no uso atual há uma hora. Um aviso sem `deployedAt` vale o começo do
+ * minuto: num ambiente criado agora ele seria "anterior" à liberação e não o marcaria "em uso".
+ */
+export async function ageEnvironments(): Promise<void> {
+  await withTestDb(async (client) => {
+    await client.query(`UPDATE environments SET usage_since = now() - interval '1 hour'`);
+  });
+}
+
 /** Como se outra pessoa arquivasse o ambiente. */
 export async function archiveEnvironment(project: string, slug: string): Promise<void> {
   await withTestDb(async (client) => {
