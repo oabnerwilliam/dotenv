@@ -1,6 +1,6 @@
 # Chore 11 — Paginação dos "Deploys recentes"
 
-**Estado:** a implementar (plano aprovado em 2026-12-10) · **Branch:** `chore/f2-paginacao-deploys-recentes` · **Depende de:** fase 2: 05, 07; nav 02 · **Spec:** fase 2, §5.4 (aviso do pipeline) · **Tela:** alterada (subpágina "Aviso do pipeline", `/p/:projeto/configuracoes/aviso-do-pipeline`, desde a nav 02) · **Origem:** pedido do usuário em 2026-12-10
+**Estado:** concluída em 2026-12-25 ([PR #160](https://github.com/oabnerwilliam/dotenv/pull/160); plano aprovado em 2026-12-10) · **Branch:** `chore/f2-paginacao-deploys-recentes` · **Depende de:** fase 2: 05, 07; nav 02 · **Spec:** fase 2, §5.4 (aviso do pipeline) · **Tela:** alterada (subpágina "Aviso do pipeline", `/p/:projeto/configuracoes/aviso-do-pipeline`, desde a nav 02) · **Origem:** pedido do usuário em 2026-12-10
 
 ## O problema
 
@@ -69,9 +69,9 @@ O plano continua válido. Desde 2026-12-10 o painel ganhou os "Repositórios aut
 
 ## Critérios de aceite
 
-- [ ] O painel mostra 5 deploys por página, do mais novo ao mais antigo, com "Anterior", "Próxima" e números de página.
-- [ ] Dá para chegar a qualquer um dos deploys guardados (até 500 por origem), e não só aos 20 mais recentes.
-- [ ] A página fica na URL; recarregar mantém a página; valor inválido volta à primeira.
-- [ ] Teclado completo, foco visível, alvos ≥ 44px, página atual anunciada, e sem rolagem horizontal a 375px.
-- [ ] Lista vazia, uma página só, carregando e erro tratados.
-- [ ] Portões verdes e parecer do revisor.
+- [x] O painel mostra 5 deploys por página, do mais novo ao mais antigo, com "Anterior", "Próxima" e números de página.
+- [x] Dá para chegar a qualquer um dos deploys guardados (até 500 por origem), e não só aos 20 mais recentes.
+- [x] A página fica na URL; recarregar mantém a página; valor inválido volta à primeira.
+- [x] Teclado completo, foco visível, alvos ≥ 44px, página atual anunciada, e sem rolagem horizontal a 375px.
+- [x] Lista vazia, uma página só, carregando e erro tratados.
+- [x] Portões verdes e parecer do revisor.

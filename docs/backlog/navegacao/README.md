@@ -18,7 +18,7 @@ Numeração própria (`NN-slug.md`). Branch `feat/nav-NN-slug` e PR `feat(nav): 
 
 ## Relação com outras histórias
 
-- **Chore 11** (paginação dos deploys): feita **depois** da 02 (decisão do usuário, 2026-12-10; antes era antes), ainda a implementar. O parâmetro `?avisos=` fica na subpágina "Aviso do pipeline" (`/configuracoes/aviso-do-pipeline`).
+- **Chore 11** (paginação dos deploys): feita **depois** da 02 (decisão do usuário, 2026-12-10; antes era antes), concluída ([PR #160](https://github.com/oabnerwilliam/dotenv/pull/160)). O parâmetro `?avisos=` fica na subpágina "Aviso do pipeline" (`/configuracoes/aviso-do-pipeline`).
 - **História 24** (leituras das conexões): feita **depois** da 02, já concluída; o painel está em `/configuracoes/leituras`.
 - **Fase 2, 27** (identidade e "atribuir a mim"): depende da 04 (menu do usuário).
 - **Trilha concluída** com a 04, em 2026-12-14.
