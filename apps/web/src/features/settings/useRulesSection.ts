@@ -1,4 +1,4 @@
-// O formulário de uma seção das Regras. As três gravam no mesmo `PUT rules`: cada uma envia as
+// O formulário de uma seção das Regras. Todas gravam no mesmo `PUT rules`: cada uma envia as
 // regras salvas com os seus campos por cima, na versão em que se baseia.
 import { rulesSchema, type Rules, type RulesResponse } from '@env/shared';
 import { zodResolver } from '@hookform/resolvers/zod';

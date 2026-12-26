@@ -268,6 +268,10 @@ describe('RulesPanel', () => {
           releaseStatuses: [],
           releaseOnMerge: false,
           trackerProjectKey: '',
+          // As automações vêm ligadas e vão junto.
+          autoMarkInUse: true,
+          autoFillTicket: true,
+          autoFollowAssignee: true,
           version: 0,
         },
       },
@@ -439,8 +443,13 @@ describe('RulesPanel', () => {
   });
 });
 
-describe('RulesPanel: três seções', () => {
-  const TITLES = ['Projeto no gerenciador', 'Liberação automática', 'Branches e reserva'];
+describe('RulesPanel: seções', () => {
+  const TITLES = [
+    'Projeto no gerenciador',
+    'Liberação automática',
+    'Automações',
+    'Branches e reserva',
+  ];
   const keyField = () =>
     section('Projeto no gerenciador').getByRole('textbox', {
       name: 'Chave do projeto no gerenciador de tarefas',
@@ -454,7 +463,7 @@ describe('RulesPanel: três seções', () => {
   const bodies = (app: App) =>
     app.backend.writes.map(({ body }) => body as Rules & { version: number });
 
-  it('mostra os três títulos, na ordem em que um depende do outro', async () => {
+  it('mostra os quatro títulos, na ordem em que um depende do outro', async () => {
     await openRules();
 
     expect(

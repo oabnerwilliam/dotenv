@@ -2,6 +2,7 @@ import type { RulesResponse } from '@env/shared';
 import { useCallback, useRef, useState, type RefObject } from 'react';
 import { DiscardDialog } from '../../components/ui/DiscardDialog';
 import { useMember } from '../../lib/auth';
+import { AutomationSection } from './AutomationSection';
 import { BranchRulesSection } from './BranchRulesSection';
 import { ReleaseSection } from './ReleaseSection';
 import { SettingsPanel } from './SettingsPanel';
@@ -38,7 +39,7 @@ type RulesSectionsProps = {
 };
 
 /**
- * As três seções, na ordem em que uma depende da outra. Cada uma salva o que é dela; o que é de
+ * As quatro seções; as duas primeiras, na ordem em que uma depende da outra. Cada uma salva o que é dela; o que é de
  * todas fica aqui: o último salvo, um envio por vez e a pergunta ao sair.
  */
 function RulesSections({ rules, refetch, heading }: RulesSectionsProps) {
@@ -88,6 +89,7 @@ function RulesSections({ rules, refetch, heading }: RulesSectionsProps) {
     <>
       <TrackerKeySection {...section} />
       <ReleaseSection {...section} />
+      <AutomationSection {...section} />
       <BranchRulesSection {...section} />
       {member && !canEdit && (
         <p className="text-[13px] text-fg-muted">
