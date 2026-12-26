@@ -223,6 +223,44 @@ describe('usar o ambiente', () => {
       });
     });
 
+    const turnOff = (option: object) =>
+      prisma.project.update({ where: { id: teams.a.project.id }, data: option });
+
+    it('com "Dev acompanha" desligado: entra em uso sem Dev e o responsável fica como detectado', async () => {
+      await connect();
+      await turnOff({ autoFollowAssignee: false });
+      assigned('ACME-1', 'Carla');
+
+      const view = await useReserved('ACME-1', true);
+
+      expect(view).toMatchObject({ status: 'uso', dev: null, devDetected: 'Carla' });
+      expect((await events()).at(-1)).toMatchObject({ type: 'used' });
+    });
+
+    it('com "Dev acompanha" desligado e ticket digitado à mão: nem Dev nem detectado', async () => {
+      await connect();
+      await turnOff({ autoFollowAssignee: false });
+      assigned('ACME-1', 'Carla');
+
+      const view = await useReserved();
+
+      expect(view).toMatchObject({ status: 'uso', dev: null, devDetected: null });
+      expect((await events()).at(-1)).toMatchObject({ type: 'used' });
+    });
+
+    it('com o ticket pela branch desligado: não preenche, e não há o que perguntar', async () => {
+      await connect();
+      await turnOff({ autoFillTicket: false });
+      await branch('feat/ACME-7-frete');
+      assigned('ACME-7', 'Carla');
+
+      const view = await useReserved(null);
+
+      expect(view).toMatchObject({ status: 'uso', ticket: null, dev: null });
+      expect((await events()).at(-1)!.data).not.toHaveProperty('ticketKey');
+      expect(fakeTickets.reads).toEqual([]);
+    });
+
     it('o ticket vem das branches: entra no evento de uso, e o responsável também', async () => {
       await connect();
       await branch('feat/ACME-7-frete');

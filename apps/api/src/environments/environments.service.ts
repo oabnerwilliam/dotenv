@@ -532,15 +532,25 @@ export class EnvironmentsService {
         if (count === 0) throw stateChanged();
       }
 
-      // O ticket das branches só entra com o ambiente sem ticket (regra da história 19).
-      const key = keyFromBranches(view, project.ticketRegex);
+      // Com o projeto travado: `project` foi lido antes, e as regras podem ter sido salvas depois.
+      const options = await tx.project.findUniqueOrThrow({
+        where: { id: projectId },
+        select: { autoFillTicket: true, autoFollowAssignee: true },
+      });
+      // O ticket das branches só entra com o ambiente sem ticket (regra da história 19) e com a opção
+      // ligada (história 26).
+      const key = options.autoFillTicket ? keyFromBranches(view, project.ticketRegex) : null;
       // O responsável só vale se o Dev segue vazio e o ticket ainda é o que foi perguntado.
-      const dev =
+      const answered =
         !view.dev && assignee && assignee.key === (view.ticket?.key ?? key) ? assignee.name : null;
+      const dev = options.autoFollowAssignee ? answered : null;
       // Só o ticket que segue o gerenciador tem responsável "detectado". Num ticket digitado à mão o
       // nome entra como manual: ninguém o atualizaria depois.
       const ticketOrigin = key ? (followsTracker ? 'tracker' : 'manual') : view.ticket?.origin;
       const following = ticketOrigin === 'tracker';
+      // Com "Dev acompanha o responsável" desligado o nome fica só como detectado, e a tela oferece
+      // "Restaurar" (história 26).
+      const suggested = !options.autoFollowAssignee && following ? answered : null;
       await tx.environment.update({
         where: { id: view.id },
         data: {
@@ -556,6 +566,7 @@ export class EnvironmentsService {
                 devOrigin: following ? 'tracker' : 'manual',
               }
             : {}),
+          ...(suggested ? { devDetected: suggested, devOrigin: 'manual' } : {}),
         },
       });
       // Rede de segurança da busca abaixo: a consulta periódica lê o projeto na próxima volta.
@@ -613,7 +624,8 @@ export class EnvironmentsService {
   ): Promise<{ key: string; name: string } | null> {
     const { view } = await this.loadView(this.prisma, project.id, project, slug);
     if (!view.reservation || view.dev || !canUse(view, actor)) return null;
-    const key = view.ticket?.key ?? keyFromBranches(view, project.ticketRegex);
+    const fromBranches = project.autoFillTicket ? keyFromBranches(view, project.ticketRegex) : null;
+    const key = view.ticket?.key ?? fromBranches;
     if (!key) return null;
     const lookup = await this.tickets.lookup(actor.teamId, project.trackerConnectionId, key);
     if (!('found' in lookup) || !lookup.found || !lookup.assignee) return null;

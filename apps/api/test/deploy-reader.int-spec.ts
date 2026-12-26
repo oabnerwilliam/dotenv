@@ -710,6 +710,8 @@ describe('leitura de deploys da plataforma de código', () => {
     it('preenche o serviço vazio com o deploy mais novo, origem da plataforma e evento sem autor', async () => {
       await connect();
       const lyra = await addEnvironment('lyra');
+      // Em uso: o ambiente livre não recebe ticket pela branch (história 26).
+      await prisma.environment.update({ where: { id: lyra.id }, data: { usage: 'in_use' } });
       const api = await addService('api', 'acme/atlas-server');
       fakeDeployments.byRepository['acme/atlas-server'] = [
         deploy(2, {

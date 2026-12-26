@@ -157,8 +157,15 @@ describe('consulta periódica dos tickets ligados', () => {
   // Um ambiente vazio, um serviço e o aviso do pipeline de uma branch com ticket.
   async function pipeline() {
     await connectTracker(send, teams.a.admin, teams.a.project.slug);
+    // Em uso: o ambiente livre não recebe ticket pela branch (história 26).
     const env = await prisma.environment.create({
-      data: { projectId: teams.a.project.id, name: 'atlas', slug: 'atlas', type: 'internal' },
+      data: {
+        projectId: teams.a.project.id,
+        name: 'atlas',
+        slug: 'atlas',
+        type: 'internal',
+        usage: 'in_use',
+      },
     });
     await prisma.service.create({
       data: { projectId: teams.a.project.id, name: 'api', baseBranch: 'main', order: 0 },
@@ -268,8 +275,15 @@ describe('consulta periódica dos tickets ligados', () => {
       { codeConnectionId: code.body.id as string, trackerConnectionId: tracker },
     );
     expect(chosen.status).toBe(200);
+    // Em uso: o ambiente livre não recebe ticket pela branch (história 26).
     const env = await prisma.environment.create({
-      data: { projectId: teams.a.project.id, name: 'atlas', slug: 'atlas', type: 'internal' },
+      data: {
+        projectId: teams.a.project.id,
+        name: 'atlas',
+        slug: 'atlas',
+        type: 'internal',
+        usage: 'in_use',
+      },
     });
     await prisma.service.create({
       data: {
