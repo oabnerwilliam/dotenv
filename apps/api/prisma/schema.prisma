@@ -253,6 +253,11 @@ model Project {
   releaseClaimUntil   DateTime?       @map("release_claim_until") @db.Timestamptz(3)
   // Alguma consulta de PR da última conferência não respondeu.
   releaseFailed       Boolean         @default(false) @map("release_failed")
+  // Automações que preenchem o ambiente sozinhas (fase 2, história 26), ligadas por padrão: o
+  // deploy marcar o ambiente livre "em uso", o ticket pela branch e o Dev pelo responsável.
+  autoMarkInUse       Boolean         @default(true) @map("auto_mark_in_use")
+  autoFillTicket      Boolean         @default(true) @map("auto_fill_ticket")
+  autoFollowAssignee  Boolean         @default(true) @map("auto_follow_assignee")
   archivedAt          DateTime?       @map("archived_at") @db.Timestamptz(3)
   createdAt           DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
 

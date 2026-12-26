@@ -24,6 +24,9 @@ const DEFAULTS = {
   releaseStatuses: [],
   releaseOnMerge: false,
   trackerProjectKey: '',
+  autoMarkInUse: true,
+  autoFillTicket: true,
+  autoFollowAssignee: true,
 };
 const CHANGED = {
   ticketRegex: String.raw`(?:ATL|VEGA)-\d{1,6}`,
@@ -33,6 +36,9 @@ const CHANGED = {
   releaseStatuses: [],
   releaseOnMerge: false,
   trackerProjectKey: '',
+  autoMarkInUse: true,
+  autoFillTicket: true,
+  autoFollowAssignee: true,
 };
 
 // A resposta traz também a versão (zero num projeto novo, mais um a cada gravação) e o padrão
@@ -245,6 +251,9 @@ describe('regras do projeto', () => {
 
     expect(response.status).toBe(400);
     expect(Object.keys(apiErrorSchema.parse(response.body).fields ?? {}).sort()).toEqual([
+      'autoFillTicket',
+      'autoFollowAssignee',
+      'autoMarkInUse',
       'defaultDuration',
       'releaseOnMerge',
       'releaseOnStatus',
@@ -324,6 +333,23 @@ describe('regras do projeto', () => {
       }
       await expect(rows()).resolves.toEqual(before);
     });
+  });
+
+  describe('automações', () => {
+    it.each(['autoMarkInUse', 'autoFillTicket', 'autoFollowAssignee'] as const)(
+      '%s desliga sozinha, sobe a versão e não mexe em outro projeto',
+      async (option) => {
+        const before = await prisma.project.findUniqueOrThrow({ where: { id: teams.b.project.id } });
+        const response = await save({ ...DEFAULTS, [option]: false });
+
+        expect(response.status).toBe(200);
+        expect(response.body).toEqual(shown({ ...DEFAULTS, [option]: false }, null, 1));
+        expect((await read()).body).toEqual(shown({ ...DEFAULTS, [option]: false }, null, 1));
+        await expect(
+          prisma.project.findUniqueOrThrow({ where: { id: teams.b.project.id } }),
+        ).resolves.toEqual(before);
+      },
+    );
   });
 
   describe('liberação automática', () => {
