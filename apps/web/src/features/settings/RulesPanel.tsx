@@ -39,8 +39,8 @@ type RulesSectionsProps = {
 };
 
 /**
- * As quatro seções; as duas primeiras, na ordem em que uma depende da outra. Cada uma salva o que é dela; o que é de
- * todas fica aqui: o último salvo, um envio por vez e a pergunta ao sair.
+ * As quatro seções; as duas primeiras, na ordem em que uma depende da outra. Cada uma salva o que
+ * é dela; o que é de todas fica aqui: o último salvo, um envio por vez e a pergunta ao sair.
  */
 function RulesSections({ rules, refetch, heading }: RulesSectionsProps) {
   const [savedByMe, setSavedByMe] = useState<RulesResponse | null>(null);
