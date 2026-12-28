@@ -28,8 +28,8 @@ Quando um item nasce de uma ideia ainda sem plano, entra como **esqueleto de pla
 | [18 Movimento na troca de rotas](18-movimento-entre-rotas.md) | chore (só front) | concluída |
 | [19 O Build aproveita o CI do PR](19-build-aproveita-o-ci-do-pr.md) | chore (processo) | concluída |
 | [20 No card livre, a área ao lado do "Reservar" abre o ambiente](20-clique-ao-lado-do-reservar.md) | fix (só front) | a planejar |
-| [21 E-mail e token do gerenciador em campos separados](21-credencial-em-dois-campos.md) | chore | plano completo, aguardando aprovação |
-| [22 A página "Aviso do pipeline" vira "Deploys"](22-pagina-deploys.md) | chore (só front) | plano completo, aguardando aprovação |
+| [21 E-mail e token do gerenciador em campos separados](21-credencial-em-dois-campos.md) | chore | a implementar |
+| [22 A página "Aviso do pipeline" vira "Deploys"](22-pagina-deploys.md) | chore (só front) | a implementar |
 | [23 Liberação por merge: bloquear sem conexão e explicar](23-liberacao-por-merge-sem-conexao.md) | fix | a planejar |
 | [24 Explicar os campos de ambiente e de serviço](24-campos-de-ambiente-e-servico.md) | chore (só front) | a planejar |
 
