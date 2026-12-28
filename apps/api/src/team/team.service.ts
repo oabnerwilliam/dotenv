@@ -70,14 +70,17 @@ export class TeamService {
         });
       });
     } catch (error) {
-      // Duas requisições ao mesmo tempo passam pelas conferências acima. Quem decide é o banco,
-      // pelos índices únicos, e a que perde recebe P2002 com a transação desfeita. Duas coisas
-      // podem tê-la causado, e a resposta de cada uma é diferente: a pessoa ganhou um vínculo
-      // (outra requisição dela) ou outra pessoa ficou com o endereço. O resto segue como erro
-      // interno, registrado no log.
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      // As conferências acima são consultas separadas, e cada uma já vê o que outra requisição
+      // acabou de gravar. Com duas ao mesmo tempo, a que perde pode ser recusada pelo limite ou
+      // pelo endereço que a própria vencedora ocupou, ou passar por tudo e receber P2002 dos
+      // índices únicos. A vencedora grava equipe e vínculo juntos: quem viu a equipe já vê o
+      // vínculo aqui, e é essa a resposta. O resto segue como erro interno, registrado no log.
+      const duplicate =
+        error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
+      if (duplicate || error instanceof AppError) {
         if (await this.isMember(email, auth.supabaseId)) throw alreadyInTeam();
-        if (await this.addressTaken(input.slug)) throw addressTaken();
+        // Sem vínculo, o P2002 é de outra pessoa que ficou com o endereço.
+        if (duplicate && (await this.addressTaken(input.slug))) throw addressTaken();
       }
       throw error;
     }
