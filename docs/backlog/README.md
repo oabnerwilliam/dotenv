@@ -1,6 +1,6 @@
 # Backlog — visão geral
 
-**Atualizado em:** 2026-12-26 (26 da fase 2 concluída) · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
+**Atualizado em:** 2026-12-26 (chores 20 a 24 registradas) · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
 
 ## Como as pastas se chamam
 
@@ -43,7 +43,7 @@ Não tem tarefas, testes detalhados nem critérios de aceite fechados: isso entr
 | Fase 2 | 21 | 1 | 7 | 29 (a 18 não existe) |
 | Fase 3 | 8 | 0 | 1 | 9 |
 | Fase 4 | 5 | 0 | 0 | 5 (a 01 foi dividida em 01a, 01b e 01c) |
-| Manutenção | 15 | 1 | 3 | 19 |
+| Manutenção | 15 | 1 | 8 | 24 |
 | Navegação | 5 | 0 | 0 | 5 |
 | Onboarding | 0 | 2 | 0 | 2 |
 
@@ -57,16 +57,19 @@ Ordem geral de prioridade entre as trilhas, definida pelo usuário em 2026-12-11
 
 | # | Trilha e história | Estado | O que tem pela frente |
 |---|---|---|---|
-| 1 | Onboarding · [01 Textos e dicas](onboarding/01-textos-e-dicas.md) | a implementar | Plano aprovado em 2026-12-23. A 29 já foi entregue; começa conferindo as permissões com um token real e pelas telas. |
-| 2 | Onboarding · [02 Guia do admin e tour do membro](onboarding/02-guia-e-tour.md) | a implementar | Plano aprovado em 2026-12-23. Depois da 01. |
-| 3 | Chore · [10 Sem resumo "1/1 alinhado" com um só serviço](chore/10-sem-resumo-com-um-servico.md) | a implementar | Decidido em 2026-12-10 (opção B). |
+| 1 | Chore · [20 Clique ao lado do "Reservar"](chore/20-clique-ao-lado-do-reservar.md) | a planejar | Relato de 2026-12-26. Correção pequena, só CSS. |
+| 2 | Chore · [21 E-mail e token em campos separados](chore/21-credencial-em-dois-campos.md) | plano completo, aguardando aprovação | Vem antes da onboarding 01, que usa os campos. |
+| 3 | Chore · [22 A página "Deploys"](chore/22-pagina-deploys.md) | plano completo, aguardando aprovação | Três cards e nome novo; as telas voltam para o usuário aprovar. |
+| 4 | Onboarding · [01 Textos e dicas](onboarding/01-textos-e-dicas.md) | a implementar | Plano aprovado em 2026-12-23. A 29 já foi entregue; começa conferindo as permissões com um token real e pelas telas. |
+| 5 | Onboarding · [02 Guia do admin e tour do membro](onboarding/02-guia-e-tour.md) | a implementar | Plano aprovado em 2026-12-23. Depois da 01. |
+| 6 | Chore · [10 Sem resumo "1/1 alinhado" com um só serviço](chore/10-sem-resumo-com-um-servico.md) | a implementar | Decidido em 2026-12-10 (opção B). |
 
 ### Fora da fila (sem ordem definida)
 
 Ainda não entraram na ordem de prioridade; entram quando o usuário decidir.
 
 - **Fase 2:** [23](fase-2/23-ligar-observacoes-guardadas.md) (a implementar), [27](fase-2/27-identidade-e-atribuir-a-mim.md) (a dependência da nav 04 já está cumprida), [22](fase-2/22-varias-branches-base.md), [13](fase-2/13-sync-na-interface.md) e os adaptadores [14](fase-2/14-adaptador-gitlab.md) a [17](fase-2/17-adaptador-taiga.md) (quando uma equipe pedir).
-- **Chore:** [06 Ajustes de interface](chore/06-ajustes-de-interface.md) (a planejar; tem mudança visual grande, que volta para o usuário aprovar), [14 Limite por token de ingestão](chore/14-limite-por-token-de-ingestao.md) (a planejar) e, depois da 16, o movimento nos [outros modais](chore/17-movimento-nos-modais.md) (17, a planejar).
+- **Chore:** [06 Ajustes de interface](chore/06-ajustes-de-interface.md) (a planejar; tem mudança visual grande, que volta para o usuário aprovar), [14 Limite por token de ingestão](chore/14-limite-por-token-de-ingestao.md) (a planejar) e, depois da 16, o movimento nos [outros modais](chore/17-movimento-nos-modais.md) (17, a planejar). Também [23 Liberação por merge sem conexão](chore/23-liberacao-por-merge-sem-conexao.md) e [24 Campos de ambiente e serviço](chore/24-campos-de-ambiente-e-servico.md) (a planejar).
 - **Fase 3** (em execução, à frente desta fila): a publicação em VPS com Docker, [seis histórias sequenciais](fase-3/README.md) ([spec da infra](../superpowers/specs/2026-12-01-infra-vps-design.md)).
 - **Fase 4:** [01 Entrar em uma equipe ou criar a sua](fase-4/01-entrar-ou-criar-equipe.md), dividida em [01a](fase-4/01a-isolamento-e-spec.md) e [01b](fase-4/01b-criar-equipe-aberta.md) (concluídas) e [01c](fase-4/01c-entrar-em-equipe.md) (concluídas); [02 Aviso do pipeline por OIDC](fase-4/02-aviso-do-pipeline-por-oidc.md) (concluída); [03 Action com endereço embutido e `project` opcional](fase-4/03-action-com-endereco-embutido.md) (concluída).
 - **Pendências** sem história: [`pendencias.md`](pendencias.md).
@@ -158,11 +161,16 @@ Seis histórias **em sequência** (cada PR depende do anterior), mais a 07 (sem 
 
 **Concluídas (15):** 01 Portões locais recortados · 02 Limpeza de pendências · 03 Trecho do GitHub Actions usa a action `notify-deploy` · 04 Action v2 (só a base do .env) · 05 `safeFetch` cancelável e reserva pela hora do banco · 12 Deploy na branch base não marca o ambiente "em uso" ([PR #99](https://github.com/oabnerwilliam/dotenv/pull/99)) · 07 Redeploy é deploy novo; "mesmo deploy" só dentro da janela ([PR #101](https://github.com/oabnerwilliam/dotenv/pull/101)) · 13 Leitura de redeploy depois de um aviso do mesmo commit ([PR #103](https://github.com/oabnerwilliam/dotenv/pull/103)) · 15 Modal do ambiente no lugar do drawer ([PR #131](https://github.com/oabnerwilliam/dotenv/pull/131)) · 16 Modal do ambiente centralizado e animado ([PR #133](https://github.com/oabnerwilliam/dotenv/pull/133)) · 18 Movimento na troca de rotas · [19 O Build aproveita o CI do PR](chore/19-build-aproveita-o-ci-do-pr.md) · [08 Título e status do ticket junto da chave](chore/08-titulo-do-ticket-junto-da-chave.md) e [09 Consulta de tickets não apaga o pedido de nova leitura](chore/09-ticketsync-reset-no-meio.md) ([PR #157](https://github.com/oabnerwilliam/dotenv/pull/157)) · [11 Paginação dos "Deploys recentes"](chore/11-paginacao-dos-deploys-recentes.md) ([PR #160](https://github.com/oabnerwilliam/dotenv/pull/160)).
 
-**Faltam (4):**
+**Faltam (9):**
 
 | # | Item | Tipo | Estado | Fila |
 |---|---|---|---|---|
-| [10](chore/10-sem-resumo-com-um-servico.md) | Sem resumo "1/1 alinhado" quando o ambiente tem um só serviço | chore | a implementar | 3 |
+| [20](chore/20-clique-ao-lado-do-reservar.md) | No card livre, a área ao lado do "Reservar" abre o ambiente | fix | a planejar | 1 |
+| [21](chore/21-credencial-em-dois-campos.md) | E-mail e token do gerenciador em campos separados | chore | plano completo, aguardando aprovação | 2 |
+| [22](chore/22-pagina-deploys.md) | A página "Aviso do pipeline" vira "Deploys" | chore | plano completo, aguardando aprovação | 3 |
+| [10](chore/10-sem-resumo-com-um-servico.md) | Sem resumo "1/1 alinhado" quando o ambiente tem um só serviço | chore | a implementar | 6 |
+| [23](chore/23-liberacao-por-merge-sem-conexao.md) | Liberação por merge: bloquear sem conexão e explicar | fix | a planejar | — |
+| [24](chore/24-campos-de-ambiente-e-servico.md) | Explicar os campos de ambiente e de serviço | chore | a planejar | — |
 | [06](chore/06-ajustes-de-interface.md) | Ajustes de interface (tabela de deploys, dicas dos campos, cards compactos do board) | chore | a planejar | — |
 | [14](chore/14-limite-por-token-de-ingestao.md) | Limite por token de ingestão e poda do Histórico | chore | a planejar | — |
 | [17](chore/17-movimento-nos-modais.md) | Mesmo movimento nos outros modais | chore | a planejar | — |
@@ -193,8 +201,8 @@ Duas histórias **em sequência**.
 
 | # | História | Estado | Fila |
 |---|---|---|---|
-| [01](onboarding/01-textos-e-dicas.md) | Textos e dicas nas telas, com o passo a passo dos tokens | a implementar | 1 |
-| [02](onboarding/02-guia-e-tour.md) | Guia de primeiros passos do admin e tour do membro | a implementar | 2 |
+| [01](onboarding/01-textos-e-dicas.md) | Textos e dicas nas telas, com o passo a passo dos tokens | a implementar | 4 |
+| [02](onboarding/02-guia-e-tour.md) | Guia de primeiros passos do admin e tour do membro | a implementar | 5 |
 
 ---
 
