@@ -1,6 +1,6 @@
 # 01 — Textos e dicas nas telas
 
-**Estado:** a implementar (plano aprovado em 2026-12-23) · **Branch:** `feat/onb-01-textos-e-dicas` · **Depende de:** fase 2, 29 (reorganiza a página Regras) · **Spec:** [onboarding](../../superpowers/specs/2026-12-23-onboarding-design.md), "01 · Textos e dicas" · **Tela:** várias alteradas · **Pedido do usuário em 2026-12-23**
+**Estado:** a implementar (plano aprovado em 2026-12-23) · **Branch:** `feat/onb-01-textos-e-dicas` · **Depende de:** fase 2, 29 (reorganiza a página Regras); chores [21](../chore/21-credencial-em-dois-campos.md) (campos separados da credencial) e [22](../chore/22-pagina-deploys.md) (a página de aviso vira "Deploys") · **Spec:** [onboarding](../../superpowers/specs/2026-12-23-onboarding-design.md), "01 · Textos e dicas" · **Tela:** várias alteradas · **Pedido do usuário em 2026-12-23**
 
 Como quem chega ao app, quero que cada tela diga o que é aquilo, o que vem antes e como criar o token, para configurar sem pedir ajuda.
 
@@ -9,6 +9,8 @@ Como quem chega ao app, quero que cada tela diga o que é aquilo, o que vem ante
 > **Para quem executa:** a sessão principal implementa, com TDD; o `revisor` confere no fim. Passos com `- [ ]`.
 
 **Meta:** ajuda nas telas, passo a passo dos tokens e conexão testada ao salvar.
+
+**Mudança de 2026-12-26 (usuário):** os campos separados de e-mail e token saíram daqui e viraram a [chore 21](../chore/21-credencial-em-dois-campos.md), feita antes. Ela entrega `credentialFields`, `joinCredential` e `CredentialFields.tsx`; aqui eles só são usados.
 
 **Arquitetura:** o que é específico de plataforma vai no registro de provedores da API e chega por `ProviderInfo`. Os conceitos do app ficam num módulo de textos do front, mostrados por um "?" (`HelpPopover`). A API testa o token ao salvar.
 
@@ -25,9 +27,7 @@ Como quem chega ao app, quero que cada tela diga o que é aquilo, o que vem ante
 
 1. Membro na página Regras: o `fieldset disabled` não pode desativar os botões "?" (tarefa 5).
 2. "?" dentro de um modal: Esc fecha só a ajuda (tarefa 5).
-3. Editar conexão com os dois campos vazios mantém o token; só um preenchido é erro, e nada é enviado (tarefa 4).
-4. E-mail ou token colados com espaço ou quebra de linha nas pontas funcionam (tarefa 2).
-5. Plataforma fora do ar ao salvar: a conexão é salva como "Ainda não testada", sem erro no modal (tarefa 3).
+3. Plataforma fora do ar ao salvar: a conexão é salva como "Ainda não testada", sem erro no modal (tarefa 3).
 
 ### Tarefa 0 — Conferir as permissões com um token real (passo do usuário)
 
@@ -44,25 +44,20 @@ Como quem chega ao app, quero que cada tela diga o que é aquilo, o que vem ante
 
 ### Tarefa 2 — Contrato e registro
 
-**Arquivos:** `packages/shared/src/connections.ts`, `apps/api/src/adapters/registry.ts`; `apps/api/test/support/fake-providers.ts` e `apps/web/src/test/connections.ts` (trocar `tokenHint`). Testes: `packages/shared/src/__tests__/connections.test.ts`.
+**Arquivos:** `packages/shared/src/connections.ts`, `apps/api/src/adapters/registry.ts`; `apps/api/test/support/fake-providers.ts` e `apps/web/src/test/connections.ts` (trocar `tokenHint` por `tokenSetup`). Testes: `packages/shared/src/__tests__/connections.test.ts`.
 
 **Produz** (`tokenHint` sai):
 
 ```ts
-credentialFieldSchema = z.object({ name: z.string(), label: z.string(), secret: z.boolean() });
 tokenSetupSchema = z.object({
   steps: z.array(z.string()),
   note: z.string().nullable(),
   link: z.object({ label: z.string(), url: z.url(), onlyWithoutBaseUrl: z.boolean() }).nullable(),
 });
-// em providerInfoSchema: credentialFields: z.array(credentialFieldSchema).min(1), tokenSetup: tokenSetupSchema.nullable()
-
-// Um campo: o valor aparado. Vários: aparados e juntados com ':'.
-// Todos vazios: ''. Só alguns vazios: null.
-joinCredential(values: readonly string[]): string | null
+// em providerInfoSchema: tokenSetup: tokenSetupSchema.nullable()
 ```
 
-**Conteúdo do registro** (`credentialFields`: código, um campo `token` "Token de acesso", secreto; tarefas, `email` "E-mail da conta" e `token` "Token de API", secreto):
+**Conteúdo do registro:**
 
 | | Plataforma de código | Gerenciador de tarefas |
 |---|---|---|
@@ -70,9 +65,9 @@ joinCredential(values: readonly string[]): string | null
 | Nota | Se a organização exigir aprovação, o token só lê os repositórios depois que um admin aprovar. Ele vence na data que você escolher. | Não há permissões para marcar: o token vale o mesmo que a sua conta, que precisa enxergar o projeto. Quando vencer, crie outro e edite a conexão. |
 | Link | "Criar token no GitHub", `https://github.com/settings/personal-access-tokens/new?name=dotenv&metadata=read&deployments=read&pull_requests=read&actions=read`, `onlyWithoutBaseUrl: true` | "Abrir os tokens da conta Atlassian", `https://id.atlassian.com/manage-profile/security/api-tokens`, `onlyWithoutBaseUrl: false` |
 
-- [ ] Testes (falhando): `joinCredential(['  a@acme.example\n', ' x ']) === 'a@acme.example:x'`; `['', ''] → ''`; `['a', ''] → null`; `[' t '] → 't'`; o schema recusa `credentialFields: []`.
+- [ ] Testes (falhando): o schema aceita `tokenSetup: null` e recusa um link sem URL válida.
 - [ ] Implementar; testes em PASS.
-- [ ] Commit: `feat(shared): passo a passo do token e campos da credencial por plataforma`
+- [ ] Commit: `feat(shared): passo a passo do token por plataforma`
 
 ### Tarefa 3 — API testa ao salvar
 
@@ -86,18 +81,18 @@ joinCredential(values: readonly string[]): string | null
 
 ### Tarefa 4 — Modal de conexão
 
-**Arquivos:** `features/connections/ConnectionModal.tsx`, criar `TokenGuide.tsx` e `CredentialFields.tsx`. Testes: `features/connections/__tests__/ConnectionsPage.test.tsx`.
+**Arquivos:** `features/connections/ConnectionModal.tsx`, criar `TokenGuide.tsx`. Testes: `features/connections/__tests__/ConnectionsPage.test.tsx`.
 
-**Consome:** `ProviderInfo.credentialFields`, `tokenSetup`, `joinCredential`. O envio continua mandando `token`.
+**Consome:** `ProviderInfo.tokenSetup`. Os campos da credencial já existem (chore 21); o guia entra acima deles.
 
 - `TokenGuide`: lista numerada, nota e link (`target="_blank"`, `rel="noreferrer"`), acima dos campos. Ao criar, aberto; ao editar, dentro de um `<details>` "Como criar um token" (`summary` com 44px).
 - O link com `onlyWithoutBaseUrl` some quando há endereço base digitado.
-- Dica fixa: "O token fica cifrado e nunca é mostrado depois." Ao editar: "Deixe em branco para manter o token salvo."
+- Dica fixa: "O token fica cifrado e nunca é mostrado depois." Ao editar, a dica de manter o token salvo fica como a chore 21 deixou. O `tokenHint` sai.
 - `sendingText`: "Criando e testando a conexão…" e "Salvando e testando a conexão…".
 
-- [ ] Testes (falhando): passos e link da plataforma escolhida; trocar de plataforma troca os campos e limpa o digitado; dois campos viram `token: 'a@acme.example:x'`; editar com os dois vazios não manda `token`; só um preenchido mostra "Preencha os dois campos ou deixe os dois em branco." e não envia; link some com endereço base.
+- [ ] Testes (falhando): passos e link da plataforma escolhida; o guia vem fechado ao editar; link some com endereço base.
 - [ ] Implementar; testes em PASS.
-- [ ] Commit: `feat(web): passo a passo do token e campos separados`
+- [ ] Commit: `feat(web): passo a passo do token`
 
 ### Tarefa 5 — Componente de ajuda
 
@@ -130,7 +125,7 @@ Dentro de `fieldset disabled`, o gatilho precisa continuar ativo: ficar no `lege
 
 ### Tarefa 7 — Ponta a ponta e entrega
 
-- [ ] `e2e/connections.spec.ts`: criar conexão pelos dois campos, ver o estado depois de salvar e passar o axe com a ajuda aberta.
+- [ ] `e2e/connections.spec.ts`: ver o estado depois de salvar e passar o axe com a ajuda aberta.
 - [ ] `pnpm gates --all` (mudou `shared`); navegador em desktop e 375px, só teclado, capturas em `test-results/homologacao/`.
 - [ ] Revisor, backlog e PR.
 
