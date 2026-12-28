@@ -6,6 +6,7 @@ import { IdentityVerifier } from '../src/auth/identity-verifier';
 import { JWKS } from '../src/auth/token-verifier';
 import { ENV, type Env } from '../src/config/env';
 import { PrismaService } from '../src/prisma/prisma.service';
+import * as teamCreation from '../src/team/team-creation';
 import { TeamService } from '../src/team/team.service';
 import { createApp } from './create-app';
 import { createIdentityStub, createTestAuth } from './support/auth';
@@ -413,6 +414,63 @@ describe('POST /team', () => {
     expect(response.status).toBe(409);
     expect(response.body).toEqual(ALREADY_IN_TEAM);
     await expect(counts()).resolves.toEqual({ ...ONE_EACH, projects: 0 });
+  });
+
+  // A requisição vencedora grava a equipe e o vínculo de uma vez, no meio das conferências da que
+  // perde. A conferência seguinte já enxerga essa equipe, mas a resposta continua sendo a do vínculo.
+  async function winnerTeam(userId: string, slug: string) {
+    await prisma.team.create({
+      data: {
+        name: 'Vencedora',
+        slug,
+        createdById: userId,
+        memberships: { create: { userId, role: 'admin' } },
+      },
+    });
+  }
+
+  it('quem perde a disputa antes da conferência do limite não ouve que estourou o limite', async () => {
+    env.OPEN_TEAMS = true;
+    const { supabaseId, token } = person(GUEST);
+    const user = await prisma.user.create({ data: { supabaseId, email: GUEST, name: 'Visita' } });
+    // Uma abaixo do limite: a equipe da vencedora é a que o completa.
+    await createdBefore(user.id, 2);
+    const original = teamCreation.creationLimitReached;
+    const check = jest
+      .spyOn(teamCreation, 'creationLimitReached')
+      .mockImplementationOnce(async (...args) => {
+        await winnerTeam(user.id, 'vencedora');
+        return original(...args);
+      });
+
+    const response = await postTeam(token);
+    check.mockRestore();
+
+    expect(response.status).toBe(409);
+    expect(response.body).toEqual(ALREADY_IN_TEAM);
+  });
+
+  it('quem perde a disputa antes da conferência do endereço não ouve que ele está em uso', async () => {
+    env.OPEN_TEAMS = true;
+    const { supabaseId, token } = person(GUEST);
+    const user = await prisma.user.create({ data: { supabaseId, email: GUEST, name: 'Visita' } });
+    const service = app.get(TeamService) as unknown as {
+      assertAddressFree: (db: unknown, slug: string) => Promise<void>;
+    };
+    const original = service.assertAddressFree.bind(service);
+    const check = jest
+      .spyOn(service, 'assertAddressFree')
+      .mockImplementationOnce(async (db, slug) => {
+        // O mesmo endereço, como no clique repetido em "Criar equipe".
+        await winnerTeam(user.id, slug);
+        await original(db, slug);
+      });
+
+    const response = await postTeam(token);
+    check.mockRestore();
+
+    expect(response.status).toBe(409);
+    expect(response.body).toEqual(ALREADY_IN_TEAM);
   });
 
   // O e-mail verificado está num `User` e a conta do token em outro (ADR 0003).
