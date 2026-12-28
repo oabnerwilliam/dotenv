@@ -1,6 +1,6 @@
 # Chore 22 — A página "Aviso do pipeline" vira "Deploys", em três cards
 
-**Estado:** plano completo, aguardando aprovação · **Só front** · **Branch:** `chore/f2-pagina-deploys` · **Depende de:** nada · **Spec:** [fase 2](../../superpowers/specs/2026-12-01-env-fase2-design.md) (tabela de telas), [navegação](../../superpowers/specs/2026-12-10-navegacao-configuracoes-design.md) (subpáginas) e [onboarding](../../superpowers/specs/2026-12-23-onboarding-design.md), que citam o nome antigo · **Tela:** alterada (subpágina e menu) · **Pedido do usuário em 2026-12-26**
+**Estado:** a implementar (plano aprovado em 2026-12-28) · **Só front** · **Branch:** `chore/f2-pagina-deploys` · **Depende de:** nada · **Spec:** [fase 2](../../superpowers/specs/2026-12-01-env-fase2-design.md) (tabela de telas), [navegação](../../superpowers/specs/2026-12-10-navegacao-configuracoes-design.md) (subpáginas) e [onboarding](../../superpowers/specs/2026-12-23-onboarding-design.md), que citam o nome antigo · **Tela:** alterada (subpágina e menu) · **Pedido do usuário em 2026-12-26**
 
 Como quem configura os deploys, quero a página separada em blocos e com um nome que diga o que ela mostra, para achar o que preciso sem ler tudo.
 
@@ -13,7 +13,7 @@ Do usuário, em 2026-12-26:
 - Nome no menu e no título: **Deploys**.
 - Três cards, nesta ordem: **"Deploys recentes"** (lista, paginação e a nota do board); **"Como o pipeline se identifica"** (com token e sem token, ou seja, repositórios autorizados); **"Como configurar o pipeline"** (trechos).
 
-Propostas apresentadas no chat, sem objeção (a aprovação deste plano as confirma):
+Propostas apresentadas no chat e confirmadas com a aprovação do plano, em 2026-12-28:
 
 - O endereço `/configuracoes/aviso-do-pipeline` passa a `/configuracoes/deploys`; o antigo redireciona e mantém `?avisos=`.
 - O endereço do aviso e o parágrafo "o endereço abaixo" ficam no topo do segundo card.

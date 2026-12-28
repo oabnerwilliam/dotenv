@@ -1,6 +1,6 @@
 # Chore 21 — E-mail e token do gerenciador de tarefas em campos separados
 
-**Estado:** plano completo, aguardando aprovação · **Branch:** `chore/f2-credencial-em-dois-campos` · **Depende de:** nada · **Spec:** [onboarding](../../superpowers/specs/2026-12-23-onboarding-design.md) (os dois campos foram aprovados nela em 2026-12-23) · **Tela:** alterada (modal de conexão) · **Pedido do usuário em 2026-12-26:** separar e fazer antes da [onboarding 01](../onboarding/01-textos-e-dicas.md)
+**Estado:** a implementar (plano aprovado em 2026-12-28) · **Branch:** `chore/f2-credencial-em-dois-campos` · **Depende de:** nada · **Spec:** [onboarding](../../superpowers/specs/2026-12-23-onboarding-design.md) (os dois campos foram aprovados nela em 2026-12-23) · **Tela:** alterada (modal de conexão) · **Pedido do usuário em 2026-12-26:** separar e fazer antes da [onboarding 01](../onboarding/01-textos-e-dicas.md)
 
 Como admin que conecta o gerenciador de tarefas, quero um campo para o e-mail e outro para o token, para não montar `email:token` dentro de um campo que esconde o que digito.
 

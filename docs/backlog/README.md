@@ -1,6 +1,6 @@
 # Backlog — visão geral
 
-**Atualizado em:** 2026-12-26 (chores 20 a 24 registradas) · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
+**Atualizado em:** 2026-12-28 (chores 21 e 22 aprovadas) · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
 
 ## Como as pastas se chamam
 
@@ -43,7 +43,7 @@ Não tem tarefas, testes detalhados nem critérios de aceite fechados: isso entr
 | Fase 2 | 21 | 1 | 7 | 29 (a 18 não existe) |
 | Fase 3 | 8 | 0 | 1 | 9 |
 | Fase 4 | 5 | 0 | 0 | 5 (a 01 foi dividida em 01a, 01b e 01c) |
-| Manutenção | 15 | 1 | 8 | 24 |
+| Manutenção | 15 | 3 | 6 | 24 |
 | Navegação | 5 | 0 | 0 | 5 |
 | Onboarding | 0 | 2 | 0 | 2 |
 
@@ -58,8 +58,8 @@ Ordem geral de prioridade entre as trilhas, definida pelo usuário em 2026-12-11
 | # | Trilha e história | Estado | O que tem pela frente |
 |---|---|---|---|
 | 1 | Chore · [20 Clique ao lado do "Reservar"](chore/20-clique-ao-lado-do-reservar.md) | a planejar | Relato de 2026-12-26. Correção pequena, só CSS. |
-| 2 | Chore · [21 E-mail e token em campos separados](chore/21-credencial-em-dois-campos.md) | plano completo, aguardando aprovação | Vem antes da onboarding 01, que usa os campos. |
-| 3 | Chore · [22 A página "Deploys"](chore/22-pagina-deploys.md) | plano completo, aguardando aprovação | Três cards e nome novo; as telas voltam para o usuário aprovar. |
+| 2 | Chore · [21 E-mail e token em campos separados](chore/21-credencial-em-dois-campos.md) | a implementar | Plano aprovado em 2026-12-28. Vem antes da onboarding 01, que usa os campos. |
+| 3 | Chore · [22 A página "Deploys"](chore/22-pagina-deploys.md) | a implementar | Plano aprovado em 2026-12-28. Três cards e nome novo; as telas voltam para o usuário aprovar. |
 | 4 | Onboarding · [01 Textos e dicas](onboarding/01-textos-e-dicas.md) | a implementar | Plano aprovado em 2026-12-23. A 29 já foi entregue; começa conferindo as permissões com um token real e pelas telas. |
 | 5 | Onboarding · [02 Guia do admin e tour do membro](onboarding/02-guia-e-tour.md) | a implementar | Plano aprovado em 2026-12-23. Depois da 01. |
 | 6 | Chore · [10 Sem resumo "1/1 alinhado" com um só serviço](chore/10-sem-resumo-com-um-servico.md) | a implementar | Decidido em 2026-12-10 (opção B). |
@@ -166,8 +166,8 @@ Seis histórias **em sequência** (cada PR depende do anterior), mais a 07 (sem 
 | # | Item | Tipo | Estado | Fila |
 |---|---|---|---|---|
 | [20](chore/20-clique-ao-lado-do-reservar.md) | No card livre, a área ao lado do "Reservar" abre o ambiente | fix | a planejar | 1 |
-| [21](chore/21-credencial-em-dois-campos.md) | E-mail e token do gerenciador em campos separados | chore | plano completo, aguardando aprovação | 2 |
-| [22](chore/22-pagina-deploys.md) | A página "Aviso do pipeline" vira "Deploys" | chore | plano completo, aguardando aprovação | 3 |
+| [21](chore/21-credencial-em-dois-campos.md) | E-mail e token do gerenciador em campos separados | chore | a implementar | 2 |
+| [22](chore/22-pagina-deploys.md) | A página "Aviso do pipeline" vira "Deploys" | chore | a implementar | 3 |
 | [10](chore/10-sem-resumo-com-um-servico.md) | Sem resumo "1/1 alinhado" quando o ambiente tem um só serviço | chore | a implementar | 6 |
 | [23](chore/23-liberacao-por-merge-sem-conexao.md) | Liberação por merge: bloquear sem conexão e explicar | fix | a planejar | — |
 | [24](chore/24-campos-de-ambiente-e-servico.md) | Explicar os campos de ambiente e de serviço | chore | a planejar | — |
