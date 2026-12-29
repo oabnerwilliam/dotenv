@@ -22,7 +22,7 @@ test.beforeEach(async () => {
 
 const heading = (page: Page, name: string) => page.getByRole('heading', { level: 1, name });
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
-const panel = (page: Page) => page.getByRole('region', { name: 'Deploys' });
+const panel = (page: Page) => page.getByRole('region', { name: 'Deploys', exact: true });
 const readingPanel = (page: Page) => page.getByRole('region', { name: 'Leituras das conexões' });
 
 async function createTeam(page: Page) {
