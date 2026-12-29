@@ -1,6 +1,6 @@
 # 01 — Textos e dicas nas telas
 
-**Estado:** a implementar (plano aprovado em 2026-12-23) · **Branch:** `feat/onb-01-textos-e-dicas` · **Depende de:** fase 2, 29 (reorganiza a página Regras); chores [21](../chore/21-credencial-em-dois-campos.md) (campos separados da credencial) e [22](../chore/22-pagina-deploys.md) (a página de aviso vira "Deploys") · **Spec:** [onboarding](../../superpowers/specs/2026-12-23-onboarding-design.md), "01 · Textos e dicas" · **Tela:** várias alteradas · **Pedido do usuário em 2026-12-23**
+**Estado:** a implementar (plano aprovado em 2026-12-23) · **Branch:** `feat/onb-01-textos-e-dicas` · **Depende de:** fase 2, 29 (reorganiza a página Regras); chores [21](../chore/21-credencial-em-dois-campos.md) (campos separados da credencial) e [22](../chore/22-pagina-deploys.md) (a página de aviso virou "Deploys"; concluída) · **Spec:** [onboarding](../../superpowers/specs/2026-12-23-onboarding-design.md), "01 · Textos e dicas" · **Tela:** várias alteradas · **Pedido do usuário em 2026-12-23**
 
 Como quem chega ao app, quero que cada tela diga o que é aquilo, o que vem antes e como criar o token, para configurar sem pedir ajuda.
 
@@ -141,7 +141,7 @@ Dentro de `fieldset disabled`, o gatilho precisa continuar ativo: ficar no `lege
 | Serviços | "Cadastre um serviço para cada aplicação publicada nos ambientes. Com o repositório preenchido, o dotenv lê os deploys dele." |
 | Ambientes | "Cadastre os ambientes de teste da equipe. Para importar da plataforma, os serviços precisam ter repositório." |
 | Regras | "As regras valem para este projeto. As de liberação automática vêm desligadas." |
-| Aviso do pipeline (acrescentar) | "Use o aviso se a plataforma de código não registra os seus deploys." |
+| Deploys (acrescentar) | "Use o aviso se a plataforma de código não registra os seus deploys." |
 | Leituras | "O que o dotenv leu das plataformas, e quando. É o primeiro lugar a olhar quando o board não atualiza." |
 
 **Ajuda ("?")**
@@ -159,7 +159,7 @@ Dentro de `fieldset disabled`, o gatilho precisa continuar ativo: ficar no `lege
 | `liberar-por-status` | O que é liberar pelo status? | Libera o ambiente em uso quando o ticket passa para um dos status escolhidos. Vem desligada: ligada, o ambiente fica livre sem ninguém clicar. |
 | `liberar-por-merge` | O que é liberar pelo merge? | Libera o ambiente em uso quando os pull requests (ou merge requests) dos serviços fora da base foram mesclados. Vem desligada. |
 | `ambiente-no-pipeline` | O que é o ambiente no pipeline? | O nome que a plataforma de código usa para este ambiente. Preencha se for diferente do nome daqui: é assim que um deploy chega ao card certo. |
-| `deploys` | Como o board fica sabendo de um deploy? | Lendo os deploys da plataforma de código (Leituras das conexões) ou recebendo um aviso do seu pipeline (Aviso do pipeline). |
+| `deploys` | Como o board fica sabendo de um deploy? | Lendo os deploys da plataforma de código (Leituras das conexões) ou recebendo um aviso do seu pipeline (Deploys). |
 | `status` | O que significa cada status? | Livre: ninguém usando. Reservado: alguém guardou por um prazo. Em uso: há trabalho publicado nele. Bloqueado: fora de uso por problema ou manutenção. |
 
-Onde fica cada "?": `projeto` (início e Projeto), `conexao` (Conexões), `servico` (Serviços), `branch-base` (modal de serviço), `ambiente` (Ambientes), `ambiente-no-pipeline` (modal de ambiente), `consistencia`, `padrao-ticket`, `prazo`, `liberar-por-status`, `liberar-por-merge` (Regras), `deploys` (Aviso e Leituras), `status` (título do Board).
+Onde fica cada "?": `projeto` (início e Projeto), `conexao` (Conexões), `servico` (Serviços), `branch-base` (modal de serviço), `ambiente` (Ambientes), `ambiente-no-pipeline` (modal de ambiente), `consistencia`, `padrao-ticket`, `prazo`, `liberar-por-status`, `liberar-por-merge` (Regras), `deploys` (Deploys e Leituras), `status` (título do Board).

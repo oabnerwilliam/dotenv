@@ -8,13 +8,7 @@ import { CopyButton } from './CopyButton';
  * (o front não conhece marcas). O trecho nunca leva o token: os que usam token citam o segredo
  * `ENV_INGEST_TOKEN`, e os feitos para avisar sem token não citam segredo nenhum.
  */
-export function Snippets({
-  snippets,
-  headingId,
-}: {
-  snippets: PipelineSnippet[];
-  headingId: string;
-}) {
+export function Snippets({ snippets }: { snippets: PipelineSnippet[] }) {
   const [chosen, setChosen] = useState<string | null>(null);
   // Se a plataforma escolhida sumir da lista, vale a primeira.
   const current = snippets.find((snippet) => snippet.id === chosen) ?? snippets[0];
@@ -22,9 +16,6 @@ export function Snippets({
 
   return (
     <div className="flex flex-col gap-3">
-      <h3 id={headingId} className="text-sm font-semibold text-fg-soft">
-        Como configurar o pipeline
-      </h3>
       <p className="text-sm leading-normal text-fg-soft">
         Troque <span className="font-mono">NOME_DO_AMBIENTE</span> e{' '}
         <span className="font-mono">NOME_DO_SERVICO</span>. Nos trechos que usam token, cadastre-o

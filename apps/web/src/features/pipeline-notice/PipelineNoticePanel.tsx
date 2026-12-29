@@ -3,6 +3,7 @@ import { KeyRound } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { Banner } from '../../components/ui/Banner';
 import { Button } from '../../components/ui/Button';
+import { Panel } from '../../components/ui/Panel';
 import { useMember } from '../../lib/auth';
 import { displayError } from '../../lib/mutations';
 import { dataHora, tempoRelativo } from '../../lib/tempo';
@@ -18,21 +19,17 @@ import { useGenerateToken, usePipelineNotice } from './usePipelineNotice';
 const ROW_CLASS =
   'grid min-h-[52px] items-center gap-1 border-t border-line-subtle py-2 md:grid-cols-[120px_minmax(0,1fr)] md:gap-3';
 
-/** O painel "Aviso do pipeline" das Configurações. */
+/** A página "Deploys" das Configurações. */
 export function PipelineNoticePanel() {
   const query = usePipelineNotice();
   const heading = useRef<HTMLHeadingElement>(null);
 
   return (
-    <SettingsPanel page="aviso-do-pipeline" headingRef={heading}>
+    // Com os dados, cada assunto tem o próprio card: a caixa de fora deixa de ser desenhada.
+    <SettingsPanel page="deploys" headingRef={heading} plain={query.data !== undefined}>
       {() => (
         <>
-          <PanelStates
-            query={query}
-            subject="os avisos do pipeline"
-            skeleton="rows"
-            heading={heading}
-          />
+          <PanelStates query={query} subject="os deploys" skeleton="rows" heading={heading} />
           {query.data && <NoticeBody view={query.data} heading={heading} />}
         </>
       )}
@@ -50,7 +47,8 @@ function NoticeBody({
   const member = useMember();
   // Sem a sessão carregada (`member` vazio), não se afirma nada sobre o papel.
   const canGenerate = member?.role === 'admin';
-  const ids = { notices: useId(), snippets: useId(), repositories: useId() };
+  const repositoriesId = useId();
+  const listHeading = useRef<HTMLHeadingElement>(null);
   const repositoriesHeading = useRef<HTMLHeadingElement>(null);
   // O valor do token novo, só enquanto esta tela estiver aberta.
   const [created, setCreated] = useState<IngestTokenCreated | null>(null);
@@ -82,73 +80,84 @@ function NoticeBody({
 
   return (
     <>
-      <p className="text-sm leading-normal text-fg-soft">
-        O pipeline da empresa chama o endereço abaixo no fim de cada deploy para avisar qual branch
-        de qual serviço foi para qual ambiente. O aviso é a forma mais direta: diz o ambiente
-        explicitamente. O .env só o recebe: não altera nada no pipeline.
-      </p>
+      <Panel title="Deploys recentes" headingRef={listHeading}>
+        {(headingId) => <NoticeList headingId={headingId} headingRef={listHeading} />}
+      </Panel>
 
-      {created && <NewToken created={created} boxRef={tokenBox} />}
+      <Panel title="Como o pipeline se identifica">
+        {() => (
+          <>
+            <p className="text-sm leading-normal text-fg-soft">
+              O pipeline da empresa chama o endereço abaixo no fim de cada deploy para avisar qual
+              branch de qual serviço foi para qual ambiente. O aviso é a forma mais direta: diz o
+              ambiente explicitamente. O .env só o recebe: não altera nada no pipeline.
+            </p>
 
-      <dl>
-        <div className={ROW_CLASS}>
-          <dt className="text-[13px] text-fg-muted">Endereço</dt>
-          <dd className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="font-mono text-sm wrap-anywhere">{view.endpoint}</span>
-          </dd>
-        </div>
-        <div className={ROW_CLASS}>
-          <dt className="text-[13px] text-fg-muted">Token</dt>
-          <dd className="text-sm">
-            <TokenState token={view.token} />
-          </dd>
-        </div>
-      </dl>
+            <dl>
+              <div className={ROW_CLASS}>
+                <dt className="text-[13px] text-fg-muted">Endereço</dt>
+                <dd className="font-mono text-sm wrap-anywhere">{view.endpoint}</dd>
+              </div>
+            </dl>
 
-      {canGenerate ? (
-        <div className="flex flex-col gap-3">
-          {view.token.exists ? (
-            <div>
-              <Button variant="orange" size="sm" onClick={() => setReplacing(true)}>
-                <KeyRound aria-hidden="true" size={16} strokeWidth={1.8} />
-                Gerar de novo
-              </Button>
+            <div className="flex flex-col gap-3">
+              <h3 className="text-sm font-semibold text-fg-soft">Token</h3>
+              {created && <NewToken created={created} boxRef={tokenBox} />}
+              <p className="text-sm">
+                <TokenState token={view.token} />
+              </p>
+              {canGenerate ? (
+                <>
+                  {view.token.exists ? (
+                    <div>
+                      <Button variant="orange" size="sm" onClick={() => setReplacing(true)}>
+                        <KeyRound aria-hidden="true" size={16} strokeWidth={1.8} />
+                        Gerar de novo
+                      </Button>
+                    </div>
+                  ) : (
+                    <div>
+                      <Button
+                        variant="accent"
+                        size="sm"
+                        prompt
+                        disabled={first.isPending}
+                        onClick={generateFirst}
+                      >
+                        Gerar token
+                      </Button>
+                    </div>
+                  )}
+                  {first.isError && (
+                    <Banner status="bloqueado" title="Não foi possível gerar o token">
+                      {displayError(first.error).message}
+                    </Banner>
+                  )}
+                </>
+              ) : member ? (
+                <p className="text-[13px] text-fg-muted">
+                  Só administradores geram o token. Você pode ver o endereço, os deploys e os
+                  trechos.
+                </p>
+              ) : null}
             </div>
-          ) : (
-            <div>
-              <Button
-                variant="accent"
-                size="sm"
-                prompt
-                disabled={first.isPending}
-                onClick={generateFirst}
-              >
-                Gerar token
-              </Button>
-            </div>
-          )}
-          {first.isError && (
-            <Banner status="bloqueado" title="Não foi possível gerar o token">
-              {displayError(first.error).message}
-            </Banner>
-          )}
-        </div>
-      ) : member ? (
-        <p className="text-[13px] text-fg-muted">
-          Só administradores geram o token. Você pode ver o endereço, os avisos e os trechos.
-        </p>
-      ) : null}
 
-      <RepositoriesSection
-        identity={view.identity}
-        canEdit={canGenerate}
-        roleKnown={Boolean(member)}
-        headingId={ids.repositories}
-        headingRef={repositoriesHeading}
-      />
+            <RepositoriesSection
+              identity={view.identity}
+              canEdit={canGenerate}
+              roleKnown={Boolean(member)}
+              headingId={repositoriesId}
+              headingRef={repositoriesHeading}
+            />
+          </>
+        )}
+      </Panel>
 
-      <NoticeList headingId={ids.notices} />
-      <Snippets snippets={view.snippets} headingId={ids.snippets} />
+      {view.snippets.length > 0 && (
+        <Panel title="Como configurar o pipeline">
+          {() => <Snippets snippets={view.snippets} />}
+        </Panel>
+      )}
 
       {replacing && (
         <RegenerateModal

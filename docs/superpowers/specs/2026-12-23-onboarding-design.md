@@ -2,6 +2,8 @@
 
 **Data:** 2026-12-23 · **Estado:** aprovada em 2026-12-23 · **Trilha:** iniciativa `docs/backlog/onboarding/`, branches `feat/onb-NN-slug`, PRs `feat(onb): …`
 
+**Atualização (2026-12-29, [chore 22](../../backlog/chore/22-pagina-deploys.md)):** a página "Aviso do pipeline" passou a se chamar **Deploys** (`/configuracoes/deploys`), em três cards. Onde este documento cita o nome ou o endereço antigo da página, vale o novo.
+
 ## Por quê
 
 Quem chega ao app não sabe o que fazer nem em que ordem. Não sabe quando conectar as plataformas, que tipo de token criar, com quais permissões, o que são projetos, serviços e ambientes, nem o que as regras fazem e quanto importam.

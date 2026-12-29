@@ -1,6 +1,6 @@
 # Chore 22 — A página "Aviso do pipeline" vira "Deploys", em três cards
 
-**Estado:** a implementar (plano aprovado em 2026-12-28) · **Só front** · **Branch:** `chore/f2-pagina-deploys` · **Depende de:** nada · **Spec:** [fase 2](../../superpowers/specs/2026-12-01-env-fase2-design.md) (tabela de telas), [navegação](../../superpowers/specs/2026-12-10-navegacao-configuracoes-design.md) (subpáginas) e [onboarding](../../superpowers/specs/2026-12-23-onboarding-design.md), que citam o nome antigo · **Tela:** alterada (subpágina e menu) · **Pedido do usuário em 2026-12-26**
+**Estado:** concluída ([PR #168](https://github.com/oabnerwilliam/dotenv/pull/168); plano aprovado em 2026-12-28) · **Só front** · **Branch:** `chore/f2-pagina-deploys` · **Depende de:** nada · **Spec:** [fase 2](../../superpowers/specs/2026-12-01-env-fase2-design.md) (tabela de telas), [navegação](../../superpowers/specs/2026-12-10-navegacao-configuracoes-design.md) (subpáginas) e [onboarding](../../superpowers/specs/2026-12-23-onboarding-design.md), que citam o nome antigo · **Tela:** alterada (subpágina e menu) · **Pedido do usuário em 2026-12-26**
 
 Como quem configura os deploys, quero a página separada em blocos e com um nome que diga o que ela mostra, para achar o que preciso sem ler tudo.
 
@@ -20,6 +20,13 @@ Propostas apresentadas no chat e confirmadas com a aprovação do plano, em 2026
 - A etiqueta "Aviso do pipeline" em cada linha da lista continua: é a origem, contra "Lido da plataforma".
 - Carregando e erro numa caixa só até os dados chegarem, como em Regras.
 - Nomes internos (pasta `pipeline-notice`, componentes, rotas da API, arquivos `App-Config-Aviso*`) não mudam.
+
+Na revisão do plano antes de implementar, em 2026-12-29:
+
+- A nota do membro diz "os deploys" no lugar de "os avisos" (decisão do usuário).
+- Desenho dos três cards aprovado pelo usuário. As telas `App-Config-Aviso*`, que ainda mostravam a página única, passaram a mostrar a subpágina.
+- Só rodam os testes dos arquivos afetados: a regra de testes recortados ([chore 25](25-testes-locais-so-o-necessario.md)) entrou depois da aprovação do plano e vale sobre os comandos das tarefas 2 e 3.
+- O atalho "Escolher da conexão" ([fase 4 · 04](../fase-4/04-escolher-repositorio-da-conexao.md)) vai junto para o segundo card, sem mudança.
 
 ## Plano de implementação
 
@@ -47,10 +54,10 @@ Propostas apresentadas no chat e confirmadas com a aprovação do plano, em 2026
 
 ### Tarefa 1 — Telas
 
-- [ ] Redesenhar `App-Config-Aviso*.html` com os três cards (desktop e 375px) e trocar o item do menu para "Deploys" em todas as telas de `docs/design/screens/` que o mostram.
-- [ ] Atualizar `docs/design/docs/SCREENS.md` (lista de subpáginas e tabela de rotas; "Aviso do pipeline" e suas subseções).
-- [ ] **Aprovação do usuário** antes do código (muda o desenho da página inteira).
-- [ ] Commit: `docs(design): página Deploys em três cards`
+- [x] Redesenhar `App-Config-Aviso*.html` com os três cards (desktop e 375px) e trocar o item do menu para "Deploys" em todas as telas de `docs/design/screens/` que o mostram.
+- [x] Atualizar `docs/design/docs/SCREENS.md` (lista de subpáginas e tabela de rotas; "Aviso do pipeline" e suas subseções).
+- [x] **Aprovação do usuário** antes do código (muda o desenho da página inteira).
+- [x] Commit: `docs(design): página Deploys em três cards`
 
 ### Tarefa 2 — Três cards
 
@@ -68,9 +75,9 @@ Snippets({ snippets }: { snippets: PipelineSnippet[] })   // o título passa a s
 - Segundo card, nesta ordem: parágrafo de abertura, "Endereço", `h3` "Token" (caixa do token novo, estado, botão e nota do membro) e a `RepositoriesSection`, que mantém o `h3` "Repositórios autorizados" (os trechos e a action citam esse nome).
 - Sem trechos, o terceiro card não aparece.
 
-- [ ] Testes (falhando): os `h2` são, em ordem, "Deploys recentes", "Como o pipeline se identifica" e "Como configurar o pipeline"; carregando e falha não mostram `h2`; membro vê os três sem botões; lista com falha mantém os outros dois; o foco do "Tentar de novo" da lista vai para "Deploys recentes".
-- [ ] Implementar; `pnpm --filter @env/web test pipeline-notice` em PASS.
-- [ ] Commit: `feat(web): aviso do pipeline em três cards`
+- [x] Testes (falhando): os `h2` são, em ordem, "Deploys recentes", "Como o pipeline se identifica" e "Como configurar o pipeline"; carregando e falha não mostram `h2`; membro vê os três sem botões; lista com falha mantém os outros dois; o foco do "Tentar de novo" da lista vai para "Deploys recentes".
+- [x] Implementar; `pnpm --filter @env/web test pipeline-notice` em PASS.
+- [x] Commit: `feat(web): aviso do pipeline em três cards`
 
 ### Tarefa 3 — Nome e endereço novos
 
@@ -80,14 +87,14 @@ Snippets({ snippets }: { snippets: PipelineSnippet[] })   // o título passa a s
 - `SettingsRedirect({ page }: { page?: SettingsPageSlug })`: com `page`, leva a ela mantendo a query; sem, à primeira, como hoje. Sempre `replace`.
 - Rota `aviso-do-pipeline` antes da `*`, com `<SettingsRedirect page="deploys" />`.
 
-- [ ] Testes (falhando): abrir `…/aviso-do-pipeline?avisos=2` termina em `…/deploys?avisos=2`; "Voltar" não passa pelo antigo; menu e `h1` dizem "Deploys".
-- [ ] Implementar; `pnpm --filter @env/web test` em PASS.
-- [ ] Commit: `feat(web): a página Aviso do pipeline vira Deploys`
+- [x] Testes (falhando): abrir `…/aviso-do-pipeline?avisos=2` termina em `…/deploys?avisos=2`; "Voltar" não passa pelo antigo; menu e `h1` dizem "Deploys".
+- [x] Implementar; `pnpm --filter @env/web test` em PASS.
+- [x] Commit: `feat(web): a página Aviso do pipeline vira Deploys`
 
 ### Tarefa 4 — Ponta a ponta, textos vizinhos e entrega
 
-- [ ] Trocar endereço, título e nome da região em `e2e/pipeline-notice.spec.ts`, `deploy-apply.spec.ts`, `reservations.spec.ts` e `ticket-from-deploy.spec.ts`; no primeiro, um caso para o endereço antigo.
-- [ ] Atualizar o nome da página nos textos das histórias [onboarding 01](../onboarding/01-textos-e-dicas.md) e [02](../onboarding/02-guia-e-tour.md) e anotar a troca nas três specs do cabeçalho.
-- [ ] `pnpm gates e2e/pipeline-notice.spec.ts e2e/deploy-apply.spec.ts e2e/reservations.spec.ts e2e/ticket-from-deploy.spec.ts`; navegador em desktop e 375px, só teclado, capturas em `test-results/homologacao/`.
-- [ ] Revisor, backlog e PR.
-- [ ] Depois do deploy em produção, no repositório `dotenv-actions`, em PR próprio: "painel Aviso do pipeline" vira "página Deploys" em `notify-deploy/README.md`, `action.yml` e `notify.sh`. Só texto, sem mover a tag.
+- [x] Trocar endereço, título e nome da região em `e2e/pipeline-notice.spec.ts`, `deploy-apply.spec.ts`, `reservations.spec.ts` e `ticket-from-deploy.spec.ts`; no primeiro, um caso para o endereço antigo.
+- [x] Atualizar o nome da página nos textos das histórias [onboarding 01](../onboarding/01-textos-e-dicas.md) e [02](../onboarding/02-guia-e-tour.md) e anotar a troca nas três specs do cabeçalho.
+- [x] `pnpm gates e2e/pipeline-notice.spec.ts e2e/deploy-apply.spec.ts e2e/reservations.spec.ts e2e/ticket-from-deploy.spec.ts`; navegador em desktop e 375px, só teclado, capturas em `test-results/homologacao/`.
+- [x] Revisor, backlog e PR.
+- [ ] Depois do deploy em produção, no repositório `dotenv-actions`, em PR próprio: "painel Aviso do pipeline" vira "página Deploys" em `notify-deploy/README.md`, `action.yml` e `notify.sh`. Só texto, sem mover a tag. Registrado em [`pendencias.md`](../pendencias.md).

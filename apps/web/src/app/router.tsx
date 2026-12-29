@@ -121,7 +121,7 @@ const SETTINGS_PANELS: Record<SettingsPageSlug, ReactNode> = {
       <RulesPanel />
     </PageChunk>
   ),
-  'aviso-do-pipeline': (
+  deploys: (
     <PageChunk>
       <PipelineNoticePanel />
     </PageChunk>
@@ -225,6 +225,8 @@ export const routes: RouteObject[] = [
               // O endereço antigo (a página única) e um subcaminho desconhecido levam à primeira.
               { index: true, element: <SettingsRedirect /> },
               ...SETTINGS_PAGES.map(({ slug }) => ({ path: slug, element: SETTINGS_PANELS[slug] })),
+              // A página Deploys se chamava "Aviso do pipeline": o link salvo continua valendo.
+              { path: 'aviso-do-pipeline', element: <SettingsRedirect page="deploys" /> },
               { path: '*', element: <SettingsRedirect /> },
             ],
           },

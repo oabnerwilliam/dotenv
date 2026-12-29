@@ -2,6 +2,8 @@
 
 Data: 2026-12-01 · Status: **aprovado em 2026-12-01** (white label = neutralidade de ferramentas; §6 aprovada; status com nomes reais da plataforma)
 
+**Atualização (2026-12-29, [chore 22](../../backlog/chore/22-pagina-deploys.md)):** a página "Aviso do pipeline" passou a se chamar **Deploys** (`/configuracoes/deploys`), em três cards. Onde este documento cita o nome ou o endereço antigo da página, vale o novo.
+
 Itens marcados com **(proposta)** partiram de quem escreveu o documento e ainda precisam da sua aprovação. O que não tem marca foi decidido por você na conversa de 2026-12-01.
 
 O repositório é público: empresa, produtos, pessoas, ambientes e plataformas "de empresa" citados são **fictícios** (Acme, Atlas, Vega, Lyra, Hydra).

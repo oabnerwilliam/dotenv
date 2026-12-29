@@ -39,7 +39,7 @@ async function setup(page: Page): Promise<(service: string, branch: string) => P
   // Livre há um tempo: o deploy o marca "em uso", e só então o ticket entra (história 26).
   await ageEnvironments();
 
-  await page.goto('/p/atlas/configuracoes/aviso-do-pipeline');
+  await page.goto('/p/atlas/configuracoes/deploys');
   await button(page, 'Gerar token').click();
   const box = page.getByRole('group', { name: 'Token gerado. Copie agora.' });
   await expect(box).toBeFocused();

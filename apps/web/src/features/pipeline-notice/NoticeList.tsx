@@ -1,6 +1,6 @@
 import { OBSERVATIONS_PER_SOURCE, type DeployObservation, type ObservationPage } from '@env/shared';
 import { useQueryState } from 'nuqs';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import { Banner } from '../../components/ui/Banner';
 import { Pagination } from '../../components/ui/Pagination';
 import { RetryButton } from '../../components/ui/RetryButton';
@@ -12,16 +12,22 @@ import { avisosParser } from '../../lib/urlState';
 import { useRescueFocus } from '../../lib/useRescueFocus';
 import { useDeployObservations } from './usePipelineNotice';
 
+type NoticeListProps = {
+  /** O título do card, que nomeia a lista. */
+  headingId: string;
+  /** Recebe o foco quando a faixa de falha some com ele no "Tentar de novo". */
+  headingRef: RefObject<HTMLHeadingElement | null>;
+};
+
 /**
  * Os deploys recentes, uma página por vez (`?avisos=`), com consulta própria: a falha da lista não
- * derruba o resto do painel.
+ * derruba o resto da página.
  */
-export function NoticeList({ headingId }: { headingId: string }) {
+export function NoticeList({ headingId, headingRef }: NoticeListProps) {
   const [page, setPage] = useQueryState('avisos', avisosParser);
   const query = useDeployObservations(page);
   const { data, failedToLoad, isError, isFetching, isPlaceholderData } = query;
-  const heading = useRef<HTMLHeadingElement>(null);
-  const rescueRetry = useRescueFocus(() => heading.current);
+  const rescueRetry = useRescueFocus(() => headingRef.current);
 
   // O total de páginas continua valendo quando uma falha, para a pessoa poder voltar.
   const [knownPages, setKnownPages] = useState(0);
@@ -45,15 +51,6 @@ export function NoticeList({ headingId }: { headingId: string }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <h3
-        ref={heading}
-        id={headingId}
-        tabIndex={-1}
-        className="text-sm font-semibold text-fg-soft outline-offset-2"
-      >
-        Deploys recentes
-      </h3>
-
       {/* `contents`: a caixa só observa o foco, sem entrar no layout. */}
       <div {...rescueRetry} className="contents">
         {failedToLoad && (
