@@ -140,7 +140,9 @@ function Row({ environment, onChanged, service, now, checked, diverges }: RowPro
             compact
             onEditingChange={open('branch')}
             describe={(value) => value}
-            display={branch ? <span className="font-mono">{branch}</span> : <NotInformed />}
+            display={branch ? <span className="font-mono">{branch}</span> : null}
+            emptyLabel="Adicionar branch"
+            emptyContext={`de ${name}`}
             editor={({ draft, setDraft, sending, invalid, describedBy }) => (
               <Field
                 label={`Branch de ${name}`}
@@ -199,10 +201,10 @@ function Row({ environment, onChanged, service, now, checked, diverges }: RowPro
                 <time dateTime={deployedAt} title={when(deployedAt)}>
                   {tempoRelativo(new Date(deployedAt), now)}
                 </time>
-              ) : (
-                <NotInformed />
-              )
+              ) : null
             }
+            emptyLabel="Adicionar data"
+            emptyContext={`de deploy de ${name}`}
             editor={({ draft, setDraft, sending, invalid, describedBy }) => (
               <Field
                 label={`Deploy de ${name} (horário local)`}

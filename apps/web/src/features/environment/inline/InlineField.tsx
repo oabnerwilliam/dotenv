@@ -45,7 +45,7 @@ type InlineFieldProps<T> = {
   /** O valor na tela, quando fechado; sem valor, `null`. */
   display: ReactNode;
   /** O que o botão diz sem valor: "Adicionar Dev". */
-  emptyLabel?: string;
+  emptyLabel: string;
   /** Completa o nome do botão vazio, só para o leitor de tela: "de batch". */
   emptyContext?: string;
   /** O valor de outra pessoa, por extenso, no aviso de disputa. */
