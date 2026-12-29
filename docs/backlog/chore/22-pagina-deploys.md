@@ -21,6 +21,13 @@ Propostas apresentadas no chat e confirmadas com a aprovação do plano, em 2026
 - Carregando e erro numa caixa só até os dados chegarem, como em Regras.
 - Nomes internos (pasta `pipeline-notice`, componentes, rotas da API, arquivos `App-Config-Aviso*`) não mudam.
 
+Na revisão do plano antes de implementar, em 2026-12-29:
+
+- A nota do membro diz "os deploys" no lugar de "os avisos" (decisão do usuário).
+- Desenho dos três cards aprovado pelo usuário. As telas `App-Config-Aviso*`, que ainda mostravam a página única, passaram a mostrar a subpágina.
+- Só rodam os testes dos arquivos afetados: a regra de testes recortados ([chore 25](25-testes-locais-so-o-necessario.md)) entrou depois da aprovação do plano e vale sobre os comandos das tarefas 2 e 3.
+- O atalho "Escolher da conexão" ([fase 4 · 04](../fase-4/04-escolher-repositorio-da-conexao.md)) vai junto para o segundo card, sem mudança.
+
 ## Plano de implementação
 
 > **Para quem executa:** a sessão principal implementa, com TDD; o `revisor` confere no fim. Passos com `- [ ]`.
