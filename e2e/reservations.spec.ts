@@ -143,7 +143,7 @@ test('deploy em ambiente reservado avisa: "Foi engano" dispensa e "Está em uso"
   await openBoard(page, { ...ATLAS, environments: [{ name: 'Vega' }] });
 
   // O token é gerado pela tela, como o admin faria.
-  await page.goto('/p/atlas/configuracoes/aviso-do-pipeline');
+  await page.goto('/p/atlas/configuracoes/deploys');
   await button(page, 'Gerar token').click();
   const box = page.getByRole('group', { name: 'Token gerado. Copie agora.' });
   await expect(box).toBeFocused();

@@ -22,7 +22,7 @@ test.beforeEach(async () => {
 
 const heading = (page: Page, name: string) => page.getByRole('heading', { level: 1, name });
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
-const panel = (page: Page) => page.getByRole('region', { name: 'Aviso do pipeline' });
+const panel = (page: Page) => page.getByRole('region', { name: 'Deploys' });
 const readingPanel = (page: Page) => page.getByRole('region', { name: 'Leituras das conexões' });
 
 async function createTeam(page: Page) {
@@ -35,8 +35,8 @@ async function createTeam(page: Page) {
 }
 
 async function openPanel(page: Page) {
-  await page.goto('/p/atlas/configuracoes/aviso-do-pipeline');
-  await expect(heading(page, 'Aviso do pipeline')).toBeVisible();
+  await page.goto('/p/atlas/configuracoes/deploys');
+  await expect(heading(page, 'Deploys')).toBeVisible();
   await expect(panel(page)).toBeVisible();
 }
 
@@ -64,13 +64,18 @@ test('admin gera o token, o pipeline avisa um deploy e o aviso aparece', async (
   await openPanel(page);
   await expect(panel(page).getByText(/Nenhum token gerado/)).toBeVisible();
   await expect(panel(page).getByText(/Nenhum deploy registrado ainda/)).toBeVisible();
-  await expectAccessibleScreen(page, 'aviso do pipeline, sem token');
+  await expect(panel(page).getByRole('heading', { level: 2 })).toHaveText([
+    'Deploys recentes',
+    'Como o pipeline se identifica',
+    'Como configurar o pipeline',
+  ]);
+  await expectAccessibleScreen(page, 'página Deploys, sem token');
 
   const token = await generateToken(page);
-  await expectAccessibleScreen(page, 'aviso do pipeline, token novo');
+  await expectAccessibleScreen(page, 'página Deploys, token novo');
   await page.setViewportSize({ width: 1280, height: 720 });
   await panel(page).screenshot({
-    path: 'test-results/homologacao/aviso-do-pipeline-token-novo.png',
+    path: 'test-results/homologacao/pagina-deploys-token-novo.png',
   });
 
   // No banco, só o hash: o valor nunca é guardado.
@@ -103,10 +108,10 @@ test('admin gera o token, o pipeline avisa um deploy e o aviso aparece', async (
   await expect(list).toContainText('feat/ABC-12-frete');
   await expect(list).toContainText('Ambiente sem correspondência');
   await expect(list).toContainText('Serviço sem correspondência');
-  await expectAccessibleScreen(page, 'aviso do pipeline, com avisos');
+  await expectAccessibleScreen(page, 'página Deploys, com avisos');
   await page.setViewportSize({ width: 1280, height: 720 });
   await panel(page).screenshot({
-    path: 'test-results/homologacao/aviso-do-pipeline-com-avisos.png',
+    path: 'test-results/homologacao/pagina-deploys-com-avisos.png',
   });
 
   // Os trechos citam o segredo, nunca o token.
@@ -132,7 +137,7 @@ test('trocar o token invalida o antigo na hora', async ({ page }) => {
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Gerar um novo token?' });
   await expect(dialog).toBeVisible();
-  await expectAccessibleScreen(page, 'aviso do pipeline, trocar token');
+  await expectAccessibleScreen(page, 'página Deploys, trocar token');
   await dialog.getByRole('button', { name: 'Gerar novo token' }).click();
   await expect(dialog).toBeHidden();
   const box = panel(page).getByRole('group', { name: 'Token gerado. Copie agora.' });
@@ -154,10 +159,10 @@ test('a tela cabe em desktop e em 375px, com alvos de 44px', async ({ page }) =>
     await page.setViewportSize(size);
     await openPanel(page);
     if (await button(page, 'Gerar token').isVisible()) await generateToken(page);
-    await expectNoHorizontalScroll(page, `aviso do pipeline, ${name}`);
-    await expectTargetSizes(panel(page), `aviso do pipeline, ${name}`);
+    await expectNoHorizontalScroll(page, `página Deploys, ${name}`);
+    await expectTargetSizes(panel(page), `página Deploys, ${name}`);
     await panel(page).screenshot({
-      path: `test-results/homologacao/aviso-do-pipeline-${name}.png`,
+      path: `test-results/homologacao/pagina-deploys-${name}.png`,
     });
   }
 });
@@ -488,9 +493,9 @@ test('deploys recentes por página: teclado, URL e lista que muda', async ({ pag
   await page.unroute('**/deploy-observations?page=*');
 
   // Valor inválido e além do fim.
-  await page.goto('/p/atlas/configuracoes/aviso-do-pipeline?avisos=abc');
+  await page.goto('/p/atlas/configuracoes/deploys?avisos=abc');
   await range('Mostrando 1–5 de 47 deploys');
-  await page.goto('/p/atlas/configuracoes/aviso-do-pipeline?avisos=999');
+  await page.goto('/p/atlas/configuracoes/deploys?avisos=999');
   await range('Mostrando 46–47 de 47 deploys');
   await expect(page).toHaveURL(/\?avisos=10$/);
 
@@ -499,8 +504,10 @@ test('deploys recentes por página: teclado, URL e lista que muda', async ({ pag
   await pageButton('Anterior').click();
   await range('Mostrando 41–45 de 50 deploys');
 
+  // O link salvo do endereço antigo abre a página nova, na mesma página da lista.
   await page.goto('/p/atlas/configuracoes/aviso-do-pipeline?avisos=5');
   await range('Mostrando 21–25 de 50 deploys');
+  await expect(page).toHaveURL(/\/configuracoes\/deploys\?avisos=5$/);
   await expectAccessibleScreen(page, 'deploys paginados');
 
   // Quem decide a forma é a largura do painel: com o menu lateral aberto em 768px ele é estreito.
