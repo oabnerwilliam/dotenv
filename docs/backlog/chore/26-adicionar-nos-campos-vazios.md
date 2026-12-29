@@ -1,6 +1,6 @@
 # Chore 26 — "Adicionar …" nos campos vazios do modal do ambiente
 
-**Estado:** a implementar (plano aprovado em 2026-12-29) · **Branch:** `chore/f2-adicionar-nos-campos-vazios` · **Depende de:** fase 2: 30 · **Spec:** nenhuma própria (muda o "Valor fechado" de `SCREENS.md`, "Editar no modal do ambiente") · **Tela:** alterada (modal do ambiente) · **Origem:** pedido do usuário em 2026-12-29
+**Estado:** concluída ([PR #167](https://github.com/oabnerwilliam/dotenv/pull/167), plano aprovado em 2026-12-29) · **Branch:** `chore/f2-adicionar-nos-campos-vazios` · **Depende de:** fase 2: 30 · **Spec:** nenhuma própria (muda o "Valor fechado" de `SCREENS.md`, "Editar no modal do ambiente") · **Tela:** alterada (modal do ambiente) · **Origem:** pedido do usuário em 2026-12-29
 
 ## O problema
 
@@ -76,38 +76,44 @@ Os testes que hoje acham um campo vazio por `^Editar :campo:` passam a aceitar t
 
 **Arquivos:** `inline/InlineField.tsx`, `DetailsPanel.tsx`; teste `inline/__tests__/InlineField.test.tsx`.
 
-- [ ] Teste falhando: sem Dev, existe o botão de nome exato "Adicionar Dev", sem "—" nem "Não informado" na linha; clicar abre o combobox "Dev" com o foco.
-- [ ] Teste falhando: apagar o Dev e dar Enter deixa o botão "Adicionar Dev" com o foco.
-- [ ] `emptyLabel` (ainda opcional) e `emptyContext` no `InlineField`; `display={who ? person(who.name) : null}` no `DetailsPanel`.
-- [ ] `vitest run` só do `InlineField.test` e do `UsageMenu.test`; commit.
+- [x] Teste falhando: sem Dev, existe o botão de nome exato "Adicionar Dev", sem "—" nem "Não informado" na linha; clicar abre o combobox "Dev" com o foco.
+- [x] Teste falhando: apagar o Dev e dar Enter deixa o botão "Adicionar Dev" com o foco.
+- [x] `emptyLabel` (ainda opcional) e `emptyContext` no `InlineField`; `display={who ? person(who.name) : null}` no `DetailsPanel`.
+- [x] `vitest run` só do `InlineField.test` e do `UsageMenu.test`; commit.
 
 ### Tarefa 2 — Ticket e status
 
 **Arquivos:** `LinkedSection.tsx`; teste `inline/__tests__/ticketInline.test.tsx`.
 
-- [ ] Testes falhando: ambiente sem ticket tem "Adicionar ticket" e "Adicionar status do ticket" (texto visível "Adicionar status"); ticket só com título mantém "Editar ticket: …"; ticket ligado sem status não tem botão de status e mostra "Não informado".
-- [ ] `emptyLabel` nos dois campos; `display` `null` sem valor. O `NotInformed` do status ligado fica.
-- [ ] Rodar só o `ticketInline.test`; commit.
+- [x] Testes falhando: ambiente sem ticket tem "Adicionar ticket" e "Adicionar status do ticket" (texto visível "Adicionar status"); ticket só com título mantém "Editar ticket: …"; ticket ligado sem status não tem botão de status e mostra "Não informado".
+- [x] `emptyLabel` nos dois campos; `display` `null` sem valor. O `NotInformed` do status ligado fica.
+- [x] Rodar só o `ticketInline.test`; commit.
 
 ### Tarefa 3 — Branch e data dos serviços
 
 **Arquivos:** `ServicesTable.tsx`, `inline/InlineField.tsx`; testes `inline/__tests__/servicesInline.test.tsx` e `__tests__/EnvModal.test.tsx`.
 
-- [ ] Testes falhando: serviço sem branch tem "Adicionar branch de batch" e a data mostra "Não informado", sem botão; com branch e sem data, "Adicionar data de deploy de batch"; apagar a branch devolve "Adicionar branch de batch". No `EnvModal.test`, os campos editáveis vazios mostram "Adicionar …" e os não editáveis seguem "—Não informado".
-- [ ] `emptyLabel` e `emptyContext` nos dois campos; `emptyLabel` passa a obrigatória.
-- [ ] Rodar os dois arquivos; `pnpm --filter web typecheck`; commit.
+- [x] Testes falhando: serviço sem branch tem "Adicionar branch de batch" e a data mostra "Não informado", sem botão; com branch e sem data, "Adicionar data de deploy de batch"; apagar a branch devolve "Adicionar branch de batch". No `EnvModal.test`, os campos editáveis vazios mostram "Adicionar …" e os não editáveis seguem "—Não informado".
+- [x] `emptyLabel` e `emptyContext` nos dois campos; `emptyLabel` passa a obrigatória.
+- [x] Rodar os dois arquivos; `pnpm --filter web typecheck`; commit.
 
 ### Tarefa 4 — Desenho, conferência e entrega
 
-- [ ] `docs/design/docs/SCREENS.md`: tabelas de "Ligado a" e "Detalhes", "Serviços" e "Valor fechado" com o texto "Adicionar …"; `COMPONENTS.md`, "Campos editáveis do ambiente": o estado vazio.
-- [ ] `docs/design/screens/App-Ambiente*.html`: trocar o "—" dos campos editáveis vazios pelo texto cinza.
-- [ ] `pnpm gates e2e/board.spec.ts`.
-- [ ] Navegador, desktop e 375px, só com teclado: screenshots em `test-results/homologacao/`. Se "Adicionar" quebrar no meio na coluna "Deploy", alargar a coluna de 76px para 88px abaixo de 768px.
-- [ ] Revisor; índices do backlog (`README.md` e `chore/README.md`) e estado desta história; PR `chore(fase 2): "Adicionar …" nos campos vazios do modal do ambiente`.
+- [x] `docs/design/docs/SCREENS.md`: tabelas de "Ligado a" e "Detalhes", "Serviços" e "Valor fechado" com o texto "Adicionar …"; `COMPONENTS.md`, "Campos editáveis do ambiente": o estado vazio.
+- [x] `docs/design/screens/App-Ambiente*.html`: trocar o "—" dos campos editáveis vazios pelo texto cinza.
+- [x] `pnpm gates e2e/board.spec.ts`.
+- [x] Navegador, desktop e 375px, só com teclado: screenshots em `test-results/homologacao/`. Se "Adicionar" quebrar no meio na coluna "Deploy", alargar a coluna de 76px para 88px abaixo de 768px.
+- [x] Revisor; índices do backlog (`README.md` e `chore/README.md`) e estado desta história; PR `chore(fase 2): "Adicionar …" nos campos vazios do modal do ambiente`.
+
+## O que mudou na implementação
+
+- A coluna "Deploy" foi para 88px abaixo de 768px, e isso não bastou: com a validação de consistência desligada a célula é a última, ganha mais margem e "Adicionar" ainda quebrava (achado do revisor, confirmado por medição). O texto do convite ganhou `wrap-normal`; valores digitados continuam quebrando em qualquer ponto.
+- O teste de axe de `e2e/environment-edit.spec.ts` ganhou um passo com os campos vazios, a validação desligada e 375px.
+- Nos HTMLs de design, a data de um serviço sem branch deixou de ser desenhada como botão, como é no app.
 
 ## Critérios de aceite
 
-- [ ] Todo campo editável vazio do modal mostra "Adicionar …" em cinza, e clicar ou dar Enter abre o editor.
-- [ ] O que não se edita continua com "—".
-- [ ] Campo preenchido, salvar, Esc, falha e disputa funcionam como antes.
-- [ ] Portões e CI verdes, parecer do revisor.
+- [x] Todo campo editável vazio do modal mostra "Adicionar …" em cinza, e clicar ou dar Enter abre o editor.
+- [x] O que não se edita continua com "—".
+- [x] Campo preenchido, salvar, Esc, falha e disputa funcionam como antes.
+- [x] Portões e CI verdes, parecer do revisor.
