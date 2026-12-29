@@ -697,19 +697,19 @@ Nomes de serviço e branches em mono, como gravados. A referência é a branch d
 
 | Linha | Quando | Conteúdo | Origem |
 |---|---|---|---|
-| Ticket | sempre | título (mono 700) "·" chave (mono), ou "—" | a do ticket |
-| Status do ticket | sempre | texto em mono, ou "—" | a do ticket |
+| Ticket | sempre | título (mono 700) "·" chave (mono), ou "Adicionar ticket" | a do ticket |
+| Status do ticket | sempre | texto em mono, ou "Adicionar status" ("—" se o ticket é ligado) | a do ticket |
 | Branch | sempre | branch de referência, inteira, ou "—" | a do serviço de referência |
 | Nota da reserva | a reserva tem nota | a nota | Manual |
 | Motivo | há bloqueio | motivo | Manual |
 
-- **Serviços:** resumo à direita do título e tabela (nome "Serviços do ambiente") com "Serviço", "Branch" (origem embaixo), "Deploy" (`tempoRelativo`) e "Situação". A coluna diz "Alinhado" (`Check` verde) ou "Diverge" (`TriangleAlert` laranja, linha com fundo `bloqueado/7`); sem branch, "Sem branch". A partir de 1024px o texto aparece ao lado do ícone; antes, fica para o leitor de tela (e no `title`), e o "sem branch" mostra "—". O cabeçalho "Situação" segue a mesma regra. Com `consistency` `null`, a coluna e o resumo somem. Projeto sem serviços: "Nenhum serviço cadastrado. Cadastre os serviços nas Configurações.", sem tabela nem resumo. Desde a história 10 da fase 2, a célula da branch também traz o deploy detectado e "Restaurar" quando o valor manual diverge dele (seção "Deploy detectado e Restaurar").
+- **Serviços:** resumo à direita do título e tabela (nome "Serviços do ambiente") com "Serviço", "Branch" (origem embaixo), "Deploy" (`tempoRelativo`) e "Situação". A coluna diz "Alinhado" (`Check` verde) ou "Diverge" (`TriangleAlert` laranja, linha com fundo `bloqueado/7`); sem branch, "Sem branch". A partir de 1024px o texto aparece ao lado do ícone; antes, fica para o leitor de tela (e no `title`), e o "sem branch" mostra "—". O cabeçalho "Situação" segue a mesma regra. Com `consistency` `null`, a coluna e o resumo somem. Projeto sem serviços: "Nenhum serviço cadastrado. Cadastre os serviços nas Configurações.", sem tabela nem resumo. Desde a história 10 da fase 2, a célula da branch também traz o deploy detectado e "Restaurar" quando o valor manual diverge dele (seção "Deploy detectado e Restaurar"). Sem branch, a célula diz "Adicionar branch" e a data, "—"; com branch e sem data, a data diz "Adicionar data".
 - **Detalhes** (lista de termos, nesta ordem):
 
 | Linha | Quando | Conteúdo | Origem |
 |---|---|---|---|
-| Dev | sempre | avatar e nome, ou "—" | a da pessoa |
-| QA | sempre | avatar e nome, ou "—" | a da pessoa |
+| Dev | sempre | avatar e nome, ou "Adicionar Dev" | a da pessoa |
+| QA | sempre | avatar e nome, ou "Adicionar QA" | a da pessoa |
 | Reservado por | há reserva | avatar e nome | Manual |
 | Expira | há reserva | `dataHora`, ou "até liberar" | Manual |
 | Bloqueado por | há bloqueio | avatar e nome | Manual |
@@ -725,6 +725,8 @@ Não há botão "Editar" nem formulário: cada dado é um campo que se edita ond
 **O que se edita.** Ticket (chave e título, num editor só), status do ticket (só sem ligação com o gerenciador; ligado, é texto com "Vem do gerenciador de tarefas."), Dev, QA, a branch e a data de deploy de cada serviço, e o uso (pelo status). A linha "Branch" de "Ligado a", a nota da reserva e o motivo e a previsão do bloqueio são só leitura. Sem branch, a data não se edita. Vazio também abre. Apagar o ticket (chave e título) apaga o status junto.
 
 **Valor fechado.** É um botão com nome "Editar :campo: :valor" (o valor que se vê faz parte do nome). Alvo de 44px. Com cursor, fundo e borda no hover; no toque, e abaixo de `md`, o valor fica sublinhado com traço. O clique ou Enter troca o valor pelo editor, com o foco no controle (texto selecionado).
+
+**Sem valor** (chore 26). O botão diz o que dá para fazer, em `fg-muted`, com o mesmo alvo, hover e sublinhado: "Adicionar ticket", "Adicionar status", "Adicionar Dev", "Adicionar QA", "Adicionar branch" e "Adicionar data". O nome é o texto visível, sem o "Editar :campo:", e completado só para o leitor de tela onde o texto se repete ou é curto: "Adicionar status do ticket", "Adicionar branch de :serviço", "Adicionar data de deploy de :serviço". O "—" fica para o que não se edita no modal.
 
 **Salvar e desfazer, sem botões:**
 - Enter, escolher numa lista ou sair do campo salvam. No editor do ticket, passar da chave ao título não é sair.
