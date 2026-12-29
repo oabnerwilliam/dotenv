@@ -858,7 +858,7 @@ Subpágina `…/deploys`, depois de "Regras" (até a chore 22 se chamava "Aviso 
 
 ### Deploys recentes, por página (chore 11)
 
-A lista tem consulta própria (`GET /projects/:project/deploy-observations?page=N`): a falha dela não derruba o resto do painel. 5 por página, do mais novo ao mais antigo, com a `Pagination` (ver COMPONENTS.md). Estados em `App-Config-Aviso-Deploys`; a tela inteira, na primeira de várias páginas, em `App-Config-Aviso`.
+A lista tem consulta própria (`GET /projects/:project/deploy-observations?page=N`): a falha dela não derruba o resto da página. 5 por página, do mais novo ao mais antigo, com a `Pagination` (ver COMPONENTS.md). Estados em `App-Config-Aviso-Deploys`; a tela inteira, na primeira de várias páginas, em `App-Config-Aviso`.
 
 | Estado | O que mostra |
 |---|---|

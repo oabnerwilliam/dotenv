@@ -162,4 +162,4 @@ Dentro de `fieldset disabled`, o gatilho precisa continuar ativo: ficar no `lege
 | `deploys` | Como o board fica sabendo de um deploy? | Lendo os deploys da plataforma de código (Leituras das conexões) ou recebendo um aviso do seu pipeline (Deploys). |
 | `status` | O que significa cada status? | Livre: ninguém usando. Reservado: alguém guardou por um prazo. Em uso: há trabalho publicado nele. Bloqueado: fora de uso por problema ou manutenção. |
 
-Onde fica cada "?": `projeto` (início e Projeto), `conexao` (Conexões), `servico` (Serviços), `branch-base` (modal de serviço), `ambiente` (Ambientes), `ambiente-no-pipeline` (modal de ambiente), `consistencia`, `padrao-ticket`, `prazo`, `liberar-por-status`, `liberar-por-merge` (Regras), `deploys` (Aviso e Leituras), `status` (título do Board).
+Onde fica cada "?": `projeto` (início e Projeto), `conexao` (Conexões), `servico` (Serviços), `branch-base` (modal de serviço), `ambiente` (Ambientes), `ambiente-no-pipeline` (modal de ambiente), `consistencia`, `padrao-ticket`, `prazo`, `liberar-por-status`, `liberar-por-merge` (Regras), `deploys` (Deploys e Leituras), `status` (título do Board).

@@ -154,6 +154,10 @@ describe('Repositórios autorizados', () => {
       expect(await area.findAllByRole('listitem')).toHaveLength(1);
       expect(area.queryByText('Acme/Atlas-API')).not.toBeInTheDocument();
       expect(backend.calls.removedIds).toEqual(['r1']);
+      // O botão sumiu com a linha: o foco vai ao título da seção.
+      await waitFor(() =>
+        expect(screen.getByRole('heading', { name: 'Repositórios autorizados' })).toHaveFocus(),
+      );
     });
 
     it('cancelar não envia nada e devolve o foco ao botão', async () => {

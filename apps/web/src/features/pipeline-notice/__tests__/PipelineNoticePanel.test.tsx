@@ -5,6 +5,7 @@ import { ATLAS, projectsBackend } from '../../../test/projects';
 import {
   HAS_TOKEN,
   IDENTITY_OFF,
+  identityOn,
   NEW_TOKEN,
   noticeBackend,
   NOTICE_URL,
@@ -256,8 +257,8 @@ describe('página Deploys', () => {
     expect(setup.getByRole('button', { name: 'Copiar trecho' })).toBeInTheDocument();
   });
 
-  it('membro vê tudo, mas não gera nem troca o token', async () => {
-    noticeBackend({ token: HAS_TOKEN, observations: OBSERVATIONS });
+  it('membro vê tudo, mas não gera o token nem autoriza repositório', async () => {
+    noticeBackend({ token: HAS_TOKEN, observations: OBSERVATIONS, identity: identityOn() });
     await openPage('member');
 
     const area = within(panel());
@@ -364,6 +365,8 @@ describe('página Deploys', () => {
       fail = false;
       await user.click(within(panel()).getByRole('button', { name: 'Tentar de novo' }));
       expect(await within(panel()).findByText('envp_ab12…')).toBeInTheDocument();
+      // A caixa única virou os três cards: o foco que estava no botão vai ao título da página.
+      expect(screen.getByRole('heading', { level: 1, name: 'Deploys' })).toHaveFocus();
     });
   });
 });
