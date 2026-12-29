@@ -27,6 +27,22 @@ const FULL = [
   'pnpm gates --all',
   'pnpm gates --all e2e/board.spec.ts',
   'node scripts/gates-changed.mjs --all',
+  // PowerShell e bash: a suíte dentro de bloco, atribuição ou laço.
+  'pnpm codegen; if ($?) { pnpm test }',
+  '$out = pnpm test 2>&1',
+  'out=$(pnpm test 2>&1)',
+  'for i in 1 2; do pnpm test; done',
+  '{ pnpm test; }',
+  'cd "d:\\ABNER\\dotenv\\"; pnpm test',
+  'pnpm -r run --workspace-concurrency=1 test',
+  // O valor de uma opção não é filtro de arquivo.
+  'pnpm test:e2e --retries 0',
+  'pnpm exec playwright test --timeout 60000 --max-failures 1',
+  'pnpm exec vitest run --bail 1 --retry 2',
+  'pnpm test:e2e --trace on',
+  'pnpm exec vitest run *>&1',
+  'corepack pnpm test',
+  'npx -y vitest run',
 ];
 
 const PARTIAL = [
@@ -48,6 +64,9 @@ const PARTIAL = [
   'gh pr create --body "antes; pnpm test && pnpm build"',
   'pnpm lint',
   'pnpm build',
+  'git commit -m "diz \\"pnpm test\\" no corpo"',
+  'if ($?) { pnpm gates }',
+  'pnpm test:e2e --retries 0 e2e/board.spec.ts',
 ];
 
 for (const command of FULL) {

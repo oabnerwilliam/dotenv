@@ -4,7 +4,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { freemem } from 'node:os';
-import { planGates } from './lib/plan-gates.mjs';
+import { planGates, unitRuns } from './lib/plan-gates.mjs';
 
 const BASE = 'origin/main';
 const args = process.argv.slice(2);
@@ -77,17 +77,6 @@ const dockerTests = (app) =>
     '"docker/__tests__/*.test.mjs"',
   ]);
 
-// Só com arquivos: sem nenhum, o Jest e o Vitest rodariam a suíte inteira.
-function runTests(label, workspace, runner, files) {
-  if (files.length === 0) {
-    skipped.push(`${label} (nenhum teste nas pastas alteradas)`);
-    return;
-  }
-  const dir = `${workspace === 'shared' ? 'packages' : 'apps'}/${workspace}/`;
-  const paths = files.map((f) => f.slice(dir.length));
-  run(label, 'pnpm', ['--filter', `@env/${workspace}`, 'exec', ...runner, ...paths]);
-}
-
 console.log(`Arquivos alterados desde ${BASE}: ${changedFiles.length}`);
 if (plan.maxWorkers) console.log(`Pouca memória livre: Vitest com ${plan.maxWorkers} workers.`);
 
@@ -97,10 +86,11 @@ run('typecheck', 'pnpm', ['typecheck']);
 if (plan.unit === 'all') {
   run('testes (tudo)', 'pnpm', ['test']);
 } else {
-  runTests('testes do shared', 'shared', ['vitest', 'run'], plan.unit.shared);
-  runTests('testes da API', 'api', ['jest', '--runInBand', '--runTestsByPath'], plan.unit.api);
+  for (const { label, args: testArgs } of unitRuns(plan.unit)) {
+    if (testArgs) run(label, 'pnpm', testArgs);
+    else skipped.push(`${label} (nenhum teste nas pastas alteradas)`);
+  }
   plan.docker.forEach(dockerTests);
-  runTests('testes do web', 'web', ['vitest', 'run'], plan.unit.web);
   // Os scripts da montagem de produção e os do próprio recorte, no `node --test`.
   if (plan.infra)
     run('scripts da montagem (infra)', 'node', ['--test', '"infra/**/__tests__/*.test.mjs"']);

@@ -23,12 +23,22 @@ const WITH_VALUE = new Set([
   '--testTimeout',
   '--environment',
   '--outputFile',
+  '--retries',
+  '--retry',
+  '--bail',
+  '--timeout',
+  '--global-timeout',
+  '--max-failures',
+  '--repeat-each',
+  '--shard',
+  '--trace',
+  '--output',
 ]);
 const PNPM_WITH_VALUE = new Set(['--filter', '-F', '-C', '--dir']);
 // Uma pasta destas é o app inteiro, não um recorte.
 const WHOLE = /^(\.|(\.[\\/])?(src|test|e2e)[\\/]?)$/;
 
-/** Separa o comando em trechos (`&&`, `|`, `;`, linhas) e cada trecho em argumentos. */
+/** Separa o comando em trechos (`&&`, `|`, `;`, parênteses, linhas) e cada um em argumentos. */
 function segments(command) {
   const result = [[]];
   let word = null;
@@ -41,15 +51,21 @@ function segments(command) {
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
     if (quote) {
+      // `\"` no fim do trecho é uma pasta do Windows (`"d:\x\"; ...`), não aspas escapadas.
+      const escaped =
+        quote === '"' &&
+        c === '\\' &&
+        text[i + 1] === '"' &&
+        !/^[ \t]*([;&|)\r\n]|$)/.test(text.slice(i + 2));
       if (c === quote) quote = null;
-      else if (quote === '"' && c === '\\' && text[i + 1] === '"') word += text[++i];
+      else if (escaped) word += text[++i];
       else word += c;
     } else if (c === '"' || c === "'") {
       quote = c;
       word ??= '';
     } else if (c === ' ' || c === '\t') {
       endWord();
-    } else if ('\n\r;|'.includes(c) || (c === '&' && text[i - 1] !== '>')) {
+    } else if ('\n\r;|()'.includes(c) || (c === '&' && text[i - 1] !== '>')) {
       endWord();
       result.push([]);
     } else {
@@ -60,19 +76,22 @@ function segments(command) {
   return result;
 }
 
-/** Tira redirecionamentos, parênteses e variáveis no começo. */
+/** Tira redirecionamentos, chaves de bloco e o que vem antes do comando (`do`, `x=`, `$x =`). */
 function clean(words) {
   const args = [];
   for (let i = 0; i < words.length; i++) {
-    const redirect = words[i].match(/^\d*(>>?|<)(.*)$/);
+    const redirect = words[i].match(/^[\d*]*(>>?|<)(.*)$/);
     if (redirect) {
       if (redirect[2] === '') i++;
       continue;
     }
-    const word = words[i].replace(/^\(+|\)+$/g, '');
-    if (word) args.push(word);
+    if (words[i] !== '{' && words[i] !== '}') args.push(words[i]);
   }
-  while (/^[A-Za-z_]\w*=/.test(args[0] ?? '')) args.shift();
+  while (args.length > 0) {
+    if (/^\$[\w:]+$/.test(args[0]) && args[1] === '=') args.splice(0, 2);
+    else if (/^(do|then|else|!)$|^\$?[\w:]+=/.test(args[0])) args.shift();
+    else break;
+  }
   return args;
 }
 
@@ -113,14 +132,18 @@ function isFull(args) {
   const [head = '', ...rest] = args;
   const name = head.split(/[\\/]/).at(-1).replace(/\.(cmd|exe)$/, '');
   if (Object.hasOwn(RUNNERS, name)) return RUNNERS[name](rest);
-  if (name === 'npx' || name === 'time') return isFull(rest);
+  const skipFlags = (i) => {
+    while (rest[i]?.startsWith('-')) i += PNPM_WITH_VALUE.has(rest[i]) ? 2 : 1;
+    return i;
+  };
+  if (name === 'npx') return isFull(rest.slice(skipFlags(0)));
+  if (name === 'corepack' || name === 'time') return isFull(rest);
   if (name === 'timeout') return isFull(rest.slice(1));
   if (name === 'node') return /gates-changed\.mjs$/.test(rest[0] ?? '') && rest.includes('--all');
   if (name !== 'pnpm' && name !== 'npm') return false;
 
-  let i = 0;
-  while (rest[i]?.startsWith('-')) i += PNPM_WITH_VALUE.has(rest[i]) ? 2 : 1;
-  if (rest[i] === 'run') i++;
+  let i = skipFlags(0);
+  if (rest[i] === 'run') i = skipFlags(i + 1);
   const script = rest[i];
   const scriptArgs = rest.slice(i + 1);
   if (script === 'exec' || script === 'dlx') return isFull(scriptArgs);

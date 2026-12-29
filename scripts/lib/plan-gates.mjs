@@ -5,10 +5,12 @@
 // Os testes de integração ficam em `apps/api/test/`, fora das pastas do código. Aqui está quais
 // cobrem cada pasta de `apps/api/src/`. O teste do script falha se um arquivo ficar de fora.
 export const INTEGRATION_BY_FOLDER = {
-  adapters: ['connections', 'deploy-reader', 'import', 'tickets'],
+  // `pipeline-identity` é o único que usa os provedores reais.
+  adapters: ['connections', 'deploy-reader', 'import', 'tickets', 'pipeline-identity'],
   auth: ['auth', 'identity', 'team-guard'],
   board: ['board', 'board-perf'],
-  common: ['errors'],
+  // O limite de requisições (`rate-limit.guard`) é testado no `auth`.
+  common: ['errors', 'auth'],
   connections: ['connections', 'project-connections'],
   'deploy-reader': ['deploy-reader', 'feature-branch'],
   environments: [
@@ -18,13 +20,17 @@ export const INTEGRATION_BY_FOLDER = {
     'blocks',
     'use-environment',
     'expiration',
+    // Afirmam o que o `held-environments` protege e o ambiente com ticket.
+    'merge-release',
+    'ticket-sync',
+    'ticket-link',
   ],
   events: ['events'],
   health: ['health'],
   history: ['history'],
   import: ['import'],
   join: ['join-requests', 'received-invites'],
-  me: ['me'],
+  me: ['me', 'members-resilience'],
   members: ['members', 'members-resilience'],
   'merge-release': ['merge-release', 'feature-branch'],
   'pipeline-notice': [
@@ -71,6 +77,24 @@ const NOTICES = [
 ];
 
 const matches = (file, patterns) => patterns.some((re) => re.test(file));
+
+const RUNS = [
+  ['testes do shared', 'shared', 'packages/shared/', ['vitest', 'run']],
+  ['testes da API', 'api', 'apps/api/', ['jest', '--runInBand', '--runTestsByPath']],
+  ['testes do web', 'web', 'apps/web/', ['vitest', 'run']],
+];
+
+/**
+ * Os comandos de unidade e integração. Sem arquivos, `args` é `null` e nada roda: o Jest e o
+ * Vitest, sem arquivo, rodariam a suíte inteira.
+ */
+export function unitRuns(unit) {
+  return RUNS.map(([label, workspace, dir, runner]) => {
+    const paths = unit[workspace].map((f) => f.slice(dir.length));
+    const args = ['--filter', `@env/${workspace}`, 'exec', ...runner, ...paths];
+    return { label, args: paths.length > 0 ? args : null };
+  });
+}
 
 /**
  * @param {{ changedFiles: string[], e2eSpecs: string[], all: boolean,

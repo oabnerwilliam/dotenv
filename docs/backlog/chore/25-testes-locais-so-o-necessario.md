@@ -95,19 +95,19 @@ export const INTEGRATION_BY_FOLDER: Record<string, string[]>
 
 | Pasta | Integração |
 |---|---|
-| `adapters` | connections, deploy-reader, import, tickets |
+| `adapters` | connections, deploy-reader, import, tickets, pipeline-identity |
 | `auth` | auth, identity, team-guard |
 | `board` | board, board-perf |
-| `common` | errors |
+| `common` | errors, auth |
 | `connections` | connections, project-connections |
 | `deploy-reader` | deploy-reader, feature-branch |
-| `environments` | environments, environment-edit, reservations, blocks, use-environment, expiration |
+| `environments` | environments, environment-edit, reservations, blocks, use-environment, expiration, merge-release, ticket-sync, ticket-link |
 | `events` | events |
 | `health` | health |
 | `history` | history |
 | `import` | import |
 | `join` | join-requests, received-invites |
-| `me` | me |
+| `me` | me, members-resilience |
 | `members` | members, members-resilience |
 | `merge-release` | merge-release, feature-branch |
 | `pipeline-notice` | pipeline-notice, pipeline-identity, deploy-observations, reserved-deploy |

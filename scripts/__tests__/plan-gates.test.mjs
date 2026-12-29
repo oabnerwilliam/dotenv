@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { INTEGRATION_BY_FOLDER, planGates } from '../lib/plan-gates.mjs';
+import { INTEGRATION_BY_FOLDER, planGates, unitRuns } from '../lib/plan-gates.mjs';
 
 const NEUTRALITY = 'packages/shared/src/__tests__/neutralidade.test.ts';
 const GiB = 1024 ** 3;
@@ -24,6 +24,9 @@ const TESTS = [
   int('blocks'),
   int('use-environment'),
   int('expiration'),
+  int('merge-release'),
+  int('ticket-sync'),
+  int('ticket-link'),
   int('db'),
   int('rls'),
   'e2e/board.spec.ts',
@@ -80,7 +83,10 @@ test('fonte da API: unidade da pasta e integração da lista', () => {
     int('environment-edit'),
     int('environments'),
     int('expiration'),
+    int('merge-release'),
     int('reservations'),
+    int('ticket-link'),
+    int('ticket-sync'),
     int('use-environment'),
   ]);
 });
@@ -178,4 +184,39 @@ test('a lista por pasta cobre todos os testes de integração, e só os que exis
     .sort();
   const listed = [...new Set(Object.values(INTEGRATION_BY_FOLDER).flat())].sort();
   assert.deepEqual(listed, onDisk);
+});
+
+for (const [folder, name] of [
+  ['common', 'auth'],
+  ['me', 'members-resilience'],
+  ['adapters', 'pipeline-identity'],
+]) {
+  test(`${folder} cobre ${name}`, () => assert.ok(INTEGRATION_BY_FOLDER[folder].includes(name)));
+}
+
+test('cada chave da lista é uma pasta de apps/api/src', () => {
+  for (const folder of Object.keys(INTEGRATION_BY_FOLDER)) {
+    assert.ok(existsSync(new URL(`../../apps/api/src/${folder}/`, import.meta.url)), folder);
+  }
+});
+
+// `jest` e `vitest run` sem arquivo rodam a suíte inteira.
+test('lista vazia não vira comando', () => {
+  const runs = unitRuns({ api: [], web: [], shared: [] });
+  assert.deepEqual(
+    runs.map((r) => r.args),
+    [null, null, null],
+  );
+});
+
+test('cada app recebe os seus arquivos, sem o prefixo da pasta', () => {
+  const runs = unitRuns({ api: [int('rls')], web: [BOARD_TESTS[0]], shared: [NEUTRALITY] });
+  assert.deepEqual(
+    runs.map((r) => r.args.join(' ')),
+    [
+      '--filter @env/shared exec vitest run src/__tests__/neutralidade.test.ts',
+      '--filter @env/api exec jest --runInBand --runTestsByPath test/rls.int-spec.ts',
+      '--filter @env/web exec vitest run src/features/board/__tests__/Board.test.tsx',
+    ],
+  );
 });
