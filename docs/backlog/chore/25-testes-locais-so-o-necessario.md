@@ -1,6 +1,6 @@
 # Chore 25 — Testes locais só o necessário
 
-**Estado:** plano completo, aguardando aprovação · **Branch:** `chore/testes-locais-so-o-necessario` · **Depende de:** chore 01 · **Spec:** nenhuma (processo) · **Tela:** nenhuma
+**Estado:** concluída ([PR #166](https://github.com/oabnerwilliam/dotenv/pull/166)) · **Branch:** `chore/testes-locais-so-o-necessario` · **Depende de:** chore 01 · **Spec:** nenhuma (processo) · **Tela:** nenhuma
 
 Como quem entrega histórias, quero rodar localmente só os testes do que mudou e deixar o CI rodar tudo, para não gastar tempo e memória com a suíte inteira.
 
@@ -121,7 +121,7 @@ export const INTEGRATION_BY_FOLDER: Record<string, string[]>
 
 **Testes** (reescrever `plan-gates.test.mjs`; `testFiles` é uma lista fictícia):
 
-- [ ] Escrever e ver falhar:
+- [x] Escrever e ver falhar:
   - fonte do web → só os testes da pasta (`features/board/Card.tsx` não traz `pages/__tests__`);
   - subpasta (`features/environment/inline/x.tsx`) não traz os da pasta de cima;
   - teste alterado entra sozinho; apoio dentro de `__tests__/` traz a pasta;
@@ -136,11 +136,11 @@ export const INTEGRATION_BY_FOLDER: Record<string, string[]>
   - specs passados e alterados, sem o `health` e sem repetir;
   - `freeMemory` de 3 GiB → `maxWorkers: 3`; de 6 GiB → `null`;
   - contra o repositório real: todo `apps/api/test/*.int-spec.ts` está em `INTEGRATION_BY_FOLDER` e todo nome da lista existe.
-- [ ] Implementar `planGates` até passar.
-- [ ] Em `gates-changed.mjs`: montar `testFiles`, passar `os.freemem()`, definir `VITEST_MAX_WORKERS`; chamar `jest --runInBand --runTestsByPath <arquivos>` e `vitest run <arquivos>` **só com lista não vazia**; imprimir `notes` no fim.
-- [ ] Acrescentar `"scripts/__tests__/*.test.mjs"` ao `node --test` do script `test` da raiz.
-- [ ] `pnpm gates` na própria branch: conferir que roda só `gates:test`, neutralidade, lint, typecheck e build.
-- [ ] Commit `chore: portões locais rodam só os testes das pastas alteradas`.
+- [x] Implementar `planGates` até passar.
+- [x] Em `gates-changed.mjs`: montar `testFiles`, passar `os.freemem()`, definir `VITEST_MAX_WORKERS`; chamar `jest --runInBand --runTestsByPath <arquivos>` e `vitest run <arquivos>` **só com lista não vazia**; imprimir `notes` no fim.
+- [x] Acrescentar `"scripts/__tests__/*.test.mjs"` ao `node --test` do script `test` da raiz.
+- [x] `pnpm gates` na própria branch: conferir que roda só `gates:test`, neutralidade, lint, typecheck e build.
+- [x] Commit `chore: portões locais rodam só os testes das pastas alteradas`.
 
 ### Tarefa 2 — Hook contra suíte completa à mão
 
@@ -150,22 +150,22 @@ export const INTEGRATION_BY_FOLDER: Record<string, string[]>
 
 **Como decide:** ignora o que está entre aspas, separa em `&&`, `||`, `;`, `|` e quebra de linha, e só olha trechos que começam por `pnpm`, `npm`, `npx`, `node`, `vitest`, `jest` ou `playwright`.
 
-- [ ] Escrever e ver falhar:
+- [x] Escrever e ver falhar:
   - **pergunta:** `pnpm test`; `pnpm -r --workspace-concurrency=1 run test`; `pnpm --filter @env/web test`; `pnpm codegen && pnpm test`; `pnpm test:e2e`; `pnpm exec playwright test`; `pnpm exec vitest run`; `vitest run --changed origin/main`; `vitest run src/`; `jest --runInBand`; `jest --changedSince=origin/main`; `pnpm gates --all`; `node scripts/gates-changed.mjs --all`;
   - **calado:** `pnpm gates`; `pnpm gates e2e/board.spec.ts`; `pnpm gates:test`; `pnpm exec vitest run src/lib/__tests__/x.test.ts`; `vitest run src\lib\__tests__\x.test.ts`; `vitest run src/features/board/`; `jest --runInBand test/board.int-spec.ts`; `pnpm test:e2e e2e/board.spec.ts`; `git commit -m "roda pnpm test no CI"`; `grep -r "pnpm test" docs`; `pnpm lint`.
-- [ ] Implementar `suiteReason` e o hook.
-- [ ] Registrar em `.claude/settings.json`: `PreToolUse`, matcher `Bash|PowerShell`, `command: "node"`, `args: ["${CLAUDE_PROJECT_DIR}/.claude/hooks/suite-guard.mjs"]`.
-- [ ] Conferir numa sessão nova, no modo auto: `pnpm test` abre a pergunta; negar.
-- [ ] Commit `chore: hook pede confirmação para a suíte completa`.
+- [x] Implementar `suiteReason` e o hook.
+- [x] Registrar em `.claude/settings.json`: `PreToolUse`, matcher `Bash|PowerShell`, `command: "node"`, `args: ["${CLAUDE_PROJECT_DIR}/.claude/hooks/suite-guard.mjs"]`.
+- [x] Conferir numa sessão nova, no modo auto: `pnpm test` abre a pergunta; negar.
+- [x] Commit `chore: hook pede confirmação para a suíte completa`.
 
 ### Tarefa 3 — Processo e planos
 
-- [ ] `CLAUDE.md`: fluxo (passos 1, 4 e 5) e seção "Portões", com o texto aprovado pelo usuário.
-- [ ] `.claude/agents/revisor.md`: o revisor roda `lint`, `typecheck` e arquivos de teste específicos, nunca a suíte.
-- [ ] Trocar `pnpm gates --all` por `pnpm gates <specs da área>` em `chore/21`, `onboarding/01` e `onboarding/02`.
-- [ ] Memória `portoes-locais-recortados.md`: tirar o contorno do "enquanto o script não seguir essa regra".
-- [ ] Estado desta chore e índices do backlog.
-- [ ] Commit `docs: local roda só o necessário; o CI roda tudo`.
+- [x] `CLAUDE.md`: fluxo (passos 1, 4 e 5) e seção "Portões", com o texto aprovado pelo usuário.
+- [x] `.claude/agents/revisor.md`: o revisor roda `lint`, `typecheck` e arquivos de teste específicos, nunca a suíte.
+- [x] Trocar `pnpm gates --all` por `pnpm gates <specs da área>` em `chore/21`, `onboarding/01` e `onboarding/02`.
+- [x] Memória `portoes-locais-recortados.md`: tirar o contorno do "enquanto o script não seguir essa regra".
+- [x] Estado desta chore e índices do backlog.
+- [x] Commit `docs: local roda só o necessário; o CI roda tudo`.
 
 ## Fora de escopo
 
