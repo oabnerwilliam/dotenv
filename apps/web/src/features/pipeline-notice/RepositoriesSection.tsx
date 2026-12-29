@@ -7,7 +7,7 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Trash2 } from 'lucide-react';
 import { useRef, useState, type FormEvent, type RefObject } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Banner } from '../../components/ui/Banner';
 import { Button } from '../../components/ui/Button';
 import { Field } from '../../components/ui/Field';
@@ -15,6 +15,9 @@ import { Select } from '../../components/ui/Select';
 import { Tag } from '../../components/ui/Tag';
 import { applyApiErrors } from '../../lib/forms';
 import { tempoRelativo } from '../../lib/tempo';
+import { useConnections } from '../connections/useConnections';
+import { useProjectConnections } from '../projects/useProjectConnections';
+import { useRepositories } from '../settings/useRepositories';
 import { CopyButton } from './CopyButton';
 import { RemoveRepositoryModal } from './RemoveRepositoryModal';
 import { useAddRepository } from './usePipelineNotice';
@@ -155,12 +158,14 @@ function Available({
 }
 
 function AddForm({ identity }: { identity: PipelineIdentity }) {
-  const { register, control, handleSubmit, getValues, reset, setError, setFocus, formState } =
-    useForm<AddIngestRepository>({
-      resolver: zodResolver(addIngestRepositorySchema),
-      defaultValues: { provider: identity.providers[0]?.id ?? '', name: '' },
-    });
+  const form = useForm<AddIngestRepository>({
+    resolver: zodResolver(addIngestRepositorySchema),
+    defaultValues: { provider: identity.providers[0]?.id ?? '', name: '' },
+  });
+  const { register, control, handleSubmit, getValues, setValue, clearErrors } = form;
+  const { reset, setError, setFocus, formState } = form;
   const { errors } = formState;
+  const provider = useWatch({ control, name: 'provider' });
   // Uma referência, e não `add.isPending`: vale já no segundo clique de um clique duplo.
   const sending = useRef(false);
   const add = useAddRepository(() => {
@@ -213,6 +218,15 @@ function AddForm({ identity }: { identity: PipelineIdentity }) {
             />
           </div>
         )}
+        <ConnectionPicker
+          provider={provider}
+          authorized={identity.repositories}
+          onPick={(name) => {
+            setValue('name', name, { shouldDirty: true });
+            // O que o campo dizia era sobre o texto de antes. A recusa do envio continua valendo.
+            clearErrors('name');
+          }}
+        />
         <Field
           label="Repositório"
           mono
@@ -241,5 +255,76 @@ function AddForm({ identity }: { identity: PipelineIdentity }) {
         Autorizar repositório
       </Button>
     </form>
+  );
+}
+
+type ConnectionPickerProps = {
+  /** A plataforma escolhida no formulário. */
+  provider: string;
+  authorized: IngestRepository[];
+  onPick: (name: string) => void;
+};
+
+/**
+ * "Escolher da conexão": um atalho que preenche o campo "Repositório", como no modal de serviço. O
+ * campo segue livre, porque a autorização não depende de conexão: sem ela, nada aparece aqui.
+ */
+function ConnectionPicker(props: ConnectionPickerProps) {
+  const connection = useProjectConnections().data?.code;
+  // Os nomes de outra plataforma não servem para autorizar nesta.
+  if (connection?.provider !== props.provider) return null;
+  return <ConnectionShortcut connectionId={connection.id} {...props} />;
+}
+
+/**
+ * Só com a conexão do projeto na plataforma certa, para não pedir nada à toa. Instalação própria
+ * (com endereço base) fica de fora: o job de lá não prova identidade para o .env.
+ */
+function ConnectionShortcut({
+  connectionId,
+  ...props
+}: ConnectionPickerProps & { connectionId: string }) {
+  const connections = useConnections().data;
+  // Sem a lista das conexões não se sabe o endereço: não se oferece nada.
+  if (connections?.find(({ id }) => id === connectionId)?.baseUrl !== null) return null;
+  return <RepositoryShortcut {...props} />;
+}
+
+/** A lista em si, montada (e pedida à plataforma) só quando o atalho vale. */
+function RepositoryShortcut({ provider, authorized, onPick }: ConnectionPickerProps) {
+  const repos = useRepositories();
+  const taken = new Set(
+    authorized.filter((item) => item.provider === provider).map((item) => item.name.toLowerCase()),
+  );
+  const options = repos.repositories
+    .filter(({ externalId }) => !taken.has(externalId.toLowerCase()))
+    .map(({ externalId }) => ({ value: externalId, label: externalId }));
+  const warning = repos.failed
+    ? 'Não foi possível ler a lista da conexão agora. Digite o repositório.'
+    : repos.loaded && !repos.complete
+      ? 'Há mais repositórios do que os listados. Se não achar o seu, digite.'
+      : null;
+
+  return (
+    <>
+      {options.length > 0 && (
+        <div className="min-w-0 basis-full">
+          <Select
+            mono
+            label="Escolher da conexão"
+            // Sempre sem valor: é um atalho que preenche o campo.
+            value=""
+            placeholder="Escolha um repositório da conexão"
+            options={options}
+            onValueChange={onPick}
+          />
+        </div>
+      )}
+      {warning && (
+        <p role="note" className="basis-full text-[13px] text-fg-muted">
+          {warning}
+        </p>
+      )}
+    </>
   );
 }
