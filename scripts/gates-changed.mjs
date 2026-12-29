@@ -1,8 +1,10 @@
-// Portões locais recortados pelo diff contra a `origin/main`. O CI continua sendo o portão final.
+// Portões locais recortados pelo diff contra a `origin/main`: só os testes das pastas alteradas.
+// O CI roda tudo e é o portão final. `--all` roda a suíte inteira: só quando o usuário pedir.
 // Uso: pnpm gates [--all] [e2e/<spec>.spec.ts ...]
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { planGates } from './lib/plan-gates.mjs';
+import { freemem } from 'node:os';
+import { planGates, unitRuns } from './lib/plan-gates.mjs';
 
 const BASE = 'origin/main';
 const args = process.argv.slice(2);
@@ -45,7 +47,14 @@ const changedFiles = [
   ),
 ];
 
-const plan = planGates({ changedFiles, e2eSpecs, all });
+// Os testes que existem, inclusive os novos ainda fora do git. O `existsSync` tira os apagados.
+const testFiles = changed('ls-files', '--cached', '--others', '--exclude-standard')
+  .split('\n')
+  .filter((f) => /\.(test|spec|int-spec)\.tsx?$/.test(f) && existsSync(f));
+
+const plan = planGates({ changedFiles, e2eSpecs, all, testFiles, freeMemory: freemem() });
+// O Vitest lê esta variável, inclusive dentro do `pnpm test`. O Jest já roda com `--runInBand`.
+if (plan.maxWorkers) process.env.VITEST_MAX_WORKERS = String(plan.maxWorkers);
 const ran = [];
 const skipped = [];
 
@@ -57,7 +66,7 @@ function run(label, command, commandArgs) {
 }
 
 // Os scripts das imagens (`apps/*/docker`) são testados com o `node --test`, que o Jest e o Vitest
-// não enxergam. São rápidos: rodam sempre que o app deles mudou.
+// não enxergam. Rodam quando a pasta `docker` do app muda.
 const dockerTests = (app) =>
   run(`scripts da imagem (${app})`, 'pnpm', [
     '--filter',
@@ -69,6 +78,7 @@ const dockerTests = (app) =>
   ]);
 
 console.log(`Arquivos alterados desde ${BASE}: ${changedFiles.length}`);
+if (plan.maxWorkers) console.log(`Pouca memória livre: Vitest com ${plan.maxWorkers} workers.`);
 
 run('lint', 'pnpm', ['lint']);
 run('typecheck', 'pnpm', ['typecheck']);
@@ -76,34 +86,16 @@ run('typecheck', 'pnpm', ['typecheck']);
 if (plan.unit === 'all') {
   run('testes (tudo)', 'pnpm', ['test']);
 } else {
-  if (plan.unit.api)
-    run('testes da API (recortados)', 'pnpm', [
-      '--filter',
-      '@env/api',
-      'exec',
-      'jest',
-      '--runInBand',
-      `--changedSince=${BASE}`,
-      '--passWithNoTests',
-    ]);
-  else skipped.push('testes da API (nada mudou em apps/api)');
-  if (plan.unit.api) dockerTests('api');
-  if (plan.unit.web) dockerTests('web');
-  if (plan.unit.web)
-    run('testes do web (recortados)', 'pnpm', [
-      '--filter',
-      '@env/web',
-      'exec',
-      'vitest',
-      'run',
-      '--changed',
-      BASE,
-      '--passWithNoTests',
-    ]);
-  else skipped.push('testes do web (nada mudou em apps/web)');
-  // Os scripts da montagem de produção, também no `node --test`.
-  if (plan.unit.infra)
+  for (const { label, args: testArgs } of unitRuns(plan.unit)) {
+    if (testArgs) run(label, 'pnpm', testArgs);
+    else skipped.push(`${label} (nenhum teste nas pastas alteradas)`);
+  }
+  plan.docker.forEach(dockerTests);
+  // Os scripts da montagem de produção e os do próprio recorte, no `node --test`.
+  if (plan.infra)
     run('scripts da montagem (infra)', 'node', ['--test', '"infra/**/__tests__/*.test.mjs"']);
+  if (plan.scripts)
+    run('scripts dos portões', 'node', ['--test', '"scripts/__tests__/*.test.mjs"']);
 }
 
 if (plan.e2e === 'all') run('e2e (tudo)', 'pnpm', ['test:e2e']);
@@ -115,6 +107,7 @@ run('build', 'pnpm', ['build']);
 
 console.log(`\n✔ Rodou: ${ran.join(', ')}`);
 if (skipped.length > 0) console.log(`• Ficou para o CI: ${skipped.join('; ')}`);
+plan.notes.forEach((note) => console.log(`⚠ ${note}`));
 console.log('• Depois do push: gh pr checks --watch; se falhar, gh run view --log-failed');
 
 function fail(message) {

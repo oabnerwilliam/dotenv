@@ -1,6 +1,6 @@
 # Backlog — visão geral
 
-**Atualizado em:** 2026-12-28 (chores 21 e 22 aprovadas) · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
+**Atualizado em:** 2026-12-29 (chore 25 concluída) · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
 
 ## Como as pastas se chamam
 
@@ -43,7 +43,7 @@ Não tem tarefas, testes detalhados nem critérios de aceite fechados: isso entr
 | Fase 2 | 21 | 1 | 7 | 29 (a 18 não existe) |
 | Fase 3 | 8 | 0 | 1 | 9 |
 | Fase 4 | 6 | 0 | 0 | 6 (a 01 foi dividida em 01a, 01b e 01c) |
-| Manutenção | 15 | 3 | 6 | 24 |
+| Manutenção | 16 | 3 | 6 | 25 |
 | Navegação | 5 | 0 | 0 | 5 |
 | Onboarding | 0 | 2 | 0 | 2 |
 
@@ -160,7 +160,7 @@ Seis histórias **em sequência** (cada PR depende do anterior), mais a 07 (sem 
 
 [Pasta](chore/)
 
-**Concluídas (15):** 01 Portões locais recortados · 02 Limpeza de pendências · 03 Trecho do GitHub Actions usa a action `notify-deploy` · 04 Action v2 (só a base do .env) · 05 `safeFetch` cancelável e reserva pela hora do banco · 12 Deploy na branch base não marca o ambiente "em uso" ([PR #99](https://github.com/oabnerwilliam/dotenv/pull/99)) · 07 Redeploy é deploy novo; "mesmo deploy" só dentro da janela ([PR #101](https://github.com/oabnerwilliam/dotenv/pull/101)) · 13 Leitura de redeploy depois de um aviso do mesmo commit ([PR #103](https://github.com/oabnerwilliam/dotenv/pull/103)) · 15 Modal do ambiente no lugar do drawer ([PR #131](https://github.com/oabnerwilliam/dotenv/pull/131)) · 16 Modal do ambiente centralizado e animado ([PR #133](https://github.com/oabnerwilliam/dotenv/pull/133)) · 18 Movimento na troca de rotas · [19 O Build aproveita o CI do PR](chore/19-build-aproveita-o-ci-do-pr.md) · [08 Título e status do ticket junto da chave](chore/08-titulo-do-ticket-junto-da-chave.md) e [09 Consulta de tickets não apaga o pedido de nova leitura](chore/09-ticketsync-reset-no-meio.md) ([PR #157](https://github.com/oabnerwilliam/dotenv/pull/157)) · [11 Paginação dos "Deploys recentes"](chore/11-paginacao-dos-deploys-recentes.md) ([PR #160](https://github.com/oabnerwilliam/dotenv/pull/160)).
+**Concluídas (16):** 01 Portões locais recortados · 02 Limpeza de pendências · 03 Trecho do GitHub Actions usa a action `notify-deploy` · 04 Action v2 (só a base do .env) · 05 `safeFetch` cancelável e reserva pela hora do banco · 12 Deploy na branch base não marca o ambiente "em uso" ([PR #99](https://github.com/oabnerwilliam/dotenv/pull/99)) · 07 Redeploy é deploy novo; "mesmo deploy" só dentro da janela ([PR #101](https://github.com/oabnerwilliam/dotenv/pull/101)) · 13 Leitura de redeploy depois de um aviso do mesmo commit ([PR #103](https://github.com/oabnerwilliam/dotenv/pull/103)) · 15 Modal do ambiente no lugar do drawer ([PR #131](https://github.com/oabnerwilliam/dotenv/pull/131)) · 16 Modal do ambiente centralizado e animado ([PR #133](https://github.com/oabnerwilliam/dotenv/pull/133)) · 18 Movimento na troca de rotas · [19 O Build aproveita o CI do PR](chore/19-build-aproveita-o-ci-do-pr.md) · [08 Título e status do ticket junto da chave](chore/08-titulo-do-ticket-junto-da-chave.md) e [09 Consulta de tickets não apaga o pedido de nova leitura](chore/09-ticketsync-reset-no-meio.md) ([PR #157](https://github.com/oabnerwilliam/dotenv/pull/157)) · [11 Paginação dos "Deploys recentes"](chore/11-paginacao-dos-deploys-recentes.md) ([PR #160](https://github.com/oabnerwilliam/dotenv/pull/160)) · [25 Testes locais só o necessário](chore/25-testes-locais-so-o-necessario.md) ([PR #166](https://github.com/oabnerwilliam/dotenv/pull/166)).
 
 **Faltam (9):**
 

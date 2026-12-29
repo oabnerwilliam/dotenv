@@ -147,5 +147,5 @@ STEP_INFO: Record<OnboardingStepId, { title: string; description: string; concep
 
 - [ ] Criar `e2e/support/test.ts`: um `test` que responde `GET /onboarding` com `guide: 'none'`, para o painel não cobrir botões dos outros specs; eles passam a importá-lo (conferir os que usam `browser.newContext`).
 - [ ] `e2e/onboarding.spec.ts` (com o `test` original): equipe nova, do primeiro passo até "Concluir"; "Não mostrar mais" sobrevive a recarregar; convidado vê o tour uma vez; axe e 375px.
-- [ ] `pnpm gates --all`; navegador em desktop e 375px, só teclado, capturas em `test-results/homologacao/`; conferir o reactour no build de produção com a CSP.
+- [ ] `pnpm gates e2e/onboarding.spec.ts`; navegador em desktop e 375px, só teclado, capturas em `test-results/homologacao/`; conferir o reactour no build de produção com a CSP.
 - [ ] Revisor, backlog e PR.

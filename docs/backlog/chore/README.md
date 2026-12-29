@@ -32,6 +32,7 @@ Quando um item nasce de uma ideia ainda sem plano, entra como **esqueleto de pla
 | [22 A página "Aviso do pipeline" vira "Deploys"](22-pagina-deploys.md) | chore (só front) | a implementar |
 | [23 Liberação por merge: bloquear sem conexão e explicar](23-liberacao-por-merge-sem-conexao.md) | fix | a planejar |
 | [24 Explicar os campos de ambiente e de serviço](24-campos-de-ambiente-e-servico.md) | chore (só front) | a planejar |
+| [25 Testes locais só o necessário](25-testes-locais-so-o-necessario.md) | chore (processo) | concluída |
 
 ## Relações entre os itens
 
