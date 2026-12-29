@@ -52,7 +52,8 @@ export function ServicesTable({ environment, onChanged }: ServicesTableProps) {
             <colgroup>
               <col className="w-[72px] md:w-24" />
               <col />
-              <col className="w-[76px] md:w-[104px]" />
+              {/* 88px: menos que isso, o "Adicionar" da data sem valor quebra no meio. */}
+              <col className="w-[88px] md:w-[104px]" />
               {/* A partir de 1024px cabe o texto da situação; antes, só o ícone. */}
               {consistency && <col className="w-[34px] md:w-10 lg:w-[110px]" />}
             </colgroup>
