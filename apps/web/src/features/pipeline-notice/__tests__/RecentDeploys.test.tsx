@@ -243,12 +243,19 @@ describe('deploys recentes, por página', () => {
     ).toBeInTheDocument();
     expect(within(panel()).getByText('envp_ab12…')).toBeInTheDocument();
     expect(within(panel()).getByRole('button', { name: 'Gerar de novo' })).toBeEnabled();
+    // Os outros dois cards continuam inteiros.
+    expect(within(panel()).getByRole('button', { name: 'Copiar trecho' })).toBeInTheDocument();
+    expect(
+      within(panel()).getByRole('region', { name: 'Repositórios autorizados' }),
+    ).toBeInTheDocument();
 
     api.deploys.failing.clear();
     await user.click(within(panel()).getByRole('button', { name: 'Tentar de novo' }));
     await range('Mostrando 1–5 de 12 deploys');
     // A faixa sumiu com o foco no botão: ele vai ao título da lista.
-    expect(within(panel()).getByRole('heading', { name: 'Deploys recentes' })).toHaveFocus();
+    expect(
+      within(panel()).getByRole('heading', { level: 2, name: 'Deploys recentes' }),
+    ).toHaveFocus();
   });
 
   it('falha numa página: não mostra a anterior no lugar, e dá para voltar', async () => {

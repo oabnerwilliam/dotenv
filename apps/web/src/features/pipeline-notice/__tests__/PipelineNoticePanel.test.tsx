@@ -25,6 +25,11 @@ async function openPage(role: 'admin' | 'member' = 'admin') {
 }
 
 const panel = () => screen.getByRole('region', { name: 'Aviso do pipeline' });
+const cards = () =>
+  within(panel())
+    .queryAllByRole('heading', { level: 2 })
+    .map((heading) => heading.textContent);
+const card = (name: string) => within(within(panel()).getByRole('region', { name }));
 
 describe('painel Aviso do pipeline', () => {
   afterEach(() => vi.restoreAllMocks());
@@ -229,14 +234,41 @@ describe('painel Aviso do pipeline', () => {
     expect(screen.queryByRole('group', { name: 'Token gerado. Copie agora.' })).toBeNull();
   });
 
+  it('três cards, cada um com o que é dele', async () => {
+    noticeBackend({ token: HAS_TOKEN, observations: OBSERVATIONS });
+    await openPage();
+    await within(panel()).findByText('envp_ab12…');
+
+    expect(cards()).toEqual([
+      'Deploys recentes',
+      'Como o pipeline se identifica',
+      'Como configurar o pipeline',
+    ]);
+    const list = card('Deploys recentes');
+    expect(await list.findByRole('list', { name: 'Deploys recentes' })).toBeInTheDocument();
+    expect(list.getByText(/Guardamos os/)).toBeInTheDocument();
+    const identity = card('Como o pipeline se identifica');
+    expect(identity.getByText('https://api.acme.example/ingest/deploys')).toBeInTheDocument();
+    expect(identity.getByRole('heading', { level: 3, name: 'Token' })).toBeInTheDocument();
+    expect(identity.getByRole('button', { name: 'Gerar de novo' })).toBeInTheDocument();
+    expect(identity.getByRole('region', { name: 'Repositórios autorizados' })).toBeInTheDocument();
+    const setup = card('Como configurar o pipeline');
+    expect(setup.getByRole('button', { name: 'Copiar trecho' })).toBeInTheDocument();
+  });
+
   it('membro vê tudo, mas não gera nem troca o token', async () => {
     noticeBackend({ token: HAS_TOKEN, observations: OBSERVATIONS });
     await openPage('member');
 
     const area = within(panel());
     expect(await area.findByText('envp_ab12…')).toBeInTheDocument();
-    expect(area.getByText(/Só administradores geram o token/)).toBeInTheDocument();
-    expect(area.queryByRole('button', { name: /Gerar/ })).not.toBeInTheDocument();
+    expect(
+      area.getByText(
+        'Só administradores geram o token. Você pode ver o endereço, os deploys e os trechos.',
+      ),
+    ).toBeInTheDocument();
+    expect(area.queryByRole('button', { name: /Gerar|Autorizar/ })).not.toBeInTheDocument();
+    expect(cards()).toHaveLength(3);
     expect(await area.findAllByRole('listitem')).toHaveLength(2);
   });
 
@@ -276,11 +308,11 @@ describe('painel Aviso do pipeline', () => {
       expect(await area.findByText('Copiado.')).toBeInTheDocument();
     });
 
-    it('sem trechos, o painel não quebra', async () => {
+    it('sem trechos, o terceiro card não aparece', async () => {
       noticeBackend({ token: HAS_TOKEN, snippets: [] });
       await openPage();
       expect(await within(panel()).findByText('envp_ab12…')).toBeInTheDocument();
-      expect(within(panel()).queryByText('Como configurar o pipeline')).not.toBeInTheDocument();
+      expect(cards()).toEqual(['Deploys recentes', 'Como o pipeline se identifica']);
     });
   });
 
@@ -303,6 +335,7 @@ describe('painel Aviso do pipeline', () => {
       await openPage();
 
       expect(await within(panel()).findByText('Carregando avisos do pipeline')).toBeInTheDocument();
+      expect(cards()).toEqual([]);
       release();
       expect(await within(panel()).findByText('envp_ab12…')).toBeInTheDocument();
     });
@@ -327,6 +360,7 @@ describe('painel Aviso do pipeline', () => {
       expect(
         await within(panel()).findByText('Não foi possível carregar os avisos do pipeline'),
       ).toBeInTheDocument();
+      expect(cards()).toEqual([]);
       fail = false;
       await user.click(within(panel()).getByRole('button', { name: 'Tentar de novo' }));
       expect(await within(panel()).findByText('envp_ab12…')).toBeInTheDocument();
