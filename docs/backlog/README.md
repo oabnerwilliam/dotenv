@@ -43,7 +43,7 @@ Não tem tarefas, testes detalhados nem critérios de aceite fechados: isso entr
 | Fase 2 | 21 | 1 | 7 | 29 (a 18 não existe) |
 | Fase 3 | 8 | 0 | 1 | 9 |
 | Fase 4 | 6 | 0 | 0 | 6 (a 01 foi dividida em 01a, 01b e 01c) |
-| Manutenção | 15 | 3 | 6 | 24 |
+| Manutenção | 15 | 3 | 7 | 25 |
 | Navegação | 5 | 0 | 0 | 5 |
 | Onboarding | 0 | 2 | 0 | 2 |
 
@@ -162,7 +162,7 @@ Seis histórias **em sequência** (cada PR depende do anterior), mais a 07 (sem 
 
 **Concluídas (15):** 01 Portões locais recortados · 02 Limpeza de pendências · 03 Trecho do GitHub Actions usa a action `notify-deploy` · 04 Action v2 (só a base do .env) · 05 `safeFetch` cancelável e reserva pela hora do banco · 12 Deploy na branch base não marca o ambiente "em uso" ([PR #99](https://github.com/oabnerwilliam/dotenv/pull/99)) · 07 Redeploy é deploy novo; "mesmo deploy" só dentro da janela ([PR #101](https://github.com/oabnerwilliam/dotenv/pull/101)) · 13 Leitura de redeploy depois de um aviso do mesmo commit ([PR #103](https://github.com/oabnerwilliam/dotenv/pull/103)) · 15 Modal do ambiente no lugar do drawer ([PR #131](https://github.com/oabnerwilliam/dotenv/pull/131)) · 16 Modal do ambiente centralizado e animado ([PR #133](https://github.com/oabnerwilliam/dotenv/pull/133)) · 18 Movimento na troca de rotas · [19 O Build aproveita o CI do PR](chore/19-build-aproveita-o-ci-do-pr.md) · [08 Título e status do ticket junto da chave](chore/08-titulo-do-ticket-junto-da-chave.md) e [09 Consulta de tickets não apaga o pedido de nova leitura](chore/09-ticketsync-reset-no-meio.md) ([PR #157](https://github.com/oabnerwilliam/dotenv/pull/157)) · [11 Paginação dos "Deploys recentes"](chore/11-paginacao-dos-deploys-recentes.md) ([PR #160](https://github.com/oabnerwilliam/dotenv/pull/160)).
 
-**Faltam (9):**
+**Faltam (10):**
 
 | # | Item | Tipo | Estado | Fila |
 |---|---|---|---|---|
@@ -175,6 +175,7 @@ Seis histórias **em sequência** (cada PR depende do anterior), mais a 07 (sem 
 | [06](chore/06-ajustes-de-interface.md) | Ajustes de interface (tabela de deploys, dicas dos campos, cards compactos do board) | chore | a planejar | — |
 | [14](chore/14-limite-por-token-de-ingestao.md) | Limite por token de ingestão e poda do Histórico | chore | a planejar | — |
 | [17](chore/17-movimento-nos-modais.md) | Mesmo movimento nos outros modais | chore | a planejar | — |
+| [25](chore/25-testes-locais-so-o-necessario.md) | Testes locais só o necessário | chore | plano completo, aguardando aprovação | — |
 
 ---
 

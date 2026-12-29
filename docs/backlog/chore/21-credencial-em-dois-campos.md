@@ -90,7 +90,7 @@ Decisões:
 ### Tarefa 4 — Ponta a ponta e entrega
 
 - [ ] `e2e/connections.spec.ts`: criar uma conexão de tarefas pelos dois campos (endereço base `https://example.com`, que precisa resolver), passar o axe e conferir que nem o e-mail nem o token aparecem em claro no banco.
-- [ ] `pnpm gates --all e2e/connections.spec.ts` (mudou `shared`); navegador em desktop e 375px, só teclado, capturas em `test-results/homologacao/`.
+- [ ] `pnpm gates e2e/connections.spec.ts`; navegador em desktop e 375px, só teclado, capturas em `test-results/homologacao/`.
 - [ ] Revisor, backlog e PR.
 
 ## Descartado

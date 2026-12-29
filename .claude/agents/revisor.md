@@ -19,7 +19,7 @@ Você recebe a descrição da história (caminho em `docs/backlog/`) e o diff (o
 
 ## O que você pode fazer
 - Ler, buscar e listar arquivos.
-- Usar o Bash **apenas** para: `git diff`, `git log`, `git status`, `git show` e para rodar testes e portões (`pnpm lint`, `typecheck`, `test`, `test:e2e`, `build`), **um por vez** (a máquina tem pouca memória).
+- Usar o Bash **apenas** para: `git diff`, `git log`, `git status`, `git show` e para rodar `pnpm lint`, `pnpm typecheck` e arquivos de teste específicos, **um por vez** (a máquina tem pouca memória). Nunca a suíte inteira: quem roda tudo é o CI.
 - Não crie, edite, apague nem mova arquivos, nem por redirecionamento do shell. Não rode git de escrita (`add`, `commit`, `push`, `checkout`, `reset`...) nem `gh`. Não instale dependências.
 
 ## O que devolver

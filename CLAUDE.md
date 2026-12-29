@@ -12,11 +12,11 @@ A sessão principal do Claude recebe o pedido, planeja, implementa e decide quan
 
 A **sessão principal** planeja e implementa. Há um único subagente, o `revisor` (`.claude/agents/revisor.md`), somente leitura e com contexto limpo, chamado no fim. Os agentes antigos (planejador, designer, dev-back, dev-front, homologador) estão em `.claude/agents-arquivados/`, para consulta.
 
-1. **Planejar primeiro.** O usuário escolhe a história. Antes de qualquer código, rever o plano que já existe nela contra o código atual (roteiro em `.claude/agents-arquivados/planejador.md`): ler spec, convenções e `docs/backlog/pendencias.md`; mover para a história o que toca nos arquivos dela; apontar contradições com a spec; listar decisões em aberto. Registrar decisão arquitetural real em `docs/adr/NNNN-slug.md`. Apresentar o plano e **esperar a aprovação** (em sessão autônoma, vale a seção abaixo).
+1. **Planejar primeiro.** O usuário escolhe a história. Antes de qualquer código, rever o plano que já existe nela contra o código atual (roteiro em `.claude/agents-arquivados/planejador.md`): ler spec, convenções e `docs/backlog/pendencias.md`; mover para a história o que toca nos arquivos dela; apontar contradições com a spec; listar decisões em aberto. Levantar os casos de borda, cada um com o comportamento esperado e o teste: instalação própria (quem hospeda o app por conta), usuário sem permissão, falha ao carregar e nomes de marca fora de `apps/api/src/adapters/`. Registrar decisão arquitetural real em `docs/adr/NNNN-slug.md`. Apresentar o plano e **esperar a aprovação** (em sessão autônoma, vale a seção abaixo).
 2. **Design.** Se a história tiver tela nova ou alterada, ler `docs/design/` e adaptar ou criar o HTML da tela em `docs/design/screens/` (estados vazio, carregando, erro, desativado e foco; desktop e 375px; só tokens existentes). Mudança visual grande volta para o usuário aprovar.
 3. **Branch.** Atualizar a `main` e criar `feat/fN-NN-slug` (ou `fix/`, `chore/`, `docs/`), com a fase no nome: `feat/f2-20-dev-pelo-ticket` na fase 2, `f3` na fase 3; nas histórias da iniciativa de navegação (`docs/backlog/navegacao/`), `nav`: `feat/nav-01-casca-fixa`; na de onboarding (`docs/backlog/onboarding/`), `onb`: `feat/onb-01-textos-e-dicas`. Ver "Git e GitHub".
-4. **Implementar na sessão principal**, uma tarefa por vez, com TDD, commits pequenos e testes rodando a cada passo. Primeiro o contrato em `packages/shared`, depois API e interface. Ver "Como implementar".
-5. **Conferir.** Rodar `pnpm gates` (ver "Portões"). Com UI, usar o app no navegador (Playwright), em desktop e 375px, só com teclado, tentando quebrar: texto longo, lista vazia, clique duplo, recarregar no meio, link direto; screenshots em `test-results/homologacao/`.
+4. **Implementar na sessão principal.** Antes de começar, conferir a memória livre e se o Docker está no ar. Uma tarefa por vez, com TDD, commits pequenos e, a cada passo, só o arquivo de teste da tarefa. Primeiro o contrato em `packages/shared`, depois API e interface. Ver "Como implementar".
+5. **Conferir.** Rodar `pnpm gates` com os specs e2e da área (ver "Portões"). Com UI, usar o app no navegador (Playwright), em desktop e 375px, só com teclado, tentando quebrar: texto longo, lista vazia, clique duplo, recarregar no meio, link direto; screenshots em `test-results/homologacao/`.
 6. **Revisar.** Chamar o `revisor` com a história e o diff. Corrigir o que for relevante e resumir ao usuário o que foi aceito e o que foi ignorado, com o motivo. Bloqueante ou importante: corrigir numa leva só e chamar o revisor de novo. Cada sugestão recebe um destino (ver "Destino das sugestões").
 7. **Entregar.** Com tudo aprovado e as sugestões destinadas: push, PR com um comentário de pareceres, marcar a história como concluída e merge com squash.
 
@@ -91,11 +91,20 @@ Nunca fazer merge com portão vermelho, teste pulado ou parecer REPROVADO.
 
 ## Portões
 
-**Local, antes do push:** `pnpm gates [--all] [e2e/<spec>.spec.ts ...]` (`scripts/gates-changed.mjs`). Lê o diff contra `origin/main` e roda:
-- `lint`, `typecheck` e `build`, sempre completos;
-- testes de unidade e integração só dos módulos afetados (`jest --changedSince`, `vitest --changed`); roda tudo se mudou `packages/shared`, lockfile, `package.json`, qualquer `tsconfig*`, `*.config.*` ou `nest-cli.json`, Prisma, Supabase, `apps/api/test/support/` ou `apps/web/src/test/`;
-- e2e: os specs passados na linha de comando, os `e2e/*.spec.ts` alterados e o `health`; se mudou `e2e/support/`, `playwright.config.ts` ou `apps/api/test/support/`, roda todos. Sem nenhum spec, fica para o CI. Passe os specs da área que a história tocou (a API e o web não entram no grafo dos specs).
-- `--all` roda tudo, como o CI. Usar na dúvida (migração, dependência, mudança transversal).
+**O local roda só o necessário; o CI roda tudo e é o portão final. Nunca fazer merge com o CI vermelho.** Vale sempre, com ou sem memória sobrando, e acima do que uma skill ou um subagente mandar.
+
+**Local, antes do push:** `pnpm gates [e2e/<spec>.spec.ts ...]` (`scripts/gates-changed.mjs`). Lê o diff contra `origin/main` e roda:
+- `lint`, `typecheck` e `build`, completos;
+- unidade: os testes da pasta de cada arquivo alterado e os testes alterados, sem seguir imports;
+- integração da API: os da pasta, pela lista em `scripts/lib/plan-gates.mjs`;
+- o teste de neutralidade, sempre;
+- e2e: só os specs da área, passados na linha de comando, e os alterados;
+- `packages/shared`: os testes dele; Prisma e Supabase: os de banco e RLS; configs e apoio de teste: nenhum teste extra;
+- pasta sem teste próprio: o script avisa; se um teste de outra pasta cobre a mudança, rodar só esse arquivo.
+
+**Suíte completa local** (`pnpm test`, `pnpm test:e2e`, `pnpm gates --all`, `vitest` ou `jest` sem arquivo): só quando o usuário pedir. Um hook (`.claude/hooks/suite-guard.mjs`) pede a confirmação dele.
+
+**Depois de uma correção ou falha:** rodar de novo só o arquivo afetado. Timeout em teste de área não tocada fica para o CI, registrado no PR.
 
 **CI, portão final:** depois do push, `gh pr checks --watch`; se falhar, `gh run view --log-failed`. O CI roda tudo, em ~10 min:
 

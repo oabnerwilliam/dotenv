@@ -126,7 +126,7 @@ Dentro de `fieldset disabled`, o gatilho precisa continuar ativo: ficar no `lege
 ### Tarefa 7 — Ponta a ponta e entrega
 
 - [ ] `e2e/connections.spec.ts`: ver o estado depois de salvar e passar o axe com a ajuda aberta.
-- [ ] `pnpm gates --all` (mudou `shared`); navegador em desktop e 375px, só teclado, capturas em `test-results/homologacao/`.
+- [ ] `pnpm gates e2e/connections.spec.ts`; navegador em desktop e 375px, só teclado, capturas em `test-results/homologacao/`.
 - [ ] Revisor, backlog e PR.
 
 ## Textos
