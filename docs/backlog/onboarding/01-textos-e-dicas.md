@@ -1,6 +1,6 @@
 # 01 — Textos e dicas nas telas
 
-**Estado:** a implementar (plano aprovado em 2026-12-23) · **Branch:** `feat/onb-01-textos-e-dicas` · **Depende de:** fase 2, 29 (reorganiza a página Regras); chores [21](../chore/21-credencial-em-dois-campos.md) (campos separados da credencial) e [22](../chore/22-pagina-deploys.md) (a página de aviso vira "Deploys") · **Spec:** [onboarding](../../superpowers/specs/2026-12-23-onboarding-design.md), "01 · Textos e dicas" · **Tela:** várias alteradas · **Pedido do usuário em 2026-12-23**
+**Estado:** a implementar (plano aprovado em 2026-12-23) · **Branch:** `feat/onb-01-textos-e-dicas` · **Depende de:** fase 2, 29 (reorganiza a página Regras); chores [21](../chore/21-credencial-em-dois-campos.md) (campos separados da credencial) e [22](../chore/22-pagina-deploys.md) (a página de aviso virou "Deploys"; concluída) · **Spec:** [onboarding](../../superpowers/specs/2026-12-23-onboarding-design.md), "01 · Textos e dicas" · **Tela:** várias alteradas · **Pedido do usuário em 2026-12-23**
 
 Como quem chega ao app, quero que cada tela diga o que é aquilo, o que vem antes e como criar o token, para configurar sem pedir ajuda.
 
