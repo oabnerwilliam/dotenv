@@ -79,6 +79,15 @@ describe('ticket', () => {
     expect(ticketValue()).toHaveAccessibleName('Editar ticket: Filtros novos');
   });
 
+  it('só com a chave, não está vazio', async () => {
+    await open({
+      ...BOARD_HYDRA,
+      ticket: { key: 'AC-88', title: null, status: null, origin: 'manual' },
+    });
+
+    expect(ticketValue()).toHaveAccessibleName('Editar ticket: AC-88');
+  });
+
   it('escolher na busca salva ligado, na hora', async () => {
     const app = await open(BOARD_VEGA);
     await app.user.click(ticketValue());

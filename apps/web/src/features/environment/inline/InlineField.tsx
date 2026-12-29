@@ -291,7 +291,9 @@ export function InlineField<T>({
             <span className={cn('min-w-0', HINT_CLASS)}>{display}</span>
           </>
         ) : (
-          <span className={cn('min-w-0 text-fg-muted', HINT_CLASS)}>
+          // O convite é um texto fixo: numa coluna estreita ele quebra entre as palavras, e nunca
+          // no meio de uma, como um valor digitado pode.
+          <span className={cn('min-w-0 wrap-normal text-fg-muted', HINT_CLASS)}>
             {emptyLabel}
             {emptyContext && <span className="sr-only"> {emptyContext}</span>}
           </span>
