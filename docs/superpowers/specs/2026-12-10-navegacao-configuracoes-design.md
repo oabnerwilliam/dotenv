@@ -2,6 +2,8 @@
 
 **Estado:** aprovada em 2026-12-10 · **Data:** 2026-12-10 · **Origem:** pedido do usuário em 2026-12-10 · **Spec afetada:** fase 1, "Configurações do projeto" e "Menu da equipe"; fase 2, §5.4 (painéis de aviso e leitura) · **Complementada por:** [menu do projeto](2026-12-10-menu-do-projeto-design.md) (2026-12-10)
 
+**Atualização (2026-12-29, [chore 22](../../backlog/chore/22-pagina-deploys.md)):** a página "Aviso do pipeline" passou a se chamar **Deploys** (`/configuracoes/deploys`), em três cards. Onde este documento cita o nome ou o endereço antigo da página, vale o novo.
+
 ## Intenção
 
 A tela de Configurações reúne seis painéis numa página só (Projeto, Ambientes, Serviços, Regras, Aviso do pipeline, Leitura do código) e já está comprida; as histórias seguintes só a alongam. Além disso, o dropdown do avatar mistura três coisas que não têm o mesmo dono: Membros e Conexões (da **equipe**), Configurações (do **projeto**) e as contas (do **usuário**). O avatar mostra a sigla da equipe, e o nome da pessoa só aparece lá dentro.
