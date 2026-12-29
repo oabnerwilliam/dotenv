@@ -25,14 +25,7 @@ const current = (link: HTMLElement) => link.getAttribute('aria-current');
 
 const TEAM_ITEMS = ['Visão geral', 'Membros', 'Conexões'];
 
-const SUBPAGES = [
-  'Projeto',
-  'Ambientes',
-  'Serviços',
-  'Regras',
-  'Aviso do pipeline',
-  'Leituras das conexões',
-];
+const SUBPAGES = ['Projeto', 'Ambientes', 'Serviços', 'Regras', 'Deploys', 'Leituras das conexões'];
 
 describe('grupo Configurações', () => {
   const group = () => within(sectionsNav()).getByRole('button', { name: 'Configurações' });

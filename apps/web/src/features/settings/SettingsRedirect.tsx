@@ -1,9 +1,16 @@
-import { Navigate } from 'react-router';
+import { Navigate, useLocation } from 'react-router';
 import { useProject } from '../projects/ProjectScope';
-import { settingsPath } from './settingsPages';
+import { settingsPath, type SettingsPageSlug } from './settingsPages';
 
-/** Leva à primeira subpágina sem deixar o endereço de origem no histórico (o "Voltar" não volta a ele). */
-export function SettingsRedirect() {
+/**
+ * Leva a uma subpágina sem deixar o endereço de origem no histórico (o "Voltar" não volta a ele).
+ * Com `page`, é o endereço antigo de uma página renomeada: a query segue junto, para o link salvo
+ * abrir o mesmo conteúdo. Sem ela, vale a primeira subpágina.
+ */
+export function SettingsRedirect({ page }: { page?: SettingsPageSlug }) {
   const { slug } = useProject();
-  return <Navigate to={settingsPath(slug)} replace />;
+  const { search } = useLocation();
+  return (
+    <Navigate to={{ pathname: settingsPath(slug, page), search: page ? search : '' }} replace />
+  );
 }

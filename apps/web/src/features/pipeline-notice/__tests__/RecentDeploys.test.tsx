@@ -9,12 +9,12 @@ async function openPage(search = '') {
   seedSession();
   meAnswers(MEMBER);
   projectsBackend([ATLAS]);
-  const app = renderApp(`/p/atlas/configuracoes/aviso-do-pipeline${search}`);
-  await screen.findByRole('heading', { level: 1, name: 'Aviso do pipeline' });
+  const app = renderApp(`/p/atlas/configuracoes/deploys${search}`);
+  await screen.findByRole('heading', { level: 1, name: 'Deploys' });
   return app;
 }
 
-const panel = () => screen.getByRole('region', { name: 'Aviso do pipeline' });
+const panel = () => screen.getByRole('region', { name: 'Deploys' });
 const list = () => within(panel()).getByRole('list', { name: 'Deploys recentes' });
 const branches = () =>
   within(list())
@@ -153,7 +153,7 @@ describe('deploys recentes, por página', () => {
     await waitFor(() => expect(router.state.location.search).toBe('?avisos=3'));
 
     api.deploys.failing.add(7);
-    await act(() => router.navigate('/p/atlas/configuracoes/aviso-do-pipeline?avisos=7'));
+    await act(() => router.navigate('/p/atlas/configuracoes/deploys?avisos=7'));
 
     await within(panel()).findByText('Não foi possível carregar os deploys recentes');
     expect(router.state.location.search).toBe('?avisos=7');
@@ -177,6 +177,22 @@ describe('deploys recentes, por página', () => {
         within(panel()).queryByText('Não foi possível atualizar os deploys recentes'),
       ).not.toBeInTheDocument(),
     );
+  });
+
+  it('o link salvo do endereço antigo abre a mesma página, e o "Voltar" não fica preso', async () => {
+    backend();
+    const { router } = await openPage();
+    await act(() => router.navigate('/p/atlas'));
+    await screen.findByRole('heading', { level: 1, name: /Atlas|Board/ });
+
+    await act(() => router.navigate('/p/atlas/configuracoes/aviso-do-pipeline?avisos=2'));
+
+    await screen.findByRole('heading', { level: 1, name: 'Deploys' });
+    await range('Mostrando 6–10 de 12 deploys');
+    expect(router.state.location.pathname).toBe('/p/atlas/configuracoes/deploys');
+    expect(router.state.location.search).toBe('?avisos=2');
+    await act(() => router.navigate(-1));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/p/atlas'));
   });
 
   it('um deploy só na última página', async () => {

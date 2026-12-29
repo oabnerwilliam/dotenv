@@ -7,7 +7,7 @@ export const SETTINGS_PAGES = [
   { slug: 'ambientes', label: 'Ambientes' },
   { slug: 'servicos', label: 'Serviços' },
   { slug: 'regras', label: 'Regras' },
-  { slug: 'aviso-do-pipeline', label: 'Aviso do pipeline' },
+  { slug: 'deploys', label: 'Deploys' },
   { slug: 'leituras', label: 'Leituras das conexões' },
 ] as const;
 

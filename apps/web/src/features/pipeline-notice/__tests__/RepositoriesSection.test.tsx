@@ -21,12 +21,12 @@ async function openPage(role: 'admin' | 'member' = 'admin') {
   seedSession();
   meAnswers({ ...MEMBER, role });
   projectsBackend([ATLAS]);
-  const app = renderApp('/p/atlas/configuracoes/aviso-do-pipeline');
-  await screen.findByRole('heading', { level: 1, name: 'Aviso do pipeline' });
+  const app = renderApp('/p/atlas/configuracoes/deploys');
+  await screen.findByRole('heading', { level: 1, name: 'Deploys' });
   return app;
 }
 
-const panel = () => screen.getByRole('region', { name: 'Aviso do pipeline' });
+const panel = () => screen.getByRole('region', { name: 'Deploys' });
 const section = async () =>
   within(await within(panel()).findByRole('region', { name: 'Repositórios autorizados' }));
 
@@ -150,7 +150,7 @@ describe('Repositórios autorizados', () => {
 
       await user.click(within(dialog).getByRole('button', { name: 'Remover repositório' }));
 
-      await screen.findByRole('heading', { level: 1, name: 'Aviso do pipeline' });
+      await screen.findByRole('heading', { level: 1, name: 'Deploys' });
       expect(await area.findAllByRole('listitem')).toHaveLength(1);
       expect(area.queryByText('Acme/Atlas-API')).not.toBeInTheDocument();
       expect(backend.calls.removedIds).toEqual(['r1']);

@@ -19,22 +19,17 @@ import { useGenerateToken, usePipelineNotice } from './usePipelineNotice';
 const ROW_CLASS =
   'grid min-h-[52px] items-center gap-1 border-t border-line-subtle py-2 md:grid-cols-[120px_minmax(0,1fr)] md:gap-3';
 
-/** O painel "Aviso do pipeline" das Configurações. */
+/** A página "Deploys" das Configurações. */
 export function PipelineNoticePanel() {
   const query = usePipelineNotice();
   const heading = useRef<HTMLHeadingElement>(null);
 
   return (
     // Com os dados, cada assunto tem o próprio card: a caixa de fora deixa de ser desenhada.
-    <SettingsPanel page="aviso-do-pipeline" headingRef={heading} plain={query.data !== undefined}>
+    <SettingsPanel page="deploys" headingRef={heading} plain={query.data !== undefined}>
       {() => (
         <>
-          <PanelStates
-            query={query}
-            subject="os avisos do pipeline"
-            skeleton="rows"
-            heading={heading}
-          />
+          <PanelStates query={query} subject="os deploys" skeleton="rows" heading={heading} />
           {query.data && <NoticeBody view={query.data} heading={heading} />}
         </>
       )}

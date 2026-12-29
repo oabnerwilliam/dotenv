@@ -45,12 +45,7 @@ describe('rotas de projeto', () => {
       null,
     ],
     ['/p/atlas/configuracoes/regras', 'Regras', '~/projetos/atlas/configuracoes/regras', null],
-    [
-      '/p/atlas/configuracoes/aviso-do-pipeline',
-      'Aviso do pipeline',
-      '~/projetos/atlas/configuracoes/aviso-do-pipeline',
-      null,
-    ],
+    ['/p/atlas/configuracoes/deploys', 'Deploys', '~/projetos/atlas/configuracoes/deploys', null],
     [
       '/p/atlas/configuracoes/leituras',
       'Leituras das conexões',
@@ -66,7 +61,7 @@ describe('rotas de projeto', () => {
     if (command) expect(await screen.findByText(command)).toBeInTheDocument();
   });
 
-  it.each(['projeto', 'ambientes', 'servicos', 'regras', 'aviso-do-pipeline', 'leituras'])(
+  it.each(['projeto', 'ambientes', 'servicos', 'regras', 'deploys', 'leituras'])(
     'a subpágina %s tem um só h1, que nomeia o painel',
     async (page) => {
       openAsMember(`/p/atlas/configuracoes/${page}`);

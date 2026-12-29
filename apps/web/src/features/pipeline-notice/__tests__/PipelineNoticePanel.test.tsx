@@ -19,19 +19,19 @@ async function openPage(role: 'admin' | 'member' = 'admin') {
   seedSession();
   meAnswers({ ...MEMBER, role });
   projectsBackend([ATLAS]);
-  const app = renderApp('/p/atlas/configuracoes/aviso-do-pipeline');
-  await screen.findByRole('heading', { level: 1, name: 'Aviso do pipeline' });
+  const app = renderApp('/p/atlas/configuracoes/deploys');
+  await screen.findByRole('heading', { level: 1, name: 'Deploys' });
   return app;
 }
 
-const panel = () => screen.getByRole('region', { name: 'Aviso do pipeline' });
+const panel = () => screen.getByRole('region', { name: 'Deploys' });
 const cards = () =>
   within(panel())
     .queryAllByRole('heading', { level: 2 })
     .map((heading) => heading.textContent);
 const card = (name: string) => within(within(panel()).getByRole('region', { name }));
 
-describe('painel Aviso do pipeline', () => {
+describe('página Deploys', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it('sem token: explica, mostra o endereço, os avisos vazios e o botão de gerar', async () => {
@@ -98,8 +98,8 @@ describe('painel Aviso do pipeline', () => {
     // Sai da tela e volta.
     await user.click(screen.getAllByRole('link', { name: 'Board' })[0]!);
     await screen.findByRole('heading', { level: 1, name: /Atlas|Board/ });
-    await act(() => router.navigate('/p/atlas/configuracoes/aviso-do-pipeline'));
-    await screen.findByRole('heading', { level: 1, name: 'Aviso do pipeline' });
+    await act(() => router.navigate('/p/atlas/configuracoes/deploys'));
+    await screen.findByRole('heading', { level: 1, name: 'Deploys' });
 
     expect(await within(panel()).findByText('envp_NNNN…')).toBeInTheDocument();
     expect(screen.queryByText(NEW_TOKEN)).not.toBeInTheDocument();
@@ -334,7 +334,7 @@ describe('painel Aviso do pipeline', () => {
       );
       await openPage();
 
-      expect(await within(panel()).findByText('Carregando avisos do pipeline')).toBeInTheDocument();
+      expect(await within(panel()).findByText('Carregando deploys')).toBeInTheDocument();
       expect(cards()).toEqual([]);
       release();
       expect(await within(panel()).findByText('envp_ab12…')).toBeInTheDocument();
@@ -358,7 +358,7 @@ describe('painel Aviso do pipeline', () => {
       const { user } = await openPage();
 
       expect(
-        await within(panel()).findByText('Não foi possível carregar os avisos do pipeline'),
+        await within(panel()).findByText('Não foi possível carregar os deploys'),
       ).toBeInTheDocument();
       expect(cards()).toEqual([]);
       fail = false;
