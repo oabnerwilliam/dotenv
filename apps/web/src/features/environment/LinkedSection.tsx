@@ -49,10 +49,9 @@ function rows(environment: EnvironmentView): Row[] {
                   </span>
                 )}
               </span>
-            ) : (
-              <NotInformed />
-            )
+            ) : null
           }
+          emptyLabel="Adicionar ticket"
           editor={(props) => <TicketEditor {...props} />}
         />
       ),
@@ -69,7 +68,9 @@ function rows(environment: EnvironmentView): Row[] {
           label="status do ticket"
           value={readField(environment, statusKey) as string}
           describe={(value) => value}
-          display={status || <NotInformed />}
+          display={status || null}
+          emptyLabel="Adicionar status"
+          emptyContext="do ticket"
           editor={({ draft, setDraft, sending, invalid, describedBy }) => (
             <Field
               label="Status do ticket"
