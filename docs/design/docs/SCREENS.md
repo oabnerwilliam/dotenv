@@ -879,6 +879,7 @@ Seção nova do painel, abaixo do token e antes de "Deploys recentes": o aviso *
 
 - **Linha da lista:** nome como o admin digitou (mono), a plataforma, uma `Tag` (**"Confirmado"** depois do primeiro aviso válido, **"Aguardando o primeiro aviso"** antes) e "usado há …" ou "ainda não usado"; admin vê "Remover" (laranja, 44px, com `aria-label` citando o repositório).
 - **Formulário:** campo "Repositório" com a dica "No formato dono/nome, por exemplo acme/atlas-api."; o seletor de plataforma só aparece quando há mais de uma. Erros do servidor aparecem no campo. O botão fica desativado enquanto envia (clique duplo envia uma vez).
+- **Atalho "Escolher da conexão"** (fase 4, história 04): `Select` mono acima do campo, como no modal de serviço. Escolher preenche "Repositório" e não autoriza; o campo segue livre. Só aparece para admin, quando a conexão de código do projeto é da plataforma escolhida, não é instalação própria (sem endereço base) e há o que oferecer (o que já está autorizado não entra). Lista que não veio: "Não foi possível ler a lista da conexão agora. Digite o repositório."; lista incompleta: "Há mais repositórios do que os listados. Se não achar o seu, digite."
 - **Trecho:** o seletor "Plataforma do pipeline" ganha "Plataforma A (sem segredo)", com `permissions: id-token: write` e o `project:` já preenchido.
 
 #### Trecho mínimo e o projeto opcional (fase 4, história 03)
