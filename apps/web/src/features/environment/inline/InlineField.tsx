@@ -42,8 +42,12 @@ type InlineFieldProps<T> = {
   label: string;
   /** O valor gravado, como `readField` o lê. */
   value: T;
-  /** O valor na tela, quando fechado. */
+  /** O valor na tela, quando fechado; sem valor, `null`. */
   display: ReactNode;
+  /** O que o botão diz sem valor: "Adicionar Dev". */
+  emptyLabel?: string;
+  /** Completa o nome do botão vazio, só para o leitor de tela: "de batch". */
+  emptyContext?: string;
   /** O valor de outra pessoa, por extenso, no aviso de disputa. */
   describe: (current: T) => string;
   editor: (props: EditorProps<T>) => ReactNode;
@@ -80,6 +84,8 @@ export function InlineField<T>({
   label,
   value,
   display,
+  emptyLabel,
+  emptyContext,
   describe,
   editor,
   compact = false,
@@ -279,8 +285,17 @@ export function InlineField<T>({
         className={cn(VALUE_CLASS, SPACING[compact ? 'compact' : 'normal'])}
       >
         {/* O nome leva o texto que se vê (WCAG 2.5.3): quem usa comando de voz fala o valor. */}
-        <span className="sr-only">Editar {label}: </span>
-        <span className={cn('min-w-0', HINT_CLASS)}>{display}</span>
+        {display ? (
+          <>
+            <span className="sr-only">Editar {label}: </span>
+            <span className={cn('min-w-0', HINT_CLASS)}>{display}</span>
+          </>
+        ) : (
+          <span className={cn('min-w-0 text-fg-muted', HINT_CLASS)}>
+            {emptyLabel}
+            {emptyContext && <span className="sr-only"> {emptyContext}</span>}
+          </span>
+        )}
       </button>
     );
   }

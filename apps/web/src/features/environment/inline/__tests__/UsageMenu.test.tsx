@@ -83,7 +83,7 @@ describe('o status que troca o uso', () => {
 
   it('o Dev digitado ainda aberto é gravado antes, e o uso vai em seguida', async () => {
     const app = await open(BOARD_VEGA);
-    await app.user.click(screen.getByRole('button', { name: /^Editar Dev:/ }));
+    await app.user.click(screen.getByRole('button', { name: 'Adicionar Dev' }));
     await app.user.keyboard('Lia');
 
     await app.user.click(app.trigger);
@@ -138,7 +138,7 @@ describe('o status que troca o uso', () => {
 
   it('a recusa que o Dev desfez não volta quando ele é apagado de novo', async () => {
     const app = await open(BOARD_VEGA);
-    const dev = () => screen.getByRole('button', { name: /^Editar Dev:/ });
+    const dev = () => screen.getByRole('button', { name: /^(Editar Dev:|Adicionar Dev$)/ });
     await app.user.click(app.trigger);
     await app.user.click(option('Em uso'));
     await screen.findByRole('alert');
@@ -150,7 +150,7 @@ describe('o status que troca o uso', () => {
     await app.user.clear(screen.getByRole('combobox', { name: 'Dev' }));
     await app.user.keyboard('{Enter}');
 
-    await waitFor(() => expect(dev()).toHaveAccessibleName(/Não informado/));
+    await waitFor(() => expect(dev()).toHaveAccessibleName('Adicionar Dev'));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
