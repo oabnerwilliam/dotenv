@@ -1,58 +1,159 @@
 // Decide o que rodar localmente a partir dos arquivos alterados. Não executa nada.
+// O local roda só os testes das pastas alteradas, sem seguir imports: quem consome o que mudou é
+// testado no CI, que roda tudo.
 
-// O recorte por diff não enxerga estes arquivos: quando mudam, vale rodar tudo. O `shared` é
-// consumido pelo `dist`, não por import direto; os demais mudam o ambiente de todos os testes ou
-// não estão no grafo de imports de nenhum teste (configs, setup, apoio dos testes de integração).
-const RUN_EVERYTHING = [
-  /^packages\/shared\//,
-  /^pnpm-lock\.yaml$/,
-  /^pnpm-workspace\.yaml$/,
-  /(^|\/)package\.json$/,
-  /(^|\/)tsconfig[^/]*\.json$/,
-  /(^|\/)[^/]*\.config\.[a-z]+$/,
-  /(^|\/)nest-cli\.json$/,
-  /^apps\/api\/prisma\//,
-  /^apps\/api\/test\/support\//,
-  /^apps\/web\/src\/test\//,
-  /^supabase\//,
+// Os testes de integração ficam em `apps/api/test/`, fora das pastas do código. Aqui está quais
+// cobrem cada pasta de `apps/api/src/`. O teste do script falha se um arquivo ficar de fora.
+export const INTEGRATION_BY_FOLDER = {
+  adapters: ['connections', 'deploy-reader', 'import', 'tickets'],
+  auth: ['auth', 'identity', 'team-guard'],
+  board: ['board', 'board-perf'],
+  common: ['errors'],
+  connections: ['connections', 'project-connections'],
+  'deploy-reader': ['deploy-reader', 'feature-branch'],
+  environments: [
+    'environments',
+    'environment-edit',
+    'reservations',
+    'blocks',
+    'use-environment',
+    'expiration',
+  ],
+  events: ['events'],
+  health: ['health'],
+  history: ['history'],
+  import: ['import'],
+  join: ['join-requests', 'received-invites'],
+  me: ['me'],
+  members: ['members', 'members-resilience'],
+  'merge-release': ['merge-release', 'feature-branch'],
+  'pipeline-notice': [
+    'pipeline-notice',
+    'pipeline-identity',
+    'deploy-observations',
+    'reserved-deploy',
+  ],
+  prisma: ['db', 'rls'],
+  'project-services': ['project-services', 'settings-locks'],
+  projects: ['projects', 'project-connections', 'project-repositories'],
+  refresh: ['refresh'],
+  rules: ['rules'],
+  team: ['team', 'team-leave'],
+  tickets: ['tickets', 'ticket-link', 'ticket-reading', 'ticket-sync'],
+};
+
+// Barato e olha o repositório inteiro, o que o recorte por pasta não pegaria.
+const NEUTRALITY = 'packages/shared/src/__tests__/neutralidade.test.ts';
+const LOW_MEMORY = 4 * 1024 ** 3;
+
+const TEST_FILE = /\.(test|spec|int-spec)\.tsx?$/;
+const SOURCE = /^(apps\/api|apps\/web|packages\/shared)\/src\//;
+const DATABASE = /^(apps\/api\/prisma|supabase)\//;
+
+// Mudam o ambiente de muitos testes de uma vez. Localmente não puxam nenhum: só o aviso.
+const NOTICES = [
+  {
+    label: 'config alterada',
+    patterns: [
+      /^pnpm-lock\.yaml$/,
+      /^pnpm-workspace\.yaml$/,
+      /(^|\/)package\.json$/,
+      /(^|\/)tsconfig[^/]*\.json$/,
+      /(^|\/)[^/]*\.config\.[a-z]+$/,
+      /(^|\/)nest-cli\.json$/,
+    ],
+  },
+  {
+    label: 'apoio de teste alterado',
+    patterns: [/^apps\/api\/test\/(?!.*\.int-spec\.ts$)/, /^apps\/web\/src\/test\//],
+  },
+  { label: 'apoio do e2e alterado', patterns: [/^e2e\/support\//] },
 ];
 
-// Apoio do e2e que nenhum spec importa de forma que o recorte enxergue: mudou, roda todos.
-const E2E_EVERYTHING = [
-  /^e2e\/support\//,
-  /^playwright\.config\./,
-  /^apps\/api\/test\/support\//,
-  /^tsconfig\.e2e\.json$/,
-];
-
-const HEALTH = 'e2e/health.spec.ts';
+const matches = (file, patterns) => patterns.some((re) => re.test(file));
 
 /**
- * @param {{ changedFiles: string[], e2eSpecs: string[], all: boolean }} input
+ * @param {{ changedFiles: string[], e2eSpecs: string[], all: boolean,
+ *   testFiles: string[], freeMemory: number }} input
+ *   `testFiles`: os testes que existem no disco; `freeMemory`: bytes livres.
  * @returns {{
  *   lint: true, typecheck: true, build: true,
- *   unit: 'all' | { api: boolean, web: boolean, infra: boolean },
- *   e2e: 'all' | string[] | null
+ *   unit: 'all' | { api: string[], web: string[], shared: string[] },
+ *   docker: ('api' | 'web')[], infra: boolean, scripts: boolean,
+ *   maxWorkers: 3 | null, e2e: 'all' | string[] | null, notes: string[]
  * }}
  */
-export function planGates({ changedFiles, e2eSpecs, all }) {
-  const everything = all || changedFiles.some((f) => RUN_EVERYTHING.some((re) => re.test(f)));
-  const unit = everything
-    ? 'all'
-    : {
-        api: changedFiles.some((f) => f.startsWith('apps/api/')),
-        web: changedFiles.some((f) => f.startsWith('apps/web/')),
-        // Os testes dos workflows do Build e do Deploy moram em `infra`.
-        infra: changedFiles.some((f) => /^(infra|\.github\/workflows)\//.test(f)),
-      };
+export function planGates({ changedFiles, e2eSpecs, all, testFiles, freeMemory }) {
+  const always = {
+    lint: true,
+    typecheck: true,
+    build: true,
+    maxWorkers: freeMemory < LOW_MEMORY ? 3 : null,
+  };
+  // O `pnpm test` do `--all` já inclui os scripts das imagens, da montagem e do recorte.
+  if (all) {
+    return {
+      ...always,
+      unit: 'all',
+      docker: [],
+      infra: false,
+      scripts: false,
+      e2e: 'all',
+      notes: [],
+    };
+  }
+
+  const existing = new Set(testFiles);
+  const selected = new Set([NEUTRALITY]);
+  const untested = new Set();
+  const select = (files) => files.filter((f) => existing.has(f)).forEach((f) => selected.add(f));
+  const integration = (area) =>
+    (INTEGRATION_BY_FOLDER[area] ?? []).map((name) => `apps/api/test/${name}.int-spec.ts`);
+
+  for (const file of changedFiles) {
+    if (DATABASE.test(file)) select(integration('prisma'));
+    // Um teste entra sozinho. Apagado ou renomeado, não está em `existing` e fica de fora.
+    if (TEST_FILE.test(file)) {
+      select([file]);
+      continue;
+    }
+    if (!SOURCE.test(file) || NOTICES.some(({ patterns }) => matches(file, patterns))) continue;
+
+    const folder = file.slice(0, file.lastIndexOf('/')).replace(/\/__tests__(\/.*)?$/, '');
+    const unit = testFiles.filter((t) => t.startsWith(`${folder}/__tests__/`));
+    const api = integration(file.match(/^apps\/api\/src\/([^/]+)\//)?.[1]);
+    if (unit.length === 0 && api.length === 0) untested.add(folder);
+    select([...unit, ...api]);
+  }
+
+  const inside = (prefix) => [...selected].filter((f) => f.startsWith(prefix)).sort();
+
+  const notes = NOTICES.flatMap(({ label, patterns }) => {
+    const files = changedFiles.filter((f) => matches(f, patterns));
+    return files.length > 0 ? [`${label} (sem teste local extra): ${files.join(', ')}`] : [];
+  });
+  if (untested.size > 0) notes.push(`sem teste próprio: ${[...untested].sort().join(', ')}`);
 
   // Specs que a própria história mudou entram sozinhos, além dos passados à mão.
-  const changedSpecs = changedFiles.filter((f) => /^e2e\/[^/]+\.spec\.ts$/.test(f));
+  const changedSpecs = changedFiles.filter(
+    (f) => /^e2e\/[^/]+\.spec\.ts$/.test(f) && existing.has(f),
+  );
   const specs = [...new Set([...e2eSpecs, ...changedSpecs])];
 
-  let e2e = null;
-  if (all || changedFiles.some((f) => E2E_EVERYTHING.some((re) => re.test(f)))) e2e = 'all';
-  else if (specs.length > 0) e2e = [...new Set([...specs, HEALTH])];
-
-  return { lint: true, typecheck: true, build: true, unit, e2e };
+  return {
+    ...always,
+    unit: {
+      api: inside('apps/api/'),
+      web: inside('apps/web/'),
+      shared: inside('packages/shared/'),
+    },
+    docker: ['api', 'web'].filter((app) =>
+      changedFiles.some((f) => f.startsWith(`apps/${app}/docker/`)),
+    ),
+    // Os testes dos workflows do Build e do Deploy moram em `infra`.
+    infra: changedFiles.some((f) => /^(infra|\.github\/workflows)\//.test(f)),
+    scripts: changedFiles.some((f) => /^(scripts|\.claude\/hooks)\//.test(f)),
+    e2e: specs.length > 0 ? specs : null,
+    notes,
+  };
 }
