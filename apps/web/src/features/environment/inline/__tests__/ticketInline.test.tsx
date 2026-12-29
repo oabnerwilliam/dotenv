@@ -19,6 +19,10 @@ const LINKED: EnvironmentView = {
   ticket: { key: 'AC-88', title: 'Pagamento recorrente', status: 'Em teste', origin: 'tracker' },
 };
 
+// O botão do campo fechado, preenchido ou vazio.
+const TICKET = /^(Editar ticket:|Adicionar ticket$)/;
+const STATUS = /^(Editar status do ticket:|Adicionar status do ticket$)/;
+
 async function open(environment: EnvironmentView) {
   const board = boardBackend([environment]);
   membersBackend();
@@ -29,7 +33,7 @@ async function open(environment: EnvironmentView) {
   projectsBackend([ATLAS]);
   const app = renderApp(`/p/atlas/ambientes/${environment.slug}`);
   const dialog = await screen.findByRole('dialog', { name: `Ambiente ${environment.name}` });
-  await within(dialog).findByRole('button', { name: /^Editar ticket:/ });
+  await within(dialog).findByRole('button', { name: TICKET });
   const heading = () => within(dialog).getByRole('heading', { name: 'Detalhes' });
   /** Sair do campo: um clique em algo que não é controle. */
   const leave = () => app.user.click(heading());
@@ -37,9 +41,9 @@ async function open(environment: EnvironmentView) {
 }
 
 const button = (name: string) => screen.getByRole('button', { name });
-const ticketValue = () => screen.getByRole('button', { name: /^Editar ticket:/ });
-const statusValue = () => screen.getByRole('button', { name: /^Editar status do ticket:/ });
-const queryStatusValue = () => screen.queryByRole('button', { name: /^Editar status do ticket:/ });
+const ticketValue = () => screen.getByRole('button', { name: TICKET });
+const statusValue = () => screen.getByRole('button', { name: STATUS });
+const queryStatusValue = () => screen.queryByRole('button', { name: STATUS });
 const title = () => screen.getByRole('textbox', { name: 'Título' });
 const key = () => screen.findByRole('combobox', { name: 'Chave' });
 
@@ -57,12 +61,31 @@ describe('ticket', () => {
 
   it('um ambiente sem ticket abre o editor vazio', async () => {
     const app = await open(BOARD_VEGA);
-    expect(ticketValue()).toHaveAccessibleName(/Não informado/);
+    expect(ticketValue()).toHaveAccessibleName('Adicionar ticket');
+    expect(statusValue()).toHaveTextContent(/^Adicionar status do ticket$/);
 
     await app.user.click(ticketValue());
 
     expect(await key()).toHaveValue('');
     expect(title()).toHaveValue('');
+  });
+
+  it('só com o título, não está vazio', async () => {
+    await open({
+      ...BOARD_HYDRA,
+      ticket: { key: null, title: 'Filtros novos', status: null, origin: 'manual' },
+    });
+
+    expect(ticketValue()).toHaveAccessibleName('Editar ticket: Filtros novos');
+  });
+
+  it('só com a chave, não está vazio', async () => {
+    await open({
+      ...BOARD_HYDRA,
+      ticket: { key: 'AC-88', title: null, status: null, origin: 'manual' },
+    });
+
+    expect(ticketValue()).toHaveAccessibleName('Editar ticket: AC-88');
   });
 
   it('escolher na busca salva ligado, na hora', async () => {
@@ -142,8 +165,8 @@ describe('ticket', () => {
 
     await app.leave();
 
-    await waitFor(() => expect(ticketValue()).toHaveAccessibleName(/Não informado/));
-    expect(statusValue()).toHaveAccessibleName(/Não informado/);
+    await waitFor(() => expect(ticketValue()).toHaveAccessibleName('Adicionar ticket'));
+    expect(statusValue()).toHaveAccessibleName('Adicionar status do ticket');
   });
 
   it('ligado, abre com o foco em "Digitar à mão", e o Esc desfaz só o campo', async () => {
@@ -239,6 +262,14 @@ describe('status do ticket', () => {
     await app.user.click(statusValue());
 
     expect(screen.getByRole('textbox', { name: 'Status do ticket' })).toHaveValue('');
+  });
+
+  it('ligado e sem status, não convida a adicionar', async () => {
+    const app = await open({ ...LINKED, ticket: { ...LINKED.ticket!, status: null } });
+
+    expect(queryStatusValue()).not.toBeInTheDocument();
+    const note = within(app.dialog).getByText('Vem do gerenciador de tarefas.');
+    expect(note.closest('dd')).toHaveTextContent('Não informado');
   });
 
   it('ligado ao gerenciador, é só leitura e diz de onde vem', async () => {

@@ -103,7 +103,8 @@ export function DetailsPanel({ environment, onChanged }: DetailsPanelProps) {
                   field={{ kind }}
                   label={role}
                   value={who?.name ?? ''}
-                  display={who ? person(who.name) : <NotInformed />}
+                  display={who ? person(who.name) : null}
+                  emptyLabel={`Adicionar ${role}`}
                   describe={(name) => name}
                   editor={({ draft, seen, setDraft, pick, sending, invalid, describedBy }) => (
                     <PersonField

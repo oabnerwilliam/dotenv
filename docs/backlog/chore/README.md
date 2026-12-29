@@ -33,6 +33,7 @@ Quando um item nasce de uma ideia ainda sem plano, entra como **esqueleto de pla
 | [23 Liberação por merge: bloquear sem conexão e explicar](23-liberacao-por-merge-sem-conexao.md) | fix | a planejar |
 | [24 Explicar os campos de ambiente e de serviço](24-campos-de-ambiente-e-servico.md) | chore (só front) | a planejar |
 | [25 Testes locais só o necessário](25-testes-locais-so-o-necessario.md) | chore (processo) | concluída |
+| [26 "Adicionar …" nos campos vazios do modal](26-adicionar-nos-campos-vazios.md) | chore (só front) | concluída |
 
 ## Relações entre os itens
 

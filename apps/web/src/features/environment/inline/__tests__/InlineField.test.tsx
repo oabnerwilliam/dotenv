@@ -22,12 +22,13 @@ async function open(environment: EnvironmentView = BOARD_HYDRA) {
   projectsBackend([ATLAS]);
   const app = renderApp(`/p/atlas/ambientes/${environment.slug}`);
   const dialog = await screen.findByRole('dialog', { name: `Ambiente ${environment.name}` });
-  await within(dialog).findByRole('button', { name: /^Editar Dev:/ });
+  await within(dialog).findByRole('button', { name: /^(Editar Dev:|Adicionar Dev$)/ });
   return { ...app, board, dialog };
 }
 
+/** O botão do campo fechado, preenchido ou vazio. */
 const value = (name: 'Dev' | 'QA') =>
-  screen.getByRole('button', { name: new RegExp(`^Editar ${name}:`) });
+  screen.getByRole('button', { name: new RegExp(`^(Editar ${name}:|Adicionar ${name}$)`) });
 const input = (name: 'Dev' | 'QA') => screen.getByRole('combobox', { name });
 const queryInput = (name: 'Dev' | 'QA') => screen.queryByRole('combobox', { name });
 const button = (name: string) => screen.getByRole('button', { name });
@@ -75,6 +76,28 @@ describe('abrir', () => {
 
     expect(input('QA')).toHaveFocus();
     expect(input('QA')).toHaveValue('');
+  });
+
+  it('sem valor, o botão convida a adicionar, sem travessão', async () => {
+    const app = await open(BOARD_VEGA);
+
+    const empty = button('Adicionar Dev');
+
+    expect(empty).toHaveTextContent(/^Adicionar Dev$/);
+    expect(empty.closest('dd')).not.toHaveTextContent(/—|Não informado/);
+    await app.user.click(empty);
+    expect(input('Dev')).toHaveFocus();
+  });
+
+  it('apagar o valor volta ao convite, com o foco nele', async () => {
+    const app = await open();
+    await app.user.click(value('Dev'));
+    await app.user.clear(input('Dev'));
+
+    await app.user.keyboard('{Enter}');
+
+    await waitFor(() => expect(button('Adicionar Dev')).toHaveFocus());
+    expect(app.board.edits[0]!.devName).toBeFalsy();
   });
 });
 

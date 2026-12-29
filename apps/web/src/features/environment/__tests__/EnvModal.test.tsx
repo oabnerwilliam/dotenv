@@ -93,8 +93,8 @@ afterEach(() => {
   });
 });
 
-/** Só o travessão: sem valor nem origem. Num campo editável, o nome do botão vem antes. */
-const EMPTY = /^(Editar [^:]+: )?—Não informado$/;
+/** Só o travessão: um dado que não se edita aqui, sem valor nem origem. */
+const EMPTY = /^—Não informado$/;
 
 describe('abrir e fechar o modal', () => {
   it('link direto abre o modal, com o board montado atrás e o foco em "Fechar"', async () => {
@@ -733,7 +733,7 @@ describe('o conteúdo do modal', () => {
       'Validar os filtros antes da demonstração. Manual',
     );
     // Vazio não tem origem.
-    expect(app.linked('Status do ticket').textContent).toMatch(EMPTY);
+    expect(app.linked('Status do ticket').textContent).toBe('Adicionar status do ticket');
     expect(app.detailLabels()).toEqual([
       'Dev',
       'QA',
@@ -801,7 +801,7 @@ describe('o conteúdo do modal', () => {
     expect(app.detail('Previsão').textContent).toBe('—Não informado');
   });
 
-  it('ticket, pessoas, branch e deploy vazios mostram "—"', async () => {
+  it('vazio, o que se edita convida a adicionar e o resto mostra "—"', async () => {
     const app = await openDirect({
       ...BOARD_VEGA,
       services: boardServices([null, null, null]),
@@ -810,15 +810,18 @@ describe('o conteúdo do modal', () => {
       consistency: null,
     });
 
-    for (const label of ['Ticket', 'Status do ticket', 'Branch']) {
-      expect(app.linked(label).textContent).toMatch(EMPTY);
-    }
+    expect(app.linked('Ticket').textContent).toBe('Adicionar ticket');
+    expect(app.linked('Status do ticket').textContent).toBe('Adicionar status do ticket');
+    // A branch de referência vem do serviço: aqui é só leitura.
+    expect(app.linked('Branch').textContent).toMatch(EMPTY);
     const row = app.section('Serviços').getByRole('rowheader', { name: 'ui' }).closest('tr')!;
-    expect(within(row).getAllByText('Não informado')).toHaveLength(2);
+    expect(within(row).getByRole('button', { name: 'Adicionar branch de ui' })).toBeInTheDocument();
+    // Sem branch, só a data fica com o travessão.
+    expect(within(row).getAllByText('Não informado')).toHaveLength(1);
     expect(within(row).queryByText('Manual')).not.toBeInTheDocument();
-    for (const label of ['Dev', 'QA', 'Último deploy']) {
-      expect(app.detail(label).textContent).toMatch(EMPTY);
-    }
+    expect(app.detail('Dev').textContent).toBe('Adicionar Dev');
+    expect(app.detail('QA').textContent).toBe('Adicionar QA');
+    expect(app.detail('Último deploy').textContent).toMatch(EMPTY);
   });
 
   it('serviço sem branch diz "sem branch" na coluna de consistência', async () => {

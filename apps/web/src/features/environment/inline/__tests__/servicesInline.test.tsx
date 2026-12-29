@@ -26,10 +26,12 @@ async function open(environment: EnvironmentView = BOARD_HYDRA) {
   return { ...app, board, dialog, table, sent };
 }
 
-const branchValue = () => screen.getByRole('button', { name: /^Editar branch de batch:/ });
-const dateValue = () => screen.getByRole('button', { name: /^Editar data de deploy de batch:/ });
-const queryDateValue = () =>
-  screen.queryByRole('button', { name: /^Editar data de deploy de batch:/ });
+// O botão do campo fechado, preenchido ou vazio.
+const BRANCH = /^(Editar branch de batch:|Adicionar branch de batch$)/;
+const DATE = /^(Editar data de deploy de batch:|Adicionar data de deploy de batch$)/;
+const branchValue = () => screen.getByRole('button', { name: BRANCH });
+const dateValue = () => screen.getByRole('button', { name: DATE });
+const queryDateValue = () => screen.queryByRole('button', { name: DATE });
 const branchInput = () => screen.getByRole('textbox', { name: 'Branch de batch' });
 const dateInput = () =>
   screen.getByLabelText('Deploy de batch (horário local)') as HTMLInputElement;
@@ -86,7 +88,7 @@ describe('branch', () => {
 
     await app.user.keyboard('{Enter}');
 
-    await waitFor(() => expect(branchValue()).toHaveAccessibleName(/Não informado/));
+    await waitFor(() => expect(branchValue()).toHaveAccessibleName('Adicionar branch de batch'));
     expect(app.sent().branch).toBeNull();
     expect(queryDateValue()).not.toBeInTheDocument();
   });
@@ -109,6 +111,9 @@ describe('branch', () => {
       services: boardServices(['main', 'main', null]),
     });
     expect(queryDateValue()).not.toBeInTheDocument();
+    expect(branchValue()).toHaveAccessibleName('Adicionar branch de batch');
+    // Sem branch, a data não se edita: fica o travessão.
+    expect(within(row()).getByText('Não informado')).toBeInTheDocument();
 
     await app.user.click(branchValue());
 
@@ -117,6 +122,20 @@ describe('branch', () => {
 });
 
 describe('data de deploy', () => {
+  it('com branch e sem data, convida a adicionar', async () => {
+    const app = await open({
+      ...BOARD_HYDRA,
+      services: boardServices(['main', 'main', 'main'], null),
+    });
+
+    expect(dateValue()).toHaveAccessibleName('Adicionar data de deploy de batch');
+    expect(dateValue()).toHaveTextContent(/^Adicionar data de deploy de batch$/);
+    await app.user.click(dateValue());
+
+    expect(dateInput()).toHaveFocus();
+    expect(dateInput()).toHaveValue('');
+  });
+
   it('mostra e grava no horário local', async () => {
     const app = await open();
 

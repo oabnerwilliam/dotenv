@@ -52,7 +52,8 @@ export function ServicesTable({ environment, onChanged }: ServicesTableProps) {
             <colgroup>
               <col className="w-[72px] md:w-24" />
               <col />
-              <col className="w-[76px] md:w-[104px]" />
+              {/* 88px: menos que isso, o "Adicionar" da data sem valor quebra no meio. */}
+              <col className="w-[88px] md:w-[104px]" />
               {/* A partir de 1024px cabe o texto da situação; antes, só o ícone. */}
               {consistency && <col className="w-[34px] md:w-10 lg:w-[110px]" />}
             </colgroup>
@@ -140,7 +141,9 @@ function Row({ environment, onChanged, service, now, checked, diverges }: RowPro
             compact
             onEditingChange={open('branch')}
             describe={(value) => value}
-            display={branch ? <span className="font-mono">{branch}</span> : <NotInformed />}
+            display={branch ? <span className="font-mono">{branch}</span> : null}
+            emptyLabel="Adicionar branch"
+            emptyContext={`de ${name}`}
             editor={({ draft, setDraft, sending, invalid, describedBy }) => (
               <Field
                 label={`Branch de ${name}`}
@@ -199,10 +202,10 @@ function Row({ environment, onChanged, service, now, checked, diverges }: RowPro
                 <time dateTime={deployedAt} title={when(deployedAt)}>
                   {tempoRelativo(new Date(deployedAt), now)}
                 </time>
-              ) : (
-                <NotInformed />
-              )
+              ) : null
             }
+            emptyLabel="Adicionar data"
+            emptyContext={`de deploy de ${name}`}
             editor={({ draft, setDraft, sending, invalid, describedBy }) => (
               <Field
                 label={`Deploy de ${name} (horário local)`}

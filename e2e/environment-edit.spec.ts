@@ -357,4 +357,29 @@ test('em 1280px e 375px, o modal (em repouso, editando, com erro, na disputa e c
   await value(page, 'uso').click();
   await expect(page.getByRole('menu', { name: 'Uso' })).toBeVisible();
   await expectAccessibleScreen(page, 'menu do uso');
+
+  // Campos vazios (chore 26), sem a coluna "Situação": é quando a do "Deploy" fica mais estreita.
+  await withTestDb(async (client) => {
+    await client.query('UPDATE projects SET validate_consistency = false');
+    await client.query(
+      'UPDATE environments SET ticket_key = NULL, ticket_title = NULL, ticket_status = NULL, dev_name = NULL, qa_name = NULL',
+    );
+    await client.query(`UPDATE environment_services SET deployed_at = NULL`);
+    await client.query(
+      `DELETE FROM environment_services WHERE service_id IN (SELECT id FROM services WHERE name = 'ui')`,
+    );
+  });
+  await page.reload();
+  await expect(button(page, 'Adicionar Dev')).toBeVisible();
+  await expect(button(page, 'Adicionar branch de ui')).toBeVisible();
+  // Deixa a janela em 375px.
+  await expectAccessibleScreen(page, 'campos vazios');
+  const lines = await button(page, 'Adicionar data de deploy de batch').evaluate((element) => {
+    const range = document.createRange();
+    const text = element.querySelector('span')!.firstChild!;
+    range.setStart(text, 0);
+    range.setEnd(text, 'Adicionar'.length);
+    return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+  });
+  expect(lines, '"Adicionar" não quebra no meio').toBe(1);
 });
