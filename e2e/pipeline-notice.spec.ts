@@ -345,6 +345,77 @@ test('os repositórios autorizados cabem em desktop e em 375px, com alvos de 44p
   }
 });
 
+// A plataforma não existe no teste: a lista de repositórios da conexão é interceptada.
+test('escolher da conexão preenche o repositório, só com o teclado, em desktop e 375px', async ({
+  page,
+}) => {
+  // Duas voltas, com varredura de acessibilidade em cada uma: passa dos 30 s do padrão.
+  test.slow();
+  await createTeam(page);
+  // A conexão tem de ser da plataforma que identifica o pipeline, e o teste não escreve o nome
+  // dela: autoriza um repositório e lê do banco o que a tela gravou.
+  await openPanel(page);
+  await page.getByRole('textbox', { name: 'Repositório' }).fill('Acme/Atlas-Semente');
+  await button(page, 'Autorizar repositório').click();
+  await expect(repositories(page).getByRole('listitem')).toHaveCount(1);
+  await withTestDb(async (client) => {
+    await client.query(`
+      WITH c AS (
+        INSERT INTO connections (id, team_id, kind, provider, name, credential_cipher)
+        SELECT gen_random_uuid(), team_id, 'code', provider, 'Código da Acme', 'x'
+        FROM ingest_repositories
+        RETURNING id
+      )
+      UPDATE projects SET code_connection_id = (SELECT id FROM c)`);
+  });
+  // O nome longo primeiro: é o escolhido na primeira volta, a de 375px, onde a largura aperta.
+  const names = [`servico-${'com-nome-bem-longo-'.repeat(3)}api`, 'atlas-ui', 'atlas-server'];
+  await page.route('http://localhost:3333/projects/atlas/repositories', (route) =>
+    route.fulfill({
+      headers: { 'access-control-allow-origin': 'http://localhost:5173' },
+      json: {
+        repositories: names.map((name) => ({
+          externalId: `acme/${name}`,
+          name,
+          url: `https://code.acme.example/acme/${name}`,
+          defaultBranch: 'main',
+        })),
+        complete: true,
+      },
+    }),
+  );
+
+  for (const { name, size } of [...VIEWPORTS].reverse()) {
+    await page.setViewportSize(size);
+    await openPanel(page);
+    const area = repositories(page);
+    const picker = area.getByRole('combobox', { name: 'Escolher da conexão' });
+    const field = area.getByRole('textbox', { name: 'Repositório' });
+    await picker.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('option').first()).toBeVisible();
+    await page.screenshot({ path: `test-results/homologacao/escolher-da-conexao-${name}.png` });
+    await page.keyboard.press('Enter');
+    await expect(field).not.toHaveValue('');
+    await expect(picker).toBeFocused();
+    await expectAccessibleScreen(page, `escolher da conexão, ${name}`);
+    // A conferência acima passa pelos dois tamanhos e termina no menor.
+    await page.setViewportSize(size);
+    await expectNoHorizontalScroll(page, `escolher da conexão, ${name}`);
+    await expectTargetSizes(area, `escolher da conexão, ${name}`);
+    await area.screenshot({ path: `test-results/homologacao/repositorio-escolhido-${name}.png` });
+
+    // Autorizado, o repositório sai da lista.
+    const chosen = await field.inputValue();
+    await field.press('Enter');
+    await expect(area.getByRole('listitem').filter({ hasText: chosen })).toBeVisible();
+    await picker.click();
+    await expect(page.getByRole('option').first()).toBeVisible();
+    await expect(page.getByRole('option', { name: chosen, exact: true })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+  }
+});
+
 /** `count` deploys no projeto Atlas, `feat/ABC-1` o mais antigo, um por minuto depois de `from`. */
 async function seedDeploys(count: number, from = 0) {
   await withTestDb(async (client) => {
