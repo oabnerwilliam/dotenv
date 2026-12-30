@@ -2,7 +2,8 @@ import type { EnvironmentView } from '@env/shared';
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { BOARD_HYDRA } from '../../../test/board';
-import { ConsistencyLabel, DivergenceNote } from '../ConsistencyLabel';
+import { ConsistencyLabel } from '../ConsistencyLabel';
+import { DivergenceNote } from '../DivergenceNote';
 
 const NAMES = ['ui', 'server', 'batch', 'menu', 'jobs', 'mail'];
 

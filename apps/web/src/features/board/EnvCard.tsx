@@ -12,8 +12,9 @@ import { Avatar } from '../../components/ui/Avatar';
 import { NotInformed } from '../../components/ui/NotInformed';
 import { Tag } from '../../components/ui/Tag';
 import { dataHora, tempoRelativo } from '../../lib/tempo';
-import { ConsistencyLabel, DivergenceNote } from './ConsistencyLabel';
-import { TicketNoticeLine } from './TicketNotice';
+import { ConsistencyLabel } from './ConsistencyLabel';
+import { DivergenceNote } from './DivergenceNote';
+import { TicketNoticeLine } from './TicketNoticeLine';
 
 /** Vai no `state` da navegação: fechar o modal aberto por um card é voltar no histórico. */
 export const FROM_CARD = { fromCard: true };
