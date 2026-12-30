@@ -14,7 +14,8 @@ import { Controller, useForm, useWatch, type Resolver } from 'react-hook-form';
 import { Field } from '../../components/ui/Field';
 import { Select } from '../../components/ui/Select';
 import { useModalClose } from '../../components/ui/useModalClose';
-import { FormModal, useModalSubmit } from '../settings/FormModal';
+import { FormModal } from '../settings/components/FormModal';
+import { useModalSubmit } from '../settings/hooks/useModalSubmit';
 import { useProviders, useSaveConnection } from './useConnections';
 
 /** O que está digitado, antes de o schema aparar os textos e trocar o vazio por `null`. */

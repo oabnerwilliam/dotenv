@@ -17,7 +17,7 @@ import { applyApiErrors } from '../../lib/forms';
 import { tempoRelativo } from '../../lib/tempo';
 import { useConnections } from '../connections/useConnections';
 import { useProjectConnections } from '../projects/useProjectConnections';
-import { useRepositories } from '../settings/useRepositories';
+import { useRepositories } from '../settings/hooks/useRepositories';
 import { CopyButton } from './CopyButton';
 import { RemoveRepositoryModal } from './RemoveRepositoryModal';
 import { useAddRepository } from './usePipelineNotice';

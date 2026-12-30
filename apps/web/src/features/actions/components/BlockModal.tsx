@@ -4,7 +4,7 @@ import { EnvName } from '../../../components/env/EnvName';
 import { Field } from '../../../components/ui/Field';
 import { Select } from '../../../components/ui/Select';
 import { fromLocalInput, toLocalInput } from '../../../lib/tempo';
-import { FormModal } from '../../settings/FormModal';
+import { FormModal } from '../../settings/components/FormModal';
 import { useBlockModal } from '../hooks/useBlockModal';
 import { REASON_OPTIONS } from '../utils/constants';
 import type { ActionModalProps } from '../utils/types';

@@ -1,4 +1,4 @@
-import { SettingsLink } from '../../settings/SettingsLink';
+import { SettingsLink } from '../../settings/components/SettingsLink';
 
 /** Projeto sem serviços: o caminho até o cadastro, como link (aqui não há edição a perder). */
 export const NoServices = () => (

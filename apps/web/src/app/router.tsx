@@ -3,8 +3,9 @@ import { lazy, Suspense, type ReactNode } from 'react';
 import { Navigate, Outlet, type RouteObject } from 'react-router';
 import { BoardPage } from '../features/board/ui/BoardPage';
 import { ProjectScope } from '../features/projects/ProjectScope';
-import { SettingsRedirect } from '../features/settings/SettingsRedirect';
-import { type SettingsPageSlug, SETTINGS_PAGES } from '../features/settings/settingsPages';
+import { SettingsRedirect } from '../features/settings/components/SettingsRedirect';
+import { SETTINGS_PAGES } from '../features/settings/utils/constants';
+import type { SettingsPageSlug } from '../features/settings/utils/types';
 import { AuthCallbackPage } from '../pages/AuthCallbackPage';
 import { HomePage } from '../pages/HomePage';
 import { LoginPage } from '../pages/LoginPage';
@@ -32,7 +33,7 @@ const CreateTeamPage = lazyPage(() =>
   import('../pages/CreateTeamPage').then((m) => m.CreateTeamPage),
 );
 const EnvironmentsPanel = lazyPage(() =>
-  import('../features/settings/EnvironmentsPanel').then((m) => m.EnvironmentsPanel),
+  import('../features/settings/ui/EnvironmentsPanel').then((m) => m.EnvironmentsPanel),
 );
 const HistoryPage = lazyPage(() =>
   import('../features/history/HistoryPage').then((m) => m.HistoryPage),
@@ -48,10 +49,10 @@ const ProjectPanel = lazyPage(() =>
   import('../features/projects/ProjectPanel').then((m) => m.ProjectPanel),
 );
 const RulesPanel = lazyPage(() =>
-  import('../features/settings/RulesPanel').then((m) => m.RulesPanel),
+  import('../features/settings/ui/RulesPanel').then((m) => m.RulesPanel),
 );
 const ServicesPanel = lazyPage(() =>
-  import('../features/settings/ServicesPanel').then((m) => m.ServicesPanel),
+  import('../features/settings/ui/ServicesPanel').then((m) => m.ServicesPanel),
 );
 const StatusPage = lazyPage(() => import('../pages/StatusPage').then((m) => m.StatusPage));
 const TeamOverviewPage = lazyPage(() =>

@@ -1,6 +1,6 @@
 import { EnvName } from '../../../components/env/EnvName';
 import { Field } from '../../../components/ui/Field';
-import { FormModal } from '../../settings/FormModal';
+import { FormModal } from '../../settings/components/FormModal';
 import { useReleaseModal } from '../hooks/useReleaseModal';
 import type { ActionModalProps } from '../utils/types';
 

@@ -2,8 +2,8 @@ import type { DeployReadingReason, TicketReading } from '@env/shared';
 import type { RefObject } from 'react';
 import { Tag } from '../../components/ui/Tag';
 import { tempoRelativo } from '../../lib/tempo';
-import { SettingsLink } from '../settings/SettingsLink';
-import { PanelStates } from '../settings/SettingsStates';
+import { SettingsLink } from '../settings/components/SettingsLink';
+import { PanelStates } from '../settings/components/PanelStates';
 import { RefreshReading } from './RefreshReading';
 import { useRefreshTicketReading, useTicketReading } from './useTicketReading';
 

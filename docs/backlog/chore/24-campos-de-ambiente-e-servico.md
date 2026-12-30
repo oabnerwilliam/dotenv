@@ -15,7 +15,7 @@ Do usuário, em 2026-12-26:
 
 ## Como está hoje
 
-- `features/settings/ServiceModal.tsx` e `EnvironmentModal.tsx`.
+- `features/settings/components/ServiceModal.tsx` e `EnvironmentModal.tsx`.
 - Sem conexão de código, os dois campos do repositório **já são** `readOnly`, mas não há estilo de `readOnly` no front: parecem editáveis (lido no código, não conferido no navegador). O motivo aparece só na dica do caminho. O problema pode ser apenas visual.
 
 ## A ver no planejamento

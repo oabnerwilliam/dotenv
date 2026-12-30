@@ -2,7 +2,8 @@
 import { ChevronDown, Settings } from 'lucide-react';
 import { useId } from 'react';
 import { NavLink, useMatch } from 'react-router';
-import { SETTINGS_PAGES, settingsPath } from '../../features/settings/settingsPages';
+import { SETTINGS_PAGES } from '../../features/settings/utils/constants';
+import { settingsPath } from '../../features/settings/utils/functions';
 import { cn } from '../../lib/cn';
 import {
   ITEM_BASE_CLASS,
