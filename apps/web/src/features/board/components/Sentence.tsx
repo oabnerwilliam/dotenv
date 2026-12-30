@@ -1,5 +1,5 @@
 import { Fragment } from 'react';
-import type { SentenceProps } from './utils/types';
+import type { SentenceProps } from '../utils/types';
 
 /** Junta como se fala: "a", "a e b", "a, b e c". */
 export const Sentence = ({ items, last = ' e ', separator = ', ' }: SentenceProps) =>

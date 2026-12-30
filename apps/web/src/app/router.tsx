@@ -1,7 +1,7 @@
 import { NuqsAdapter } from 'nuqs/adapters/react-router/v7';
 import { lazy, Suspense, type ReactNode } from 'react';
 import { Navigate, Outlet, type RouteObject } from 'react-router';
-import { BoardPage } from '../features/board/BoardPage';
+import { BoardPage } from '../features/board/ui/BoardPage';
 import { ProjectScope } from '../features/projects/ProjectScope';
 import { SettingsRedirect } from '../features/settings/SettingsRedirect';
 import { type SettingsPageSlug, SETTINGS_PAGES } from '../features/settings/settingsPages';

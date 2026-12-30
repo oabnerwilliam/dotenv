@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { dataHora } from '../../../lib/tempo';
+import { dataHora } from '../../../../lib/tempo';
 import {
   BOARD_HOMOLOG,
   BOARD_HYDRA,
@@ -13,7 +13,7 @@ import {
   boardServices,
   GENERATED_AT,
   SERVICE_SERVER,
-} from '../../../test/board';
+} from '../../../../test/board';
 import { EnvCard } from '../EnvCard';
 
 function Address() {

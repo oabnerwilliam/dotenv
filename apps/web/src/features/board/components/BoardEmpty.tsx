@@ -1,10 +1,10 @@
 import { Link } from 'react-router';
-import { Prompt } from '../../components/ui/Button';
-import { buttonClass } from '../../components/ui/buttonClass';
-import { EmptyState } from '../../components/ui/EmptyState';
-import { focusTitleOnClick } from '../../lib/titleFocus';
-import { settingsPath } from '../settings/settingsPages';
-import type { BoardEmptyProps } from './utils/types';
+import { Prompt } from '../../../components/ui/Button';
+import { buttonClass } from '../../../components/ui/buttonClass';
+import { EmptyState } from '../../../components/ui/EmptyState';
+import { focusTitleOnClick } from '../../../lib/titleFocus';
+import { settingsPath } from '../../settings/settingsPages';
+import type { BoardEmptyProps } from '../utils/types';
 
 /** O board sem ambiente nenhum: o caminho para criar o primeiro. */
 export const BoardEmpty = ({ name, slug }: BoardEmptyProps) => {

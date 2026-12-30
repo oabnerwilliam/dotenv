@@ -2,9 +2,9 @@
 import { ENVIRONMENT_LIMIT } from '@env/shared';
 import { Plus } from 'lucide-react';
 import { useId } from 'react';
-import { cn } from '../../lib/cn';
-import { COLUMN_TITLES } from './utils/constants';
-import type { EnvColumnProps } from './utils/types';
+import { cn } from '../../../lib/cn';
+import { COLUMN_TITLES } from '../utils/constants';
+import type { EnvColumnProps } from '../utils/types';
 
 export const EnvColumn = ({
   status,

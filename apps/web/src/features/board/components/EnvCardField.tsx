@@ -1,4 +1,4 @@
-import type { EnvCardFieldProps } from './utils/types';
+import type { EnvCardFieldProps } from '../utils/types';
 
 /** Uma linha rótulo e valor da lista do card. */
 export const EnvCardField = ({ label, children }: EnvCardFieldProps) => (

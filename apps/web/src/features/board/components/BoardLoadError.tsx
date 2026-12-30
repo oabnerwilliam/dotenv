@@ -1,5 +1,5 @@
-import { Banner } from '../../components/ui/Banner';
-import { RetryButton, type RetryProps } from '../../components/ui/RetryButton';
+import { Banner } from '../../../components/ui/Banner';
+import { RetryButton, type RetryProps } from '../../../components/ui/RetryButton';
 
 /** Falhou e não há dado nenhum. O texto não muda durante a nova tentativa. */
 export const BoardLoadError = (props: RetryProps) => (

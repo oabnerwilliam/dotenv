@@ -1,13 +1,13 @@
 // A linha acima das colunas: o comando, os tokens que destacam uma coluna e o botão atualizar.
 import { STATUS_LABEL } from '@env/shared';
 import { Check, RefreshCw } from 'lucide-react';
-import { ReleasedNames, UncheckedBanner } from '../../components/env/RefreshOutcome';
-import { Banner } from '../../components/ui/Banner';
-import { IconButton } from '../../components/ui/IconButton';
-import { cn } from '../../lib/cn';
-import { useStatusLine } from './hooks/useStatusLine';
+import { ReleasedNames, UncheckedBanner } from '../../../components/env/RefreshOutcome';
+import { Banner } from '../../../components/ui/Banner';
+import { IconButton } from '../../../components/ui/IconButton';
+import { cn } from '../../../lib/cn';
+import { useStatusLine } from '../hooks/useStatusLine';
 import { StatusCommand } from './StatusCommand';
-import type { StatusLineProps } from './utils/types';
+import type { StatusLineProps } from '../utils/types';
 
 export const StatusLine = ({ slug, counts, highlighted, onHighlight, query }: StatusLineProps) => {
   const { busy, done, running, released, failed, errorMessage, refresh, toggle } = useStatusLine({

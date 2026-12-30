@@ -1,5 +1,5 @@
-import { Banner } from '../../components/ui/Banner';
-import { RetryButton, type RetryProps } from '../../components/ui/RetryButton';
+import { Banner } from '../../../components/ui/Banner';
+import { RetryButton, type RetryProps } from '../../../components/ui/RetryButton';
 
 /** Falhou ao atualizar: a tela continua com o que já tinha, e a faixa avisa. */
 export const BoardStale = (props: RetryProps) => (

@@ -10,13 +10,13 @@ import {
   BOARD_URL,
   BOARD_VEGA,
   boardBackend,
-} from '../../../test/board';
-import { membersBackend } from '../../../test/members';
-import { ATLAS, HYDRA, projectsBackend } from '../../../test/projects';
-import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
-import { server } from '../../../test/server';
-import { seedSession } from '../../../test/session';
-import { ENVIRONMENTS_URL, settingsBackend } from '../../../test/settings';
+} from '../../../../test/board';
+import { membersBackend } from '../../../../test/members';
+import { ATLAS, HYDRA, projectsBackend } from '../../../../test/projects';
+import { MEMBER, meAnswers, renderApp } from '../../../../test/renderApp';
+import { server } from '../../../../test/server';
+import { seedSession } from '../../../../test/session';
+import { ENVIRONMENTS_URL, settingsBackend } from '../../../../test/settings';
 
 const FAILURE = { code: 'INTERNAL', message: 'Erro interno.' };
 const COLUMNS = ['Livres', 'Reservados', 'Em uso', 'Bloqueados'];

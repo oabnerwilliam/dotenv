@@ -1,4 +1,4 @@
-import { Skeleton } from '../../components/ui/Skeleton';
+import { Skeleton } from '../../../components/ui/Skeleton';
 
 export const CardSkeleton = () => (
   <div className="flex flex-col gap-3.5 rounded-md border border-line bg-surface p-4">

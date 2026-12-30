@@ -1,7 +1,7 @@
 import { DataText } from './DataText';
 import { NameList } from './NameList';
-import { mainBranch } from './utils/functions';
-import type { DivergenceNoteProps } from './utils/types';
+import { mainBranch } from '../utils/functions';
+import type { DivergenceNoteProps } from '../utils/types';
 
 /** A frase que aponta os serviços fora da branch de referência. Sem divergência, nada. */
 export const DivergenceNote = ({ environment, full = false, className }: DivergenceNoteProps) => {

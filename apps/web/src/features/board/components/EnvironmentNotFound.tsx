@@ -1,6 +1,6 @@
-import { Banner } from '../../components/ui/Banner';
-import { Button } from '../../components/ui/Button';
-import type { EnvironmentNotFoundProps } from './utils/types';
+import { Banner } from '../../../components/ui/Banner';
+import { Button } from '../../../components/ui/Button';
+import type { EnvironmentNotFoundProps } from '../utils/types';
 
 /** O endereço pedia um ambiente que não está no board. */
 export const EnvironmentNotFound = ({ onDismiss }: EnvironmentNotFoundProps) => (

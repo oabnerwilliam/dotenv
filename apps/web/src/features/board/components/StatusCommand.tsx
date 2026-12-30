@@ -1,4 +1,4 @@
-import type { StatusCommandProps } from './utils/types';
+import type { StatusCommandProps } from '../utils/types';
 
 /** O comando de enfeite acima das colunas, com o projeto aberto. */
 export const StatusCommand = ({ slug }: StatusCommandProps) => (

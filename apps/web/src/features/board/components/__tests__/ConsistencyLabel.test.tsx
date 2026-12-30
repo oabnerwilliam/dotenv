@@ -1,7 +1,7 @@
 import type { EnvironmentView } from '@env/shared';
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { BOARD_HYDRA } from '../../../test/board';
+import { BOARD_HYDRA } from '../../../../test/board';
 import { ConsistencyLabel } from '../ConsistencyLabel';
 import { DivergenceNote } from '../DivergenceNote';
 

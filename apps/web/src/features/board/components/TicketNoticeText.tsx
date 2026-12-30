@@ -1,6 +1,6 @@
 import { DataText } from './DataText';
 import { Sentence } from './Sentence';
-import type { TicketNoticeTextProps } from './utils/types';
+import type { TicketNoticeTextProps } from '../utils/types';
 
 /** O texto completo do modal: cada ticket com os serviços que estão nele. */
 export const TicketNoticeText = ({ notice, ticketKey }: TicketNoticeTextProps) => {
@@ -11,8 +11,12 @@ export const TicketNoticeText = ({ notice, ticketKey }: TicketNoticeTextProps) =
       separator="; "
       items={notice.tickets.map(({ key, services }) => (
         <>
-          <Sentence items={services.map((name) => <DataText value={name} />)} /> em{' '}
-          <DataText value={key} />
+          <Sentence
+            items={services.map((name) => (
+              <DataText value={name} />
+            ))}
+          />{' '}
+          em <DataText value={key} />
         </>
       ))}
     />

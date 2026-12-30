@@ -18,7 +18,7 @@ import { Select } from '../../components/ui/Select';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { Switch } from '../../components/ui/Switch';
 import { Tag } from '../../components/ui/Tag';
-import { EnvCard } from '../../features/board/EnvCard';
+import { EnvCard } from '../../features/board/components/EnvCard';
 import { EnvSection } from '../../features/environment/EnvSection';
 import { StatusBadge } from '../../features/environment/StatusBadge';
 import { TERMO_EQUIPE } from '../../lib/termos';

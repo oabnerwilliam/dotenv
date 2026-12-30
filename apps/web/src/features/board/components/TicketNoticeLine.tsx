@@ -4,8 +4,8 @@
 // não o preencheu). Aqui só se escolhem as palavras.
 import { DataText } from './DataText';
 import { Sentence } from './Sentence';
-import { ticketNoticeLead } from './utils/functions';
-import type { TicketNoticeLineProps } from './utils/types';
+import { ticketNoticeLead } from '../utils/functions';
+import type { TicketNoticeLineProps } from '../utils/types';
 
 /** A linha curta do card: só as chaves, até duas; com mais, a primeira e "mais n". */
 export const TicketNoticeLine = ({ notice, className }: TicketNoticeLineProps) => {

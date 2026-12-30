@@ -2,24 +2,24 @@ import { Info } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import { Fragment } from 'react';
 import { Link } from 'react-router';
-import { PageHeader } from '../../app/layout/PageHeader';
-import { EnvName } from '../../components/env/EnvName';
-import { buttonClass } from '../../components/ui/buttonClass';
-import { Prompt } from '../../components/ui/Button';
-import { EnvModal } from '../environment/EnvModal';
-import { EnvironmentModal } from '../settings/EnvironmentModal';
-import { ENVIRONMENT_LIMIT_MESSAGE } from '../settings/environmentLimit';
-import { BoardColumns } from './BoardColumns';
-import { BoardEmpty } from './BoardEmpty';
-import { BoardLoadError } from './BoardLoadError';
-import { BoardLoading } from './BoardLoading';
-import { BoardStale } from './BoardStale';
-import { EnvCard } from './EnvCard';
-import { EnvColumn } from './EnvColumn';
-import { EnvironmentNotFound } from './EnvironmentNotFound';
-import { useBoardPage } from './hooks/useBoardPage';
-import { StatusLine } from './StatusLine';
-import { FROM_CARD } from './utils/constants';
+import { PageHeader } from '../../../app/layout/PageHeader';
+import { EnvName } from '../../../components/env/EnvName';
+import { buttonClass } from '../../../components/ui/buttonClass';
+import { Prompt } from '../../../components/ui/Button';
+import { EnvModal } from '../../environment/EnvModal';
+import { EnvironmentModal } from '../../settings/EnvironmentModal';
+import { ENVIRONMENT_LIMIT_MESSAGE } from '../../settings/environmentLimit';
+import { BoardColumns } from '../components/BoardColumns';
+import { BoardEmpty } from '../components/BoardEmpty';
+import { BoardLoadError } from '../components/BoardLoadError';
+import { BoardLoading } from '../components/BoardLoading';
+import { BoardStale } from '../components/BoardStale';
+import { EnvCard } from '../components/EnvCard';
+import { EnvColumn } from '../components/EnvColumn';
+import { EnvironmentNotFound } from '../components/EnvironmentNotFound';
+import { useBoardPage } from '../hooks/useBoardPage';
+import { StatusLine } from '../components/StatusLine';
+import { FROM_CARD } from '../utils/constants';
 
 /**
  * O board, em `/p/:projeto` e em `/p/:projeto/ambientes/:ambiente`, onde o modal do ambiente
@@ -175,11 +175,7 @@ export const BoardPage = () => {
       </AnimatePresence>
       {/* Fora dos estados do board: o modal continua aberto se uma atualização mudar a tela. */}
       {creating && (
-        <EnvironmentModal
-          sectionHeading={heading}
-          onClose={closeCreate}
-          onSaved={handleSaved}
-        />
+        <EnvironmentModal sectionHeading={heading} onClose={closeCreate} onSaved={handleSaved} />
       )}
     </>
   );

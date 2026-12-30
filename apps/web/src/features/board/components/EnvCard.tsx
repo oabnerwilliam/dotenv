@@ -2,18 +2,18 @@ import { ENV_TYPE_LABEL, RESERVED_DEPLOY_NOTICE, STATUS_LABEL } from '@env/share
 import { GitBranch, TriangleAlert } from 'lucide-react';
 import { useId } from 'react';
 import { Link, useLocation } from 'react-router';
-import { EnvName } from '../../components/env/EnvName';
-import { Avatar } from '../../components/ui/Avatar';
-import { NotInformed } from '../../components/ui/NotInformed';
-import { Tag } from '../../components/ui/Tag';
-import { dataHora, tempoRelativo } from '../../lib/tempo';
+import { EnvName } from '../../../components/env/EnvName';
+import { Avatar } from '../../../components/ui/Avatar';
+import { NotInformed } from '../../../components/ui/NotInformed';
+import { Tag } from '../../../components/ui/Tag';
+import { dataHora, tempoRelativo } from '../../../lib/tempo';
 import { ConsistencyLabel } from './ConsistencyLabel';
 import { DivergenceNote } from './DivergenceNote';
 import { EnvCardField } from './EnvCardField';
 import { TicketNoticeLine } from './TicketNoticeLine';
-import { FROM_CARD } from './utils/constants';
-import { envPeople, ignoreRepeatedActivation, mainBranch } from './utils/functions';
-import type { EnvCardProps } from './utils/types';
+import { FROM_CARD } from '../utils/constants';
+import { envPeople, ignoreRepeatedActivation, mainBranch } from '../utils/functions';
+import type { EnvCardProps } from '../utils/types';
 
 export const EnvCard = ({ env, actions }: EnvCardProps) => {
   const headingId = useId();

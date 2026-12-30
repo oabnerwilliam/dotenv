@@ -2,7 +2,7 @@
 // (`analisarBranches`); aqui só se escolhem as palavras.
 import { Check, TriangleAlert } from 'lucide-react';
 import { NameList } from './NameList';
-import type { ConsistencyLabelProps } from './utils/types';
+import type { ConsistencyLabelProps } from '../utils/types';
 
 export const ConsistencyLabel = ({ consistency, full = false }: ConsistencyLabelProps) => {
   const { total, alinhados, divergentes } = consistency;
