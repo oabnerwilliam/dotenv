@@ -46,7 +46,7 @@ Não tem tarefas, testes detalhados nem critérios de aceite fechados: isso entr
 | Manutenção | 18 | 2 | 6 | 26 |
 | Navegação | 5 | 0 | 0 | 5 |
 | Onboarding | 0 | 2 | 0 | 2 |
-| Arquitetura | 1 | 0 | 8 | 9 |
+| Arquitetura | 3 | 0 | 6 | 9 |
 
 Nada em desenvolvimento. A landing page ([09 da fase 3](fase-3/09-landing-page.md)) saiu no [PR #134](https://github.com/oabnerwilliam/dotenv/pull/134). O app está publicado na VPS (fase 3), e três testes do Deploy ficaram em [`pendencias.md`](pendencias.md). O restante espera a vez.
 
@@ -58,7 +58,7 @@ Ordem geral de prioridade entre as trilhas, definida pelo usuário em 2026-12-11
 
 | # | Trilha e história | Estado | O que tem pela frente |
 |---|---|---|---|
-| 1 | Arquitetura · [02 a 09](arquitetura/README.md), uma por área | a planejar | Depois da revisão do piloto, em sequência. |
+| 1 | Arquitetura · [04 a 09](arquitetura/README.md), uma por área | a planejar | Em sequência. |
 | 2 | Chore · [20 Clique ao lado do "Reservar"](chore/20-clique-ao-lado-do-reservar.md) | a planejar | Relato de 2026-12-26. Correção pequena, só CSS. |
 | 3 | Chore · [21 E-mail e token em campos separados](chore/21-credencial-em-dois-campos.md) | a implementar | Plano aprovado em 2026-12-28. Vem antes da onboarding 01, que usa os campos. |
 | 4 | Onboarding · [01 Textos e dicas](onboarding/01-textos-e-dicas.md) | a implementar | Plano aprovado em 2026-12-23. A 29 já foi entregue; começa conferindo as permissões com um token real e pelas telas. |
@@ -200,7 +200,7 @@ Cinco histórias **em sequência** (cada PR depende do anterior), na ordem em qu
 
 [Pasta](arquitetura/) · [Índice](arquitetura/README.md) · Spec: [arquitetura do web](../superpowers/specs/2026-12-30-web-arquitetura-design.md) (aprovada em 2026-12-30)
 
-Nove histórias **em sequência**: a [01](arquitetura/01-padrao-e-board.md) (piloto no board) está concluída ([PR #173](https://github.com/oabnerwilliam/dotenv/pull/173)); o usuário revisa o resultado antes da 02. As outras oito são esqueletos, escritos quando chegar a vez.
+Nove histórias **em sequência**: estão concluídas a [01](arquitetura/01-padrao-e-board.md) (piloto no board, [PR #173](https://github.com/oabnerwilliam/dotenv/pull/173)), a [02](arquitetura/02-environment-actions.md) (`environment` e `actions`, [PR #174](https://github.com/oabnerwilliam/dotenv/pull/174)) e a [03](arquitetura/03-settings.md) (`settings`, [PR #175](https://github.com/oabnerwilliam/dotenv/pull/175)). As outras seis são esqueletos, escritos quando chegar a vez.
 
 ---
 

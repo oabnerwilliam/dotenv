@@ -1,6 +1,6 @@
 # Arq 03 — `settings` no padrão
 
-**Estado:** a implementar (plano aprovado em 2026-12-30) · **Branch:** `chore/arq-03-settings` · **Depende de:** arq 02 · **Spec:** [2026-12-30-web-arquitetura-design.md](../../superpowers/specs/2026-12-30-web-arquitetura-design.md) · **Tela:** sem mudança · **Origem:** pedido do usuário em 2026-12-30
+**Estado:** concluída ([PR #175](https://github.com/oabnerwilliam/dotenv/pull/175), plano aprovado em 2026-12-30) · **Branch:** `chore/arq-03-settings` · **Depende de:** arq 02 · **Spec:** [2026-12-30-web-arquitetura-design.md](../../superpowers/specs/2026-12-30-web-arquitetura-design.md) · **Tela:** sem mudança · **Origem:** pedido do usuário em 2026-12-30
 
 > **Execução:** a sessão principal implementa, uma tarefa por vez (`CLAUDE.md`, "Fluxo de desenvolvimento"), com o `revisor` no fim.
 
@@ -63,20 +63,22 @@ Nada muda para quem usa: instalação própria e nomes de marca ficam como estã
 
 ---
 
+> Na execução, as tarefas 1 a 6 saíram num commit só: os arquivos da área dependem uns dos outros.
+
 ### Tarefa 1: apoio puro
 
 - `utils/constants.ts`: `SETTINGS_PAGES`, `ENVIRONMENT_LIMIT_MESSAGE`, `SERVICE_LIMIT_MESSAGE`, as colunas, `ROW_CLASS`, `LIST_CLASS`, `HINT_CLASS`, `DATA_FIELD`, as opções dos selects e das automações, os campos de cada seção das Regras, `NO_KEY`, `NO_TRACKER`.
 - `utils/functions.ts`: `settingsPath`, `settingsLabel`, `byName`, `isStale`, os `toValues` de ambiente e serviço, `validate`, `same`, `only`.
 - `utils/types.ts`: as props e os tipos hoje nos componentes e hooks.
 
-- [ ] Rodar os testes da área antes de mexer (ponto de partida verde).
-- [ ] Mover, ajustar os importadores, `typecheck`. Commit: `chore: apoio das configurações em utils`
+- [x] Rodar os testes da área antes de mexer (ponto de partida verde).
+- [x] Mover, ajustar os importadores, `typecheck`. Commit: `chore: apoio das configurações em utils`
 
 ### Tarefa 2: hooks de dados
 
 `hooks/`, um por arquivo: `useSettingsCache`, `useSettingsQuery`, `useServices`, `useSaveService`, `useOrderServices`, `useRemoveService`, `useEnvironments`, `useSaveEnvironment`, `useArchiveEnvironment`, `useEnvironmentSuggestions`, `useImportServices`, `useImportEnvironments`, `useRepositories`, `useRules`, `useSaveRules`, `useRulesStatuses`, `useRulesSection`, `useConflict`, `useLeaveGuard`, `useModalSubmit` (sai do `FormModal.tsx`). Com `useCallback` e `useMemo` onde o padrão pede.
 
-- [ ] Mover e memoizar; testes da área verdes. Commit: `chore: hooks das configurações no padrão novo`
+- [x] Mover e memoizar; testes da área verdes. Commit: `chore: hooks das configurações no padrão novo`
 
 ### Tarefa 3: peças comuns (`components/`)
 
@@ -90,7 +92,7 @@ Nada muda para quem usa: instalação própria e nomes de marca ficam como estã
 | `CheckRow`, `SelectionSummary` (eram `ImportParts.tsx`) | simples |
 | `SettingsPanel`, `SettingsLink`, `SettingsRedirect` | simples |
 
-- [ ] Mover e implementar; testes verdes. Commit: `chore: peças comuns das configurações no padrão novo`
+- [x] Mover e implementar; testes verdes. Commit: `chore: peças comuns das configurações no padrão novo`
 
 ### Tarefa 4: Ambientes
 
@@ -102,7 +104,7 @@ Nada muda para quem usa: instalação própria e nomes de marca ficam como estã
 | `ArchiveEnvironmentModal` | `useArchiveEnvironmentModal` |
 | `ImportEnvironmentsModal` | `useImportEnvironmentsModal` |
 
-- [ ] Mover e implementar; testes verdes. Commit: `chore: tela de ambientes no padrão novo`
+- [x] Mover e implementar; testes verdes. Commit: `chore: tela de ambientes no padrão novo`
 
 ### Tarefa 5: Serviços
 
@@ -114,7 +116,7 @@ Nada muda para quem usa: instalação própria e nomes de marca ficam como estã
 | `RemoveServiceModal` | `useRemoveServiceModal` |
 | `ImportServicesModal` | `useImportServicesModal` |
 
-- [ ] Mover e implementar; testes verdes. Commit: `chore: tela de serviços no padrão novo`
+- [x] Mover e implementar; testes verdes. Commit: `chore: tela de serviços no padrão novo`
 
 ### Tarefa 6: Regras
 
@@ -131,16 +133,16 @@ Nada muda para quem usa: instalação própria e nomes de marca ficam como estã
 
 Os sete testes vão para `ui/__tests__/`.
 
-- [ ] Mover e implementar; testes verdes. Commit: `chore: tela de regras no padrão novo`
+- [x] Mover e implementar; testes verdes. Commit: `chore: tela de regras no padrão novo`
 
 ### Tarefa 7: lint e documentos
 
-- [ ] `eslint.config.mjs`: `settings` em `WEB_PATTERN_FILES`; `pnpm lint` verde.
-- [ ] `docs/design/docs/COMPONENTS.md`, os planos da chore 21 e da onboarding 01 (caminhos) e o índice da trilha.
-- [ ] Commit: `docs: configurações no padrão de arquitetura`
+- [x] `eslint.config.mjs`: `settings` em `WEB_PATTERN_FILES`; `pnpm lint` verde.
+- [x] `docs/design/docs/COMPONENTS.md`, os planos da chore 21 e da onboarding 01 (caminhos) e o índice da trilha.
+- [x] Commit: `docs: configurações no padrão de arquitetura`
 
 ### Fechamento
 
-- [ ] `pnpm gates e2e/settings.spec.ts e2e/import.spec.ts e2e/reservations.spec.ts e2e/blocks.spec.ts e2e/connections.spec.ts e2e/pipeline-notice.spec.ts e2e/ticket-reading.spec.ts`
-- [ ] No navegador, desktop e 375px, só com teclado: cadastrar, editar, ordenar, remover, arquivar e importar; salvar e descartar cada seção das Regras; sair com algo não salvo; disputa em duas abas; link direto e recarregar em cada subpágina.
-- [ ] `revisor`, push, PR, pareceres, atualizar o backlog e merge.
+- [x] `pnpm gates e2e/settings.spec.ts e2e/import.spec.ts e2e/reservations.spec.ts e2e/blocks.spec.ts e2e/connections.spec.ts e2e/pipeline-notice.spec.ts e2e/ticket-reading.spec.ts`
+- [x] No navegador, desktop e 375px, só com teclado: cadastrar, editar, ordenar, remover, arquivar e importar; salvar e descartar cada seção das Regras; sair com algo não salvo; disputa em duas abas; link direto e recarregar em cada subpágina.
+- [x] `revisor`, push, PR, pareceres, atualizar o backlog e merge.
