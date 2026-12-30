@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BOARD_HYDRA, BOARD_VEGA, SERVICE_BATCH, SERVICE_UI } from '../../../../test/board';
-import { toEditValues } from '../functions';
-import { readField, sameValue, writeField } from '../functions';
+import { readField, sameValue, toEditValues, writeField } from '../functions';
 
 describe('readField', () => {
   it('lê cada campo como o editor o mostra', () => {

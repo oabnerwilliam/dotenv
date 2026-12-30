@@ -9,7 +9,7 @@ Com um serviço só, o card mostra o campo "Serviços: ✓ 1/1 alinhado" e o dra
 ## Como está hoje
 
 - A API devolve `consistency: { total, alinhados, divergentes }` quando a validação do projeto está ligada e `total > 0` (`apps/api/src/environments/environment-view.ts`, linha 174).
-- `ConsistencyLabel` escreve o resumo e já trata o singular "1/1 alinhado" (`apps/web/src/features/board/ConsistencyLabel.tsx`). O card o põe no campo "Serviços" (`EnvCard.tsx`) e o drawer no `summary` da seção (`ServicesTable.tsx`).
+- `ConsistencyLabel` escreve o resumo e já trata o singular "1/1 alinhado" (`apps/web/src/features/board/components/ConsistencyLabel.tsx`). O card o põe no campo "Serviços" (`EnvCard.tsx`) e o drawer no `summary` da seção (`ServicesTable.tsx`).
 - O desenho previu isso de propósito: `docs/design/docs/SCREENS.md`, "Textos de consistência", diz `(com um só serviço, "1/1 alinhado")`, e `App-Board-Variacoes.html` tem o exemplo. Esta chore **muda essa decisão de design**, por pedido do usuário.
 
 ## Decisão (usuário, 2026-12-10)

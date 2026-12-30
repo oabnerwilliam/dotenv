@@ -12,7 +12,15 @@ import { isVersionConflict } from '../../../lib/mutations';
 import { dataHora } from '../../../lib/tempo';
 import type { EnvAction } from '../../actions/utils/types';
 import { NO_BRANCH, SAVE_FAILED, SAVED } from './constants';
-import type { EditValues, FieldChange, FieldId, SaveDeps, SaveOutcome, TicketValue } from './types';
+import type {
+  EditValues,
+  FieldChange,
+  FieldId,
+  InlineEdits,
+  SaveDeps,
+  SaveOutcome,
+  TicketValue,
+} from './types';
 
 /**
  * O ambiente como corpo do envio, antes de o schema aparar os textos e trocar o vazio por `null`:
@@ -200,3 +208,8 @@ export const fieldControl = (box: HTMLElement | null): HTMLElement | null =>
   box?.querySelector<HTMLElement>('input, select, textarea') ??
   box?.querySelector<HTMLElement>('button') ??
   null;
+
+/** Onde não há campo editável, não há o que salvar antes de agir. */
+export const nothingOpenSettle: InlineEdits['settle'] = async (seen) => seen;
+
+export const noop = () => {};

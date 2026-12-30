@@ -204,6 +204,15 @@ export type EnvActionsProps = {
   fallbackFocus: RefObject<HTMLButtonElement | null>;
 };
 
+export type ActionGateProps = {
+  action: EnvAction | null;
+  status: EnvStatus;
+  mayRelease: boolean;
+  /** `/me` já carregou. */
+  knowsMember: boolean;
+  onChanged: () => void;
+};
+
 export type EnvModalProps = {
   environment: EnvironmentView;
   /** Tomou o lugar do modal de outro ambiente: aparece sem repetir a entrada. */

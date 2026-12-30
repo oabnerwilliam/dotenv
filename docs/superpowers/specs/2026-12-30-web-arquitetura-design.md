@@ -152,7 +152,7 @@ A partir do PR 1, código novo já nasce no padrão. Enquanto o PR de uma área 
 
 ### Portões (no PR 1)
 
-`scripts/lib/plan-gates.mjs` roda os testes da pasta do arquivo alterado, sem seguir imports. Desde a arq 02, um arquivo de `features/<área>/` puxa todos os testes da área. Sem ajuste, mudar `board/hooks/useBoardPage.ts` não rodaria o `board/__tests__/BoardPage.test.tsx`. Um arquivo em `hooks/` ou `utils/` passa a puxar também os testes da pasta de cima, com teste em `scripts/__tests__/`.
+`scripts/lib/plan-gates.mjs` roda os testes da pasta do arquivo alterado, sem seguir imports. Sem ajuste, mudar `board/hooks/useBoardPage.ts` não rodaria o `board/__tests__/BoardPage.test.tsx`. Um arquivo em `hooks/` ou `utils/` passa a puxar também os testes da pasta de cima, com teste em `scripts/__tests__/`. Desde a arq 02, um arquivo de `features/<área>/` puxa todos os testes da área, e a regra de `hooks/` e `utils/` vale fora de `features/`.
 
 ## Como conferir cada PR
 

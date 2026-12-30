@@ -1,6 +1,6 @@
 // Decide o que rodar localmente a partir dos arquivos alterados. Não executa nada.
-// O local roda só os testes das pastas alteradas, sem seguir imports: quem consome o que mudou é
-// testado no CI, que roda tudo.
+// O local roda só os testes das pastas alteradas (no web, os da área inteira), sem seguir imports:
+// quem consome o que mudou é testado no CI, que roda tudo.
 
 // Os testes de integração ficam em `apps/api/test/`, fora das pastas do código. Aqui está quais
 // cobrem cada pasta de `apps/api/src/`. O teste do script falha se um arquivo ficar de fora.

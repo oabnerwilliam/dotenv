@@ -3,7 +3,7 @@
 import { TicketField } from '../../../../components/env/TicketField';
 import { Field } from '../../../../components/ui/Field';
 import { useTicketEditor } from '../../hooks/useTicketEditor';
-import { noop } from '../../utils/constants';
+import { noop } from '../../utils/functions';
 import type { EditorProps, TicketValue } from '../../utils/types';
 
 export const TicketEditor = (props: EditorProps<TicketValue>) => {

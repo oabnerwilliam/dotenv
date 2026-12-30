@@ -1,5 +1,5 @@
+import type { TrackerTicket } from '@env/shared';
 import { useCallback, useMemo, type ChangeEvent } from 'react';
-import type { LinkedTicket } from '../../../components/env/TicketField';
 import { useProjectConnections } from '../../projects/useProjectConnections';
 import type { EditorProps, TicketValue } from '../utils/types';
 
@@ -18,8 +18,7 @@ export const useTicketEditor = ({ draft, setDraft, pick }: EditorProps<TicketVal
     [draft, setDraft],
   );
   const link = useCallback(
-    ({ key, title, status }: LinkedTicket & { title: string }) =>
-      pick({ key, title, status: status ?? '', linked: true }),
+    ({ key, title, status }: TrackerTicket) => pick({ key, title, status, linked: true }),
     [pick],
   );
   const unlink = useCallback(() => setDraft({ ...draft, linked: false }), [draft, setDraft]);

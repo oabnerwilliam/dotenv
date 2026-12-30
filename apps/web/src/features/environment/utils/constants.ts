@@ -1,5 +1,5 @@
 import type { Origin } from '@env/shared';
-import type { InlineEdits, SaveOutcome } from './types';
+import type { SaveOutcome } from './types';
 
 /** Quanto o aviso de link copiado fica na tela. */
 export const FEEDBACK_MS = 4000;
@@ -45,8 +45,3 @@ export const SAVE_FAILED = 'Não foi possível salvar. Confira sua conexão e te
 export const NO_BRANCH = 'Este serviço está sem branch. Informe a branch antes da data.';
 
 export const SAVED: SaveOutcome = { status: 'saved' };
-
-/** Onde não há campo editável, não há o que salvar antes de agir. */
-export const NOTHING_OPEN_SETTLE: InlineEdits['settle'] = async (seen) => seen;
-
-export const noop = () => {};

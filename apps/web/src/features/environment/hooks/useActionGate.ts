@@ -1,20 +1,17 @@
 // A ação do endereço (`?acao`) vale agora?
-import type { EnvironmentView } from '@env/shared';
 import { useEffect, useState } from 'react';
 import type { EnvAction } from '../../actions/utils/types';
 import { isActionAllowed } from '../utils/functions';
-
-type Gate = {
-  action: EnvAction | null;
-  status: EnvironmentView['status'];
-  mayRelease: boolean;
-  /** `/me` já carregou. */
-  knowsMember: boolean;
-  onChanged: () => void;
-};
+import type { ActionGateProps } from '../utils/types';
 
 /** Devolve a ação cujo modal deve estar aberto, ou `null`. */
-export const useActionGate = ({ action, status, mayRelease, knowsMember, onChanged }: Gate) => {
+export const useActionGate = ({
+  action,
+  status,
+  mayRelease,
+  knowsMember,
+  onChanged,
+}: ActionGateProps) => {
   // O modal da ação só abre se a ação vale agora. Um link direto (`?acao=liberar`) de quem não
   // pode liberar, ou de um ambiente que já mudou, não abre o modal: avisa que mudou. Depois de
   // aberto, o modal fica mesmo que o ambiente mude: quem decide é a API (`STATE_CHANGED`).

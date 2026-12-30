@@ -1,6 +1,6 @@
-import { expiresAtFor, reserveSchema, type ReserveInput } from '@env/shared';
+import { expiresAtFor, reserveSchema, type ReserveInput, type TrackerTicket } from '@env/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import type { LinkedTicket } from '../../../components/env/TicketField';
 import { useModalClose } from '../../../components/ui/useModalClose';
@@ -45,12 +45,14 @@ export const useReserveModal = ({ environment, onClose, onChanged }: ActionModal
     },
   });
   const submit = useModalSubmit(form, save, ['duration', 'ticketKey', 'ticketTitle', 'note']);
-  const until = expiresAtFor(duration, openedAt);
-  const deadline = until ? `até ${dataHora(until, openedAt)}` : 'até você liberar';
+  const deadline = useMemo(() => {
+    const until = expiresAtFor(duration, openedAt);
+    return until ? `até ${dataHora(until, openedAt)}` : 'até você liberar';
+  }, [duration, openedAt]);
 
   const focusTicket = useCallback(() => setFocus('ticketKey'), [setFocus]);
   const link = useCallback(
-    (ticket: LinkedTicket & { title: string }) => {
+    (ticket: TrackerTicket) => {
       setValue('ticketKey', ticket.key, { shouldDirty: true });
       setValue('ticketTitle', ticket.title, { shouldDirty: true });
       setValue('ticketLinked', true);

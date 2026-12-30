@@ -123,7 +123,7 @@ STEP_INFO: Record<OnboardingStepId, { title: string; description: string; concep
 
 ### Tarefa 6 — Tour do board
 
-**Arquivos:** criar `features/onboarding/BoardTour.tsx`; `features/board/BoardPage.tsx`; `app/layout/UserMenu.tsx`. Testes: `__tests__/BoardTour.test.tsx` e `app/layout/__tests__/UserMenu.test.tsx`.
+**Arquivos:** criar `features/onboarding/components/BoardTour.tsx`; `features/board/ui/BoardPage.tsx`; `app/layout/UserMenu.tsx`. Testes: `__tests__/BoardTour.test.tsx` e `app/layout/__tests__/UserMenu.test.tsx`.
 
 > **Da chore 18 (2026-12-24):** na primeira abertura, e ao entrar num projeto, os cards ainda estão caindo (`data-falling` na página, `data-fall` nas peças). O tour e o "Mostrar onde" só medem a posição depois que a marca sai, e um painel novo na tela leva `data-fall`.
 
