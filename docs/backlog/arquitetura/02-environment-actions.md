@@ -32,7 +32,7 @@ As da [arq 01](01-padrao-e-board.md): arrow em `const`; um componente por arquiv
 ## Esclarecimentos em relação à spec
 
 - Componente cujo único estado é um hook de dados pronto, repassado sem mudar (`RestoreButton` com `useRestoreService`), não ganha um hook em volta.
-- A arrow de `render` (do `Controller`) e de `editor` (do `InlineField`) que só desenha continua onde está; o que ela decide (`onLink`, `onUnlink`, `onChange` com conversão) vai para o hook. (decisão do usuário, 2026-12-30)
+- A arrow de `render` (do `Controller`) e de `editor` (do `InlineField`) que só desenha continua onde está (decisão do usuário, 2026-12-30); o que ela decide (`onLink`, `onUnlink`) vai para o hook. A conversão do valor de um campo (`fromLocalInput`) fica no JSX.
 - `'reservar' | 'liberar' | 'bloquear'` vira `EnvAction`, em `actions/utils/types.ts`.
 
 ## Pendências

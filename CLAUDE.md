@@ -44,7 +44,7 @@ Estes critérios eram dos agentes de desenvolvimento e continuam valendo.
 - Não alterar a interface além do combinado no plano.
 
 **Front-end**
-- Padrão de arquitetura ([ADR 0019](docs/adr/0019-padrao-de-arquitetura-do-web.md)), para código novo e para o já migrado: `const` com arrow function; um componente por arquivo; funções, constantes e tipos em `utils/{functions,constants,types}.ts`; hooks em `hooks/`, um por arquivo. Componente com estado, ref, efeito, consulta, mutação ou formulário tem um hook `use<Componente>` que devolve dados e funções, nunca JSX. No hook, funções em `useCallback` e listas, objetos e cálculos em `useMemo`.
+- Padrão de arquitetura ([ADR 0019](docs/adr/0019-padrao-de-arquitetura-do-web.md)), para código novo e para o já migrado: `const` com arrow function; um componente por arquivo; em `features/`, a tela principal em `ui/` e os outros componentes em `components/`; funções, constantes e tipos em `utils/{functions,constants,types}.ts`; hooks em `hooks/`, um por arquivo. Componente com estado, ref, efeito, consulta, mutação ou formulário tem um hook `use<Componente>` que devolve dados e funções, nunca JSX. No hook, funções em `useCallback` e listas, objetos e cálculos em `useMemo`.
 - Testes de comportamento (o que a pessoa vê e faz).
 - Converter os estilos das telas em classes Tailwind com os tokens; nenhum hex solto.
 - Reaproveitar os primitivos de `src/components/ui/`; domínio em `src/components/env/`.
@@ -96,7 +96,7 @@ Nunca fazer merge com portão vermelho, teste pulado ou parecer REPROVADO.
 
 **Local, antes do push:** `pnpm gates [e2e/<spec>.spec.ts ...]` (`scripts/gates-changed.mjs`). Lê o diff contra `origin/main` e roda:
 - `lint`, `typecheck` e `build`, completos;
-- unidade: os testes da pasta de cada arquivo alterado e os testes alterados, sem seguir imports (no web, um arquivo de `hooks/` ou `utils/` puxa também os da pasta de cima);
+- unidade: os testes da pasta de cada arquivo alterado e os testes alterados, sem seguir imports (no web, um arquivo de `features/<área>/` puxa todos os testes da área; fora de `features/`, um de `hooks/` ou `utils/` puxa também os da pasta de cima);
 - integração da API: os da pasta, pela lista em `scripts/lib/plan-gates.mjs`;
 - o teste de neutralidade, sempre;
 - e2e: só os specs da área, passados na linha de comando, e os alterados;

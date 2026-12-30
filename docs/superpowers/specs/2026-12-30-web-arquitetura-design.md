@@ -25,6 +25,10 @@ Hoje boa parte dos componentes junta, no mesmo arquivo, funções auxiliares, co
 
 ## O padrão
 
+### Retorno dos hooks
+
+O hook pode devolver um retorno grande; não é motivo para dividir o componente. *(Revisão do piloto, 2026-12-30.)*
+
 ### Arrow functions
 
 Tudo é `const` com arrow function: componentes, hooks, funções de apoio e funções internas. Os exports continuam nomeados.
@@ -37,23 +41,28 @@ Classes continuam classes (o limite de erro em `PageChunk.tsx` precisa ser uma; 
 
 ### Pastas
 
-Cada pasta que tem componentes ganha `hooks/` e `utils/`, só quando houver o que pôr nelas.
+Em `features/`, os componentes ficam em `ui/` (a tela principal) e `components/` (os outros); `hooks/` e `utils/` ficam na raiz da área. Cada pasta só existe quando há o que pôr nela: uma área sem tela principal (`actions`) não tem `ui/`. *(Pedido do usuário na revisão do piloto, 2026-12-30.)*
 
 ```
-features/board/
-  BoardPage.tsx           só chama o hook e desenha
-  EnvCard.tsx
+features/environment/
+  ui/
+    EnvModal.tsx          a tela principal: só chama o hook e desenha
+    __tests__/
+  components/
+    DetailsPanel.tsx
+    inline/               um grupo de componentes do mesmo assunto
+    __tests__/
   hooks/
-    useBoardPage.ts
-    useBoard.ts
+    useEnvModal.ts
     __tests__/
   utils/
     functions.ts          funções puras
     constants.ts
     types.ts              inclui os tipos das props
     __tests__/
-  __tests__/              testes dos componentes
 ```
+
+Fora de `features/` (`pages/`, `components/`, `app/`), os componentes ficam na própria pasta, com `hooks/` e `utils/` ao lado.
 
 - Funções, constantes e tipos não ficam no arquivo do componente.
 - Os módulos auxiliares que já existem (`editValues.ts`, `periodo.ts`, `roles.ts`, `buttonClass.ts`, `landing/data.ts` etc.) passam para `utils/`, juntos nesses três arquivos.
@@ -74,6 +83,8 @@ Quando é **complexo**: tem estado, ref, efeito, consulta, mutação ou formulá
 - O hook se chama `use<Componente>`, recebe as props quando precisa delas e devolve **dados e funções, nunca JSX**.
 - No componente complexo, o JSX não declara lógica: os `onClick`, `onClose` e valores de props chegam prontos do hook. Uma arrow que só repassa o item de uma lista (`onClick={() => remove(item.id)}`) pode ficar.
 - No componente simples, uma função de uma linha fica nele, sem `useCallback`.
+- A arrow de `render` (do `Controller`) e de `editor` (do `InlineField`) que só desenha fica no JSX; o que ela decide vai para o hook. A conversão do valor de um campo (`fromLocalInput`) pode ficar. *(Decisão do usuário, 2026-12-30.)*
+- O componente cujo único estado é um hook de dados pronto, repassado sem mudar (`RestoreButton`), não ganha um hook em volta.
 - *(decisão do Claude)* Lógica pura maior que uma linha vai para `utils/functions.ts`. Se um componente simples precisar de uma função maior que dependa de contexto ou rota, ele passa a ter hook.
 
 ### Memoização
@@ -141,7 +152,7 @@ A partir do PR 1, código novo já nasce no padrão. Enquanto o PR de uma área 
 
 ### Portões (no PR 1)
 
-`scripts/lib/plan-gates.mjs` roda os testes da pasta do arquivo alterado, sem seguir imports. Sem ajuste, mudar `board/hooks/useBoardPage.ts` não rodaria o `board/__tests__/BoardPage.test.tsx`. Um arquivo em `hooks/` ou `utils/` passa a puxar também os testes da pasta de cima, com teste em `scripts/__tests__/`.
+`scripts/lib/plan-gates.mjs` roda os testes da pasta do arquivo alterado, sem seguir imports. Desde a arq 02, um arquivo de `features/<área>/` puxa todos os testes da área. Sem ajuste, mudar `board/hooks/useBoardPage.ts` não rodaria o `board/__tests__/BoardPage.test.tsx`. Um arquivo em `hooks/` ou `utils/` passa a puxar também os testes da pasta de cima, com teste em `scripts/__tests__/`.
 
 ## Como conferir cada PR
 

@@ -131,7 +131,7 @@ Destaque (token pressionado), transição de 200ms:
 - Corpo (rola): focável (`tabIndex={0}`, `role="group"`, "Detalhes do ambiente", anel de foco para dentro). As colunas são de quem usa.
 - Rodapé (fixo): fundo `bg`, borda superior `line`, padding `16 20`. Pode ficar montado só para o leitor de tela (`footerHidden`), para a região viva existir antes do texto.
 
-## Modal do ambiente (`features/environment/EnvModal`)
+## Modal do ambiente (`features/environment/ui/EnvModal`)
 Telas `App-Ambiente*`. Textos, estados e foco em SCREENS.md > "Board e modal do ambiente (fase 1)".
 - **Topo:** caminho em texto (`slug` do projeto em mono `›` Board `›` `EnvName inline`), 13.5px `fg-muted`; `CopyLinkButton` ("Copiar link do ambiente", `Link` 18, com "Link copiado" em `role="status"`) e o X. Abaixo de `md`, o aviso vai para uma linha própria no topo, sem espremer o caminho (a tela aprovada o mostra ao lado; vale este texto).
 - **Duas colunas a partir de `lg`** (principal e lateral de 380px, fundo `surface-2`, borda esquerda `line`). Abaixo, uma só, nesta ordem: nome, status, ações, avisos, "Ligado a", "Serviços" e "Detalhes".
@@ -153,7 +153,7 @@ Telas `App-Ambiente*`. Textos, estados e foco em SCREENS.md > "Board e modal do 
   - **Serviços** (`ServicesTable`): `<table class="w-full table-fixed">` numa caixa `overflow-hidden rounded-md border border-line`; colunas 96 / resto / 104 / 110px (abaixo de `lg`, a última tem 40px; abaixo de `md`: 72 / resto / 76 / 34); cabeçalho 36px `bg-surface`, 12px `fg-muted`; linhas de no mínimo 52px; serviço mono 600 13px (`th scope="row"`); branch mono 13px `fg-soft`, inteira (`wrap-anywhere`), com a `OriginTag` embaixo; deploy 13px `fg-muted`; situação com ícone e, a partir de `lg`, "Alinhado", "Diverge" ou "Sem branch" (antes, o texto é só para o leitor de tela); linha divergente com fundo `bloqueado/7`.
 - **Detalhes** (`DetailsPanel`, na lateral): caixa `rounded-md border border-line bg-surface`, título 14px 600 e um `dl` de linhas de no mínimo 52px, rótulo de 96px 13px `fg-muted`, valor 14px; pessoas com `Avatar` 32; a `OriginTag` à direita. Abaixo da caixa, a nota 12.5px `fg-muted`.
 
-## Campos editáveis do ambiente (`features/environment/inline`)
+## Campos editáveis do ambiente (`features/environment/components/inline`)
 Edição no lugar, um campo por vez (fase 2, história 30, ADR 0016). Textos, estados e foco em SCREENS.md > "Editar no modal do ambiente". Só primitivos e tokens existentes.
 
 - **`InlineField`:** fechado, um `button` com `min-h-11 min-w-11 rounded-sm border-transparent`, hover `border-line-strong bg-surface-hover-2`; a margem negativa alinha o texto com o que não se edita. No toque e abaixo de `md`, sublinhado `decoration-dashed decoration-fg-muted`. O prefixo "Editar :campo: " é `sr-only`. Sem valor (`display` vazio), o botão mostra `emptyLabel` ("Adicionar Dev") em `fg-muted`, sem o prefixo; `emptyContext` completa o nome em `sr-only` ("de :serviço"). Aberto, uma coluna `gap-2`: o editor, "Salvando…" (12.5px `fg-muted`), o erro (`FieldError`, com "Tentar de novo" `accent size="row"` e "Descartar" `ghost`) ou a disputa (caixa `border-bloqueado/32 bg-bloqueado/10`, `TriangleAlert` 18, com "Salvar o meu" `orange` e "Manter o atual" `ghost`). A variante `compact` não aumenta a altura da linha da tabela.

@@ -1,6 +1,6 @@
 # ADR 0019 — Padrão de arquitetura do web
 
-**Estado:** aceita (arq 01) · **Data:** 2026-12-30 · **Spec:** [2026-12-30-web-arquitetura-design.md](../superpowers/specs/2026-12-30-web-arquitetura-design.md)
+**Estado:** aceita (arq 01; pastas `ui/` e `components/` na arq 02) · **Data:** 2026-12-30 · **Spec:** [2026-12-30-web-arquitetura-design.md](../superpowers/specs/2026-12-30-web-arquitetura-design.md)
 
 ## Contexto
 
@@ -17,6 +17,8 @@ Vale para `apps/web/src`:
 5. Componente simples não tem hook. Uma função de uma linha pode ficar nele.
 6. Nos hooks, funções usadas fora de efeito vão em `useCallback`; listas, objetos e cálculos derivados, em `useMemo`. Valor simples não. Funções dentro das opções de `useQuery` e `useMutation` ficam ali, e um hook que só repassa o resultado de `useQuery` não o memoiza: o objeto já é novo a cada desenho.
 7. `lib/` só segue o item 1.
+8. Em `features/`, os componentes ficam em `ui/` (a tela principal) e `components/` (os outros, com subpastas por assunto quando ajudam, como `components/inline/`); `hooks/` e `utils/` ficam na raiz da área. O hook pode devolver um retorno grande.
+9. A arrow de `render` (do `Controller`) e de `editor` (do `InlineField`) que só desenha fica no JSX. Componente que só repassa um hook de dados pronto não ganha outro hook.
 
 O lint (`func-style`) barra a declaração `function f() {}` nas pastas de `WEB_PATTERN_FILES`, em `eslint.config.mjs`. Ele aceita `const f = function () {}`; isso e os demais itens são conferidos na revisão.
 
@@ -31,4 +33,4 @@ O lint (`func-style`) barra a declaração `function f() {}` nas pastas de `WEB_
 - O web convive com os dois estilos até a arq 09. Código novo já nasce no padrão.
 - Mais arquivos por feature, menores.
 - A memoização é à mão: as listas de dependências são conferidas pelo `eslint-plugin-react-hooks`.
-- Os portões locais passaram a rodar os testes da pasta de cima quando muda um arquivo de `hooks/` ou `utils/`.
+- Os portões locais passaram a rodar os testes da área inteira quando muda um arquivo de `features/<área>/`; fora de `features/`, um arquivo de `hooks/` ou `utils/` puxa os da pasta de cima.
