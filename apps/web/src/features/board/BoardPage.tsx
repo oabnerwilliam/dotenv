@@ -29,7 +29,7 @@ import { EnvCard } from './EnvCard';
 import { EnvColumn } from './EnvColumn';
 import { EnvironmentNotFound } from './EnvironmentNotFound';
 import { StatusLine } from './StatusLine';
-import { useBoard } from './useBoard';
+import { useBoard } from './hooks/useBoard';
 import { FROM_CARD } from './utils/constants';
 import { revealColumn } from './utils/functions';
 

@@ -1,17 +1,16 @@
 import { boardSchema } from '@env/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiFetch, isNotFound } from '../../lib/api';
-import { useSession } from '../../lib/auth';
-import { queryKeys } from '../../lib/queryKeys';
-import { useProject } from '../projects/ProjectScope';
-
-const REFRESH_MS = 30_000;
+import { apiFetch, isNotFound } from '../../../lib/api';
+import { useSession } from '../../../lib/auth';
+import { queryKeys } from '../../../lib/queryKeys';
+import { useProject } from '../../projects/ProjectScope';
+import { REFRESH_MS } from '../utils/constants';
 
 /**
  * O board do projeto aberto. Busca de novo a cada 30 s (com a aba visível) e ao voltar para a
  * aba. Se uma atualização falha, `data` continua com a última resposta boa.
  */
-export function useBoard() {
+export const useBoard = () => {
   const { userId } = useSession();
   const { slug } = useProject();
   const queryClient = useQueryClient();
@@ -45,4 +44,4 @@ export function useBoard() {
   // `errorUpdateCount` continua acima de zero durante a nova tentativa, então a faixa de erro
   // fica na tela com o botão desativado.
   return { ...query, failedToLoad: !query.data && query.errorUpdateCount > 0 };
-}
+};

@@ -23,3 +23,6 @@ export const SKELETON_COUNTS: Record<EnvStatus, number> = {
   uso: 2,
   bloqueado: 1,
 };
+
+/** De quanto em quanto tempo o board é buscado de novo, com a aba visível. */
+export const REFRESH_MS = 30_000;

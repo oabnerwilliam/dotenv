@@ -1,4 +1,4 @@
-import type { EnvironmentView, EnvStatus, TicketNotice } from '@env/shared';
+import type { BoardRefresh, EnvironmentView, EnvStatus, TicketNotice } from '@env/shared';
 import type { ReactNode } from 'react';
 
 export type Consistency = NonNullable<EnvironmentView['consistency']>;
@@ -67,3 +67,32 @@ export type EnvironmentNotFoundProps = { onDismiss: () => void };
 export type BoardLoadingProps = { slug: string };
 
 export type BoardEmptyProps = { name: string; slug: string };
+
+export type StatusCount = { status: EnvStatus; count: number };
+
+/** O que a linha de status precisa da consulta do board. */
+export type StatusLineQuery = {
+  isFetching: boolean;
+  dataUpdatedAt: number;
+  isError: boolean;
+  refetch: (options: { cancelRefetch: boolean }) => Promise<{
+    isError: boolean;
+    dataUpdatedAt: number;
+  }>;
+};
+
+export type StatusLineProps = {
+  slug: string;
+  counts: StatusCount[];
+  highlighted: EnvStatus | null;
+  onHighlight: (status: EnvStatus | null) => void;
+  query: StatusLineQuery;
+};
+
+/** A atualização pedida pela pessoa: em andamento, ou o que ela devolveu. */
+export type RequestedRefresh = {
+  running: boolean;
+  doneAt?: number;
+  outcome?: BoardRefresh;
+  error?: Error;
+};
