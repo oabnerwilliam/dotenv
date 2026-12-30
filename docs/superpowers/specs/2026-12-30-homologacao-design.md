@@ -64,7 +64,7 @@ Internet ── 443 ─► Caddy da produção
 1. **Configuração sempre da `main`.** Na homologação, `compose.yml`, o arquivo de ajustes dela e os Caddyfiles vêm do último commit da `main`. Da branch vêm só as três imagens (API, migração e front).
 2. **Uma rede compartilhada, com uma ponta só.** Os dois proxies se enxergam por ela. Nenhum contêiner com código da branch entra nela. Isso também evita que os nomes `web`, `api` e `auth` das duas montagens se confundam.
 3. **Projeto, volumes e `.env` próprios.** Pasta separada na VPS (um segundo clone), segredos gerados de novo e `COMPOSE_PROJECT_NAME=env-homolog` no `.env` dela, para um comando manual ali não agir na produção.
-4. **Sem privilégios e com limites.** Limite de memória em cada serviço da homologação e `cap_drop: ALL` também na migração. Os valores saem de `free -h` e `df -h /` na VPS (**pendente**).
+4. **Sem privilégios e com limites.** Limite de memória em cada serviço da homologação e `cap_drop: ALL` também na migração. Medido na VPS em 2026-12-30: 7,0 GiB de memória disponíveis e 88 GB de disco livres; os limites do plano cabem com folga.
 5. **Chave própria.** O script chamado pela chave de homologação só mexe na pasta e no projeto dela.
 
 ### Imagens
