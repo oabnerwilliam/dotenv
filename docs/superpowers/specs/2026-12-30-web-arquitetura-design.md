@@ -1,6 +1,6 @@
 # Padrão de arquitetura do web e refatoração
 
-**Data:** 2026-12-30 · **Escopo:** `apps/web/src` · **Estado:** aguardando aprovação
+**Data:** 2026-12-30 · **Escopo:** `apps/web/src` · **Estado:** aprovada em 2026-12-30
 
 Os itens marcados com *(decisão do Claude)* foram preenchidos na escrita e podem ser mudados.
 
