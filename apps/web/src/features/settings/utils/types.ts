@@ -297,12 +297,14 @@ export type StatusChoiceUnavailableProps = {
 export type StatusChoiceListProps = {
   control: Control<Rules>;
   options: ChipOption[];
-  /** Os escolhidos que a plataforma não tem mais. */
-  missing: string[];
-  /** A plataforma não listou nenhum status para a chave. */
-  empty: boolean;
   error: string | undefined;
   onChange: () => void;
+};
+
+export type StatusChoiceNoticeProps = {
+  view: StatusChoiceView | null;
+  /** Os escolhidos que a plataforma não tem mais. */
+  missing: string[];
 };
 
 export type StatusChoiceViewInput = {

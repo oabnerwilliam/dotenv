@@ -54,7 +54,7 @@ export const ignoredNamesNote = (ignored: number) =>
     : `${ignored} nomes da plataforma não servem como nome de ambiente e foram deixados de fora.`;
 
 // Com tudo o que pode faltar antes dos chips: a permissão, a chave ainda não gravada, a lista, a
-// conexão. A ordem importa: quem só lê não consulta a plataforma.
+// conexão. A ordem importa: quem só lê vê os escolhidos, mesmo sem a chave gravada.
 export const statusChoiceView = ({
   canEdit,
   savedKey,

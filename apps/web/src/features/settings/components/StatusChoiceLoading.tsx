@@ -1,15 +1,10 @@
 import { Skeleton } from '../../../components/ui/Skeleton';
-import { HINT_CLASS } from '../utils/constants';
 
+/** O desenho dos chips enquanto a lista não vem; o texto fica no `StatusChoiceNotice`. */
 export const StatusChoiceLoading = () => (
-  <>
-    <div aria-hidden="true" className="flex flex-wrap gap-2">
-      <Skeleton className="h-11 w-24" />
-      <Skeleton className="h-11 w-24" />
-      <Skeleton className="h-11 w-24" />
-    </div>
-    <p role="status" className={HINT_CLASS}>
-      Carregando os status…
-    </p>
-  </>
+  <div aria-hidden="true" className="flex flex-wrap gap-2">
+    <Skeleton className="h-11 w-24" />
+    <Skeleton className="h-11 w-24" />
+    <Skeleton className="h-11 w-24" />
+  </div>
 );

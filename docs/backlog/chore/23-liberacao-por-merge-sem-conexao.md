@@ -15,7 +15,7 @@ Do usuário, em 2026-12-26:
 
 ## Como está hoje
 
-- Em `features/settings/ReleaseSection.tsx`, só o interruptor de status tem `locked` e motivo à vista; o de merge liga mesmo sem conexão de código.
+- Em `features/settings/components/ReleaseSection.tsx` (a condição `locked` está em `hooks/useReleaseSection.ts`), só o interruptor de status tem `locked` e motivo à vista; o de merge liga mesmo sem conexão de código.
 - Texto atual: "Libera quando o pull request (ou merge request) de todos os serviços que estão fora da branch base foi mesclado na base, depois de o ambiente ficar em uso. Sem PR ou em caso de dúvida, não libera."
 
 ## A ver no planejamento

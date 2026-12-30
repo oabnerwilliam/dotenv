@@ -4,6 +4,7 @@ import { HINT_CLASS, NO_TRACKER } from '../utils/constants';
 import type { StatusChoiceProps } from '../utils/types';
 import { StatusChoiceList } from './StatusChoiceList';
 import { StatusChoiceLoading } from './StatusChoiceLoading';
+import { StatusChoiceNotice } from './StatusChoiceNotice';
 import { StatusChoiceReadOnly } from './StatusChoiceReadOnly';
 import { StatusChoiceUnavailable } from './StatusChoiceUnavailable';
 
@@ -42,7 +43,16 @@ export const StatusChoice = ({
       {/* Sem link: sair daqui perderia o que não foi salvo. */}
       {view === 'no_tracker' && <p className={HINT_CLASS}>{NO_TRACKER}</p>}
       {view === 'list' && (
-        <StatusChoiceList control={control} error={error} onChange={onChange} {...list} />
+        <StatusChoiceList
+          control={control}
+          options={list.options}
+          error={error}
+          onChange={onChange}
+        />
+      )}
+      <StatusChoiceNotice view={view} missing={list.missing} />
+      {view === 'list' && list.empty && (
+        <p className={HINT_CLASS}>A plataforma não listou nenhum status para esta chave.</p>
       )}
       {error && <FieldError id="release-statuses-error">{error}</FieldError>}
     </div>
