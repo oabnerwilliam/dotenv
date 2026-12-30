@@ -19,7 +19,7 @@ As da [arq 01](01-padrao-e-board.md) e os ajustes da [arq 02](02-environment-act
 - `useRulesSection` (o formulário de uma seção das Regras) continua um hook só; a lógica pura dele (`validate`, `same`, `only`) vai para `utils/functions.ts`.
 - `AutomationSection` e `TrackerKeySection` só repassam o `useRulesSection`: não ganham hook em volta.
 - Funções repetidas em mais de um hook (`byName`, `isStale`) viram uma só em `utils/functions.ts`.
-- O bloco dos status que liberam (`StatusChoice`) vira um componente por situação: `StatusChoiceReadOnly`, `StatusChoiceLoading`, `StatusChoiceUnavailable` e `StatusChoiceList`; o hook diz qual mostrar. O texto de "Carregando" e o aviso de status sumido ficam em `StatusChoiceNotice`, para o leitor de tela continuar anunciando o aviso. *(Decisão do usuário, 2026-12-30.)*
+- O bloco dos status que liberam (`StatusChoice`) vira um componente por situação: `StatusChoiceReadOnly`, `StatusChoiceLoading`, `StatusChoiceUnavailable` e `StatusChoiceList`; o hook diz qual mostrar. *(Decisão do usuário, 2026-12-30.)* O texto de "Carregando" e o aviso de status sumido ficam em `StatusChoiceNotice`, para o leitor de tela continuar anunciando o aviso.
 - As linhas das listas, hoje `Row` nos dois painéis, viram `EnvironmentRecordRow` e `ServiceRecordRow`.
 
 ## Arquivos
