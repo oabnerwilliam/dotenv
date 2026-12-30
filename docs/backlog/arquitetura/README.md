@@ -8,7 +8,7 @@ Numeração própria (`NN-slug.md`). Branch `chore/arq-NN-slug` e PR `chore(arq)
 
 | Ordem | História | Estado |
 |---|---|---|
-| 1 | [01 Padrão e piloto no board](01-padrao-e-board.md) | a implementar |
+| 1 | [01 Padrão e piloto no board](01-padrao-e-board.md) | concluída |
 | 2 | [02 `environment` e `actions` no padrão](02-environment-actions.md) | a planejar |
 | 3 | [03 `settings` no padrão](03-settings.md) | a planejar |
 | 4 | [04 `pipeline-notice` e `connections` no padrão](04-pipeline-notice-connections.md) | a planejar |

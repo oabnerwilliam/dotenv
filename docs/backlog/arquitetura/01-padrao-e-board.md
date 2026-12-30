@@ -1,6 +1,6 @@
 # Arq 01 — Padrão de arquitetura do web e piloto no board
 
-**Estado:** a implementar (plano aprovado em 2026-12-30) · **Branch:** `chore/arq-01-padrao-e-board` · **Depende de:** nada · **Spec:** [2026-12-30-web-arquitetura-design.md](../../superpowers/specs/2026-12-30-web-arquitetura-design.md) · **Tela:** sem mudança · **Origem:** pedido do usuário em 2026-12-30
+**Estado:** concluída ([PR #173](https://github.com/oabnerwilliam/dotenv/pull/173), plano aprovado em 2026-12-30) · **Branch:** `chore/arq-01-padrao-e-board` · **Depende de:** nada · **Spec:** [2026-12-30-web-arquitetura-design.md](../../superpowers/specs/2026-12-30-web-arquitetura-design.md) · **Tela:** sem mudança · **Origem:** pedido do usuário em 2026-12-30
 
 > **Execução:** a sessão principal implementa, uma tarefa por vez (`CLAUDE.md`, "Fluxo de desenvolvimento"), com o `revisor` no fim.
 
@@ -42,7 +42,7 @@ Nenhuma de `pendencias.md` toca nos arquivos desta história sem mudar comportam
 
 **Arquivos:** `scripts/lib/plan-gates.mjs`, `scripts/__tests__/plan-gates.test.mjs`
 
-- [ ] **Teste**, falhando:
+- [x] **Teste**, falhando:
 
 ```js
 for (const sub of ['hooks', 'utils']) {
@@ -52,16 +52,16 @@ for (const sub of ['hooks', 'utils']) {
 }
 ```
 
-- [ ] `pnpm gates:test` → FAIL nos dois casos novos (`web` vazio).
-- [ ] Em `planGates`: para arquivo de `apps/web/src/` numa pasta terminada em `/hooks` ou `/utils`, somar aos testes da pasta os de `<pasta de cima>/__tests__/`. "Sem teste próprio" só quando as duas não têm.
-- [ ] `pnpm gates:test` → PASS.
-- [ ] Commit: `chore: portões rodam os testes da tela quando muda hooks ou utils`
+- [x] `pnpm gates:test` → FAIL nos dois casos novos (`web` vazio).
+- [x] Em `planGates`: para arquivo de `apps/web/src/` numa pasta terminada em `/hooks` ou `/utils`, somar aos testes da pasta os de `<pasta de cima>/__tests__/`. "Sem teste próprio" só quando as duas não têm.
+- [x] `pnpm gates:test` → PASS.
+- [x] Commit: `chore: portões rodam os testes da tela quando muda hooks ou utils`
 
 ### Tarefa 2: rede de segurança
 
 **Arquivos:** `apps/web/src/features/board/__tests__/BoardPage.test.tsx`
 
-- [ ] Acrescentar dentro de `describe('BoardPage')`. É um teste de caracterização: deve **passar antes** de qualquer mudança no código.
+- [x] Acrescentar dentro de `describe('BoardPage')`. É um teste de caracterização: deve **passar antes** de qualquer mudança no código.
 
 ```tsx
 it('link de uma ação que não vale limpa o ?acao, também na segunda vez', async () => {
@@ -77,8 +77,8 @@ it('link de uma ação que não vale limpa o ?acao, também na segunda vez', asy
 });
 ```
 
-- [ ] `pnpm --filter @env/web exec vitest run src/features/board/__tests__/BoardPage.test.tsx --maxWorkers=3` → PASS.
-- [ ] Commit: `test: fixa o aviso de ação que não vale antes de refatorar o board`
+- [x] `pnpm --filter @env/web exec vitest run src/features/board/__tests__/BoardPage.test.tsx --maxWorkers=3` → PASS.
+- [x] Commit: `test: fixa o aviso de ação que não vale antes de refatorar o board`
 
 ### Tarefa 3: rótulos de branch e de ticket
 
@@ -95,10 +95,10 @@ it('link de uma ação que não vale limpa o ?acao, também na segunda vez', asy
 - `ticketNoticeLead(notice: TicketNotice): string`: o começo da linha do card.
 - `TICKET_NOTICE_TITLE` em `utils/constants.ts`.
 
-- [ ] Criar os arquivos e mover o código. Os tipos das props vão para `utils/types.ts`.
-- [ ] `pnpm --filter @env/web exec vitest run src/features/board/__tests__/ConsistencyLabel.test.tsx src/features/board/__tests__/TicketNotice.test.tsx src/features/environment/__tests__/EnvModal.test.tsx --maxWorkers=3` → PASS.
-- [ ] `pnpm --filter @env/web run typecheck` → sem erros.
-- [ ] Commit: `chore: rótulos do board no padrão novo`
+- [x] Criar os arquivos e mover o código. Os tipos das props vão para `utils/types.ts`.
+- [x] `pnpm --filter @env/web exec vitest run src/features/board/__tests__/ConsistencyLabel.test.tsx src/features/board/__tests__/TicketNotice.test.tsx src/features/environment/__tests__/EnvModal.test.tsx --maxWorkers=3` → PASS.
+- [x] `pnpm --filter @env/web run typecheck` → sem erros.
+- [x] Commit: `chore: rótulos do board no padrão novo`
 
 ### Tarefa 4: colunas, card e estados
 
@@ -113,10 +113,10 @@ it('link de uma ação que não vale limpa o ?acao, também na segunda vez', asy
 
 `EnvCard` e `EnvColumn` só usam `useId` e rota: são simples, sem hook.
 
-- [ ] Criar os arquivos e mover o código.
-- [ ] `pnpm --filter @env/web exec vitest run src/features/board/__tests__/EnvCard.test.tsx src/features/board/__tests__/BoardPage.test.tsx --maxWorkers=3` → PASS.
-- [ ] `pnpm --filter @env/web run typecheck` → sem erros.
-- [ ] Commit: `chore: card, colunas e estados do board no padrão novo`
+- [x] Criar os arquivos e mover o código.
+- [x] `pnpm --filter @env/web exec vitest run src/features/board/__tests__/EnvCard.test.tsx src/features/board/__tests__/BoardPage.test.tsx --maxWorkers=3` → PASS.
+- [x] `pnpm --filter @env/web run typecheck` → sem erros.
+- [x] Commit: `chore: card, colunas e estados do board no padrão novo`
 
 ### Tarefa 5: hooks e linha de status
 
@@ -142,9 +142,9 @@ useStatusLine(props: Pick<StatusLineProps, 'query' | 'highlighted' | 'onHighligh
 
 `useCallback` depende dos campos (`query.isFetching`, `query.refetch`, `mutateAsync`), não dos objetos, que mudam a cada desenho.
 
-- [ ] Mover e implementar.
-- [ ] `pnpm --filter @env/web exec vitest run src/features/board/hooks/__tests__/useBoard.test.tsx src/features/board/__tests__/BoardPage.test.tsx --maxWorkers=3` → PASS.
-- [ ] Commit: `chore: hooks do board em pasta própria`
+- [x] Mover e implementar.
+- [x] `pnpm --filter @env/web exec vitest run src/features/board/hooks/__tests__/useBoard.test.tsx src/features/board/__tests__/BoardPage.test.tsx --maxWorkers=3` → PASS.
+- [x] Commit: `chore: hooks do board em pasta própria`
 
 ### Tarefa 6: `useBoardPage`
 
@@ -168,24 +168,24 @@ useStatusLine(props: Pick<StatusLineProps, 'query' | 'highlighted' | 'onHighligh
 - Os ajustes de estado durante o desenho (`shown`, `notFound`) ficam no corpo do hook, como estão.
 - O componente desestrutura o retorno (o lint de refs reclama de `page.heading` no JSX).
 
-- [ ] Implementar.
-- [ ] `pnpm --filter @env/web exec vitest run src/features/board/__tests__/BoardPage.test.tsx src/features/actions/__tests__/actions.test.tsx src/features/actions/__tests__/block.test.tsx src/features/environment/__tests__/EnvModal.test.tsx --maxWorkers=3` → PASS.
-- [ ] Commit: `chore: lógica do board no useBoardPage`
+- [x] Implementar.
+- [x] `pnpm --filter @env/web exec vitest run src/features/board/__tests__/BoardPage.test.tsx src/features/actions/__tests__/actions.test.tsx src/features/actions/__tests__/block.test.tsx src/features/environment/__tests__/EnvModal.test.tsx --maxWorkers=3` → PASS.
+- [x] Commit: `chore: lógica do board no useBoardPage`
 
 ### Tarefa 7: lint e documentos
 
 **Arquivos:** `eslint.config.mjs`, `docs/adr/0019-padrao-de-arquitetura-do-web.md`, `CLAUDE.md`, `.claude/agents/revisor.md`
 
-- [ ] Em `eslint.config.mjs`, um bloco para `apps/web/src/features/board/**/*.{ts,tsx}`, ignorando `**/__tests__/**`, com `'func-style': ['error', 'expression']`. A lista de pastas fica numa constante, que as próximas histórias aumentam. Não usar `no-restricted-syntax` no bloco: substituiria a proibição de `dangerouslySetInnerHTML`.
-- [ ] `pnpm lint` → PASS. Conferir que a regra pega: trocar uma arrow do board por `function`, rodar (FAIL) e desfazer.
-- [ ] ADR 0019: contexto, o padrão, o que foi descartado (React Compiler por enquanto; um PR só; duas passadas) e consequências, apontando para a spec.
-- [ ] `CLAUDE.md`: o padrão em "Como implementar > Front-end"; a trilha `arq` (`chore/arq-NN-slug`, `chore(arq): …`) no passo 3 do fluxo e em "Git e GitHub".
-- [ ] `revisor.md`: em "Regras do projeto que o diff quebre", citar o ADR 0019 para código do web (o lint não vê um componente com função ou constante no mesmo arquivo).
-- [ ] Commit: `docs: registra o padrão de arquitetura do web e cobra no lint`
+- [x] Em `eslint.config.mjs`, um bloco para `apps/web/src/features/board/**/*.{ts,tsx}`, ignorando `**/__tests__/**`, com `'func-style': ['error', 'expression']`. A lista de pastas fica numa constante, que as próximas histórias aumentam. Não usar `no-restricted-syntax` no bloco: substituiria a proibição de `dangerouslySetInnerHTML`.
+- [x] `pnpm lint` → PASS. Conferir que a regra pega: trocar uma arrow do board por `function`, rodar (FAIL) e desfazer.
+- [x] ADR 0019: contexto, o padrão, o que foi descartado (React Compiler por enquanto; um PR só; duas passadas) e consequências, apontando para a spec.
+- [x] `CLAUDE.md`: o padrão em "Como implementar > Front-end"; a trilha `arq` (`chore/arq-NN-slug`, `chore(arq): …`) no passo 3 do fluxo e em "Git e GitHub".
+- [x] `revisor.md`: em "Regras do projeto que o diff quebre", citar o ADR 0019 para código do web (o lint não vê um componente com função ou constante no mesmo arquivo).
+- [x] Commit: `docs: registra o padrão de arquitetura do web e cobra no lint`
 
 ### Fechamento
 
-- [ ] `pnpm gates e2e/board.spec.ts e2e/reservations.spec.ts e2e/blocks.spec.ts e2e/environment-edit.spec.ts` → verde.
-- [ ] No navegador, em desktop e 375px, só com teclado: os pontos de atenção 2 a 5, criar ambiente, reservar pelo card, abrir por link direto e recarregar com o modal aberto.
-- [ ] `revisor`, push, PR, pareceres, atualizar o backlog e merge.
+- [x] `pnpm gates e2e/board.spec.ts e2e/reservations.spec.ts e2e/blocks.spec.ts e2e/environment-edit.spec.ts` → verde.
+- [x] No navegador, em desktop e 375px, só com teclado: os pontos de atenção 2 a 5, criar ambiente, reservar pelo card, abrir por link direto e recarregar com o modal aberto.
+- [x] `revisor`, push, PR, pareceres, atualizar o backlog e merge.
 - [ ] **Parar:** o usuário revisa o board e ajusta o padrão antes da [02](02-environment-actions.md). O que mudar entra na spec e no ADR.
