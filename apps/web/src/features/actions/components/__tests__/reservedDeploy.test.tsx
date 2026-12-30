@@ -8,12 +8,12 @@ import {
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BOARD_TEMP, boardBackend, GENERATED_AT } from '../../../test/board';
-import { ATLAS, projectsBackend } from '../../../test/projects';
-import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
-import { server } from '../../../test/server';
-import { seedSession } from '../../../test/session';
-import { DEFAULT_RULES, settingsBackend } from '../../../test/settings';
+import { BOARD_TEMP, boardBackend, GENERATED_AT } from '../../../../test/board';
+import { ATLAS, projectsBackend } from '../../../../test/projects';
+import { MEMBER, meAnswers, renderApp } from '../../../../test/renderApp';
+import { server } from '../../../../test/server';
+import { seedSession } from '../../../../test/session';
+import { DEFAULT_RULES, settingsBackend } from '../../../../test/settings';
 
 const BASE = 'http://localhost:3333/projects/:project/environments/:env';
 const DEPLOY = '2026-11-29T10:30:00.000Z';

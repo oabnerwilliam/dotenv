@@ -3,13 +3,13 @@ import type { EnvironmentView, ReserveInput } from '@env/shared';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BOARD_VEGA, boardBackend, GENERATED_AT } from '../../../test/board';
-import { ATLAS, projectsBackend } from '../../../test/projects';
-import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
-import { server } from '../../../test/server';
-import { seedSession } from '../../../test/session';
-import { settingsBackend } from '../../../test/settings';
-import { ticketsBackend, WITH_TRACKER } from '../../../test/tickets';
+import { BOARD_VEGA, boardBackend, GENERATED_AT } from '../../../../test/board';
+import { ATLAS, projectsBackend } from '../../../../test/projects';
+import { MEMBER, meAnswers, renderApp } from '../../../../test/renderApp';
+import { server } from '../../../../test/server';
+import { seedSession } from '../../../../test/session';
+import { settingsBackend } from '../../../../test/settings';
+import { ticketsBackend, WITH_TRACKER } from '../../../../test/tickets';
 
 const BASE = 'http://localhost:3333/projects/:project/environments/:env';
 

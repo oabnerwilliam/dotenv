@@ -9,11 +9,11 @@ import {
   GENERATED_AT,
   SERVICE_SERVER,
   SERVICE_UI,
-} from '../../../test/board';
-import { ATLAS, projectsBackend } from '../../../test/projects';
-import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
-import { server } from '../../../test/server';
-import { seedSession } from '../../../test/session';
+} from '../../../../test/board';
+import { ATLAS, projectsBackend } from '../../../../test/projects';
+import { MEMBER, meAnswers, renderApp } from '../../../../test/renderApp';
+import { server } from '../../../../test/server';
+import { seedSession } from '../../../../test/session';
 
 const RESTORE_URL =
   'http://localhost:3333/projects/:project/environments/:env/services/:service/restore';

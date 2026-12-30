@@ -6,7 +6,7 @@ import { Avatar } from '../../components/ui/Avatar';
 import { NotInformed } from '../../components/ui/NotInformed';
 import { dataHora, tempoRelativo } from '../../lib/tempo';
 import { useRescueFocus } from '../../lib/useRescueFocus';
-import { RestoreDevButton } from '../actions/RestoreButton';
+import { RestoreDevButton } from '../actions/components/RestoreDevButton';
 import { useMembers } from '../members/useMembers';
 import { InlineField } from './inline/InlineField';
 import { OriginTag } from './OriginTag';

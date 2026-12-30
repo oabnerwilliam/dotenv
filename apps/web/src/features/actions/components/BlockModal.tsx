@@ -1,59 +1,19 @@
-import {
-  BLOCK_DESCRIPTION_MAX,
-  BLOCK_REASON_LABEL,
-  blockReasonSchema,
-  blockSchema,
-  type BlockInput,
-  type EnvironmentView,
-} from '@env/shared';
-import { zodResolver } from '@hookform/resolvers/zod';
-import type { RefObject } from 'react';
-import { Controller, useForm } from 'react-hook-form';
-import type { z } from 'zod';
-import { EnvName } from '../../components/env/EnvName';
-import { Field } from '../../components/ui/Field';
-import { Select } from '../../components/ui/Select';
-import { useModalClose } from '../../components/ui/useModalClose';
-import { fromLocalInput, toLocalInput } from '../../lib/tempo';
-import { FormModal, useModalSubmit } from '../settings/FormModal';
-import { useBlock } from './useEnvironmentAction';
-
-const REASON_OPTIONS = blockReasonSchema.options.map((value) => ({
-  value,
-  label: BLOCK_REASON_LABEL[value],
-}));
-
-/** O que está digitado, antes de o schema aparar o texto e trocar a previsão vazia por `null`. */
-type BlockValues = z.input<typeof blockSchema>;
-
-type BlockModalProps = {
-  environment: EnvironmentView;
-  sectionHeading: RefObject<HTMLElement | null>;
-  onClose: () => void;
-  /** O ambiente mudou enquanto a pessoa decidia. */
-  onChanged: () => void;
-};
+import { BLOCK_DESCRIPTION_MAX } from '@env/shared';
+import { Controller } from 'react-hook-form';
+import { EnvName } from '../../../components/env/EnvName';
+import { Field } from '../../../components/ui/Field';
+import { Select } from '../../../components/ui/Select';
+import { fromLocalInput, toLocalInput } from '../../../lib/tempo';
+import { FormModal } from '../../settings/FormModal';
+import { useBlockModal } from '../hooks/useBlockModal';
+import { REASON_OPTIONS } from '../utils/constants';
+import type { ActionModalProps } from '../utils/types';
 
 /** Quem usa monta o modal só enquanto ele está aberto: assim cada abertura começa limpa. */
-export function BlockModal({ environment, sectionHeading, onClose, onChanged }: BlockModalProps) {
-  const close = useModalClose(onClose);
-  const form = useForm<BlockValues, unknown, BlockInput>({
-    resolver: zodResolver(blockSchema),
-    defaultValues: { reason: 'db_migration', description: '', forecast: null },
-  });
-  const { register, control, setFocus } = form;
-  const { errors } = form.formState;
-  const save = useBlock(environment, {
-    // O botão que abriu o modal some: o ambiente deixa de ser bloqueável.
-    onDone: () => close.succeed(false),
-    onChanged: () => {
-      close.succeed(false);
-      onChanged();
-    },
-  });
-  const submit = useModalSubmit(form, save, ['reason', 'description', 'forecast']);
-  // O que fica por baixo do bloqueio, para a frase dizer o que volta no desbloqueio.
-  const below = environment.status === 'reservado' ? 'A reserva fica' : 'O uso fica';
+export const BlockModal = (props: ActionModalProps) => {
+  const { environment, sectionHeading } = props;
+  const { close, save, submit, register, control, errors, below, focusDescription } =
+    useBlockModal(props);
 
   return (
     <FormModal
@@ -69,7 +29,7 @@ export function BlockModal({ environment, sectionHeading, onClose, onChanged }: 
       request={save}
       failure={errors.root?.message}
       onSubmit={submit}
-      onOpenFocus={() => setFocus('description')}
+      onOpenFocus={focusDescription}
       close={close}
       sectionHeading={sectionHeading}
     >
@@ -131,4 +91,4 @@ export function BlockModal({ environment, sectionHeading, onClose, onChanged }: 
       />
     </FormModal>
   );
-}
+};

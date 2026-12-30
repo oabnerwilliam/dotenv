@@ -5,8 +5,8 @@ import { Lock } from 'lucide-react';
 import type { RefObject } from 'react';
 import { Button } from '../../components/ui/Button';
 import { useRescueFocus } from '../../lib/useRescueFocus';
-import { UnblockButton } from '../actions/UnblockButton';
-import { UseButton } from '../actions/UseButton';
+import { UnblockButton } from '../actions/components/UnblockButton';
+import { UseButton } from '../actions/components/UseButton';
 import { useSettle } from './inline/inlineEditsContext';
 
 type EnvActionsProps = {

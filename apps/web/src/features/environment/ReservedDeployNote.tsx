@@ -7,8 +7,8 @@ import { Button } from '../../components/ui/Button';
 import { ApiError } from '../../lib/api';
 import { useMember } from '../../lib/auth';
 import { displayError, isGone } from '../../lib/mutations';
-import { UseButton } from '../actions/UseButton';
-import { useDismissDeployNotice } from '../actions/useEnvironmentAction';
+import { UseButton } from '../actions/components/UseButton';
+import { useDismissDeployNotice } from '../actions/hooks/useDismissDeployNotice';
 import { Note } from './Note';
 
 type ReservedDeployNoteProps = {

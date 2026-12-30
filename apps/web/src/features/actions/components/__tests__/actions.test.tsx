@@ -9,12 +9,12 @@ import {
   BOARD_VEGA,
   boardBackend,
   GENERATED_AT,
-} from '../../../test/board';
-import { ATLAS, projectsBackend } from '../../../test/projects';
-import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
-import { server } from '../../../test/server';
-import { seedSession } from '../../../test/session';
-import { DEFAULT_RULES, settingsBackend } from '../../../test/settings';
+} from '../../../../test/board';
+import { ATLAS, projectsBackend } from '../../../../test/projects';
+import { MEMBER, meAnswers, renderApp } from '../../../../test/renderApp';
+import { server } from '../../../../test/server';
+import { seedSession } from '../../../../test/session';
+import { DEFAULT_RULES, settingsBackend } from '../../../../test/settings';
 
 // A API usa UUIDs; o `releaseSchema` confere o formato.
 const RESERVATION_ID = '00000000-0000-4000-8000-0000000000a1';

@@ -6,7 +6,7 @@ import { NotInformed } from '../../components/ui/NotInformed';
 import { cn } from '../../lib/cn';
 import { dataHora, fromLocalInput, tempoRelativo, toLocalInput } from '../../lib/tempo';
 import { useRescueFocus } from '../../lib/useRescueFocus';
-import { RestoreButton } from '../actions/RestoreButton';
+import { RestoreButton } from '../actions/components/RestoreButton';
 import { ConsistencyLabel } from '../board/components/ConsistencyLabel';
 import { SettingsLink } from '../settings/SettingsLink';
 import { EnvSection } from './EnvSection';

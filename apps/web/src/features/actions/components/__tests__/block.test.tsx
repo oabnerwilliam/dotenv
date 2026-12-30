@@ -10,12 +10,12 @@ import {
   BOARD_VEGA,
   boardBackend,
   GENERATED_AT,
-} from '../../../test/board';
-import { ATLAS, projectsBackend } from '../../../test/projects';
-import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
-import { server } from '../../../test/server';
-import { seedSession } from '../../../test/session';
-import { DEFAULT_RULES, settingsBackend } from '../../../test/settings';
+} from '../../../../test/board';
+import { ATLAS, projectsBackend } from '../../../../test/projects';
+import { MEMBER, meAnswers, renderApp } from '../../../../test/renderApp';
+import { server } from '../../../../test/server';
+import { seedSession } from '../../../../test/session';
+import { DEFAULT_RULES, settingsBackend } from '../../../../test/settings';
 
 const BASE = 'http://localhost:3333/projects/:project/environments/:env';
 const BLOCK_ID = BOARD_HOMOLOG.block?.id as string;
