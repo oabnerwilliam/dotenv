@@ -1,5 +1,5 @@
 // O modal de um ambiente, por cima do board. Os dados vêm da consulta do board: quem decide
-// quando abrir e para onde o foco volta é o `BoardPage`.
+// quando abrir e para onde o foco volta é o `useBoardPage`.
 import { canRelease, canUse, ENV_TYPE_LABEL, type EnvironmentView } from '@env/shared';
 import { Lock, TriangleAlert } from 'lucide-react';
 import { useIsPresent } from 'motion/react';

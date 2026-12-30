@@ -39,6 +39,7 @@ export const BoardPage = () => {
     hasColumns,
     atLimit,
     limitId,
+    newBlockedBy,
     columns,
     counts,
     highlighted,
@@ -113,7 +114,7 @@ export const BoardPage = () => {
                   count={environments.length}
                   highlight={highlight}
                   onNew={openCreate}
-                  newBlockedBy={atLimit ? limitId : undefined}
+                  newBlockedBy={newBlockedBy}
                 >
                   {environments.map((env) => (
                     <EnvCard

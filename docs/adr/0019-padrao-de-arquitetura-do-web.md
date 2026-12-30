@@ -12,13 +12,13 @@ Vale para `apps/web/src`:
 
 1. Tudo é `const` com arrow function; exports nomeados. Classes continuam classes.
 2. Um componente por arquivo. Função que devolve JSX é componente. Exceção: `pages/dev/Vitrine.tsx`.
-3. Funções, constantes e tipos (inclusive os das props) ficam em `utils/{functions,constants,types}.ts` da pasta; hooks, em `hooks/`, um por arquivo.
+3. Funções, constantes e tipos (inclusive os das props) ficam em `utils/{functions,constants,types}.ts` da pasta; hooks, em `hooks/`, um por arquivo. Os módulos auxiliares que já existem passam para esses três arquivos. Constante que contém JSX vai num `constants.tsx`. O teste anda junto com o arquivo, na `__tests__/` da pasta nova. Contexto do React: o objeto em `utils/context.ts`, o provider num `.tsx` próprio e o hook que o consome em `hooks/`.
 4. Componente **complexo** (estado, ref, efeito, consulta, mutação ou formulário) tem um hook `use<Componente>`, que devolve dados e funções, nunca JSX. O JSX dele não declara lógica.
 5. Componente simples não tem hook. Uma função de uma linha pode ficar nele.
-6. Nos hooks, funções usadas fora de efeito vão em `useCallback`; listas, objetos e cálculos derivados, em `useMemo`. Valor simples não. Funções dentro das opções de `useQuery` e `useMutation` ficam ali.
+6. Nos hooks, funções usadas fora de efeito vão em `useCallback`; listas, objetos e cálculos derivados, em `useMemo`. Valor simples não. Funções dentro das opções de `useQuery` e `useMutation` ficam ali, e um hook que só repassa o resultado de `useQuery` não o memoiza: o objeto já é novo a cada desenho.
 7. `lib/` só segue o item 1.
 
-O lint cobra o item 1 (`func-style`) nas pastas de `WEB_PATTERN_FILES`, em `eslint.config.mjs`. O resto é conferido na revisão.
+O lint (`func-style`) barra a declaração `function f() {}` nas pastas de `WEB_PATTERN_FILES`, em `eslint.config.mjs`. Ele aceita `const f = function () {}`; isso e os demais itens são conferidos na revisão.
 
 ## Alternativas descartadas
 

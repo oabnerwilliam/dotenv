@@ -5,13 +5,12 @@ import { ReleasedNames, UncheckedBanner } from '../../components/env/RefreshOutc
 import { Banner } from '../../components/ui/Banner';
 import { IconButton } from '../../components/ui/IconButton';
 import { cn } from '../../lib/cn';
-import { displayError } from '../../lib/mutations';
 import { useStatusLine } from './hooks/useStatusLine';
 import { StatusCommand } from './StatusCommand';
 import type { StatusLineProps } from './utils/types';
 
 export const StatusLine = ({ slug, counts, highlighted, onHighlight, query }: StatusLineProps) => {
-  const { busy, done, running, released, failed, error, refresh, toggle } = useStatusLine({
+  const { busy, done, running, released, failed, errorMessage, refresh, toggle } = useStatusLine({
     query,
     highlighted,
     onHighlight,
@@ -78,9 +77,9 @@ export const StatusLine = ({ slug, counts, highlighted, onHighlight, query }: St
         </div>
       </div>
       <UncheckedBanner failed={failed} />
-      {error && (
+      {errorMessage && (
         <Banner status="bloqueado" title="Não foi possível conferir as leituras">
-          {displayError(error).message}
+          {errorMessage}
         </Banner>
       )}
     </>

@@ -1,6 +1,7 @@
 import type { BoardRefresh, EnvStatus } from '@env/shared';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useMember } from '../../../lib/auth';
+import { displayError } from '../../../lib/mutations';
 import type { RequestedRefresh, StatusLineProps } from '../utils/types';
 import { useBoardRefresh } from './useBoardRefresh';
 
@@ -62,7 +63,7 @@ export const useStatusLine = ({
     running: requested.running,
     released,
     failed,
-    error: requested.error,
+    errorMessage: requested.error && displayError(requested.error).message,
     refresh,
     toggle,
   };

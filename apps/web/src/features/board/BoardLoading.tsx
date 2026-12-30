@@ -6,6 +6,7 @@ import { StatusCommand } from './StatusCommand';
 import { SKELETON_COUNTS } from './utils/constants';
 import type { BoardLoadingProps } from './utils/types';
 
+/** O board enquanto os dados não chegam: as colunas de verdade, com cards em esqueleto. */
 export const BoardLoading = ({ slug }: BoardLoadingProps) => (
   <div role="status" aria-busy="true" className="flex min-w-0 flex-col gap-5">
     <span className="sr-only">Carregando ambientes</span>

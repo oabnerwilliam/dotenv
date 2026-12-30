@@ -45,6 +45,8 @@ export const useBoardPage = () => {
   // Vale o último dado carregado, mesmo que a atualização seguinte tenha falhado.
   const atLimit = Boolean(data && data.environments.length >= ENVIRONMENT_LIMIT);
   const limitId = useId();
+  // No limite, o "Novo" aponta para a frase que diz por que não abre.
+  const newBlockedBy = atLimit ? limitId : undefined;
   const columns = useMemo(
     () => toBoardColumns(data?.environments ?? [], highlighted),
     [data, highlighted],
@@ -161,6 +163,7 @@ export const useBoardPage = () => {
     hasColumns,
     atLimit,
     limitId,
+    newBlockedBy,
     columns,
     counts,
     highlighted,
