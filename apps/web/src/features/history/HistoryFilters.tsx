@@ -1,6 +1,6 @@
 import { EVENT_TYPE_LABEL, type EventType, eventTypeSchema } from '@env/shared';
 import { Select } from '../../components/ui/Select';
-import { useEnvironments } from '../settings/useEnvironments';
+import { useEnvironments } from '../settings/hooks/useEnvironments';
 import { PERIODO_LABEL, PERIODOS, type Periodo } from './periodo';
 
 // `*` não é um slug válido, então nunca colide com o de um ambiente.

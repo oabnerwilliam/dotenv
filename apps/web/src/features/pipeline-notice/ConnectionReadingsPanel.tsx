@@ -2,7 +2,7 @@ import { useQueryState } from 'nuqs';
 import { useRef } from 'react';
 import { Tabs } from '../../components/ui/Tabs';
 import { leituraParser } from '../../lib/urlState';
-import { SettingsPanel } from '../settings/SettingsPanel';
+import { SettingsPanel } from '../settings/components/SettingsPanel';
 import { CodeReadingTab } from './CodeReadingTab';
 import { TicketReadingTab } from './TicketReadingTab';
 

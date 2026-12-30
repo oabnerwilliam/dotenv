@@ -5,8 +5,8 @@ import { useForm, useWatch } from 'react-hook-form';
 import type { LinkedTicket } from '../../../components/env/TicketField';
 import { useModalClose } from '../../../components/ui/useModalClose';
 import { dataHora } from '../../../lib/tempo';
-import { useModalSubmit } from '../../settings/FormModal';
-import { useRules } from '../../settings/useRules';
+import { useModalSubmit } from '../../settings/hooks/useModalSubmit';
+import { useRules } from '../../settings/hooks/useRules';
 import type { ActionModalProps, ReserveValues } from '../utils/types';
 import { useReserve } from './useReserve';
 

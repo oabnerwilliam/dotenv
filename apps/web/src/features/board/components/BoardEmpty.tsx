@@ -3,7 +3,7 @@ import { Prompt } from '../../../components/ui/Button';
 import { buttonClass } from '../../../components/ui/buttonClass';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { focusTitleOnClick } from '../../../lib/titleFocus';
-import { settingsPath } from '../../settings/settingsPages';
+import { settingsPath } from '../../settings/utils/functions';
 import type { BoardEmptyProps } from '../utils/types';
 
 /** O board sem ambiente nenhum: o caminho para criar o primeiro. */

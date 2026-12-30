@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import { useModalClose } from '../../../components/ui/useModalClose';
-import { useModalSubmit } from '../../settings/FormModal';
+import { useModalSubmit } from '../../settings/hooks/useModalSubmit';
 import type { ActionModalProps, BlockValues } from '../utils/types';
 import { useBlock } from './useBlock';
 

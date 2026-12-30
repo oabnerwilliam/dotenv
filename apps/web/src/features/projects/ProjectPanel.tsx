@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Button } from '../../components/ui/Button';
 import { focusTitleOn } from '../../lib/titleFocus';
-import { SettingsPanel } from '../settings/SettingsPanel';
+import { SettingsPanel } from '../settings/components/SettingsPanel';
 import { ProjectArchiveModal } from './ProjectArchiveModal';
 import { ProjectConnectionsFields } from './ProjectConnectionsFields';
 import { ProjectRenameModal } from './ProjectRenameModal';

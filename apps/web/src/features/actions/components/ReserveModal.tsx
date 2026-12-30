@@ -3,7 +3,7 @@ import { EnvName } from '../../../components/env/EnvName';
 import { TicketField } from '../../../components/env/TicketField';
 import { ChipRadioGroup } from '../../../components/ui/ChipRadioGroup';
 import { Field } from '../../../components/ui/Field';
-import { FormModal } from '../../settings/FormModal';
+import { FormModal } from '../../settings/components/FormModal';
 import { useReserveModal } from '../hooks/useReserveModal';
 import { DURATION_OPTIONS } from '../utils/constants';
 import type { ActionModalProps } from '../utils/types';
