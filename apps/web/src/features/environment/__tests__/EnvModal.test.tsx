@@ -23,7 +23,7 @@ import { setReducedMotion } from '../../../test/matchMedia';
 import { server } from '../../../test/server';
 import { seedSession } from '../../../test/session';
 import { settingsBackend } from '../../../test/settings';
-import { FROM_CARD } from '../../board/EnvCard';
+import { FROM_CARD } from '../../board/utils/constants';
 
 const FAILURE = { code: 'INTERNAL', message: 'Erro interno.' };
 

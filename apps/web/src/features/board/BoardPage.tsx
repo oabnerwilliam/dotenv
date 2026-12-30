@@ -20,17 +20,18 @@ import { EnvModal } from '../environment/EnvModal';
 import { useProject } from '../projects/ProjectScope';
 import { EnvironmentModal } from '../settings/EnvironmentModal';
 import { ENVIRONMENT_LIMIT_MESSAGE } from '../settings/environmentLimit';
-import {
-  BoardEmpty,
-  BoardLoadError,
-  BoardLoading,
-  BoardStale,
-  EnvironmentNotFound,
-} from './BoardStates';
-import { EnvCard, FROM_CARD } from './EnvCard';
-import { BoardColumns, EnvColumn, revealColumn } from './EnvColumn';
+import { BoardColumns } from './BoardColumns';
+import { BoardEmpty } from './BoardEmpty';
+import { BoardLoadError } from './BoardLoadError';
+import { BoardLoading } from './BoardLoading';
+import { BoardStale } from './BoardStale';
+import { EnvCard } from './EnvCard';
+import { EnvColumn } from './EnvColumn';
+import { EnvironmentNotFound } from './EnvironmentNotFound';
 import { StatusLine } from './StatusLine';
 import { useBoard } from './useBoard';
+import { FROM_CARD } from './utils/constants';
+import { revealColumn } from './utils/functions';
 
 /** O endereço sem `?acao`: o formulário de um ambiente não vai para outro nem sobrevive ao modal. */
 function withoutAcao(search: string): string {

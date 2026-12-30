@@ -1,4 +1,4 @@
-import type { EnvironmentView, TicketNotice } from '@env/shared';
+import type { EnvironmentView, EnvStatus, TicketNotice } from '@env/shared';
 import type { ReactNode } from 'react';
 
 export type Consistency = NonNullable<EnvironmentView['consistency']>;
@@ -35,3 +35,35 @@ export type TicketNoticeTextProps = {
   /** O ticket do ambiente, como foi gravado (`other`). */
   ticketKey: string | null;
 };
+
+/** Uma pessoa do card, com o papel dela no ambiente. */
+export type Person = { role: 'Dev' | 'QA'; name: string };
+
+export type EnvCardProps = {
+  env: EnvironmentView;
+  /** Os botões do card (histórias de ação). Ficam por cima do link que cobre o card. */
+  actions?: ReactNode;
+};
+
+export type EnvCardFieldProps = { label: string; children: ReactNode };
+
+export type EnvColumnProps = {
+  status: EnvStatus;
+  /** Quantos ambientes há nela; sem ele (carregando), um travessão. */
+  count?: number;
+  /** Com um token pressionado: `on` é a coluna escolhida e `off`, as outras. */
+  highlight?: 'on' | 'off';
+  /** Sem isto, a coluna não tem o botão "Novo". */
+  onNew?: () => void;
+  /** Com o projeto no limite de ambientes: o id do texto que explica por que "Novo" não abre. */
+  newBlockedBy?: string;
+  children: ReactNode;
+};
+
+export type StatusCommandProps = { slug: string };
+
+export type EnvironmentNotFoundProps = { onDismiss: () => void };
+
+export type BoardLoadingProps = { slug: string };
+
+export type BoardEmptyProps = { name: string; slug: string };

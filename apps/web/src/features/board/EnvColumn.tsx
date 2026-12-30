@@ -1,57 +1,21 @@
-// As quatro colunas do board e a caixa que as faz rolar na horizontal.
-import { ENVIRONMENT_LIMIT, type EnvStatus } from '@env/shared';
+// Uma das quatro colunas do board.
+import { ENVIRONMENT_LIMIT } from '@env/shared';
 import { Plus } from 'lucide-react';
-import { useId, type ComponentProps, type ReactNode } from 'react';
+import { useId } from 'react';
 import { cn } from '../../lib/cn';
+import { COLUMN_TITLES } from './utils/constants';
+import type { EnvColumnProps } from './utils/types';
 
-const TITLES: Record<EnvStatus, string> = {
-  livre: 'Livres',
-  reservado: 'Reservados',
-  uso: 'Em uso',
-  bloqueado: 'Bloqueados',
-};
-
-/** As colunas rolam dentro desta caixa; a página não rola na horizontal. */
-export function BoardColumns(props: ComponentProps<'div'>) {
-  return <div {...props} className="flex min-w-0 gap-4 overflow-x-auto pb-2" />;
-}
-
-/** Rola a caixa das colunas até a do status, sem mover o foco nem a página. */
-export function revealColumn(box: HTMLElement, status: EnvStatus) {
-  const column = box.querySelector(`section[data-status="${status}"]`);
-  if (!column) return;
-  const visible = box.getBoundingClientRect();
-  const target = column.getBoundingClientRect();
-  // Quanto falta de cada lado. Numa coluna mais larga que a caixa, vale o começo dela.
-  if (target.left < visible.left) box.scrollLeft += target.left - visible.left;
-  else if (target.right > visible.right) {
-    box.scrollLeft += Math.min(target.right - visible.right, target.left - visible.left);
-  }
-}
-
-type EnvColumnProps = {
-  status: EnvStatus;
-  /** Quantos ambientes há nela; sem ele (carregando), um travessão. */
-  count?: number;
-  /** Com um token pressionado: `on` é a coluna escolhida e `off`, as outras. */
-  highlight?: 'on' | 'off';
-  /** Sem isto, a coluna não tem o botão "Novo". */
-  onNew?: () => void;
-  /** Com o projeto no limite de ambientes: o id do texto que explica por que "Novo" não abre. */
-  newBlockedBy?: string;
-  children: ReactNode;
-};
-
-export function EnvColumn({
+export const EnvColumn = ({
   status,
   count,
   highlight,
   onNew,
   newBlockedBy,
   children,
-}: EnvColumnProps) {
+}: EnvColumnProps) => {
   const headingId = useId();
-  const title = TITLES[status];
+  const title = COLUMN_TITLES[status];
 
   return (
     <section
@@ -124,4 +88,4 @@ export function EnvColumn({
       )}
     </section>
   );
-}
+};

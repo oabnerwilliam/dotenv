@@ -8,18 +8,8 @@ import { IconButton } from '../../components/ui/IconButton';
 import { useMember } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import { displayError } from '../../lib/mutations';
+import { StatusCommand } from './StatusCommand';
 import { useBoardRefresh } from './useBoardRefresh';
-
-export function StatusCommand({ slug }: { slug: string }) {
-  return (
-    <p className="min-w-0 font-mono text-[13px] wrap-anywhere text-fg-muted">
-      <span aria-hidden="true" className="text-accent">
-        ${' '}
-      </span>
-      <span>{`env status --project=${slug}`}</span>
-    </p>
-  );
-}
 
 type StatusLineProps = {
   slug: string;
