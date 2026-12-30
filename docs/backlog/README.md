@@ -41,7 +41,7 @@ Não tem tarefas, testes detalhados nem critérios de aceite fechados: isso entr
 |---|---|---|---|---|
 | Fase 1 | 20 | 0 | 0 | 21 (a 12 foi substituída pela infra em VPS) |
 | Fase 2 | 21 | 1 | 7 | 29 (a 18 não existe) |
-| Fase 3 | 8 | 0 | 1 | 9 |
+| Fase 3 | 8 | 1 | 1 | 10 |
 | Fase 4 | 6 | 0 | 0 | 6 (a 01 foi dividida em 01a, 01b e 01c) |
 | Manutenção | 18 | 2 | 6 | 26 |
 | Navegação | 5 | 0 | 0 | 5 |
@@ -62,6 +62,7 @@ Ordem geral de prioridade entre as trilhas, definida pelo usuário em 2026-12-11
 | 3 | Onboarding · [01 Textos e dicas](onboarding/01-textos-e-dicas.md) | a implementar | Plano aprovado em 2026-12-23. A 29 já foi entregue; começa conferindo as permissões com um token real e pelas telas. |
 | 4 | Onboarding · [02 Guia do admin e tour do membro](onboarding/02-guia-e-tour.md) | a implementar | Plano aprovado em 2026-12-23. Depois da 01. |
 | 5 | Chore · [10 Sem resumo "1/1 alinhado" com um só serviço](chore/10-sem-resumo-com-um-servico.md) | a implementar | Decidido em 2026-12-10 (opção B). |
+| 6 | Fase 3 · [10 Homologação na mesma VPS](fase-3/10-homologacao.md) | a implementar | Plano aprovado em 2026-12-30. Depois do merge há passos do usuário na VPS, no DNS, no Google e no GitHub. |
 
 ### Fora da fila (sem ordem definida)
 
@@ -137,6 +138,7 @@ Seis histórias **em sequência** (cada PR depende do anterior), mais a 07 (sem 
 | [07](fase-3/07-deploy-sem-queda.md) | Deploy sem queda (depende da 05; sem prazo) | a planejar | — |
 | [08](fase-3/08-paginas-publicas.md) | Páginas públicas: sobre, privacidade e termos (pedidas pelo Google) | concluída | — |
 | [09](fase-3/09-landing-page.md) | Landing page no `/` | concluída | — |
+| [10](fase-3/10-homologacao.md) | Homologação na mesma VPS ([spec](../superpowers/specs/2026-12-30-homologacao-design.md)) | a implementar | 6 |
 
 ---
 
