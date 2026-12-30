@@ -96,3 +96,10 @@ export type RequestedRefresh = {
   outcome?: BoardRefresh;
   error?: Error;
 };
+
+/** Uma coluna do board já montada: os ambientes dela e se o destaque está nela. */
+export type BoardColumn = {
+  status: EnvStatus;
+  environments: EnvironmentView[];
+  highlight: 'on' | 'off' | undefined;
+};

@@ -1,6 +1,6 @@
-import type { EnvironmentView, EnvStatus, TicketNotice } from '@env/shared';
+import { envStatusSchema, type EnvironmentView, type EnvStatus, type TicketNotice } from '@env/shared';
 import type { MouseEvent } from 'react';
-import type { Person } from './types';
+import type { BoardColumn, Person } from './types';
 
 /** A branch do serviço principal: a referência da consistência. */
 export const mainBranch = ({ services, mainServiceId }: EnvironmentView) =>
@@ -43,3 +43,35 @@ export const revealColumn = (box: HTMLElement, status: EnvStatus) => {
     box.scrollLeft += Math.min(target.right - visible.right, target.left - visible.left);
   }
 };
+
+/** O endereço sem `?acao`: o formulário de um ambiente não vai para outro nem sobrevive ao modal. */
+export const withoutAcao = (search: string): string => {
+  const params = new URLSearchParams(search);
+  params.delete('acao');
+  const text = params.toString();
+  return text ? `?${text}` : '';
+};
+
+/** O endereço com `?acao=<ação>`, mantendo o resto (como o destaque). */
+export const withAcao = (search: string, acao: string): string => {
+  const params = new URLSearchParams(search);
+  params.set('acao', acao);
+  return `?${params.toString()}`;
+};
+
+/** As quatro colunas, na ordem dos status; os ambientes de cada uma, na ordem da API (por nome). */
+export const toBoardColumns = (
+  environments: EnvironmentView[],
+  highlighted: EnvStatus | null,
+): BoardColumn[] =>
+  envStatusSchema.options.map((status) => ({
+    status,
+    environments: environments.filter((environment) => environment.status === status),
+    highlight: highlighted ? (highlighted === status ? 'on' : 'off') : undefined,
+  }));
+
+/** O link do card de um ambiente, achado pelo `data-env` dentro da caixa do board. */
+export const findCardLink = (box: HTMLElement | null, id: string | null) =>
+  Array.from(box?.querySelectorAll<HTMLElement>('[data-env]') ?? []).find(
+    (link) => link.dataset.env === id,
+  );
