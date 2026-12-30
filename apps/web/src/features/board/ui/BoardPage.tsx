@@ -6,7 +6,7 @@ import { PageHeader } from '../../../app/layout/PageHeader';
 import { EnvName } from '../../../components/env/EnvName';
 import { buttonClass } from '../../../components/ui/buttonClass';
 import { Prompt } from '../../../components/ui/Button';
-import { EnvModal } from '../../environment/EnvModal';
+import { EnvModal } from '../../environment/ui/EnvModal';
 import { EnvironmentModal } from '../../settings/EnvironmentModal';
 import { ENVIRONMENT_LIMIT_MESSAGE } from '../../settings/environmentLimit';
 import { BoardColumns } from '../components/BoardColumns';

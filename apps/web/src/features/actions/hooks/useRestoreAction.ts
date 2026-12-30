@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { ApiError } from '../../../lib/api';
 import { displayError, isGone } from '../../../lib/mutations';
-import { useSettle } from '../../environment/inline/inlineEditsContext';
+import { useSettle } from '../../environment/hooks/useSettle';
 import type { RestoreActionProps } from '../utils/types';
 
 export const useRestoreAction = ({ environment, restore }: RestoreActionProps) => {

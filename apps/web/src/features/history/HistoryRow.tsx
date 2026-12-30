@@ -1,6 +1,6 @@
 import type { EventView } from '@env/shared';
 import { EnvName } from '../../components/env/EnvName';
-import { OriginTag } from '../environment/OriginTag';
+import { OriginTag } from '../environment/components/OriginTag';
 import { eventText } from './eventText';
 
 /** `09:03`, no fuso do navegador. */
