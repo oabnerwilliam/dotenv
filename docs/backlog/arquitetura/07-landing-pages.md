@@ -15,4 +15,5 @@ Esqueleto de planejamento. O plano é escrito quando chegar a vez da história.
 ## A ver no planejamento
 
 - A `Vitrine` é exceção: só arrow functions.
+- Há arquivos de `pages/public/` fora do formato do Prettier na `main` (visto na arq 02): formatar os que a história mexer.
 - O teste de neutralidade abre exceção para `features/landing`: continua valendo com as subpastas.

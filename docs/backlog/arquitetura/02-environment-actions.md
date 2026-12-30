@@ -1,6 +1,6 @@
 # Arq 02 — `environment` e `actions` no padrão, e as pastas `ui/` e `components/`
 
-**Estado:** em andamento (plano aprovado em 2026-12-30) · **Branch:** `chore/arq-02-environment-actions` · **Depende de:** arq 01 (revisão do piloto feita pelo usuário em 2026-12-30) · **Spec:** [2026-12-30-web-arquitetura-design.md](../../superpowers/specs/2026-12-30-web-arquitetura-design.md) · **Tela:** sem mudança · **Origem:** pedido do usuário em 2026-12-30
+**Estado:** concluída ([PR #174](https://github.com/oabnerwilliam/dotenv/pull/174), plano aprovado em 2026-12-30) · **Branch:** `chore/arq-02-environment-actions` · **Depende de:** arq 01 (revisão do piloto feita pelo usuário em 2026-12-30) · **Spec:** [2026-12-30-web-arquitetura-design.md](../../superpowers/specs/2026-12-30-web-arquitetura-design.md) · **Tela:** sem mudança · **Origem:** pedido do usuário em 2026-12-30
 
 > **Execução:** a sessão principal implementa, uma tarefa por vez (`CLAUDE.md`, "Fluxo de desenvolvimento"), com o `revisor` no fim.
 
@@ -62,15 +62,17 @@ Nada muda para quem usa: instalação própria, permissões e nomes de marca fic
 
 ---
 
+> Na execução, as tarefas 5 a 8 saíram num commit só: os arquivos do `environment` dependem uns dos outros.
+
 ### Tarefa 1: os portões enxergam `ui/` e `components/`
 
 **Arquivos:** `scripts/lib/plan-gates.mjs`, `scripts/__tests__/plan-gates.test.mjs`
 
 Arquivo alterado em `apps/web/src/features/<área>/` (qualquer subpasta) puxa todos os testes da área. Fora de `features/`, a regra de `hooks/` e `utils/` continua.
 
-- [ ] Testes falhando para `ui/`, `components/`, `components/inline/`, `hooks/` e `utils/`; trocar o caso "subpasta não puxa os testes da pasta de cima".
-- [ ] Ajustar `planGates`; `pnpm gates:test` verde.
-- [ ] Commit: `chore: portões rodam os testes da área inteira no web`
+- [x] Testes falhando para `ui/`, `components/`, `components/inline/`, `hooks/` e `utils/`; trocar o caso "subpasta não puxa os testes da pasta de cima".
+- [x] Ajustar `planGates`; `pnpm gates:test` verde.
+- [x] Commit: `chore: portões rodam os testes da área inteira no web`
 
 ### Tarefa 2: o `board` em `ui/` e `components/`
 
@@ -78,16 +80,16 @@ Arquivo alterado em `apps/web/src/features/<área>/` (qualquer subpasta) puxa to
 - Testes: `BoardPage.test` para `ui/__tests__/`; `ConsistencyLabel`, `EnvCard` e `TicketNotice` para `components/__tests__/`.
 - Imports em `app/router.tsx`, `pages/dev/Vitrine.tsx` e `environment`.
 
-- [ ] Mover (`git mv`), ajustar imports, rodar os testes do board e o typecheck.
-- [ ] Commit: `chore: board com as pastas ui e components`
+- [x] Mover (`git mv`), ajustar imports, rodar os testes do board e o typecheck.
+- [x] Commit: `chore: board com as pastas ui e components`
 
 ### Tarefa 3: pedidos de `actions`
 
 - `useEnvironmentAction.ts` vira `hooks/`, um arquivo por hook: `useEnvironmentAction`, `useReserve`, `useRelease`, `useUse`, `useBlock`, `useUnblock`, `useDismissDeployNotice`, `useRestoreService`, `useRestoreDev`.
 - `utils/constants.ts`: `STATE_CHANGED_NOTICE`, `REASON_OPTIONS`, `DURATION_OPTIONS`. `utils/types.ts`: `EnvAction`, `ActionCallbacks` e as props.
 
-- [ ] Mover, rodar os testes de `actions` e do board.
-- [ ] Commit: `chore: pedidos das ações em hooks próprios`
+- [x] Mover, rodar os testes de `actions` e do board.
+- [x] Commit: `chore: pedidos das ações em hooks próprios`
 
 ### Tarefa 4: modais e botões de `actions`
 
@@ -100,8 +102,8 @@ Arquivo alterado em `apps/web/src/features/<área>/` (qualquer subpasta) puxa to
 
 Os sete testes vão para `components/__tests__/`.
 
-- [ ] Mover e implementar; testes de `actions` verdes.
-- [ ] Commit: `chore: modais e botões das ações no padrão novo`
+- [x] Mover e implementar; testes de `actions` verdes.
+- [x] Commit: `chore: modais e botões das ações no padrão novo`
 
 ### Tarefa 5: apoio de `environment`
 
@@ -110,8 +112,8 @@ Os sete testes vão para `components/__tests__/`.
 - `utils/context.ts`: `InlineEditsContext`. `hooks/`: `useInlineEdits`, `useSettle`, `useFieldSave`, `useInlineEditsController`. `components/inline/InlineEditsProvider.tsx`.
 - Testes: `editableFields.test` para `utils/__tests__/`; `useFieldSave.test` para `hooks/__tests__/`.
 
-- [ ] Mover, rodar os testes da área.
-- [ ] Commit: `chore: apoio e contexto do modal do ambiente no padrão novo`
+- [x] Mover, rodar os testes da área.
+- [x] Commit: `chore: apoio e contexto do modal do ambiente no padrão novo`
 
 ### Tarefa 6: componentes do modal
 
@@ -132,8 +134,8 @@ Os sete testes vão para `components/__tests__/`.
 
 `CopyLinkButton.test` vai para `components/__tests__/`. Imports em `history/HistoryRow.tsx` e `pages/dev/Vitrine.tsx`.
 
-- [ ] Mover e implementar; testes da área verdes.
-- [ ] Commit: `chore: componentes do modal do ambiente no padrão novo`
+- [x] Mover e implementar; testes da área verdes.
+- [x] Commit: `chore: componentes do modal do ambiente no padrão novo`
 
 ### Tarefa 7: a edição no lugar (`components/inline/`)
 
@@ -153,28 +155,28 @@ O `InlineField` (390 linhas) vira:
 
 Também: `TicketEditor` (`useTicketEditor`) e `UsageMenu` (`useUsageMenu`). Os testes `InlineField`, `UsageMenu`, `servicesInline` e `ticketInline` vão para `components/inline/__tests__/`.
 
-- [ ] Mover e implementar; testes da área verdes.
-- [ ] Commit: `chore: edição no lugar no padrão novo`
+- [x] Mover e implementar; testes da área verdes.
+- [x] Commit: `chore: edição no lugar no padrão novo`
 
 ### Tarefa 8: o `EnvModal` em `ui/`
 
 - `ui/EnvModal.tsx` com `hooks/useEnvModal.ts`, que junta `useActionGate` (a ação da URL vale agora?) e `useModalClosing` (presença, foco e fechar uma vez só).
 - `EnvModal.test` vai para `ui/__tests__/`. Import em `board/ui/BoardPage.tsx`.
 
-- [ ] Mover e implementar; testes de `environment`, `board` e `actions` verdes.
-- [ ] Commit: `chore: modal do ambiente no padrão novo`
+- [x] Mover e implementar; testes de `environment`, `board` e `actions` verdes.
+- [x] Commit: `chore: modal do ambiente no padrão novo`
 
 ### Tarefa 9: lint e documentos
 
-- [ ] `eslint.config.mjs`: `environment` e `actions` em `WEB_PATTERN_FILES`; `pnpm lint` verde.
-- [ ] Spec e ADR 0019: a organização `ui/` e `components/` e os esclarecimentos acima.
-- [ ] `CLAUDE.md` (padrão no front-end e a regra dos portões) e `.claude/agents/revisor.md`.
-- [ ] `docs/design/docs/COMPONENTS.md`: os caminhos do modal e dos campos editáveis.
-- [ ] `pendencias.md` (caminhos), o índice da trilha e as histórias 03 a 09, onde a direção citar o padrão.
-- [ ] Commit: `docs: padrão com as pastas ui e components`
+- [x] `eslint.config.mjs`: `environment` e `actions` em `WEB_PATTERN_FILES`; `pnpm lint` verde.
+- [x] Spec e ADR 0019: a organização `ui/` e `components/` e os esclarecimentos acima.
+- [x] `CLAUDE.md` (padrão no front-end e a regra dos portões) e `.claude/agents/revisor.md`.
+- [x] `docs/design/docs/COMPONENTS.md`: os caminhos do modal e dos campos editáveis.
+- [x] `pendencias.md` (caminhos), o índice da trilha e as histórias 03 a 09, onde a direção citar o padrão.
+- [x] Commit: `docs: padrão com as pastas ui e components`
 
 ### Fechamento
 
-- [ ] `pnpm gates e2e/board.spec.ts e2e/reservations.spec.ts e2e/blocks.spec.ts e2e/environment-edit.spec.ts e2e/ticket-search.spec.ts e2e/ticket-from-deploy.spec.ts e2e/history.spec.ts e2e/vitrine.spec.ts`
-- [ ] No navegador, desktop e 375px, só com teclado: os pontos de atenção, reservar, usar, liberar, bloquear, desbloquear, editar cada campo (salvar, desfazer, disputa em duas abas), copiar o link, abrir por link direto e recarregar com o modal aberto.
-- [ ] `revisor`, push, PR, pareceres, atualizar o backlog e merge.
+- [x] `pnpm gates e2e/board.spec.ts e2e/reservations.spec.ts e2e/blocks.spec.ts e2e/environment-edit.spec.ts e2e/ticket-search.spec.ts e2e/ticket-from-deploy.spec.ts e2e/history.spec.ts e2e/vitrine.spec.ts`
+- [x] No navegador, desktop e 375px, só com teclado: os pontos de atenção, reservar, usar, liberar, bloquear, desbloquear, editar cada campo (salvar, desfazer, disputa em duas abas), copiar o link, abrir por link direto e recarregar com o modal aberto.
+- [x] `revisor`, push, PR, pareceres, atualizar o backlog e merge.
