@@ -96,7 +96,7 @@ tokenSetupSchema = z.object({
 
 ### Tarefa 5 — Componente de ajuda
 
-**Arquivos:** criar `components/ui/HelpPopover.tsx` e `features/help/concepts.ts`; `app/layout/PageHeader.tsx` e `features/settings/SettingsPanel.tsx`. Testes: `components/ui/__tests__/HelpPopover.test.tsx`.
+**Arquivos:** criar `components/ui/HelpPopover.tsx` e `features/help/concepts.ts`; `app/layout/PageHeader.tsx` e `features/settings/components/SettingsPanel.tsx`. Testes: `components/ui/__tests__/HelpPopover.test.tsx`.
 
 **Produz** (a história 02 reaproveita):
 
@@ -115,7 +115,7 @@ Dentro de `fieldset disabled`, o gatilho precisa continuar ativo: ficar no `lege
 
 ### Tarefa 6 — Textos nas telas
 
-**Arquivos:** `pages/HomePage.tsx`, `features/connections/ConnectionsPage.tsx`, `features/projects/ProjectPanel.tsx`, `features/settings/` (`ServicesPanel`, `EnvironmentsPanel`, `ServiceModal`, `EnvironmentModal`, seções de Regras da história 29), `features/pipeline-notice/` (os dois painéis), `features/board/BoardStates.tsx` e `BoardPage.tsx`. Testes: nos `__tests__` de cada pasta.
+**Arquivos:** `pages/HomePage.tsx`, `features/connections/ConnectionsPage.tsx`, `features/projects/ProjectPanel.tsx`, `features/settings/` (`ui/ServicesPanel`, `ui/EnvironmentsPanel`, `components/ServiceModal`, `components/EnvironmentModal`, seções de Regras da história 29 em `components/`; os textos escolhidos ficam nos hooks e em `utils/constants.ts`), `features/pipeline-notice/` (os dois painéis), `features/board/BoardStates.tsx` e `BoardPage.tsx`. Testes: nos `__tests__` de cada pasta.
 
 `BoardEmpty` passa a receber `hasServices: boolean`: sem serviços, o texto é "Primeiro cadastre os serviços do projeto {name}; depois os ambientes." e o botão é "Cadastrar serviços".
 
