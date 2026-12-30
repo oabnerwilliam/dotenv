@@ -1,0 +1,34 @@
+# ADR 0019 — Padrão de arquitetura do web
+
+**Estado:** aceita (arq 01) · **Data:** 2026-12-30 · **Spec:** [2026-12-30-web-arquitetura-design.md](../superpowers/specs/2026-12-30-web-arquitetura-design.md)
+
+## Contexto
+
+Os componentes juntavam, no mesmo arquivo, funções de apoio, constantes, tipos e toda a lógica no corpo da função, com `function` e arrow misturadas. O usuário pediu um código mais limpo e no padrão em que ele escreve.
+
+## Decisão
+
+Vale para `apps/web/src`:
+
+1. Tudo é `const` com arrow function; exports nomeados. Classes continuam classes.
+2. Um componente por arquivo. Função que devolve JSX é componente. Exceção: `pages/dev/Vitrine.tsx`.
+3. Funções, constantes e tipos (inclusive os das props) ficam em `utils/{functions,constants,types}.ts` da pasta; hooks, em `hooks/`, um por arquivo.
+4. Componente **complexo** (estado, ref, efeito, consulta, mutação ou formulário) tem um hook `use<Componente>`, que devolve dados e funções, nunca JSX. O JSX dele não declara lógica.
+5. Componente simples não tem hook. Uma função de uma linha pode ficar nele.
+6. Nos hooks, funções usadas fora de efeito vão em `useCallback`; listas, objetos e cálculos derivados, em `useMemo`. Valor simples não. Funções dentro das opções de `useQuery` e `useMutation` ficam ali.
+7. `lib/` só segue o item 1.
+
+O lint cobra o item 1 (`func-style`) nas pastas de `WEB_PATTERN_FILES`, em `eslint.config.mjs`. O resto é conferido na revisão.
+
+## Alternativas descartadas
+
+- **React Compiler**, que memoiza no build: ficou para depois; a intenção agora é um código no padrão que o usuário escreve.
+- **Um PR só:** diff impossível de revisar.
+- **Duas passadas** (arrows no web todo, depois hooks e utils): cada arquivo mexido duas vezes.
+
+## Consequências
+
+- O web convive com os dois estilos até a arq 09. Código novo já nasce no padrão.
+- Mais arquivos por feature, menores.
+- A memoização é à mão: as listas de dependências são conferidas pelo `eslint-plugin-react-hooks`.
+- Os portões locais passaram a rodar os testes da pasta de cima quando muda um arquivo de `hooks/` ou `utils/`.

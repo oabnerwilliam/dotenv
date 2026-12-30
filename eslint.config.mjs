@@ -7,6 +7,9 @@ import tseslint from 'typescript-eslint';
 
 const WEB_FILES = ['apps/web/**/*.{js,jsx,ts,tsx}'];
 
+// Pastas do web já no padrão de arquitetura (ADR 0019). Cada história `arq` acrescenta as suas.
+const WEB_PATTERN_FILES = ['apps/web/src/features/board/**/*.{ts,tsx}'];
+
 // Como atributo JSX e como chave de objeto, que chega ao React por spread ou `createElement`.
 const NO_INNER_HTML = [
   "JSXAttribute[name.name='dangerouslySetInnerHTML']",
@@ -39,5 +42,12 @@ export default defineConfig(
     files: WEB_FILES,
     extends: [reactHooks.configs.flat.recommended, jsxA11y.flatConfigs.recommended],
     languageOptions: { globals: globals.browser },
+  },
+  {
+    files: WEB_PATTERN_FILES,
+    ignores: ['**/__tests__/**'],
+    // Arrow functions em `const`. Não usar `no-restricted-syntax` aqui: substituiria a proibição
+    // de `dangerouslySetInnerHTML`.
+    rules: { 'func-style': ['error', 'expression'] },
   },
 );
