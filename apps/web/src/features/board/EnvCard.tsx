@@ -1,43 +1,31 @@
-import {
-  ENV_TYPE_LABEL,
-  RESERVED_DEPLOY_NOTICE,
-  STATUS_LABEL,
-  type EnvironmentView,
-} from '@env/shared';
+import { ENV_TYPE_LABEL, RESERVED_DEPLOY_NOTICE, STATUS_LABEL } from '@env/shared';
 import { GitBranch, TriangleAlert } from 'lucide-react';
-import { useId, type ReactNode } from 'react';
+import { useId } from 'react';
 import { Link, useLocation } from 'react-router';
 import { EnvName } from '../../components/env/EnvName';
 import { Avatar } from '../../components/ui/Avatar';
 import { NotInformed } from '../../components/ui/NotInformed';
 import { Tag } from '../../components/ui/Tag';
 import { dataHora, tempoRelativo } from '../../lib/tempo';
-import { ConsistencyLabel, DivergenceNote } from './ConsistencyLabel';
-import { TicketNoticeLine } from './TicketNotice';
+import { ConsistencyLabel } from './ConsistencyLabel';
+import { DivergenceNote } from './DivergenceNote';
+import { EnvCardField } from './EnvCardField';
+import { TicketNoticeLine } from './TicketNoticeLine';
+import { FROM_CARD } from './utils/constants';
+import { envPeople, ignoreRepeatedActivation, mainBranch } from './utils/functions';
+import type { EnvCardProps } from './utils/types';
 
-/** Vai no `state` da navegação: fechar o modal aberto por um card é voltar no histórico. */
-export const FROM_CARD = { fromCard: true };
-
-type EnvCardProps = {
-  env: EnvironmentView;
-  /** Os botões do card (histórias de ação). Ficam por cima do link que cobre o card. */
-  actions?: ReactNode;
-};
-
-export function EnvCard({ env, actions }: EnvCardProps) {
+export const EnvCard = ({ env, actions }: EnvCardProps) => {
   const headingId = useId();
   // Leva o `?destaque` junto. O caminho é relativo à rota do board.
   const { search } = useLocation();
   const now = new Date();
   const { status, ticket, consistency, block, ticketNotice } = env;
-  const branch = env.services.find(({ serviceId }) => serviceId === env.mainServiceId)?.branch;
+  const branch = mainBranch(env);
   const hasTicket = Boolean(ticket?.key || ticket?.title);
   // Em livre e bloqueado, um ticket vazio não é informação que falte.
   const showTicket = hasTicket || status === 'reservado' || status === 'uso';
-  const people = [
-    { role: 'Dev', person: env.dev },
-    { role: 'QA', person: env.qa },
-  ].flatMap(({ role, person }) => (person ? [{ role, name: person.name }] : []));
+  const people = envPeople(env);
 
   return (
     <article
@@ -55,12 +43,7 @@ export function EnvCard({ env, actions }: EnvCardProps) {
             // O modal abre por cima: o board fica onde está.
             preventScrollReset
             data-env={env.id}
-            // Segunda ativação antes de o modal cobrir o card (clique duplo, Enter repetido): o
-            // `Link` ainda compara com o endereço anterior e empilharia outra entrada igual. O
-            // `window.location` já mudou.
-            onClick={(event) => {
-              if (window.location.pathname === event.currentTarget.pathname) event.preventDefault();
-            }}
+            onClick={ignoreRepeatedActivation}
             className="card-link inline-flex min-h-11 max-w-full min-w-0 items-center rounded-sm"
           >
             <EnvName name={env.name} size="md" />
@@ -83,7 +66,7 @@ export function EnvCard({ env, actions }: EnvCardProps) {
       )}
 
       <dl className="grid grid-cols-[84px_minmax(0,1fr)] items-baseline gap-2">
-        <Field label="Status">
+        <EnvCardField label="Status">
           <span className="font-semibold text-(--status)">{STATUS_LABEL[status]}</span>
           {status === 'reservado' && (
             <span className="text-fg-muted">
@@ -91,9 +74,9 @@ export function EnvCard({ env, actions }: EnvCardProps) {
               · {tempoRelativo(new Date(env.statusSince), now)}
             </span>
           )}
-        </Field>
+        </EnvCardField>
         {showTicket && (
-          <Field label="Ticket">
+          <EnvCardField label="Ticket">
             {hasTicket ? (
               <>
                 {ticket?.title && <span className="font-mono font-bold">{ticket.title}</span>}
@@ -107,9 +90,9 @@ export function EnvCard({ env, actions }: EnvCardProps) {
             ) : (
               <NotInformed />
             )}
-          </Field>
+          </EnvCardField>
         )}
-        <Field label="Branch">
+        <EnvCardField label="Branch">
           {branch ? (
             <span title={branch} className="flex min-w-0 items-center gap-1.5 text-fg-soft">
               <GitBranch aria-hidden="true" size={14} strokeWidth={1.8} className="shrink-0" />
@@ -118,8 +101,8 @@ export function EnvCard({ env, actions }: EnvCardProps) {
           ) : (
             <NotInformed />
           )}
-        </Field>
-        <Field label="Deploy">
+        </EnvCardField>
+        <EnvCardField label="Deploy">
           {env.lastDeployAt ? (
             <time dateTime={env.lastDeployAt} title={dataHora(new Date(env.lastDeployAt), now)}>
               {tempoRelativo(new Date(env.lastDeployAt), now)}
@@ -127,11 +110,11 @@ export function EnvCard({ env, actions }: EnvCardProps) {
           ) : (
             <NotInformed />
           )}
-        </Field>
+        </EnvCardField>
         {consistency && (
-          <Field label="Serviços">
+          <EnvCardField label="Serviços">
             <ConsistencyLabel consistency={consistency} />
-          </Field>
+          </EnvCardField>
         )}
       </dl>
 
@@ -179,13 +162,4 @@ export function EnvCard({ env, actions }: EnvCardProps) {
       {actions && <div className="card-action flex flex-wrap gap-2">{actions}</div>}
     </article>
   );
-}
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <>
-      <dt className="text-[13px] text-fg-muted">{label}:</dt>
-      <dd className="min-w-0 text-sm wrap-anywhere">{children}</dd>
-    </>
-  );
-}
+};

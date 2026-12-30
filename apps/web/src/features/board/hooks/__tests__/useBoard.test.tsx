@@ -3,13 +3,13 @@ import { act, render, screen } from '@testing-library/react';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AuthProvider } from '../../../lib/auth';
-import { createQueryClient } from '../../../lib/queryClient';
-import { BOARD_HYDRA, BOARD_VEGA, boardBackend } from '../../../test/board';
-import { ATLAS, projectsBackend } from '../../../test/projects';
-import { MEMBER, meAnswers } from '../../../test/renderApp';
-import { seedSession } from '../../../test/session';
-import { ProjectScope } from '../../projects/ProjectScope';
+import { AuthProvider } from '../../../../lib/auth';
+import { createQueryClient } from '../../../../lib/queryClient';
+import { BOARD_HYDRA, BOARD_VEGA, boardBackend } from '../../../../test/board';
+import { ATLAS, projectsBackend } from '../../../../test/projects';
+import { MEMBER, meAnswers } from '../../../../test/renderApp';
+import { seedSession } from '../../../../test/session';
+import { ProjectScope } from '../../../projects/ProjectScope';
 import { useBoard } from '../useBoard';
 
 // Mostra o que o hook entrega, do jeito mais simples possível.

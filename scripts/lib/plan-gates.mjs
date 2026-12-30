@@ -144,7 +144,12 @@ export function planGates({ changedFiles, e2eSpecs, all, testFiles, freeMemory }
     if (!SOURCE.test(file) || NOTICES.some(({ patterns }) => matches(file, patterns))) continue;
 
     const folder = file.slice(0, file.lastIndexOf('/')).replace(/\/__tests__(\/.*)?$/, '');
-    const unit = testFiles.filter((t) => t.startsWith(`${folder}/__tests__/`));
+    // No web, o hook e o apoio de uma tela ficam em `hooks/` e `utils/`, e quem os testa pela
+    // tela está na pasta de cima (ADR 0019).
+    const screen = folder.match(/^(apps\/web\/src\/.+)\/(?:hooks|utils)$/)?.[1];
+    const unit = testFiles.filter((t) =>
+      [folder, screen].some((f) => f && t.startsWith(`${f}/__tests__/`)),
+    );
     const api = integration(file.match(/^apps\/api\/src\/([^/]+)\//)?.[1]);
     if (unit.length === 0 && api.length === 0) untested.add(folder);
     select([...unit, ...api]);

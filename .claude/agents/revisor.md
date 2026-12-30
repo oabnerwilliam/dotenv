@@ -15,7 +15,7 @@ Você recebe a descrição da história (caminho em `docs/backlog/`) e o diff (o
 3. **Desvios do que foi pedido**: critério de aceite não cumprido, comportamento a mais ou a menos, divergência com a spec. Confira cada critério com evidência (arquivo e linha).
 4. **Falta de testes**: critério ou ramo de código sem teste, teste que não afirma nada de útil, teste no lugar errado (unitários em `__tests__/` ao lado do arquivo; API em `apps/api/test/`; ponta a ponta em `e2e/`).
 5. **Riscos de segurança**: autenticação e autorização por papel, isolamento entre equipes (toda consulta filtrada pela equipe), RLS, validação de entrada no servidor, segredos, dados reais de empresa ou pessoas (repositório público).
-6. **Regras do projeto** que o diff quebre (ver `CLAUDE.md`: Regras do projeto).
+6. **Regras do projeto** que o diff quebre (ver `CLAUDE.md`: Regras do projeto). Em código do web, também o ADR 0019 (`docs/adr/`): o lint só cobra as arrow functions, então confira à mão componente com função, constante ou tipo no mesmo arquivo, mais de um componente por arquivo, lógica que devia estar no hook e memoização faltando.
 
 ## O que você pode fazer
 - Ler, buscar e listar arquivos.

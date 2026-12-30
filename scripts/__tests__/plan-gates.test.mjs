@@ -56,6 +56,12 @@ test('fonte do web: só os testes da própria pasta', () => {
   });
 });
 
+for (const sub of ['hooks', 'utils']) {
+  test(`fonte do web em ${sub}/: puxa os testes da pasta de cima`, () => {
+    assert.deepEqual(plan([`apps/web/src/features/board/${sub}/arquivo.ts`]).unit.web, BOARD_TESTS);
+  });
+}
+
 test('subpasta não puxa os testes da pasta de cima', () => {
   assert.deepEqual(plan(['apps/web/src/features/environment/inline/Field.tsx']).unit.web, [
     'apps/web/src/features/environment/inline/__tests__/Field.test.tsx',

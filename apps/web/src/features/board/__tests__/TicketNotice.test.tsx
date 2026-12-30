@@ -1,7 +1,8 @@
 import type { TicketNotice } from '@env/shared';
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { TicketNoticeLine, TicketNoticeText } from '../TicketNotice';
+import { TicketNoticeLine } from '../TicketNoticeLine';
+import { TicketNoticeText } from '../TicketNoticeText';
 
 const text = (element: React.ReactElement) => render(element).container.textContent;
 

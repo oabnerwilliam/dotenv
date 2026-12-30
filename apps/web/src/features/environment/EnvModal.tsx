@@ -1,5 +1,5 @@
 // O modal de um ambiente, por cima do board. Os dados vêm da consulta do board: quem decide
-// quando abrir e para onde o foco volta é o `BoardPage`.
+// quando abrir e para onde o foco volta é o `useBoardPage`.
 import { canRelease, canUse, ENV_TYPE_LABEL, type EnvironmentView } from '@env/shared';
 import { Lock, TriangleAlert } from 'lucide-react';
 import { useIsPresent } from 'motion/react';
@@ -13,8 +13,9 @@ import { useRescueFocus } from '../../lib/useRescueFocus';
 import { BlockModal } from '../actions/BlockModal';
 import { ReleaseModal } from '../actions/ReleaseModal';
 import { ReserveModal } from '../actions/ReserveModal';
-import { DivergenceNote } from '../board/ConsistencyLabel';
-import { TICKET_NOTICE_TITLE, TicketNoticeText } from '../board/TicketNotice';
+import { DivergenceNote } from '../board/DivergenceNote';
+import { TicketNoticeText } from '../board/TicketNoticeText';
+import { TICKET_NOTICE_TITLE } from '../board/utils/constants';
 import { useProject } from '../projects/ProjectScope';
 import { CopyLinkButton } from './CopyLinkButton';
 import { DetailsPanel } from './DetailsPanel';

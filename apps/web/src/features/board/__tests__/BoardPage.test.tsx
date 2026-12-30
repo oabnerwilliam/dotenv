@@ -96,6 +96,18 @@ describe('BoardPage', () => {
     vi.restoreAllMocks();
   });
 
+  it('link de uma ação que não vale limpa o ?acao, também na segunda vez', async () => {
+    boardBackend(BOARD_ENVIRONMENTS);
+    const app = openAt('/p/atlas/ambientes/temp?acao=reservar');
+    await screen.findByRole('dialog', { name: 'Ambiente Temp' });
+    await waitFor(() => expect(app.router.state.location.search).toBe(''));
+
+    await act(() => app.router.navigate('/p/atlas/ambientes/temp?acao=reservar'));
+
+    await waitFor(() => expect(app.router.state.location.search).toBe(''));
+    expect(screen.queryByRole('dialog', { name: 'Reservar Temp' })).toBeNull();
+  });
+
   it('mostra as quatro colunas na ordem, com cards e contagens', async () => {
     const second = { ...BOARD_VEGA, id: 'e9', slug: 'zeta', name: 'Zeta' };
     await openBoard([...BOARD_ENVIRONMENTS, second]);
