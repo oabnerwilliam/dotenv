@@ -15,4 +15,5 @@ Esqueleto de planejamento. O plano é escrito quando chegar a vez da história.
 ## A ver no planejamento
 
 - O limite de erro de `PageChunk.tsx` continua classe.
+- `app/layout/PageEnter.tsx` está fora do formato do Prettier na `main` (visto na arq 02): formatar os que a história mexer.
 - `const` não sobe no arquivo: cuidar da ordem em `router.tsx`.

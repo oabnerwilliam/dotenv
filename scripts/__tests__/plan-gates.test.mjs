@@ -48,7 +48,7 @@ const BOARD_TESTS = [
   'apps/web/src/features/board/__tests__/Card.test.tsx',
 ];
 
-test('fonte do web: só os testes da própria pasta', () => {
+test('fonte do web: os testes da área', () => {
   assert.deepEqual(plan(['apps/web/src/features/board/Card.tsx']).unit, {
     api: [],
     web: BOARD_TESTS,
@@ -56,17 +56,23 @@ test('fonte do web: só os testes da própria pasta', () => {
   });
 });
 
-for (const sub of ['hooks', 'utils']) {
-  test(`fonte do web em ${sub}/: puxa os testes da pasta de cima`, () => {
-    assert.deepEqual(plan([`apps/web/src/features/board/${sub}/arquivo.ts`]).unit.web, BOARD_TESTS);
+// A tela e os componentes ficam em subpastas, e quem os testa pode estar em outra (ADR 0019).
+for (const sub of ['ui', 'components', 'components/inline', 'hooks', 'utils']) {
+  test(`fonte do web em features/<área>/${sub}/: puxa os testes da área inteira`, () => {
+    assert.deepEqual(plan([`apps/web/src/features/environment/${sub}/arquivo.tsx`]).unit.web, [
+      'apps/web/src/features/environment/__tests__/Modal.test.tsx',
+      'apps/web/src/features/environment/inline/__tests__/Field.test.tsx',
+    ]);
   });
 }
 
-test('subpasta não puxa os testes da pasta de cima', () => {
-  assert.deepEqual(plan(['apps/web/src/features/environment/inline/Field.tsx']).unit.web, [
-    'apps/web/src/features/environment/inline/__tests__/Field.test.tsx',
-  ]);
-});
+for (const sub of ['hooks', 'utils']) {
+  test(`fonte do web fora de features em ${sub}/: puxa os testes da pasta de cima`, () => {
+    assert.deepEqual(plan([`apps/web/src/pages/${sub}/arquivo.ts`]).unit.web, [
+      'apps/web/src/pages/__tests__/HomePage.test.tsx',
+    ]);
+  });
+}
 
 test('teste alterado entra sozinho', () => {
   assert.deepEqual(plan([BOARD_TESTS[1]]).unit.web, [BOARD_TESTS[1]]);
