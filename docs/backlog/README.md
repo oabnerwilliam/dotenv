@@ -1,6 +1,6 @@
 # Backlog — visão geral
 
-**Atualizado em:** 2026-12-29 (chore 22 concluída) · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
+**Atualizado em:** 2026-12-30 (trilha Arquitetura planejada) · **Fonte da verdade do estado:** a linha `**Estado:**` de cada arquivo de história. Esta página resume; se houver divergência, vale o arquivo da história (e esta página deve ser corrigida).
 
 ## Como as pastas se chamam
 
@@ -10,7 +10,7 @@ Aqui as pastas são chamadas de **trilhas**. Cada trilha reúne histórias de um
 |---|---|---|---|
 | **Fase** | `fase-1/`, `fase-2/`, `fase-3/`, `fase-4/` | Um marco do produto, com spec própria. As histórias entregam funcionalidade nova (a fase 3 entrega infraestrutura, sem mudar o produto). | `NN` (recomeça a cada fase); `feat/f2-NN-slug`, `chore/f3-NN-slug`, `feat/f4-NN-slug` |
 | **Manutenção** (chore) | `chore/` | Ajustes, correções e processo, sem spec própria. Cada item é pequeno e de ordem livre. | `NN`; `chore/…` ou `fix/…` |
-| **Iniciativa** | `navegacao/`, `onboarding/` | Um tema que atravessa várias telas, dividido em histórias **sequenciais**, com spec própria. | `NN`; `feat/nav-NN-slug`, `feat/onb-NN-slug` |
+| **Iniciativa** | `navegacao/`, `onboarding/`, `arquitetura/` | Um tema que atravessa várias telas, dividido em histórias **sequenciais**, com spec própria. | `NN`; `feat/nav-NN-slug`, `feat/onb-NN-slug`, `chore/arq-NN-slug` |
 
 Também há [`pendencias.md`](pendencias.md): sugestões e limites conhecidos que ainda não viraram história.
 
@@ -46,6 +46,7 @@ Não tem tarefas, testes detalhados nem critérios de aceite fechados: isso entr
 | Manutenção | 18 | 2 | 6 | 26 |
 | Navegação | 5 | 0 | 0 | 5 |
 | Onboarding | 0 | 2 | 0 | 2 |
+| Arquitetura | 0 | 1 | 8 | 9 |
 
 Nada em desenvolvimento. A landing page ([09 da fase 3](fase-3/09-landing-page.md)) saiu no [PR #134](https://github.com/oabnerwilliam/dotenv/pull/134). O app está publicado na VPS (fase 3), e três testes do Deploy ficaram em [`pendencias.md`](pendencias.md). O restante espera a vez.
 
@@ -53,16 +54,18 @@ Nada em desenvolvimento. A landing page ([09 da fase 3](fase-3/09-landing-page.m
 
 ## Próximas tarefas
 
-Ordem geral de prioridade entre as trilhas, definida pelo usuário em 2026-12-11. **Pausada em 2026-12-12:** a [fase 3](fase-3/README.md) vem primeiro. A fila voltou em 2026-12-23. Pega sempre a **primeira linha não concluída**; ao concluir uma, ela sai daqui (e ganha o merge no arquivo da história).
+Ordem geral de prioridade entre as trilhas, definida pelo usuário em 2026-12-11; a arquitetura do web foi para o topo em 2026-12-30. **Pausada em 2026-12-12:** a [fase 3](fase-3/README.md) vem primeiro. A fila voltou em 2026-12-23. Pega sempre a **primeira linha não concluída**; ao concluir uma, ela sai daqui (e ganha o merge no arquivo da história).
 
 | # | Trilha e história | Estado | O que tem pela frente |
 |---|---|---|---|
-| 1 | Chore · [20 Clique ao lado do "Reservar"](chore/20-clique-ao-lado-do-reservar.md) | a planejar | Relato de 2026-12-26. Correção pequena, só CSS. |
-| 2 | Chore · [21 E-mail e token em campos separados](chore/21-credencial-em-dois-campos.md) | a implementar | Plano aprovado em 2026-12-28. Vem antes da onboarding 01, que usa os campos. |
-| 3 | Onboarding · [01 Textos e dicas](onboarding/01-textos-e-dicas.md) | a implementar | Plano aprovado em 2026-12-23. A 29 já foi entregue; começa conferindo as permissões com um token real e pelas telas. |
-| 4 | Onboarding · [02 Guia do admin e tour do membro](onboarding/02-guia-e-tour.md) | a implementar | Plano aprovado em 2026-12-23. Depois da 01. |
-| 5 | Chore · [10 Sem resumo "1/1 alinhado" com um só serviço](chore/10-sem-resumo-com-um-servico.md) | a implementar | Decidido em 2026-12-10 (opção B). |
-| 6 | Fase 3 · [10 Homologação na mesma VPS](fase-3/10-homologacao.md) | a implementar | Plano aprovado em 2026-12-30. Depois do merge há passos do usuário na VPS, no DNS, no Google e no GitHub. |
+| 1 | Arquitetura · [01 Padrão e piloto no board](arquitetura/01-padrao-e-board.md) | a implementar | Plano aprovado em 2026-12-30. O usuário revisa o board antes da 02. |
+| 2 | Arquitetura · [02 a 09](arquitetura/README.md), uma por área | a planejar | Depois da revisão do piloto, em sequência. |
+| 3 | Chore · [20 Clique ao lado do "Reservar"](chore/20-clique-ao-lado-do-reservar.md) | a planejar | Relato de 2026-12-26. Correção pequena, só CSS. |
+| 4 | Chore · [21 E-mail e token em campos separados](chore/21-credencial-em-dois-campos.md) | a implementar | Plano aprovado em 2026-12-28. Vem antes da onboarding 01, que usa os campos. |
+| 5 | Onboarding · [01 Textos e dicas](onboarding/01-textos-e-dicas.md) | a implementar | Plano aprovado em 2026-12-23. A 29 já foi entregue; começa conferindo as permissões com um token real e pelas telas. |
+| 6 | Onboarding · [02 Guia do admin e tour do membro](onboarding/02-guia-e-tour.md) | a implementar | Plano aprovado em 2026-12-23. Depois da 01. |
+| 7 | Chore · [10 Sem resumo "1/1 alinhado" com um só serviço](chore/10-sem-resumo-com-um-servico.md) | a implementar | Decidido em 2026-12-10 (opção B). |
+| 8 | Fase 3 · [10 Homologação na mesma VPS](fase-3/10-homologacao.md) | a implementar | Plano aprovado em 2026-12-30. Depois do merge há passos do usuário na VPS, no DNS, no Google e no GitHub. |
 
 ### Fora da fila (sem ordem definida)
 
@@ -138,7 +141,7 @@ Seis histórias **em sequência** (cada PR depende do anterior), mais a 07 (sem 
 | [07](fase-3/07-deploy-sem-queda.md) | Deploy sem queda (depende da 05; sem prazo) | a planejar | — |
 | [08](fase-3/08-paginas-publicas.md) | Páginas públicas: sobre, privacidade e termos (pedidas pelo Google) | concluída | — |
 | [09](fase-3/09-landing-page.md) | Landing page no `/` | concluída | — |
-| [10](fase-3/10-homologacao.md) | Homologação na mesma VPS ([spec](../superpowers/specs/2026-12-30-homologacao-design.md)) | a implementar | 6 |
+| [10](fase-3/10-homologacao.md) | Homologação na mesma VPS ([spec](../superpowers/specs/2026-12-30-homologacao-design.md)) | a implementar | 8 |
 
 ---
 
@@ -167,9 +170,9 @@ Seis histórias **em sequência** (cada PR depende do anterior), mais a 07 (sem 
 
 | # | Item | Tipo | Estado | Fila |
 |---|---|---|---|---|
-| [20](chore/20-clique-ao-lado-do-reservar.md) | No card livre, a área ao lado do "Reservar" abre o ambiente | fix | a planejar | 1 |
-| [21](chore/21-credencial-em-dois-campos.md) | E-mail e token do gerenciador em campos separados | chore | a implementar | 2 |
-| [10](chore/10-sem-resumo-com-um-servico.md) | Sem resumo "1/1 alinhado" quando o ambiente tem um só serviço | chore | a implementar | 5 |
+| [20](chore/20-clique-ao-lado-do-reservar.md) | No card livre, a área ao lado do "Reservar" abre o ambiente | fix | a planejar | 3 |
+| [21](chore/21-credencial-em-dois-campos.md) | E-mail e token do gerenciador em campos separados | chore | a implementar | 4 |
+| [10](chore/10-sem-resumo-com-um-servico.md) | Sem resumo "1/1 alinhado" quando o ambiente tem um só serviço | chore | a implementar | 7 |
 | [23](chore/23-liberacao-por-merge-sem-conexao.md) | Liberação por merge: bloquear sem conexão e explicar | fix | a planejar | — |
 | [24](chore/24-campos-de-ambiente-e-servico.md) | Explicar os campos de ambiente e de serviço | chore | a planejar | — |
 | [06](chore/06-ajustes-de-interface.md) | Ajustes de interface (tabela de deploys, dicas dos campos, cards compactos do board) | chore | a planejar | — |
@@ -194,6 +197,14 @@ Cinco histórias **em sequência** (cada PR depende do anterior), na ordem em qu
 
 ---
 
+## Arquitetura — o web num padrão só
+
+[Pasta](arquitetura/) · [Índice](arquitetura/README.md) · Spec: [arquitetura do web](../superpowers/specs/2026-12-30-web-arquitetura-design.md) (aprovada em 2026-12-30)
+
+Nove histórias **em sequência**: a [01](arquitetura/01-padrao-e-board.md) (piloto no board) tem plano completo; as outras oito são esqueletos, escritos quando chegar a vez.
+
+---
+
 ## Onboarding — explicações nas telas, guia do admin e tour do membro
 
 [Pasta](onboarding/) · [Índice](onboarding/README.md) · Spec: [onboarding](../superpowers/specs/2026-12-23-onboarding-design.md) (aprovada em 2026-12-23)
@@ -202,8 +213,8 @@ Duas histórias **em sequência**.
 
 | # | História | Estado | Fila |
 |---|---|---|---|
-| [01](onboarding/01-textos-e-dicas.md) | Textos e dicas nas telas, com o passo a passo dos tokens | a implementar | 3 |
-| [02](onboarding/02-guia-e-tour.md) | Guia de primeiros passos do admin e tour do membro | a implementar | 4 |
+| [01](onboarding/01-textos-e-dicas.md) | Textos e dicas nas telas, com o passo a passo dos tokens | a implementar | 5 |
+| [02](onboarding/02-guia-e-tour.md) | Guia de primeiros passos do admin e tour do membro | a implementar | 6 |
 
 ---
 
