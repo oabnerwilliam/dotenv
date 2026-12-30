@@ -244,7 +244,7 @@ Somar aos testes existentes:
 Na ordem, porque a homologação usa o que a produção passa a ter:
 
 1. **Build** com `producao` e deploy: a produção ganha a rede compartilhada.
-2. Na VPS, reinstalar o `dotenv-deploy` (tarefa 3) e instalar o `dotenv-deploy-homolog`, com o `.conf` e a linha em `sudoers.d`.
+2. Na VPS, reinstalar o `dotenv-deploy` (tarefa 3) e instalar o `dotenv-deploy-homolog`, com o `.conf` e a linha em `sudoers.d`. O `.conf` leva o `REPO=` com o caminho real do clone: o padrão do script supõe o usuário `deploy`.
 3. Criar o usuário `publicador-homolog`, com chave própria restrita ao script novo.
 4. Clonar em `~/dotenv-homolog`, gerar o `.env` com `chaves.mjs` e preencher `DOMINIO=homolog.…`, `COMPOSE_PROJECT_NAME=env-homolog`, `OWNER_EMAIL` e o Google.
 5. DNS: `homolog`, `api.homolog` e `auth.homolog`. Google: origem e redirecionamento novos.
@@ -252,4 +252,4 @@ Na ordem, porque a homologação usa o que a produção passa a ter:
 7. No `.env` da produção, `HOMOLOG_CADDY=./homolog.caddy` e recriar o `caddy`.
 8. **Build** com `homolog` a partir de uma branch e conferir o login no navegador.
 
-**Antes do passo 4:** mandar a saída de `free -h` e `df -h /`. Os limites de memória da tarefa 2 não foram medidos na VPS; somados, são cerca de 1,7 GB.
+**Recursos medidos na VPS em 2026-12-30**, com a produção no ar: 7,7 GiB de memória (7,0 GiB disponíveis), sem swap; disco de 96 GB com 88 GB livres. Os limites da tarefa 2, cerca de 1,7 GB somados, cabem com folga. Não é preciso swap: as imagens são construídas no GitHub.
