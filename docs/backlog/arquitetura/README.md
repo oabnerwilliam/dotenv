@@ -13,7 +13,7 @@ Numeração própria (`NN-slug.md`). Branch `chore/arq-NN-slug` e PR `chore(arq)
 | 3 | [03 `settings` no padrão](03-settings.md) | concluída |
 | 4 | [04 `pipeline-notice` e `connections` no padrão](04-pipeline-notice-connections.md) | concluída |
 | 5 | [05 `members`, `join` e `team` no padrão](05-members-join-team.md) | concluída |
-| 6 | [06 `projects`, `history` e `tickets` no padrão](06-projects-history-tickets.md) | a planejar |
+| 6 | [06 `projects`, `history` e `tickets` no padrão](06-projects-history-tickets.md) | concluída |
 | 7 | [07 `landing` e `pages` no padrão](07-landing-pages.md) | a planejar |
 | 8 | [08 `app` no padrão](08-app.md) | a planejar |
 | 9 | [09 `components` e `lib` no padrão; lint no web inteiro](09-components-lib.md) | a planejar |

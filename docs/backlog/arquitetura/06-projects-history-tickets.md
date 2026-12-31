@@ -1,6 +1,6 @@
 # Arq 06 — `projects`, `history` e `tickets` no padrão
 
-**Estado:** a implementar (plano escrito em 2026-12-31) · **Branch:** `chore/arq-06-projects-history-tickets` · **Depende de:** arq 05 · **Spec:** [2026-12-30-web-arquitetura-design.md](../../superpowers/specs/2026-12-30-web-arquitetura-design.md) · **Tela:** sem mudança · **Origem:** pedido do usuário em 2026-12-30
+**Estado:** concluída ([PR #178](https://github.com/oabnerwilliam/dotenv/pull/178); plano aprovado em 2026-12-31) · **Branch:** `chore/arq-06-projects-history-tickets` · **Depende de:** arq 05 · **Spec:** [2026-12-30-web-arquitetura-design.md](../../superpowers/specs/2026-12-30-web-arquitetura-design.md) · **Tela:** sem mudança · **Origem:** pedido do usuário em 2026-12-30
 
 > **Execução:** a sessão principal implementa, uma tarefa por vez (`CLAUDE.md`, "Fluxo de desenvolvimento"), com o `revisor` no fim.
 
@@ -31,7 +31,7 @@ features/projects/
                  ProjectArchiveModal, ProjectConnectionsFields, ProjectsLoading, ProjectsError,
                  ProjectsStale (+ __tests__/ com os cinco testes)
   hooks/         useProject, useProjectScope, useProjects, useCurrentProject, useProjectsCache,
-                 useCreateProject, useRenameProject, useArchiveProject, useConnectionsCache,
+                 useCreateProject, useRenameProject, useArchiveProject, useProjectConnectionsCache,
                  useProjectConnections, useSaveProjectConnections e um por componente complexo
                  (useProjectPanel, useProjectNotFound, useProjectCreateModal,
                  useProjectRenameModal, useProjectArchiveModal, useProjectConnectionsFields)
@@ -75,30 +75,30 @@ Nada muda para quem usa: instalação própria e nomes de marca ficam como estã
 1. **Ajustes durante o desenho.** `shown` (`ProjectScope`) e `noSearch` (tickets) continuam iguais, dentro dos hooks.
 2. **Refs.** `locked`, `dismissed`, `created` e `onScreen` continuam refs, com a mesma ordem.
 3. **`formState`.** `errors` é lido durante o desenho e não é memoizado.
-4. **Caches.** `useProjectsCache` e `useConnectionsCache` gravam e invalidam as mesmas chaves, na mesma ordem.
+4. **Caches.** `useProjectsCache` e `useProjectConnectionsCache` gravam e invalidam as mesmas chaves, na mesma ordem.
 5. **Recarregamento rápido do Vite:** nenhum `.tsx` exporta outra coisa que não componente.
 
 ---
 
 ### Tarefa 1: `projects`
 
-- [ ] Rodar os testes das três áreas, `ticketInline` e `ticket` antes de mexer (ponto de partida verde).
-- [ ] `eslint.config.mjs`: as três pastas em `WEB_PATTERN_FILES`; ver o lint falhar.
-- [ ] `utils/`, `hooks/`, `components/`, `ui/`; testes em `components/__tests__/`; ajustar os importadores.
-- [ ] Testes e `typecheck` verdes. Commit: `chore: projetos no padrão de arquitetura`
+- [x] Rodar os testes das três áreas, `ticketInline` e `ticket` antes de mexer (ponto de partida verde).
+- [x] `eslint.config.mjs`: as três pastas em `WEB_PATTERN_FILES`; ver o lint falhar.
+- [x] `utils/`, `hooks/`, `components/`, `ui/`; testes em `components/__tests__/`; ajustar os importadores.
+- [x] Testes e `typecheck` verdes. Commit: `chore: projetos no padrão de arquitetura`
 
 ### Tarefa 2: `history`
 
-- [ ] `utils/`, `hooks/`, `components/`, `ui/`; testes nas `__tests__/` novas; ajustar os importadores.
-- [ ] Testes e `typecheck` verdes. Commit: `chore: histórico no padrão de arquitetura`
+- [x] `utils/`, `hooks/`, `components/`, `ui/`; testes nas `__tests__/` novas; ajustar os importadores.
+- [x] Testes e `typecheck` verdes. Commit: `chore: histórico no padrão de arquitetura`
 
 ### Tarefa 3: `tickets`
 
-- [ ] `utils/`, `hooks/`; ajustar o `TicketField`.
-- [ ] `ticketInline`, `ticket`, `typecheck` e `lint` verdes. Commit: `chore: busca de tickets no padrão de arquitetura`
+- [x] `utils/`, `hooks/`; ajustar o `TicketField`.
+- [x] `ticketInline`, `ticket`, `typecheck` e `lint` verdes. Commit: `chore: busca de tickets no padrão de arquitetura`
 
 ### Fechamento
 
-- [ ] `pnpm gates e2e/projects.spec.ts e2e/history.spec.ts e2e/ticket-search.spec.ts`
-- [ ] No navegador, desktop e 375px, só com teclado: criar, renomear e arquivar projeto; escolher conexões; abrir um projeto inexistente; filtrar o histórico, carregar mais e limpar filtros; buscar um ticket; link direto e recarregar.
-- [ ] `revisor`, push, PR, pareceres, atualizar o backlog (README, onboarding 01) e merge.
+- [x] `pnpm gates e2e/projects.spec.ts e2e/history.spec.ts e2e/ticket-search.spec.ts`
+- [x] No navegador, desktop e 375px, só com teclado: criar, renomear e arquivar projeto; escolher conexões; abrir um projeto inexistente; filtrar o histórico, carregar mais e limpar filtros; buscar um ticket; link direto e recarregar.
+- [x] `revisor`, push, PR, pareceres, atualizar o backlog (README, onboarding 01) e merge.
