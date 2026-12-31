@@ -1,31 +1,20 @@
 // A busca de tickets na conexão de tarefas do projeto, enquanto a pessoa digita. É só uma ajuda:
 // digitar a chave continua valendo quando a busca não existe ou falha.
-import { ticketSearchSchema, type TrackerTicket } from '@env/shared';
+import { ticketSearchSchema } from '@env/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
-import { apiFetch } from '../../lib/api';
-import { useSession } from '../../lib/auth';
-import { queryKeys } from '../../lib/queryKeys';
-import { useDebouncedValue } from '../../lib/useDebouncedValue';
-import { useProject } from '../projects/hooks/useProject';
-import { useProjectConnections } from '../projects/hooks/useProjectConnections';
-
-const WAIT_MS = 300;
-// A mesma lista vazia a cada render: quem compara a lista por identidade não vê "lista nova".
-const NONE: TrackerTicket[] = [];
-export const SEARCH_MIN = 2;
-
-export type TicketSearchState = {
-  /** O projeto tem conexão de tarefas e a plataforma dela busca tickets. */
-  searchable: boolean;
-  /** O texto que a lista mostra (já com a espera). */
-  query: string;
-  status: 'idle' | 'loading' | 'ready' | 'error';
-  tickets: TrackerTicket[];
-};
+import { useMemo, useState } from 'react';
+import { apiFetch } from '../../../lib/api';
+import { useSession } from '../../../lib/auth';
+import { queryKeys } from '../../../lib/queryKeys';
+import { useDebouncedValue } from '../../../lib/useDebouncedValue';
+import { useProject } from '../../projects/hooks/useProject';
+import { useProjectConnections } from '../../projects/hooks/useProjectConnections';
+import { NONE, SEARCH_MIN, WAIT_MS } from '../utils/constants';
+import { searchStatus } from '../utils/functions';
+import type { TicketSearchState } from '../utils/types';
 
 /** `active`: a lista está aberta. Fechada, nada é pedido. */
-export function useTicketSearch(text: string, active: boolean): TicketSearchState {
+export const useTicketSearch = (text: string, active: boolean): TicketSearchState => {
   const { userId } = useSession();
   const { slug } = useProject();
   const hasTracker = useProjectConnections().data?.tracker != null;
@@ -55,12 +44,16 @@ export function useTicketSearch(text: string, active: boolean): TicketSearchStat
   const searchable = hasTracker && !noSearch && !unavailable;
   // Guardado durante o render, como o React recomenda para "informação de renders anteriores".
   if (unavailable && !noSearch) setNoSearch(true);
-  const waiting = typed !== query || result.isFetching;
-  let status: TicketSearchState['status'] = 'idle';
-  if (typed.length >= SEARCH_MIN) {
-    if (waiting) status = 'loading';
-    else if (result.isError) status = 'error';
-    else if (result.data) status = 'ready';
-  }
-  return { searchable, query: typed, status, tickets: result.data?.tickets ?? NONE };
-}
+  const status = searchStatus({
+    typed,
+    waiting: typed !== query || result.isFetching,
+    failed: result.isError,
+    answered: result.data !== undefined,
+  });
+  const tickets = result.data?.tickets ?? NONE;
+
+  return useMemo(
+    () => ({ searchable, query: typed, status, tickets }),
+    [searchable, typed, status, tickets],
+  );
+};
