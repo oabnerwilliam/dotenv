@@ -8,7 +8,7 @@ import type { AddRepositoryFormProps } from '../utils/types';
 import { ConnectionPicker } from './ConnectionPicker';
 
 export const AddRepositoryForm = ({ identity }: AddRepositoryFormProps) => {
-  const { register, control, errors, provider, providerOptions, sending, submit, pickRepository } =
+  const { register, control, errors, provider, providerOptions, pending, submit, pickRepository } =
     useAddRepositoryForm({ identity });
 
   return (
@@ -61,7 +61,7 @@ export const AddRepositoryForm = ({ identity }: AddRepositoryFormProps) => {
         type="submit"
         variant="accent"
         prompt
-        aria-disabled={sending}
+        aria-disabled={pending}
         className="md:self-start"
       >
         Autorizar repositório

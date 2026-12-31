@@ -65,7 +65,7 @@ export const useAddRepositoryForm = ({ identity }: AddRepositoryFormProps) => {
     errors,
     provider,
     providerOptions,
-    sending: add.isPending,
+    pending: add.isPending,
     submit,
     pickRepository,
   };
