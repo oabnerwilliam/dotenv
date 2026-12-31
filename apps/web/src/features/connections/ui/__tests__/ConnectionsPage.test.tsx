@@ -1,10 +1,10 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
-import { CONNECTIONS_URL, connectionsBackend, TAREFAS } from '../../../test/connections';
-import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
-import { server } from '../../../test/server';
-import { seedSession } from '../../../test/session';
+import { CONNECTIONS_URL, connectionsBackend, TAREFAS } from '../../../../test/connections';
+import { MEMBER, meAnswers, renderApp } from '../../../../test/renderApp';
+import { server } from '../../../../test/server';
+import { seedSession } from '../../../../test/session';
 
 const NOTE = 'Só admins criam, editam e removem conexões.';
 

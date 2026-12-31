@@ -23,7 +23,7 @@ const ConnectionReadingsPanel = lazyPage(() =>
   ),
 );
 const ConnectionsPage = lazyPage(() =>
-  import('../features/connections/ConnectionsPage').then((m) => m.ConnectionsPage),
+  import('../features/connections/ui/ConnectionsPage').then((m) => m.ConnectionsPage),
 );
 const ChooseTeamPage = lazyPage(() =>
   import('../pages/ChooseTeamPage').then((m) => m.ChooseTeamPage),

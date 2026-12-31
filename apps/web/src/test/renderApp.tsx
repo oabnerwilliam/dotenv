@@ -3,7 +3,7 @@
 // Os imports abaixo adiantam as telas que o roteador carrega à parte. Sem eles, a primeira carga de
 // cada uma (transformar e avaliar o módulo) gastaria o prazo do próprio teste, e com a máquina
 // ocupada ele estoura.
-import '../features/connections/ConnectionsPage';
+import '../features/connections/ui/ConnectionsPage';
 import '../features/history/HistoryPage';
 import '../features/landing/LandingPage';
 import '../features/members/MembersPage';

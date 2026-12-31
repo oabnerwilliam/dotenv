@@ -1,24 +1,14 @@
-import type { ConnectionView } from '@env/shared';
 import { Trash2 } from 'lucide-react';
-import type { RefObject } from 'react';
-import { ConfirmModal, Question, Warning } from '../../components/ui/ConfirmModal';
-import { useModalClose } from '../../components/ui/useModalClose';
-import { useRemoveConnection } from './useConnections';
+import { ConfirmModal, Question, Warning } from '../../../components/ui/ConfirmModal';
+import { useRemoveConnectionModal } from '../hooks/useRemoveConnectionModal';
+import type { RemoveConnectionModalProps } from '../utils/types';
 
-type RemoveConnectionModalProps = {
-  /** A conexão como estava na abertura. */
-  connection: ConnectionView;
-  sectionHeading: RefObject<HTMLHeadingElement | null>;
-  onClose: () => void;
-};
-
-export function RemoveConnectionModal({
+export const RemoveConnectionModal = ({
   connection,
   sectionHeading,
   onClose,
-}: RemoveConnectionModalProps) {
-  const close = useModalClose(onClose);
-  const remove = useRemoveConnection(connection.id, () => close.succeed(true));
+}: RemoveConnectionModalProps) => {
+  const { close, remove, run } = useRemoveConnectionModal({ connection, onClose });
 
   return (
     <ConfirmModal
@@ -27,7 +17,7 @@ export function RemoveConnectionModal({
         label: 'Remover conexão',
         variant: 'orange',
         icon: <Trash2 aria-hidden="true" size={16} strokeWidth={1.8} />,
-        run: (options) => remove.mutate(undefined, options),
+        run,
       }}
       request={remove}
       sendingText="Removendo a conexão…"
@@ -43,4 +33,4 @@ export function RemoveConnectionModal({
       </Warning>
     </ConfirmModal>
   );
-}
+};

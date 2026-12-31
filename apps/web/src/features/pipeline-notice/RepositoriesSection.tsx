@@ -15,7 +15,7 @@ import { Select } from '../../components/ui/Select';
 import { Tag } from '../../components/ui/Tag';
 import { applyApiErrors } from '../../lib/forms';
 import { tempoRelativo } from '../../lib/tempo';
-import { useConnections } from '../connections/useConnections';
+import { useConnections } from '../connections/hooks/useConnections';
 import { useProjectConnections } from '../projects/useProjectConnections';
 import { useRepositories } from '../settings/hooks/useRepositories';
 import { CopyButton } from './CopyButton';
