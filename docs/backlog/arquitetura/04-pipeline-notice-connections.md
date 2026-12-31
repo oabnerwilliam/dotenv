@@ -1,6 +1,6 @@
 # Arq 04 — `pipeline-notice` e `connections` no padrão
 
-**Estado:** em implementação (plano escrito na sessão autônoma pedida em 2026-12-31) · **Branch:** `chore/arq-04-pipeline-notice-connections` · **Depende de:** arq 03 · **Spec:** [2026-12-30-web-arquitetura-design.md](../../superpowers/specs/2026-12-30-web-arquitetura-design.md) · **Tela:** sem mudança · **Origem:** pedido do usuário em 2026-12-30
+**Estado:** concluída ([PR #176](https://github.com/oabnerwilliam/dotenv/pull/176); plano escrito na sessão autônoma pedida em 2026-12-31) · **Branch:** `chore/arq-04-pipeline-notice-connections` · **Depende de:** arq 03 · **Spec:** [2026-12-30-web-arquitetura-design.md](../../superpowers/specs/2026-12-30-web-arquitetura-design.md) · **Tela:** sem mudança · **Origem:** pedido do usuário em 2026-12-30
 
 > **Execução:** a sessão principal implementa, uma tarefa por vez (`CLAUDE.md`, "Fluxo de desenvolvimento"), com o `revisor` no fim.
 
@@ -72,23 +72,23 @@ Nada muda para quem usa: instalação própria e nomes de marca ficam como estã
 
 ### Tarefa 1: `connections`
 
-- [ ] Rodar os testes das duas áreas antes de mexer (ponto de partida verde).
-- [ ] `eslint.config.mjs`: as duas pastas em `WEB_PATTERN_FILES`; ver o lint falhar.
-- [ ] `utils/`, `hooks/`, `components/`, `ui/`; teste em `ui/__tests__/`; ajustar os importadores.
-- [ ] Testes e `typecheck` verdes. Commit: `chore: conexões no padrão de arquitetura`
+- [x] Rodar os testes das duas áreas antes de mexer (ponto de partida verde).
+- [x] `eslint.config.mjs`: as duas pastas em `WEB_PATTERN_FILES`; ver o lint falhar.
+- [x] `utils/`, `hooks/`, `components/`, `ui/`; teste em `ui/__tests__/`; ajustar os importadores.
+- [x] Testes e `typecheck` verdes. Commit: `chore: conexões no padrão de arquitetura`
 
 ### Tarefa 2: `pipeline-notice`
 
-- [ ] `utils/`, `hooks/`, `components/`, `ui/`; os seis testes em `ui/__tests__/`; ajustar os importadores.
-- [ ] Testes, `typecheck` e `lint` verdes. Commit: `chore: aviso do pipeline no padrão de arquitetura`
+- [x] `utils/`, `hooks/`, `components/`, `ui/`; os seis testes em `ui/__tests__/`; ajustar os importadores.
+- [x] Testes, `typecheck` e `lint` verdes. Commit: `chore: aviso do pipeline no padrão de arquitetura`
 
 ### Tarefa 3: documentos
 
-- [ ] Planos da chore 21 e da onboarding 01 (caminhos) e o índice da trilha.
-- [ ] Commit: `docs: caminhos das conexões e do aviso do pipeline`
+- [x] Planos da chore 21 e da onboarding 01 (caminhos) e o índice da trilha.
+- [x] Commit: `docs: caminhos das conexões e do aviso do pipeline`
 
 ### Fechamento
 
-- [ ] `pnpm gates e2e/connections.spec.ts e2e/pipeline-notice.spec.ts e2e/ticket-reading.spec.ts e2e/deploy-apply.spec.ts`
-- [ ] No navegador, desktop e 375px, só com teclado: criar, testar, editar e remover uma conexão; gerar e trocar o token; autorizar e remover um repositório; trocar de aba e de página nos deploys; link direto e recarregar.
-- [ ] `revisor`, push, PR, pareceres, atualizar o backlog e merge.
+- [x] `pnpm gates e2e/connections.spec.ts e2e/pipeline-notice.spec.ts e2e/ticket-reading.spec.ts e2e/deploy-apply.spec.ts`
+- [x] No navegador, desktop e 375px, só com teclado: criar, testar, editar e remover uma conexão; gerar e trocar o token; autorizar e remover um repositório; trocar de aba e de página nos deploys; link direto e recarregar.
+- [x] `revisor`, push, PR, pareceres, atualizar o backlog e merge.

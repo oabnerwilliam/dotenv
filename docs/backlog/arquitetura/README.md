@@ -11,7 +11,7 @@ Numeração própria (`NN-slug.md`). Branch `chore/arq-NN-slug` e PR `chore(arq)
 | 1 | [01 Padrão e piloto no board](01-padrao-e-board.md) | concluída |
 | 2 | [02 `environment` e `actions` no padrão](02-environment-actions.md) | concluída |
 | 3 | [03 `settings` no padrão](03-settings.md) | concluída |
-| 4 | [04 `pipeline-notice` e `connections` no padrão](04-pipeline-notice-connections.md) | a planejar |
+| 4 | [04 `pipeline-notice` e `connections` no padrão](04-pipeline-notice-connections.md) | concluída |
 | 5 | [05 `members`, `join` e `team` no padrão](05-members-join-team.md) | a planejar |
 | 6 | [06 `projects`, `history` e `tickets` no padrão](06-projects-history-tickets.md) | a planejar |
 | 7 | [07 `landing` e `pages` no padrão](07-landing-pages.md) | a planejar |
