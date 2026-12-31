@@ -1,15 +1,13 @@
 import { SEARCH_MIN, teamSearchSchema } from '@env/shared';
 import { useQuery } from '@tanstack/react-query';
-import { apiFetch } from '../../lib/api';
-import { useSession } from '../../lib/auth';
-import { queryKeys } from '../../lib/queryKeys';
-import { useDebouncedValue } from '../../lib/useDebouncedValue';
-
-/** Espera a pessoa parar de digitar antes de pedir à API. */
-export const SEARCH_DELAY_MS = 350;
+import { apiFetch } from '../../../lib/api';
+import { useSession } from '../../../lib/auth';
+import { queryKeys } from '../../../lib/queryKeys';
+import { useDebouncedValue } from '../../../lib/useDebouncedValue';
+import { SEARCH_DELAY_MS } from '../utils/constants';
 
 /** A busca de equipes por nome. Só pede com o mínimo de letras, depois de uma pausa na digitação. */
-export function useTeamSearch(text: string) {
+export const useTeamSearch = (text: string) => {
   const { userId } = useSession();
   const settled = useDebouncedValue(text.trim(), SEARCH_DELAY_MS);
   const ready = settled.length >= SEARCH_MIN;
@@ -29,4 +27,4 @@ export function useTeamSearch(text: string) {
     pending: text.trim().length >= SEARCH_MIN && (settled !== text.trim() || query.isFetching),
     ready,
   };
-}
+};

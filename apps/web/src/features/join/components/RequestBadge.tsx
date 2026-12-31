@@ -1,14 +1,12 @@
-import { cn } from '../../lib/cn';
-
-/** "1 pedido esperando" ou "N pedidos esperando", para quem não vê o selo. */
-export const requestsLabel = (count: number) =>
-  count === 1 ? '1 pedido esperando' : `${count} pedidos esperando`;
+import { cn } from '../../../lib/cn';
+import { requestsLabel } from '../utils/functions';
+import type { RequestBadgeProps } from '../utils/types';
 
 /**
  * O selo com quantos pedidos de entrada esperam um admin. O número é só para quem vê; o texto
  * por extenso é para o leitor de tela. Sem pedidos, não desenha nada.
  */
-export function RequestBadge({ count, className }: { count: number; className?: string }) {
+export const RequestBadge = ({ count, className }: RequestBadgeProps) => {
   if (count <= 0) return null;
   return (
     <>
@@ -24,4 +22,4 @@ export function RequestBadge({ count, className }: { count: number; className?: 
       <span className="sr-only">{requestsLabel(count)}</span>
     </>
   );
-}
+};

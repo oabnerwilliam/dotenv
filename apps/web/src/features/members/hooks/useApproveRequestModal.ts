@@ -1,7 +1,7 @@
 import type { Role } from '@env/shared';
 import { useCallback, useState } from 'react';
 import { useModalClose } from '../../../components/ui/useModalClose';
-import { useApproveRequest } from '../../join/useDecideRequest';
+import { useApproveRequest } from '../../join/hooks/useApproveRequest';
 import type { ApproveRequestModalProps } from '../utils/types';
 
 export const useApproveRequestModal = ({

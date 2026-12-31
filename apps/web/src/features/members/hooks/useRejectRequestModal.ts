@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useModalClose } from '../../../components/ui/useModalClose';
-import { useRejectRequest } from '../../join/useDecideRequest';
+import { useRejectRequest } from '../../join/hooks/useRejectRequest';
 import type { RejectRequestModalProps } from '../utils/types';
 
 export const useRejectRequestModal = ({

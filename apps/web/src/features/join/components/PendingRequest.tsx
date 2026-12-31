@@ -1,15 +1,13 @@
-import type { OwnJoinRequest } from '@env/shared';
 import { X } from 'lucide-react';
-import { Banner } from '../../components/ui/Banner';
-import { Button } from '../../components/ui/Button';
-import { formatDate } from '../../lib/formatDate';
-import { displayError } from '../../lib/mutations';
-import { useCancelJoinRequest } from './useJoinMutations';
+import { Banner } from '../../../components/ui/Banner';
+import { Button } from '../../../components/ui/Button';
+import { formatDate } from '../../../lib/formatDate';
+import { usePendingRequest } from '../hooks/usePendingRequest';
+import type { PendingRequestProps } from '../utils/types';
 
 /** O pedido de entrada que espera um admin. Dá para cancelar e pedir de novo na hora. */
-export function PendingRequest({ request }: { request: OwnJoinRequest }) {
-  const cancel = useCancelJoinRequest(request.id);
-  const busy = cancel.isPending || cancel.isSuccess;
+export const PendingRequest = ({ request }: PendingRequestProps) => {
+  const { busy, failure, cancelRequest } = usePendingRequest({ request });
 
   return (
     <section aria-labelledby="h-pedido" className="flex min-w-0 flex-col gap-3">
@@ -30,19 +28,17 @@ export function PendingRequest({ request }: { request: OwnJoinRequest }) {
           size="sm"
           aria-disabled={busy}
           className="max-sm:w-full"
-          onClick={() => {
-            if (!busy) cancel.mutate();
-          }}
+          onClick={cancelRequest}
         >
           <X aria-hidden="true" size={16} strokeWidth={1.8} />
           Cancelar pedido
         </Button>
       </div>
-      {cancel.error && (
+      {failure && (
         <Banner status="bloqueado" title="Não foi possível cancelar o pedido">
-          {displayError(cancel.error).message}
+          {failure.message}
         </Banner>
       )}
     </section>
   );
-}
+};

@@ -2,7 +2,7 @@ import type { JoinRequest, Member, PendingInvite } from '@env/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMember } from '../../../lib/auth';
 import { useRescueFocus } from '../../../lib/useRescueFocus';
-import { useJoinRequests } from '../../join/useJoinRequests';
+import { useJoinRequests } from '../../join/hooks/useJoinRequests';
 import type { Confirmation } from '../utils/types';
 import { useMembers } from './useMembers';
 
