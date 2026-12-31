@@ -1,18 +1,13 @@
 import { LogOut } from 'lucide-react';
-import { useRef, useState } from 'react';
-import { Panel } from '../../components/ui/Panel';
-import { Button } from '../../components/ui/Button';
-import { useMember } from '../../lib/auth';
-import { TERMO_EQUIPE } from '../../lib/termos';
-import { useMembers } from '../members/hooks/useMembers';
+import { Button } from '../../../components/ui/Button';
+import { Panel } from '../../../components/ui/Panel';
+import { TERMO_EQUIPE } from '../../../lib/termos';
+import { useLeaveTeamPanel } from '../hooks/useLeaveTeamPanel';
 import { LeaveTeamModal } from './LeaveTeamModal';
 
 /** "Sair da equipe": a própria pessoa deixa a equipe. O modal confirma e explica o que muda. */
-export function LeaveTeamPanel() {
-  const member = useMember();
-  const members = useMembers();
-  const [open, setOpen] = useState(false);
-  const heading = useRef<HTMLHeadingElement>(null);
+export const LeaveTeamPanel = () => {
+  const { member, open, heading, openModal, closeModal, alone } = useLeaveTeamPanel();
   if (!member) return null;
 
   return (
@@ -23,20 +18,20 @@ export function LeaveTeamPanel() {
             Você perde o acesso a esta {TERMO_EQUIPE} e pode entrar em outra ou criar a sua. Suas
             reservas e bloqueios continuam no histórico.
           </p>
-          <Button variant="orange" size="sm" className="self-start" onClick={() => setOpen(true)}>
+          <Button variant="orange" size="sm" className="self-start" onClick={openModal}>
             <LogOut aria-hidden="true" size={16} strokeWidth={1.8} />
             Sair da {TERMO_EQUIPE}
           </Button>
           {open && (
             <LeaveTeamModal
               teamName={member.team.name}
-              alone={members.data ? members.data.members.length === 1 : undefined}
+              alone={alone}
               sectionHeading={heading}
-              onClose={() => setOpen(false)}
+              onClose={closeModal}
             />
           )}
         </>
       )}
     </Panel>
   );
-}
+};

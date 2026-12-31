@@ -9,7 +9,7 @@ const WEB_FILES = ['apps/web/**/*.{js,jsx,ts,tsx}'];
 
 // Pastas do web já no padrão de arquitetura (ADR 0019). Cada história `arq` acrescenta as suas.
 const WEB_PATTERN_FILES = [
-  'apps/web/src/features/{actions,board,connections,environment,pipeline-notice,settings}/**/*.{ts,tsx}',
+  'apps/web/src/features/{actions,board,connections,environment,join,members,pipeline-notice,settings,team}/**/*.{ts,tsx}',
 ];
 
 // Como atributo JSX e como chave de objeto, que chega ao React por spread ou `createElement`.

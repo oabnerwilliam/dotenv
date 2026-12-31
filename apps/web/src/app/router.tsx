@@ -56,7 +56,7 @@ const ServicesPanel = lazyPage(() =>
 );
 const StatusPage = lazyPage(() => import('../pages/StatusPage').then((m) => m.StatusPage));
 const TeamOverviewPage = lazyPage(() =>
-  import('../features/team/TeamOverviewPage').then((m) => m.TeamOverviewPage),
+  import('../features/team/ui/TeamOverviewPage').then((m) => m.TeamOverviewPage),
 );
 
 // Abertas, sem login: o Google exige as três para o app em produção.

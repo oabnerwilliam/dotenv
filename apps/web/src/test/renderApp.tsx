@@ -13,7 +13,7 @@ import '../features/projects/ProjectPanel';
 import '../features/settings/ui/EnvironmentsPanel';
 import '../features/settings/ui/RulesPanel';
 import '../features/settings/ui/ServicesPanel';
-import '../features/team/TeamOverviewPage';
+import '../features/team/ui/TeamOverviewPage';
 import '../pages/ChooseTeamPage';
 import '../pages/CreateTeamPage';
 import '../pages/JoinTeamPage';

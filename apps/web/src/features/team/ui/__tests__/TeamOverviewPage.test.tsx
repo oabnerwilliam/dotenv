@@ -7,12 +7,12 @@ import {
   connectionsBackend,
   INTERNA,
   TAREFAS,
-} from '../../../test/connections';
-import { ALEX, BRUNO, CARLA, DAVI, MEMBERS_URL, membersBackend } from '../../../test/members';
-import { ATLAS, projectsAnswers, projectsHeld } from '../../../test/projects';
-import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
-import { server } from '../../../test/server';
-import { seedSession } from '../../../test/session';
+} from '../../../../test/connections';
+import { ALEX, BRUNO, CARLA, DAVI, MEMBERS_URL, membersBackend } from '../../../../test/members';
+import { ATLAS, projectsAnswers, projectsHeld } from '../../../../test/projects';
+import { MEMBER, meAnswers, renderApp } from '../../../../test/renderApp';
+import { server } from '../../../../test/server';
+import { seedSession } from '../../../../test/session';
 
 async function openOverview() {
   seedSession();

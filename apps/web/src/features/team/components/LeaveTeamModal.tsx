@@ -1,28 +1,18 @@
 import { LogOut } from 'lucide-react';
-import type { RefObject } from 'react';
 import { Link } from 'react-router';
-import { ConfirmModal, Facts, Question } from '../../components/ui/ConfirmModal';
-import { buttonClass } from '../../components/ui/buttonClass';
-import { useModalClose } from '../../components/ui/useModalClose';
-import { ApiError } from '../../lib/api';
-import { TERMO_EQUIPE } from '../../lib/termos';
-import { useLeaveTeam } from './useTeamMutations';
+import { buttonClass } from '../../../components/ui/buttonClass';
+import { ConfirmModal, Facts, Question } from '../../../components/ui/ConfirmModal';
+import { TERMO_EQUIPE } from '../../../lib/termos';
+import { useLeaveTeamModal } from '../hooks/useLeaveTeamModal';
+import type { LeaveTeamModalProps } from '../utils/types';
 
-type LeaveTeamModalProps = {
-  teamName: string;
-  /** A pessoa é a única da equipe (ela fica vazia e oculta); `undefined`: a lista ainda não chegou. */
-  alone: boolean | undefined;
-  sectionHeading: RefObject<HTMLHeadingElement | null>;
-  onClose: () => void;
-};
-
-export function LeaveTeamModal({ teamName, alone, sectionHeading, onClose }: LeaveTeamModalProps) {
-  const close = useModalClose(onClose);
-  // Sair tira a pessoa desta tela: o guard de rota a leva à escolha de equipe.
-  const leave = useLeaveTeam(() => close.succeed(true));
-  // O único admin com mais gente na equipe não pode sair: a API recusa com `STATE_CHANGED`. Não
-  // vale qualquer 409 (a trava da equipe não obtida no prazo também é 409, e aí é só tentar de novo).
-  const lastAdmin = leave.error instanceof ApiError && leave.error.code === 'STATE_CHANGED';
+export const LeaveTeamModal = ({
+  teamName,
+  alone,
+  sectionHeading,
+  onClose,
+}: LeaveTeamModalProps) => {
+  const { close, leave, lastAdmin, run } = useLeaveTeamModal({ onClose });
 
   return (
     <ConfirmModal
@@ -31,7 +21,7 @@ export function LeaveTeamModal({ teamName, alone, sectionHeading, onClose }: Lea
         label: `Sair da ${TERMO_EQUIPE}`,
         variant: 'orange',
         icon: <LogOut aria-hidden="true" size={16} strokeWidth={1.8} />,
-        run: (options) => leave.mutate(undefined, options),
+        run,
       }}
       request={leave}
       sendingText="Saindo da equipe…"
@@ -71,4 +61,4 @@ export function LeaveTeamModal({ teamName, alone, sectionHeading, onClose }: Lea
       )}
     </ConfirmModal>
   );
-}
+};

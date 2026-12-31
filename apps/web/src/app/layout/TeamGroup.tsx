@@ -5,7 +5,7 @@ import { flushSync } from 'react-dom';
 import { NavLink, useMatch } from 'react-router';
 import { RequestBadge } from '../../features/join/components/RequestBadge';
 import { usePendingRequestCount } from '../../features/join/hooks/usePendingRequestCount';
-import { TEAM_PAGES } from '../../features/team/teamPages';
+import { TEAM_PAGES } from '../../features/team/utils/constants';
 import { cn } from '../../lib/cn';
 import { sigla } from '../../lib/sigla';
 import { ITEM_CLASS, TEAM_SQUARE_CLASS } from './sideNavClasses';

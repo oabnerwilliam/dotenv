@@ -1,24 +1,15 @@
-import { useId } from 'react';
-import { Banner } from '../../components/ui/Banner';
-import { Panel } from '../../components/ui/Panel';
-import { Switch } from '../../components/ui/Switch';
-import { useMember } from '../../lib/auth';
-import { displayError } from '../../lib/mutations';
-import { useSetDiscoverable } from './useTeamMutations';
+import { Banner } from '../../../components/ui/Banner';
+import { Panel } from '../../../components/ui/Panel';
+import { Switch } from '../../../components/ui/Switch';
+import { useVisibilityPanel } from '../hooks/useVisibilityPanel';
 
 /**
  * "Aparecer na busca": quem não tem equipe acha esta pela busca e pode pedir para entrar. Só admin
  * muda; o membro vê o valor e o motivo, e a API recusa de qualquer jeito.
  */
-export function VisibilityPanel() {
-  const member = useMember();
-  const save = useSetDiscoverable();
-  const hintId = useId();
+export const VisibilityPanel = () => {
+  const { member, isAdmin, discoverable, saving, failure, change, hintId } = useVisibilityPanel();
   if (!member) return null;
-
-  const isAdmin = member.role === 'admin';
-  // Enquanto grava, a chave já mostra o valor pedido; se falhar, volta ao que a API tinha.
-  const discoverable = save.isPending ? save.variables : member.team.discoverable;
 
   return (
     <Panel title="Aparecer na busca">
@@ -31,22 +22,22 @@ export function VisibilityPanel() {
           <Switch
             label={discoverable ? 'Aparece na busca' : 'Oculta da busca'}
             checked={discoverable}
-            readOnly={!isAdmin || save.isPending}
+            readOnly={!isAdmin || saving}
             describedBy={hintId}
-            onCheckedChange={(next) => save.mutate(next)}
+            onCheckedChange={change}
           />
           <p id={hintId} className="text-[13px] leading-normal text-fg-muted">
             {isAdmin
               ? 'Pedidos que já esperam continuam valendo se você ocultar a equipe.'
               : 'Só admins mudam esta opção.'}
           </p>
-          {save.error && (
+          {failure && (
             <Banner status="bloqueado" title="Não foi possível mudar a opção">
-              {displayError(save.error).message}
+              {failure.message}
             </Banner>
           )}
         </>
       )}
     </Panel>
   );
-}
+};
