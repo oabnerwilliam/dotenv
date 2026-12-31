@@ -2,7 +2,7 @@ import { NuqsAdapter } from 'nuqs/adapters/react-router/v7';
 import { lazy, Suspense, type ReactNode } from 'react';
 import { Navigate, Outlet, type RouteObject } from 'react-router';
 import { BoardPage } from '../features/board/ui/BoardPage';
-import { ProjectScope } from '../features/projects/ProjectScope';
+import { ProjectScope } from '../features/projects/components/ProjectScope';
 import { SettingsRedirect } from '../features/settings/components/SettingsRedirect';
 import { SETTINGS_PAGES } from '../features/settings/utils/constants';
 import type { SettingsPageSlug } from '../features/settings/utils/types';
@@ -36,7 +36,7 @@ const EnvironmentsPanel = lazyPage(() =>
   import('../features/settings/ui/EnvironmentsPanel').then((m) => m.EnvironmentsPanel),
 );
 const HistoryPage = lazyPage(() =>
-  import('../features/history/HistoryPage').then((m) => m.HistoryPage),
+  import('../features/history/ui/HistoryPage').then((m) => m.HistoryPage),
 );
 const MembersPage = lazyPage(() =>
   import('../features/members/ui/MembersPage').then((m) => m.MembersPage),
@@ -46,7 +46,7 @@ const PipelineNoticePanel = lazyPage(() =>
   import('../features/pipeline-notice/ui/PipelineNoticePanel').then((m) => m.PipelineNoticePanel),
 );
 const ProjectPanel = lazyPage(() =>
-  import('../features/projects/ProjectPanel').then((m) => m.ProjectPanel),
+  import('../features/projects/ui/ProjectPanel').then((m) => m.ProjectPanel),
 );
 const RulesPanel = lazyPage(() =>
   import('../features/settings/ui/RulesPanel').then((m) => m.RulesPanel),

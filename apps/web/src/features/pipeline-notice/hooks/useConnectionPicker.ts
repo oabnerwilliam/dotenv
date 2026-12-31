@@ -1,4 +1,4 @@
-import { useProjectConnections } from '../../projects/useProjectConnections';
+import { useProjectConnections } from '../../projects/hooks/useProjectConnections';
 import type { ConnectionPickerProps } from '../utils/types';
 
 export const useConnectionPicker = ({ provider }: Pick<ConnectionPickerProps, 'provider'>) => {

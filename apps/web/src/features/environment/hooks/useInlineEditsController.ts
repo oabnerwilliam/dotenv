@@ -6,7 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSession } from '../../../lib/auth';
 import { queryKeys } from '../../../lib/queryKeys';
-import { useProject } from '../../projects/ProjectScope';
+import { useProject } from '../../projects/hooks/useProject';
 import type { FieldHandle, InlineEdits, ReloadEnvironment, SaveField } from '../utils/types';
 import { useFieldSave } from './useFieldSave';
 

@@ -5,7 +5,7 @@ import { useLocation, useNavigate, useParams } from 'react-router';
 import { useRescueFocus } from '../../../lib/useRescueFocus';
 import { acaoParser, destaqueParser } from '../../../lib/urlState';
 import { STATE_CHANGED_NOTICE } from '../../actions/utils/constants';
-import { useProject } from '../../projects/ProjectScope';
+import { useProject } from '../../projects/hooks/useProject';
 import { FROM_CARD } from '../utils/constants';
 import {
   findCardLink,

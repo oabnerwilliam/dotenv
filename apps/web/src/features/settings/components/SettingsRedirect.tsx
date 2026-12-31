@@ -1,5 +1,5 @@
 import { Navigate, useLocation } from 'react-router';
-import { useProject } from '../../projects/ProjectScope';
+import { useProject } from '../../projects/hooks/useProject';
 import { settingsPath } from '../utils/functions';
 import type { SettingsRedirectProps } from '../utils/types';
 

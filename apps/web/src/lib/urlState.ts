@@ -1,7 +1,7 @@
 // O estado que mora no endereço (nuqs): um parser por parâmetro. Valor desconhecido vira `null`.
 import { envStatusSchema, eventTypeSchema, OBSERVATIONS_MAX_PAGE, slugSchema } from '@env/shared';
 import { createParser, parseAsStringLiteral } from 'nuqs';
-import { PERIODOS } from '../features/history/periodo';
+import { PERIODOS } from '../features/history/utils/constants';
 
 /**
  * `?destaque=<status>`: a coluna destacada no board. Com `shallow: false` o react-router fica

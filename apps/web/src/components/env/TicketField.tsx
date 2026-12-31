@@ -6,7 +6,8 @@ import type { TrackerTicket } from '@env/shared';
 import { Link2, Search, TriangleAlert } from 'lucide-react';
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react';
 import { cn } from '../../lib/cn';
-import { SEARCH_MIN, useTicketSearch } from '../../features/tickets/useTicketSearch';
+import { useTicketSearch } from '../../features/tickets/hooks/useTicketSearch';
+import { SEARCH_MIN } from '../../features/tickets/utils/constants';
 import { buttonClass } from '../ui/buttonClass';
 import { CONTROL_CLASS, FieldError, LABEL_CLASS } from '../ui/fieldParts';
 

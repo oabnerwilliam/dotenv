@@ -7,7 +7,7 @@ import { apiFetch } from '../../../lib/api';
 import { useSession } from '../../../lib/auth';
 import { isGone, withBody } from '../../../lib/mutations';
 import { queryKeys } from '../../../lib/queryKeys';
-import { useProject } from '../../projects/ProjectScope';
+import { useProject } from '../../projects/hooks/useProject';
 import { SAVED } from '../utils/constants';
 import { attemptSave, failed, failureMessage, sameValue } from '../utils/functions';
 import type { FieldChange, ReloadEnvironment, SaveDeps, SaveField } from '../utils/types';

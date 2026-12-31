@@ -6,8 +6,8 @@ import { useCallback, useMemo } from 'react';
 import { apiFetch } from '../../../lib/api';
 import { useSession } from '../../../lib/auth';
 import { queryKeys } from '../../../lib/queryKeys';
-import { useProject } from '../../projects/ProjectScope';
-import { useProjectConnections } from '../../projects/useProjectConnections';
+import { useProject } from '../../projects/hooks/useProject';
+import { useProjectConnections } from '../../projects/hooks/useProjectConnections';
 import type { Repositories } from '../utils/types';
 
 export const useRepositories = (): Repositories => {

@@ -4,7 +4,7 @@ import { environmentImportResultSchema, type Environment } from '@env/shared';
 import { useMutation } from '@tanstack/react-query';
 import { apiFetch } from '../../../lib/api';
 import { withBody } from '../../../lib/mutations';
-import { useProject } from '../../projects/ProjectScope';
+import { useProject } from '../../projects/hooks/useProject';
 import { byName, isStale } from '../utils/functions';
 import type { EnvironmentChoice } from '../utils/types';
 import { useSettingsCache } from './useSettingsCache';

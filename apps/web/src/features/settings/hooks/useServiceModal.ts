@@ -8,7 +8,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useCallback, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useModalClose } from '../../../components/ui/useModalClose';
-import { useProjectConnections } from '../../projects/useProjectConnections';
+import { useProjectConnections } from '../../projects/hooks/useProjectConnections';
 import { SERVICE_CREATE_TEXTS, SERVICE_EDIT_TEXTS, SERVICE_FIELDS } from '../utils/constants';
 import { serviceToValues } from '../utils/functions';
 import type { Save, ServiceModalProps, ServiceValues } from '../utils/types';

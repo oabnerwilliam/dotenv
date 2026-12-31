@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { useWatch } from 'react-hook-form';
-import { useProjectConnections } from '../../projects/useProjectConnections';
+import { useProjectConnections } from '../../projects/hooks/useProjectConnections';
 import { NO_KEY, NO_TRACKER, RELEASE_FIELDS } from '../utils/constants';
 import type { SectionProps } from '../utils/types';
 import { useRulesSection } from './useRulesSection';

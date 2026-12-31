@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '../../../lib/api';
 import { useSession } from '../../../lib/auth';
 import { queryKeys } from '../../../lib/queryKeys';
-import { useProject } from '../../projects/ProjectScope';
+import { useProject } from '../../projects/hooks/useProject';
 
 /**
  * Os status da plataforma de tarefas, para os chips da liberação automática. A API os busca pela

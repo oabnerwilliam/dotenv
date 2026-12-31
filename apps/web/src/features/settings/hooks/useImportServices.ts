@@ -4,7 +4,7 @@ import { serviceImportResultSchema, type Service } from '@env/shared';
 import { useMutation } from '@tanstack/react-query';
 import { apiFetch } from '../../../lib/api';
 import { withBody } from '../../../lib/mutations';
-import { useProject } from '../../projects/ProjectScope';
+import { useProject } from '../../projects/hooks/useProject';
 import { isStale } from '../utils/functions';
 import { useSettingsCache } from './useSettingsCache';
 

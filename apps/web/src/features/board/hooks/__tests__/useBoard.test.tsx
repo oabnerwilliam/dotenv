@@ -9,7 +9,7 @@ import { BOARD_HYDRA, BOARD_VEGA, boardBackend } from '../../../../test/board';
 import { ATLAS, projectsBackend } from '../../../../test/projects';
 import { MEMBER, meAnswers } from '../../../../test/renderApp';
 import { seedSession } from '../../../../test/session';
-import { ProjectScope } from '../../../projects/ProjectScope';
+import { ProjectScope } from '../../../projects/components/ProjectScope';
 import { useBoard } from '../useBoard';
 
 // Mostra o que o hook entrega, do jeito mais simples possível.
