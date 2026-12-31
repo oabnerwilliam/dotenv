@@ -1,49 +1,15 @@
 import { History } from 'lucide-react';
-import { useQueryStates } from 'nuqs';
-import { useRef } from 'react';
-import { PageHeader } from '../../app/layout/PageHeader';
-import { Banner } from '../../components/ui/Banner';
-import { Button } from '../../components/ui/Button';
-import { EmptyState } from '../../components/ui/EmptyState';
-import { RetryButton } from '../../components/ui/RetryButton';
-import { Skeleton } from '../../components/ui/Skeleton';
-import { historyParsers } from '../../lib/urlState';
-import { useProject } from '../projects/hooks/useProject';
-import { groupByDay } from './groupByDay';
-import { HistoryFilters } from './HistoryFilters';
-import { HistoryRow, ROW_GRID } from './HistoryRow';
-import { useHistory } from './useHistory';
+import { Banner } from '../../../components/ui/Banner';
+import { Button } from '../../../components/ui/Button';
+import { EmptyState } from '../../../components/ui/EmptyState';
+import { RetryButton } from '../../../components/ui/RetryButton';
+import { groupByDay } from '../utils/functions';
+import type { HistoryBodyProps } from '../utils/types';
+import { HistoryLoading } from './HistoryLoading';
+import { HistoryRow } from './HistoryRow';
 
-/** O histórico do projeto, em `/p/:projeto/historico`. */
-export function HistoryPage() {
-  const { slug } = useProject();
-  const [filters, setFilters] = useQueryStates(historyParsers);
-  const history = useHistory(filters);
-  const heading = useRef<HTMLHeadingElement>(null);
-  const filtered = filters.ambiente !== null || filters.tipo !== null;
-
-  return (
-    <div className="flex w-full max-w-[1100px] min-w-0 flex-col gap-5">
-      <PageHeader path={`~/projetos/${slug}/historico`} title="Histórico" headingRef={heading} />
-      <HistoryFilters {...filters} onChange={(changes) => void setFilters(changes)} />
-      <Body
-        history={history}
-        filtered={filtered}
-        slug={slug}
-        onClear={() => void setFilters({ ambiente: null, tipo: null })}
-      />
-    </div>
-  );
-}
-
-type BodyProps = {
-  history: ReturnType<typeof useHistory>;
-  filtered: boolean;
-  slug: string;
-  onClear: () => void;
-};
-
-function Body({ history, filtered, slug, onClear }: BodyProps) {
+/** O que vem abaixo dos filtros: a lista, o carregando, o vazio ou a falha. */
+export const HistoryBody = ({ history, filtered, slug, onClear }: HistoryBodyProps) => {
   const { events, isPending, failedToLoad, isFetching } = history;
 
   if (failedToLoad) {
@@ -138,30 +104,4 @@ function Body({ history, filtered, slug, onClear }: BodyProps) {
       )}
     </>
   );
-}
-
-function HistoryLoading() {
-  return (
-    <div
-      role="status"
-      aria-busy="true"
-      className="overflow-hidden rounded-lg border border-line bg-bg pb-2"
-    >
-      <span className="sr-only">Carregando o histórico</span>
-      <div className="px-4 pt-4 pb-2">
-        <Skeleton className="h-4 w-40" />
-      </div>
-      {Array.from({ length: 5 }, (_, index) => (
-        <div
-          key={index}
-          className={`${ROW_GRID} min-h-[52px] items-center border-t border-line-subtle`}
-        >
-          <Skeleton className="h-4 w-10" />
-          <Skeleton className="h-4 w-20" />
-          <Skeleton className="h-4 w-3/4" />
-          <Skeleton className="h-5 w-14 justify-self-end" />
-        </div>
-      ))}
-    </div>
-  );
-}
+};

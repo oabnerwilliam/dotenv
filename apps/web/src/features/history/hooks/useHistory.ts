@@ -1,22 +1,18 @@
 import { type EventPage, eventPageSchema } from '@env/shared';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
-import { apiFetch, isNotFound } from '../../lib/api';
-import { useSession } from '../../lib/auth';
-import { queryKeys } from '../../lib/queryKeys';
-import { useProject } from '../projects/hooks/useProject';
-import { type Periodo, periodoFrom } from './periodo';
-
-export type HistoryFilters = {
-  ambiente: string | null;
-  tipo: string | null;
-  periodo: Periodo;
-};
+import { useMemo } from 'react';
+import { apiFetch, isNotFound } from '../../../lib/api';
+import { useSession } from '../../../lib/auth';
+import { queryKeys } from '../../../lib/queryKeys';
+import { useProject } from '../../projects/hooks/useProject';
+import { periodoFrom } from '../utils/functions';
+import type { HistoryFilters } from '../utils/types';
 
 /**
  * Os eventos do projeto, uma página por vez (`fetchNextPage` traz a seguinte). A API pagina por
  * cursor, então uma página nunca repete nem pula evento, mesmo com eventos novos chegando.
  */
-export function useHistory(filters: HistoryFilters) {
+export const useHistory = (filters: HistoryFilters) => {
   const { userId } = useSession();
   const { slug } = useProject();
   const queryClient = useQueryClient();
@@ -48,12 +44,13 @@ export function useHistory(filters: HistoryFilters) {
     networkMode: 'always',
     refetchOnReconnect: true,
   });
+  const events = useMemo(() => query.data?.pages.flatMap((page) => page.items) ?? [], [query.data]);
 
   return {
     ...query,
-    events: query.data?.pages.flatMap((page) => page.items) ?? [],
+    events,
     // `errorUpdateCount` continua acima de zero durante a nova tentativa, então a faixa de erro
     // fica na tela com o botão desativado.
     failedToLoad: !query.data && query.errorUpdateCount > 0,
   };
-}
+};

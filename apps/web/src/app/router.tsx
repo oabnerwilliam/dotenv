@@ -36,7 +36,7 @@ const EnvironmentsPanel = lazyPage(() =>
   import('../features/settings/ui/EnvironmentsPanel').then((m) => m.EnvironmentsPanel),
 );
 const HistoryPage = lazyPage(() =>
-  import('../features/history/HistoryPage').then((m) => m.HistoryPage),
+  import('../features/history/ui/HistoryPage').then((m) => m.HistoryPage),
 );
 const MembersPage = lazyPage(() =>
   import('../features/members/ui/MembersPage').then((m) => m.MembersPage),

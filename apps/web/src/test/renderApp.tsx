@@ -4,7 +4,7 @@
 // cada uma (transformar e avaliar o módulo) gastaria o prazo do próprio teste, e com a máquina
 // ocupada ele estoura.
 import '../features/connections/ui/ConnectionsPage';
-import '../features/history/HistoryPage';
+import '../features/history/ui/HistoryPage';
 import '../features/landing/LandingPage';
 import '../features/members/ui/MembersPage';
 import '../features/pipeline-notice/ui/ConnectionReadingsPanel';

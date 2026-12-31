@@ -1,7 +1,7 @@
 import type { EventView } from '@env/shared';
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { eventText } from '../eventText';
+import { EventText } from '../EventText';
 
 const view = (data: EventView['data'], actor: EventView['actor'] = { name: 'Sofia Nunes' }) =>
   ({
@@ -14,7 +14,12 @@ const view = (data: EventView['data'], actor: EventView['actor'] = { name: 'Sofi
     environment: { slug: 'atlas', name: 'Atlas', status: 'livre', archived: false },
   }) satisfies EventView;
 
-const text = (event: EventView) => render(<p>{eventText(event)}</p>).container;
+const text = (event: EventView) =>
+  render(
+    <p>
+      <EventText event={event} />
+    </p>,
+  ).container;
 const bold = (container: HTMLElement) =>
   [...container.querySelectorAll('b')].map((b) => b.textContent);
 const mono = (container: HTMLElement) =>

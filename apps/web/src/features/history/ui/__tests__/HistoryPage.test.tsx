@@ -1,12 +1,12 @@
 import { screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { boardBackend } from '../../../test/board';
-import { historyBackend, historyEvent } from '../../../test/history';
-import { membersBackend } from '../../../test/members';
-import { ATLAS, projectsBackend } from '../../../test/projects';
-import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
-import { seedSession } from '../../../test/session';
-import { HYDRA_ENV, settingsBackend, VEGA_ENV } from '../../../test/settings';
+import { boardBackend } from '../../../../test/board';
+import { historyBackend, historyEvent } from '../../../../test/history';
+import { membersBackend } from '../../../../test/members';
+import { ATLAS, projectsBackend } from '../../../../test/projects';
+import { MEMBER, meAnswers, renderApp } from '../../../../test/renderApp';
+import { seedSession } from '../../../../test/session';
+import { HYDRA_ENV, settingsBackend, VEGA_ENV } from '../../../../test/settings';
 
 // Quarta, 25 de novembro de 2026, 10:00 em Brasília (o fuso dos testes).
 const NOW = new Date('2026-11-25T13:00:00.000Z');

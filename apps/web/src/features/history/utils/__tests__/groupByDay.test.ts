@@ -1,7 +1,6 @@
 import type { EventView } from '@env/shared';
 import { describe, expect, it } from 'vitest';
-import { groupByDay } from '../groupByDay';
-import { periodoFrom } from '../periodo';
+import { groupByDay, periodoFrom } from '../functions';
 
 // O fuso dos testes é o de Brasília (UTC-3, sem horário de verão): 00:00 local = 03:00Z.
 const event = (id: string, occurredAt: string) =>
