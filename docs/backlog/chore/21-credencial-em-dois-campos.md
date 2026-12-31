@@ -61,7 +61,7 @@ joinCredential(values: readonly string[]): string | null
 
 ### Tarefa 3 — Modal de conexão
 
-**Arquivos:** `apps/web/src/features/connections/ConnectionModal.tsx`; criar `CredentialFields.tsx` na mesma pasta. Teste: `features/connections/__tests__/ConnectionsPage.test.tsx`.
+**Arquivos:** em `apps/web/src/features/connections/`: `components/ConnectionModal.tsx`, `hooks/useConnectionModal.ts`, `utils/functions.ts` (`tokenFieldHint`) e `utils/constants.ts` (`CONNECTION_FIELDS`, a ordem do foco); criar `components/CredentialFields.tsx` (no padrão do [ADR 0019](../../adr/0019-padrao-de-arquitetura-do-web.md)). Teste: `ui/__tests__/ConnectionsPage.test.tsx`.
 
 **Consome:** `ProviderInfo.credentialFields`, `joinCredential`. O envio continua `{ …, token }`.
 

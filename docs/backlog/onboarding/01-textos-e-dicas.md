@@ -81,7 +81,7 @@ tokenSetupSchema = z.object({
 
 ### Tarefa 4 — Modal de conexão
 
-**Arquivos:** `features/connections/ConnectionModal.tsx`, criar `TokenGuide.tsx`. Testes: `features/connections/__tests__/ConnectionsPage.test.tsx`.
+**Arquivos:** `features/connections/components/ConnectionModal.tsx` (a lógica em `hooks/useConnectionModal.ts`), criar `components/TokenGuide.tsx`. Testes: `features/connections/ui/__tests__/ConnectionsPage.test.tsx`.
 
 **Consome:** `ProviderInfo.tokenSetup`. Os campos da credencial já existem (chore 21); o guia entra acima deles.
 
@@ -115,7 +115,7 @@ Dentro de `fieldset disabled`, o gatilho precisa continuar ativo: ficar no `lege
 
 ### Tarefa 6 — Textos nas telas
 
-**Arquivos:** `pages/HomePage.tsx`, `features/connections/ConnectionsPage.tsx`, `features/projects/ProjectPanel.tsx`, `features/settings/` (`ui/ServicesPanel`, `ui/EnvironmentsPanel`, `components/ServiceModal`, `components/EnvironmentModal`, seções de Regras da história 29 em `components/`; os textos escolhidos ficam nos hooks e em `utils/constants.ts`), `features/pipeline-notice/` (os dois painéis), `features/board/BoardStates.tsx` e `BoardPage.tsx`. Testes: nos `__tests__` de cada pasta.
+**Arquivos:** `pages/HomePage.tsx`, `features/connections/ui/ConnectionsPage.tsx`, `features/projects/ProjectPanel.tsx`, `features/settings/` (`ui/ServicesPanel`, `ui/EnvironmentsPanel`, `components/ServiceModal`, `components/EnvironmentModal`, seções de Regras da história 29 em `components/`; os textos escolhidos ficam nos hooks e em `utils/constants.ts`), `features/pipeline-notice/` (os dois painéis, em `ui/`, e os componentes deles em `components/`), `features/board/BoardStates.tsx` e `BoardPage.tsx`. Testes: nos `__tests__` de cada pasta.
 
 `BoardEmpty` passa a receber `hasServices: boolean`: sem serviços, o texto é "Primeiro cadastre os serviços do projeto {name}; depois os ambientes." e o botão é "Cadastrar serviços".
 
