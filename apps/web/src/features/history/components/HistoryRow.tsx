@@ -1,12 +1,12 @@
-import type { EventView } from '@env/shared';
 import { EnvName } from '../../../components/env/EnvName';
 import { OriginTag } from '../../environment/components/OriginTag';
 import { ROW_GRID } from '../utils/constants';
 import { time } from '../utils/functions';
+import type { HistoryRowProps } from '../utils/types';
 import { EventText } from './EventText';
 
 /** Uma linha do histórico. */
-export const HistoryRow = ({ event }: { event: EventView }) => {
+export const HistoryRow = ({ event }: HistoryRowProps) => {
   const { environment } = event;
   const occurredAt = new Date(event.occurredAt);
 

@@ -1,4 +1,4 @@
-import type { EventType } from '@env/shared';
+import type { Change, EventType, EventView } from '@env/shared';
 import type { ReactNode } from 'react';
 import type { useHistory } from '../hooks/useHistory';
 
@@ -32,3 +32,11 @@ export type HistoryBodyProps = {
 
 /** Os trechos destacados da frase de um evento. */
 export type EmphasisProps = { children: ReactNode };
+
+export type HistoryRowProps = { event: EventView };
+
+export type EventTextProps = { event: EventView };
+
+export type ChangeTextProps = { change: Change };
+
+export type ChangeListProps = { changes: Change[] };

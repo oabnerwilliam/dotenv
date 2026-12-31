@@ -1,12 +1,20 @@
 import { Select } from '../../../components/ui/Select';
 import { useHistoryFilters } from '../hooks/useHistoryFilters';
-import { ALL, PERIOD_OPTIONS, TYPE_OPTIONS } from '../utils/constants';
+import { PERIOD_OPTIONS, TYPE_OPTIONS } from '../utils/constants';
 import type { HistoryFiltersProps } from '../utils/types';
 
 /** Ambiente, tipo e período. Os valores moram no endereço (quem usa os grava lá). */
 export const HistoryFilters = ({ ambiente, tipo, periodo, onChange }: HistoryFiltersProps) => {
-  const { environmentOptions, changeEnvironment, changeType, changePeriod } = useHistoryFilters({
+  const {
+    environmentValue,
+    typeValue,
+    environmentOptions,
+    changeEnvironment,
+    changeType,
+    changePeriod,
+  } = useHistoryFilters({
     ambiente,
+    tipo,
     onChange,
   });
 
@@ -15,12 +23,12 @@ export const HistoryFilters = ({ ambiente, tipo, periodo, onChange }: HistoryFil
       <Select
         label="Ambiente"
         mono
-        value={ambiente ?? ALL}
+        value={environmentValue}
         options={environmentOptions}
         emptyText="Nenhum ambiente ativo."
         onValueChange={changeEnvironment}
       />
-      <Select label="Tipo" value={tipo ?? ALL} options={TYPE_OPTIONS} onValueChange={changeType} />
+      <Select label="Tipo" value={typeValue} options={TYPE_OPTIONS} onValueChange={changeType} />
       <Select
         label="Período"
         value={periodo}

@@ -1,9 +1,9 @@
-import type { Change } from '@env/shared';
 import type { ReactNode } from 'react';
+import type { ChangeTextProps } from '../utils/types';
 import { Mono } from './Mono';
 
 /** Cada mudança de uma edição em poucas palavras. O nome do serviço só vem em `branch` e `deployedAt`. */
-export const ChangeText = ({ change }: { change: Change }): ReactNode => {
+export const ChangeText = ({ change }: ChangeTextProps): ReactNode => {
   const { field, service, to } = change;
 
   switch (field) {

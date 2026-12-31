@@ -1,5 +1,6 @@
-import { BLOCK_REASON_LABEL, type EventView } from '@env/shared';
+import { BLOCK_REASON_LABEL } from '@env/shared';
 import type { ReactNode } from 'react';
+import type { EventTextProps } from '../utils/types';
 import { ChangeList } from './ChangeList';
 import { Mono } from './Mono';
 import { Verb } from './Verb';
@@ -8,7 +9,7 @@ import { Verb } from './Verb';
  * A frase do evento: o verbo em negrito; branches, tickets e serviços em mono. O texto digitado
  * pela pessoa (descrição, nota) vai como veio.
  */
-export const EventText = ({ event }: { event: EventView }): ReactNode => {
+export const EventText = ({ event }: EventTextProps): ReactNode => {
   const by = event.actor ? ` por ${event.actor.name}` : '';
   const { data } = event;
 

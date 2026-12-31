@@ -6,8 +6,9 @@ import type { HistoryFiltersProps, Periodo } from '../utils/types';
 
 export const useHistoryFilters = ({
   ambiente,
+  tipo,
   onChange,
-}: Pick<HistoryFiltersProps, 'ambiente' | 'onChange'>) => {
+}: Pick<HistoryFiltersProps, 'ambiente' | 'tipo' | 'onChange'>) => {
   const { data } = useEnvironments();
 
   const environmentOptions = useMemo(() => {
@@ -36,5 +37,12 @@ export const useHistoryFilters = ({
     [onChange],
   );
 
-  return { environmentOptions, changeEnvironment, changeType, changePeriod };
+  return {
+    environmentValue: ambiente ?? ALL,
+    typeValue: tipo ?? ALL,
+    environmentOptions,
+    changeEnvironment,
+    changeType,
+    changePeriod,
+  };
 };

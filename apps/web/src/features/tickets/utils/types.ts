@@ -8,3 +8,11 @@ export type TicketSearchState = {
   status: 'idle' | 'loading' | 'ready' | 'error';
   tickets: TrackerTicket[];
 };
+
+export type SearchStatusInput = {
+  typed: string;
+  /** A busca do texto digitado ainda não terminou. */
+  waiting: boolean;
+  failed: boolean;
+  answered: boolean;
+};
