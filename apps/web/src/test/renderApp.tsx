@@ -9,7 +9,7 @@ import '../features/landing/LandingPage';
 import '../features/members/ui/MembersPage';
 import '../features/pipeline-notice/ui/ConnectionReadingsPanel';
 import '../features/pipeline-notice/ui/PipelineNoticePanel';
-import '../features/projects/ProjectPanel';
+import '../features/projects/ui/ProjectPanel';
 import '../features/settings/ui/EnvironmentsPanel';
 import '../features/settings/ui/RulesPanel';
 import '../features/settings/ui/ServicesPanel';

@@ -1,19 +1,19 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { queryKeys } from '../../../lib/queryKeys';
-import { boardBackend } from '../../../test/board';
-import { historyBackend } from '../../../test/history';
-import { membersBackend } from '../../../test/members';
+import { queryKeys } from '../../../../lib/queryKeys';
+import { boardBackend } from '../../../../test/board';
+import { historyBackend } from '../../../../test/history';
+import { membersBackend } from '../../../../test/members';
 import {
   ATLAS,
   HYDRA,
   projectsAnswers,
   projectsBackend,
   projectsHeld,
-} from '../../../test/projects';
-import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
-import { seedSession } from '../../../test/session';
-import { settingsBackend } from '../../../test/settings';
+} from '../../../../test/projects';
+import { MEMBER, meAnswers, renderApp } from '../../../../test/renderApp';
+import { seedSession } from '../../../../test/session';
+import { settingsBackend } from '../../../../test/settings';
 
 function openAsMember(path: string) {
   seedSession();

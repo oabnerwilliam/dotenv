@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Select } from '../../components/ui/Select';
-import { ProjectCreateModal } from '../../features/projects/ProjectCreateModal';
+import { ProjectCreateModal } from '../../features/projects/components/ProjectCreateModal';
 
 type ProjectSelectProps = {
   projects: Project[] | undefined;

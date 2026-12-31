@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { PageHeader } from '../../../app/layout/PageHeader';
 import { Panel } from '../../../components/ui/Panel';
-import { useProject } from '../../projects/ProjectScope';
+import { useProject } from '../../projects/hooks/useProject';
 import { settingsLabel } from '../utils/functions';
 import type { SettingsPanelProps } from '../utils/types';
 

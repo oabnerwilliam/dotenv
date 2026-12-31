@@ -7,8 +7,8 @@ import { apiFetch } from '../../lib/api';
 import { useSession } from '../../lib/auth';
 import { queryKeys } from '../../lib/queryKeys';
 import { useDebouncedValue } from '../../lib/useDebouncedValue';
-import { useProject } from '../projects/ProjectScope';
-import { useProjectConnections } from '../projects/useProjectConnections';
+import { useProject } from '../projects/hooks/useProject';
+import { useProjectConnections } from '../projects/hooks/useProjectConnections';
 
 const WAIT_MS = 300;
 // A mesma lista vazia a cada render: quem compara a lista por identidade não vê "lista nova".

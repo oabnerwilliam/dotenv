@@ -1,11 +1,10 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { type Location, ScrollRestoration, useMatch } from 'react-router';
-import {
-  ProjectsError,
-  ProjectsLoading,
-  ProjectsStale,
-} from '../../features/projects/ProjectsStates';
-import { useCurrentProject, useProjects } from '../../features/projects/useProjects';
+import { ProjectsError } from '../../features/projects/components/ProjectsError';
+import { ProjectsLoading } from '../../features/projects/components/ProjectsLoading';
+import { ProjectsStale } from '../../features/projects/components/ProjectsStale';
+import { useCurrentProject } from '../../features/projects/hooks/useCurrentProject';
+import { useProjects } from '../../features/projects/hooks/useProjects';
 import { useMember } from '../../lib/auth';
 import { useAccountNotice } from '../../lib/useAccountNotice';
 import { useRescueFocus } from '../../lib/useRescueFocus';

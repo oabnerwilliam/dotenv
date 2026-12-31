@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useModalClose } from '../../../components/ui/useModalClose';
-import { useProject } from '../../projects/ProjectScope';
+import { useProject } from '../../projects/hooks/useProject';
 import type { RegenerateModalProps } from '../utils/types';
 import { useGenerateToken } from './useGenerateToken';
 

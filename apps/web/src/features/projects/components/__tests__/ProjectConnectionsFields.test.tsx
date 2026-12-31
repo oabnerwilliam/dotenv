@@ -1,12 +1,16 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
-import { connectionsBackend, TAREFAS } from '../../../test/connections';
-import { ATLAS, projectsBackend } from '../../../test/projects';
-import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
-import { server } from '../../../test/server';
-import { seedSession } from '../../../test/session';
-import { CODE_CONNECTION, PROJECT_CONNECTIONS_URL, settingsBackend } from '../../../test/settings';
+import { connectionsBackend, TAREFAS } from '../../../../test/connections';
+import { ATLAS, projectsBackend } from '../../../../test/projects';
+import { MEMBER, meAnswers, renderApp } from '../../../../test/renderApp';
+import { server } from '../../../../test/server';
+import { seedSession } from '../../../../test/session';
+import {
+  CODE_CONNECTION,
+  PROJECT_CONNECTIONS_URL,
+  settingsBackend,
+} from '../../../../test/settings';
 
 async function openPanel(role: 'admin' | 'member' = 'admin', connections = connectionsBackend()) {
   const backend = settingsBackend();

@@ -1,44 +1,19 @@
-import type { Project } from '@env/shared';
 import { Archive, TriangleAlert } from 'lucide-react';
-import { useRef } from 'react';
-import { Button } from '../../components/ui/Button';
-import { Modal } from '../../components/ui/Modal';
-import { ModalFailure } from '../../components/ui/ModalFailure';
-import { ModalFooter } from '../../components/ui/ModalFooter';
-import { displayError } from '../../lib/mutations';
-import { TERMO_EQUIPE } from '../../lib/termos';
-import { useArchiveProject } from './useProjectMutations';
+import { Button } from '../../../components/ui/Button';
+import { Modal } from '../../../components/ui/Modal';
+import { ModalFailure } from '../../../components/ui/ModalFailure';
+import { ModalFooter } from '../../../components/ui/ModalFooter';
+import { TERMO_EQUIPE } from '../../../lib/termos';
+import { useProjectArchiveModal } from '../hooks/useProjectArchiveModal';
+import type { ProjectArchiveModalProps } from '../utils/types';
 
-type ProjectArchiveModalProps = {
-  project: Project;
-  /** É o único projeto ativo da equipe. */
-  isLast: boolean;
-  onClose: () => void;
-  /** Recebe os projetos que sobraram. Roda mesmo se o modal já tiver sido fechado. */
-  onArchived: (remaining: Project[]) => void;
-};
-
-export function ProjectArchiveModal({
+export const ProjectArchiveModal = ({
   project,
   isLast,
   onClose,
   onArchived,
-}: ProjectArchiveModalProps) {
-  const archive = useArchiveProject(project.slug, onArchived);
-  const sending = archive.isPending || archive.isSuccess;
-  const failure = archive.error ? displayError(archive.error) : null;
-  // Uma referência, e não `archive.isPending`: vale já no segundo clique, antes de a tela mudar.
-  const locked = useRef(false);
-
-  function confirm() {
-    if (locked.current) return;
-    locked.current = true;
-    archive.mutate(undefined, {
-      onSettled: () => {
-        locked.current = false;
-      },
-    });
-  }
+}: ProjectArchiveModalProps) => {
+  const { sending, failure, confirm } = useProjectArchiveModal({ project, onArchived });
 
   return (
     <Modal
@@ -86,4 +61,4 @@ export function ProjectArchiveModal({
       )}
     </Modal>
   );
-}
+};

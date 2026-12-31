@@ -8,7 +8,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { RetryButton } from '../../components/ui/RetryButton';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { historyParsers } from '../../lib/urlState';
-import { useProject } from '../projects/ProjectScope';
+import { useProject } from '../projects/hooks/useProject';
 import { groupByDay } from './groupByDay';
 import { HistoryFilters } from './HistoryFilters';
 import { HistoryRow, ROW_GRID } from './HistoryRow';

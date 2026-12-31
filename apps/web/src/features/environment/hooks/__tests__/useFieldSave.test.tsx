@@ -21,7 +21,7 @@ import { queryKeys } from '../../../../lib/queryKeys';
 import type { SaveField } from '../../utils/types';
 import { useFieldSave } from '../useFieldSave';
 
-vi.mock('../../../projects/ProjectScope', () => ({ useProject: () => ({ slug: 'atlas' }) }));
+vi.mock('../../../projects/hooks/useProject', () => ({ useProject: () => ({ slug: 'atlas' }) }));
 
 afterEach(() => vi.useRealTimers());
 

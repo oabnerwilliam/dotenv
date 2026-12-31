@@ -1,7 +1,7 @@
 import { ENVIRONMENT_LIMIT, type Environment } from '@env/shared';
 import { useCallback, useRef, useState } from 'react';
 import { useRescueFocus } from '../../../lib/useRescueFocus';
-import { useProjectConnections } from '../../projects/useProjectConnections';
+import { useProjectConnections } from '../../projects/hooks/useProjectConnections';
 import { ENVIRONMENT_LIMIT_MESSAGE } from '../utils/constants';
 import type { EnvironmentsOpen } from '../utils/types';
 import { useEnvironments } from './useEnvironments';

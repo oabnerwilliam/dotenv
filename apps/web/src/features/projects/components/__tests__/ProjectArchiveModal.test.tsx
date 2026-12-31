@@ -2,14 +2,14 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { Project } from '@env/shared';
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ATLAS, HYDRA, PROJECTS_URL, projectsBackend, VEGA } from '../../../test/projects';
-import { ME_URL, MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
-import { server } from '../../../test/server';
-import { seedSession } from '../../../test/session';
+import { ATLAS, HYDRA, PROJECTS_URL, projectsBackend, VEGA } from '../../../../test/projects';
+import { ME_URL, MEMBER, meAnswers, renderApp } from '../../../../test/renderApp';
+import { server } from '../../../../test/server';
+import { seedSession } from '../../../../test/session';
 
 // O rótulo da equipe com um valor que o teste pode trocar, para provar que a tela o usa.
 const termo = vi.hoisted(() => ({ atual: 'equipe' }));
-vi.mock('../../../lib/termos', () => ({
+vi.mock('../../../../lib/termos', () => ({
   get TERMO_EQUIPE() {
     return termo.atual;
   },

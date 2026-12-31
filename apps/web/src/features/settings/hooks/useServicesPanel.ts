@@ -2,7 +2,7 @@ import { SERVICE_LIMIT, type Service } from '@env/shared';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { displayError } from '../../../lib/mutations';
 import { useRescueFocus } from '../../../lib/useRescueFocus';
-import { useProjectConnections } from '../../projects/useProjectConnections';
+import { useProjectConnections } from '../../projects/hooks/useProjectConnections';
 import { SERVICE_LIMIT_MESSAGE } from '../utils/constants';
 import type { ServicesOpen, Step } from '../utils/types';
 import { useOrderServices } from './useOrderServices';

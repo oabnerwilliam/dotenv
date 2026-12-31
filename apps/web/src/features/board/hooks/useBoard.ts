@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch, isNotFound } from '../../../lib/api';
 import { useSession } from '../../../lib/auth';
 import { queryKeys } from '../../../lib/queryKeys';
-import { useProject } from '../../projects/ProjectScope';
+import { useProject } from '../../projects/hooks/useProject';
 import { REFRESH_MS } from '../utils/constants';
 
 /**

@@ -1,7 +1,7 @@
 import { canRelease, canUse } from '@env/shared';
 import { useCallback } from 'react';
 import { useMember } from '../../../lib/auth';
-import { useProject } from '../../projects/ProjectScope';
+import { useProject } from '../../projects/hooks/useProject';
 import { memberMay } from '../utils/functions';
 import type { EnvModalProps } from '../utils/types';
 import { useActionGate } from './useActionGate';

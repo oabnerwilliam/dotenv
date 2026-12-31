@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { apiFetch, SLOW_REQUEST_TIMEOUT_MS } from '../../../lib/api';
 import { useSession } from '../../../lib/auth';
 import { queryKeys } from '../../../lib/queryKeys';
-import { useProject } from '../../projects/ProjectScope';
+import { useProject } from '../../projects/hooks/useProject';
 
 /** Os ambientes que a plataforma tem nos repositórios dos serviços. Sempre lidos na abertura. */
 export const useEnvironmentSuggestions = () => {

@@ -1,6 +1,6 @@
 import type { TrackerTicket } from '@env/shared';
 import { useCallback, useMemo, type ChangeEvent } from 'react';
-import { useProjectConnections } from '../../projects/useProjectConnections';
+import { useProjectConnections } from '../../projects/hooks/useProjectConnections';
 import type { EditorProps, TicketValue } from '../utils/types';
 
 export const useTicketEditor = ({ draft, setDraft, pick }: EditorProps<TicketValue>) => {

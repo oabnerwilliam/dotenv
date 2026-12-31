@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { apiFetch, isNotFound, SLOW_REQUEST_TIMEOUT_MS } from '../../../lib/api';
 import { useSession } from '../../../lib/auth';
 import { queryKeys } from '../../../lib/queryKeys';
-import { useProject } from '../../projects/ProjectScope';
+import { useProject } from '../../projects/hooks/useProject';
 
 /** "Atualizar agora": a resposta é o estado novo da leitura, gravado direto no cache. */
 export const useRefreshTicketReading = () => {

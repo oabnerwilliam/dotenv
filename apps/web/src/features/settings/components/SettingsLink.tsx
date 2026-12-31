@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { focusTitleOnClick } from '../../../lib/titleFocus';
-import { useProject } from '../../projects/ProjectScope';
+import { useProject } from '../../projects/hooks/useProject';
 import { settingsLabel, settingsPath } from '../utils/functions';
 import type { SettingsLinkProps } from '../utils/types';
 

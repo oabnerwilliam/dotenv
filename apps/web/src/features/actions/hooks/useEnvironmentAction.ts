@@ -8,7 +8,7 @@ import { ApiError, apiFetch } from '../../../lib/api';
 import { useSession } from '../../../lib/auth';
 import { isGone, withBody } from '../../../lib/mutations';
 import { queryKeys } from '../../../lib/queryKeys';
-import { useProject } from '../../projects/ProjectScope';
+import { useProject } from '../../projects/hooks/useProject';
 import type { ActionCallbacks, ActionPath, ActionTarget } from '../utils/types';
 
 export const useEnvironmentAction = <Input extends object>(
