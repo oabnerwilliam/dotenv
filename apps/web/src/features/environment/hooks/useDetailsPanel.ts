@@ -2,7 +2,7 @@ import { devDetectadoDiverge, type EnvironmentView } from '@env/shared';
 import { useCallback, useId, useMemo } from 'react';
 import { tempoRelativo } from '../../../lib/tempo';
 import { useRescueFocus } from '../../../lib/useRescueFocus';
-import { useMembers } from '../../members/useMembers';
+import { useMembers } from '../../members/hooks/useMembers';
 import { dateLabel } from '../utils/functions';
 
 export const useDetailsPanel = (environment: EnvironmentView) => {

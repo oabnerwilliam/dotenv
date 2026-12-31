@@ -9,7 +9,7 @@ import { formatDate } from '../../lib/formatDate';
 import { displayError } from '../../lib/mutations';
 import { TERMO_EQUIPE } from '../../lib/termos';
 import { useRescueFocus } from '../../lib/useRescueFocus';
-import { ROLE_LABEL } from '../members/roles';
+import { ROLE_LABEL } from '../members/utils/constants';
 import { useAcceptInvite, useDeclineInvite } from './useJoinMutations';
 import { useReceivedInvites } from './useReceivedInvites';
 

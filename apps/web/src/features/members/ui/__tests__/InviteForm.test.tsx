@@ -1,10 +1,10 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
-import { ALEX, INVITES_URL, membersBackend } from '../../../test/members';
-import { MEMBER, meAnswers, renderApp } from '../../../test/renderApp';
-import { server } from '../../../test/server';
-import { seedSession } from '../../../test/session';
+import { ALEX, INVITES_URL, membersBackend } from '../../../../test/members';
+import { MEMBER, meAnswers, renderApp } from '../../../../test/renderApp';
+import { server } from '../../../../test/server';
+import { seedSession } from '../../../../test/session';
 
 const NOTICE = 'Nenhum e-mail é enviado; avise a pessoa.';
 

@@ -10,10 +10,10 @@ import {
   ELISA,
   MEMBERS_URL,
   membersBackend,
-} from '../../../test/members';
-import { ME_URL, MEMBER, meAnswers, NO_TEAM_CLOSED, renderApp } from '../../../test/renderApp';
-import { server } from '../../../test/server';
-import { seedSession } from '../../../test/session';
+} from '../../../../test/members';
+import { ME_URL, MEMBER, meAnswers, NO_TEAM_CLOSED, renderApp } from '../../../../test/renderApp';
+import { server } from '../../../../test/server';
+import { seedSession } from '../../../../test/session';
 
 const LAST_ADMIN = 'A equipe precisa de pelo menos um admin. Torne outra pessoa admin antes.';
 const ACCEPTED = 'Este convite já foi aceito. A pessoa agora aparece entre os membros.';

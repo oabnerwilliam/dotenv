@@ -39,7 +39,7 @@ const HistoryPage = lazyPage(() =>
   import('../features/history/HistoryPage').then((m) => m.HistoryPage),
 );
 const MembersPage = lazyPage(() =>
-  import('../features/members/MembersPage').then((m) => m.MembersPage),
+  import('../features/members/ui/MembersPage').then((m) => m.MembersPage),
 );
 const NoAccessPage = lazyPage(() => import('../pages/NoAccessPage').then((m) => m.NoAccessPage));
 const PipelineNoticePanel = lazyPage(() =>

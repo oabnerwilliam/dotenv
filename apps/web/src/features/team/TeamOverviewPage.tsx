@@ -10,7 +10,7 @@ import { Skeleton } from '../../components/ui/Skeleton';
 import { useMember } from '../../lib/auth';
 import { ConnectionState } from '../connections/components/ConnectionState';
 import { useConnections } from '../connections/hooks/useConnections';
-import { useMembers } from '../members/useMembers';
+import { useMembers } from '../members/hooks/useMembers';
 import { LeaveTeamPanel } from './LeaveTeamPanel';
 import { VisibilityPanel } from './VisibilityPanel';
 

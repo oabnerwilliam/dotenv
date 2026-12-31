@@ -6,7 +6,7 @@
 import '../features/connections/ui/ConnectionsPage';
 import '../features/history/HistoryPage';
 import '../features/landing/LandingPage';
-import '../features/members/MembersPage';
+import '../features/members/ui/MembersPage';
 import '../features/pipeline-notice/ui/ConnectionReadingsPanel';
 import '../features/pipeline-notice/ui/PipelineNoticePanel';
 import '../features/projects/ProjectPanel';

@@ -1,20 +1,14 @@
-import type { JoinRequest } from '@env/shared';
 import { X } from 'lucide-react';
-import type { RefObject } from 'react';
-import { ConfirmModal, Question } from '../../components/ui/ConfirmModal';
-import { useModalClose } from '../../components/ui/useModalClose';
-import { useRejectRequest } from '../join/useDecideRequest';
+import { ConfirmModal, Question } from '../../../components/ui/ConfirmModal';
+import { useRejectRequestModal } from '../hooks/useRejectRequestModal';
+import type { RejectRequestModalProps } from '../utils/types';
 
-type RejectRequestModalProps = {
-  /** O pedido como estava na abertura. */
-  request: JoinRequest;
-  sectionHeading: RefObject<HTMLHeadingElement | null>;
-  onClose: () => void;
-};
-
-export function RejectRequestModal({ request, sectionHeading, onClose }: RejectRequestModalProps) {
-  const close = useModalClose(onClose);
-  const reject = useRejectRequest(request.id, () => close.succeed(true));
+export const RejectRequestModal = ({
+  request,
+  sectionHeading,
+  onClose,
+}: RejectRequestModalProps) => {
+  const { close, reject, run } = useRejectRequestModal({ request, onClose });
 
   return (
     <ConfirmModal
@@ -23,7 +17,7 @@ export function RejectRequestModal({ request, sectionHeading, onClose }: RejectR
         label: 'Recusar pedido',
         variant: 'orange',
         icon: <X aria-hidden="true" size={16} strokeWidth={1.8} />,
-        run: (options) => reject.mutate(undefined, options),
+        run,
       }}
       request={reject}
       sendingText="Recusando o pedido…"
@@ -40,4 +34,4 @@ export function RejectRequestModal({ request, sectionHeading, onClose }: RejectR
       </p>
     </ConfirmModal>
   );
-}
+};

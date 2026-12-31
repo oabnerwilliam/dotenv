@@ -11,10 +11,10 @@ import {
   JOIN_REQUESTS_URL,
   MEMBERS_URL,
   membersBackend,
-} from '../../../test/members';
-import { MEMBER, meAnswers, NO_TEAM_CLOSED, renderApp } from '../../../test/renderApp';
-import { server } from '../../../test/server';
-import { seedSession } from '../../../test/session';
+} from '../../../../test/members';
+import { MEMBER, meAnswers, NO_TEAM_CLOSED, renderApp } from '../../../../test/renderApp';
+import { server } from '../../../../test/server';
+import { seedSession } from '../../../../test/session';
 
 const NOTE = 'Só admins convidam pessoas, removem membros e mudam papéis.';
 

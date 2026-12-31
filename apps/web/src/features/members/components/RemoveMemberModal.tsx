@@ -1,30 +1,17 @@
-import type { Member } from '@env/shared';
 import { UserMinus } from 'lucide-react';
-import type { RefObject } from 'react';
-import { TERMO_EQUIPE } from '../../lib/termos';
-import { ConfirmModal, Facts, Question, Warning } from '../../components/ui/ConfirmModal';
-import { useRemoveMember } from './useMemberMutations';
-import { useModalClose } from '../../components/ui/useModalClose';
+import { ConfirmModal, Facts, Question, Warning } from '../../../components/ui/ConfirmModal';
+import { TERMO_EQUIPE } from '../../../lib/termos';
+import { useRemoveMemberModal } from '../hooks/useRemoveMemberModal';
+import type { RemoveMemberModalProps } from '../utils/types';
 
-type RemoveMemberModalProps = {
-  /** A pessoa como estava na abertura. */
-  member: Member;
-  /** A própria pessoa está saindo. */
-  self: boolean;
-  teamName: string;
-  sectionHeading: RefObject<HTMLHeadingElement | null>;
-  onClose: () => void;
-};
-
-export function RemoveMemberModal({
+export const RemoveMemberModal = ({
   member,
   self,
   teamName,
   sectionHeading,
   onClose,
-}: RemoveMemberModalProps) {
-  const close = useModalClose(onClose);
-  const remove = useRemoveMember(member.id, self, () => close.succeed(true));
+}: RemoveMemberModalProps) => {
+  const { close, remove, run } = useRemoveMemberModal({ member, self, onClose });
 
   return (
     <ConfirmModal
@@ -33,7 +20,7 @@ export function RemoveMemberModal({
         label: self ? 'Remover meu acesso' : 'Remover membro',
         variant: 'orange',
         icon: <UserMinus aria-hidden="true" size={16} strokeWidth={1.8} />,
-        run: (options) => remove.mutate(undefined, options),
+        run,
       }}
       request={remove}
       sendingText={self ? 'Removendo seu acesso…' : 'Removendo o membro…'}
@@ -69,4 +56,4 @@ export function RemoveMemberModal({
       )}
     </ConfirmModal>
   );
-}
+};

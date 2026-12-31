@@ -4,7 +4,7 @@ import { Panel } from '../../components/ui/Panel';
 import { Button } from '../../components/ui/Button';
 import { useMember } from '../../lib/auth';
 import { TERMO_EQUIPE } from '../../lib/termos';
-import { useMembers } from '../members/useMembers';
+import { useMembers } from '../members/hooks/useMembers';
 import { LeaveTeamModal } from './LeaveTeamModal';
 
 /** "Sair da equipe": a própria pessoa deixa a equipe. O modal confirma e explica o que muda. */

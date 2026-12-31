@@ -1,31 +1,20 @@
-import type { Member } from '@env/shared';
-import type { RefObject } from 'react';
-import { TERMO_EQUIPE } from '../../lib/termos';
-import { ConfirmModal, Facts, Question, Warning } from '../../components/ui/ConfirmModal';
-import { nextRole, roleActionLabel } from './roles';
-import { useChangeRole } from './useMemberMutations';
-import { useModalClose } from '../../components/ui/useModalClose';
+import { ConfirmModal, Facts, Question, Warning } from '../../../components/ui/ConfirmModal';
+import { TERMO_EQUIPE } from '../../../lib/termos';
+import { useChangeRoleModal } from '../hooks/useChangeRoleModal';
+import type { ChangeRoleModalProps } from '../utils/types';
 
-type ChangeRoleModalProps = {
-  /** A pessoa como estava na abertura: o papel novo é o contrário do que ela tinha. */
-  member: Member;
-  /** A própria pessoa está se rebaixando. */
-  self: boolean;
-  sectionHeading: RefObject<HTMLHeadingElement | null>;
-  onClose: () => void;
-};
-
-export function ChangeRoleModal({ member, self, sectionHeading, onClose }: ChangeRoleModalProps) {
-  const close = useModalClose(onClose);
-  // O botão continua na linha com o rótulo novo, a não ser que a pessoa perca as próprias ações.
-  const change = useChangeRole(member.id, self, () => close.succeed(self));
-  const role = nextRole(member.role);
-  const label = roleActionLabel(member.role);
+export const ChangeRoleModal = ({
+  member,
+  self,
+  sectionHeading,
+  onClose,
+}: ChangeRoleModalProps) => {
+  const { close, change, role, label, run } = useChangeRoleModal({ member, self, onClose });
 
   return (
     <ConfirmModal
       title={label}
-      action={{ label, variant: 'accent', run: (options) => change.mutate(role, options) }}
+      action={{ label, variant: 'accent', run }}
       request={change}
       sendingText="Mudando o papel…"
       errorTitle="Não foi possível mudar o papel"
@@ -62,4 +51,4 @@ export function ChangeRoleModal({ member, self, sectionHeading, onClose }: Chang
       )}
     </ConfirmModal>
   );
-}
+};
