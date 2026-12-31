@@ -1,6 +1,6 @@
 # Arq 05 — `members`, `join` e `team` no padrão
 
-**Estado:** em andamento (plano escrito na sessão autônoma pedida em 2026-12-31) · **Branch:** `chore/arq-05-members-join-team` · **Depende de:** arq 04 · **Spec:** [2026-12-30-web-arquitetura-design.md](../../superpowers/specs/2026-12-30-web-arquitetura-design.md) · **Tela:** sem mudança · **Origem:** pedido do usuário em 2026-12-30
+**Estado:** concluída ([PR #177](https://github.com/oabnerwilliam/dotenv/pull/177); plano escrito na sessão autônoma pedida em 2026-12-31) · **Branch:** `chore/arq-05-members-join-team` · **Depende de:** arq 04 · **Spec:** [2026-12-30-web-arquitetura-design.md](../../superpowers/specs/2026-12-30-web-arquitetura-design.md) · **Tela:** sem mudança · **Origem:** pedido do usuário em 2026-12-30
 
 > **Execução:** a sessão principal implementa, uma tarefa por vez (`CLAUDE.md`, "Fluxo de desenvolvimento"), com o `revisor` no fim.
 
@@ -76,23 +76,23 @@ Nada muda para quem usa: instalação própria e nomes de marca ficam como estã
 
 ### Tarefa 1: `members`
 
-- [ ] Rodar os testes das áreas antes de mexer (ponto de partida verde).
-- [ ] `eslint.config.mjs`: as três pastas em `WEB_PATTERN_FILES`; ver o lint falhar.
-- [ ] `utils/`, `hooks/`, `components/`, `ui/`; testes em `ui/__tests__/`; ajustar os importadores.
-- [ ] Testes e `typecheck` verdes. Commit: `chore: membros no padrão de arquitetura`
+- [x] Rodar os testes das áreas antes de mexer (ponto de partida verde).
+- [x] `eslint.config.mjs`: as três pastas em `WEB_PATTERN_FILES`; ver o lint falhar.
+- [x] `utils/`, `hooks/`, `components/`, `ui/`; testes em `ui/__tests__/`; ajustar os importadores.
+- [x] Testes e `typecheck` verdes. Commit: `chore: membros no padrão de arquitetura`
 
 ### Tarefa 2: `join`
 
-- [ ] `utils/`, `hooks/`, `components/`; ajustar os importadores.
-- [ ] Testes de `pages/` e `app/layout/`, e `typecheck`, verdes. Commit: `chore: entrada em equipes no padrão de arquitetura`
+- [x] `utils/`, `hooks/`, `components/`; ajustar os importadores.
+- [x] Testes de `pages/` e `app/layout/`, e `typecheck`, verdes. Commit: `chore: entrada em equipes no padrão de arquitetura`
 
 ### Tarefa 3: `team`
 
-- [ ] `utils/`, `hooks/`, `components/`, `ui/`; testes em `ui/__tests__/`; ajustar os importadores.
-- [ ] Testes, `typecheck` e `lint` verdes. Commit: `chore: equipe no padrão de arquitetura`
+- [x] `utils/`, `hooks/`, `components/`, `ui/`; testes em `ui/__tests__/`; ajustar os importadores.
+- [x] Testes, `typecheck` e `lint` verdes. Commit: `chore: equipe no padrão de arquitetura`
 
 ### Fechamento
 
-- [ ] `pnpm gates e2e/members.spec.ts e2e/join.spec.ts e2e/shell.spec.ts`
-- [ ] No navegador, desktop e 375px, só com teclado: convidar e cancelar; mudar papel e remover; aprovar e recusar pedido; aceitar e recusar convite; buscar, pedir e cancelar; ligar a busca e sair da equipe; link direto e recarregar.
-- [ ] `revisor`, push, PR, pareceres, atualizar o backlog e merge.
+- [x] `pnpm gates e2e/members.spec.ts e2e/join.spec.ts e2e/shell.spec.ts`
+- [x] No navegador, desktop e 375px, só com teclado: convidar e cancelar; mudar papel e remover; aprovar e recusar pedido; aceitar e recusar convite; buscar, pedir e cancelar; ligar a busca e sair da equipe; link direto e recarregar.
+- [x] `revisor`, push, PR, pareceres, atualizar o backlog e merge.
