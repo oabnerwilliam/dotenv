@@ -59,7 +59,7 @@ Nada muda para quem usa: instalação própria e nomes de marca ficam como estã
 | Membro (não admin) | sem convite, pedidos nem ações nas linhas; chave da busca só de leitura | `MembersPage`, `JoinRequests`, `TeamSettings` |
 | Admin perde o papel com o modal ou o formulário focado | o modal fecha e não volta; o foco vai à lista | `MemberActions` |
 | Falha ao carregar ou atualizar | faixa com "Tentar de novo"; o foco não se perde | `MembersPage`, `JoinRequests`, `TeamOverviewPage`, `JoinTeamPage` |
-| Clique duplo em convidar, aceitar, recusar, pedir ou cancelar | um pedido só | `InviteForm` (convidar) e `JoinTeamPage` (aceitar); os outros três, no navegador |
+| Clique duplo em convidar, aceitar, recusar, pedir ou cancelar | um pedido só | `InviteForm` (convidar) e `JoinTeamPage` (aceitar); os outros três têm trava por estado, igual à de antes (ver `pendencias.md`) |
 | A linha some (cancelar, aprovar, aceitar) | o foco vai ao título da seção | `MemberActions`, `JoinRequests`, `JoinTeamPage` |
 | Sair da equipe sendo o último admin, ou o único membro | o texto e o atalho certos no modal | `TeamSettings` |
 | Muitas buscas (429) | aviso próprio, sem "Tentar de novo" | `JoinTeamPage` |
