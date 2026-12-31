@@ -18,12 +18,12 @@ import { RequireMember, RequireState } from './RequireMember';
 // O que a pessoa vê logo ao entrar (board, início e login) vai no primeiro arquivo. O resto
 // carrega quando é aberto, cada tela no seu.
 const ConnectionReadingsPanel = lazyPage(() =>
-  import('../features/pipeline-notice/ConnectionReadingsPanel').then(
+  import('../features/pipeline-notice/ui/ConnectionReadingsPanel').then(
     (m) => m.ConnectionReadingsPanel,
   ),
 );
 const ConnectionsPage = lazyPage(() =>
-  import('../features/connections/ConnectionsPage').then((m) => m.ConnectionsPage),
+  import('../features/connections/ui/ConnectionsPage').then((m) => m.ConnectionsPage),
 );
 const ChooseTeamPage = lazyPage(() =>
   import('../pages/ChooseTeamPage').then((m) => m.ChooseTeamPage),
@@ -43,7 +43,7 @@ const MembersPage = lazyPage(() =>
 );
 const NoAccessPage = lazyPage(() => import('../pages/NoAccessPage').then((m) => m.NoAccessPage));
 const PipelineNoticePanel = lazyPage(() =>
-  import('../features/pipeline-notice/PipelineNoticePanel').then((m) => m.PipelineNoticePanel),
+  import('../features/pipeline-notice/ui/PipelineNoticePanel').then((m) => m.PipelineNoticePanel),
 );
 const ProjectPanel = lazyPage(() =>
   import('../features/projects/ProjectPanel').then((m) => m.ProjectPanel),

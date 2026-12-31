@@ -4,7 +4,7 @@ import { Banner } from '../../components/ui/Banner';
 import { Select } from '../../components/ui/Select';
 import { useMember } from '../../lib/auth';
 import { displayError } from '../../lib/mutations';
-import { useConnections } from '../connections/useConnections';
+import { useConnections } from '../connections/hooks/useConnections';
 import { useProjectConnections, useSaveProjectConnections } from './useProjectConnections';
 
 /** `Select` não aceita valor vazio: este representa "nenhuma conexão". */

@@ -3,12 +3,12 @@
 // Os imports abaixo adiantam as telas que o roteador carrega à parte. Sem eles, a primeira carga de
 // cada uma (transformar e avaliar o módulo) gastaria o prazo do próprio teste, e com a máquina
 // ocupada ele estoura.
-import '../features/connections/ConnectionsPage';
+import '../features/connections/ui/ConnectionsPage';
 import '../features/history/HistoryPage';
 import '../features/landing/LandingPage';
 import '../features/members/MembersPage';
-import '../features/pipeline-notice/ConnectionReadingsPanel';
-import '../features/pipeline-notice/PipelineNoticePanel';
+import '../features/pipeline-notice/ui/ConnectionReadingsPanel';
+import '../features/pipeline-notice/ui/PipelineNoticePanel';
 import '../features/projects/ProjectPanel';
 import '../features/settings/ui/EnvironmentsPanel';
 import '../features/settings/ui/RulesPanel';
