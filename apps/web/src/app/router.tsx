@@ -39,7 +39,7 @@ const HistoryPage = lazyPage(() =>
   import('../features/history/HistoryPage').then((m) => m.HistoryPage),
 );
 const MembersPage = lazyPage(() =>
-  import('../features/members/MembersPage').then((m) => m.MembersPage),
+  import('../features/members/ui/MembersPage').then((m) => m.MembersPage),
 );
 const NoAccessPage = lazyPage(() => import('../pages/NoAccessPage').then((m) => m.NoAccessPage));
 const PipelineNoticePanel = lazyPage(() =>
@@ -56,7 +56,7 @@ const ServicesPanel = lazyPage(() =>
 );
 const StatusPage = lazyPage(() => import('../pages/StatusPage').then((m) => m.StatusPage));
 const TeamOverviewPage = lazyPage(() =>
-  import('../features/team/TeamOverviewPage').then((m) => m.TeamOverviewPage),
+  import('../features/team/ui/TeamOverviewPage').then((m) => m.TeamOverviewPage),
 );
 
 // Abertas, sem login: o Google exige as três para o app em produção.

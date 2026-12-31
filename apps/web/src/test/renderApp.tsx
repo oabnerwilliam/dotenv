@@ -6,14 +6,14 @@
 import '../features/connections/ui/ConnectionsPage';
 import '../features/history/HistoryPage';
 import '../features/landing/LandingPage';
-import '../features/members/MembersPage';
+import '../features/members/ui/MembersPage';
 import '../features/pipeline-notice/ui/ConnectionReadingsPanel';
 import '../features/pipeline-notice/ui/PipelineNoticePanel';
 import '../features/projects/ProjectPanel';
 import '../features/settings/ui/EnvironmentsPanel';
 import '../features/settings/ui/RulesPanel';
 import '../features/settings/ui/ServicesPanel';
-import '../features/team/TeamOverviewPage';
+import '../features/team/ui/TeamOverviewPage';
 import '../pages/ChooseTeamPage';
 import '../pages/CreateTeamPage';
 import '../pages/JoinTeamPage';

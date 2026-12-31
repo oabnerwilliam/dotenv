@@ -5,7 +5,7 @@ import { useRef, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import { cn } from '../../lib/cn';
 import { focusTitleOn } from '../../lib/titleFocus';
-import { RequestBadge } from '../../features/join/RequestBadge';
+import { RequestBadge } from '../../features/join/components/RequestBadge';
 import { ITEM_STATE_CLASS } from './menuItem';
 
 type SideNavFlyoutProps = {
